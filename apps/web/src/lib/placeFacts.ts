@@ -84,12 +84,25 @@ export async function ntaCounts(
 export async function ntaRents(
   boot: Boot,
 ): Promise<{ by: Map<string, number>; capped: Set<string>; year: number; period?: string } | null> {
+  return ntaRentsAt(boot);
+}
+
+/**
+ * Median gross rent by neighborhood, each neighborhood's own census estimate (the figure its page
+ * quotes), in a basis and span; the latest span when none is given; null when the span isn't published.
+ */
+export async function ntaRentsAt(
+  boot: Pick<Boot, "root" | "datasets">,
+  basis = "real-all",
+  year?: number,
+): Promise<{ by: Map<string, number>; capped: Set<string>; year: number; period?: string } | null> {
   const m = await loadManifest(boot.root, boot.datasets, "rent");
   const e = m?.cubes["acs5_nta.nta.2020"];
-  const path = e?.series["real-all"] ?? e?.series.nominal;
+  const path = e?.series[basis] ?? (basis === "nominal" ? undefined : e?.series["real-all"]) ?? e?.series.nominal;
   if (!e || !path) return null;
   const [ids, cube] = await Promise.all([loadIds(e.ids), loadCube(path)]);
-  const y = cube.years[cube.years.length - 1]!;
+  const y = year == null ? cube.years[cube.years.length - 1] : cube.years.find((x) => x.year === year);
+  if (!y) return null;
   const by = new Map<string, number>(),
     capped = new Set<string>();
   ids.forEach((id, i) => {

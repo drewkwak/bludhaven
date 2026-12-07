@@ -43,8 +43,12 @@ describe("landlordSub", () => {
   const net = { n: 151, units: 1520, orgs: 100, record: { ...base, worst: { bbl: "3000000001", address: "965 Willoughby Avenue", homes: 63, violations: 48 } } };
   test("answers whether the landlord is bad first, then the size and the worst building", () => {
     expect(landlordSub(net, "3000000002", addr)).toBe(
-      "Worse than most landlords: 268 housing-code violations for every 100 homes in 3 years. 151 buildings and 1,520 homes under 100 owner names. Its worst: 965 Willoughby Avenue, 48 HPD violations in 3 years for 63 homes.",
+      "Worse than most landlords: 268 housing-code violations for every 100 homes in 3 years. 151 buildings and 1,520 homes under 100 owner names. Its worst per home: 965 Willoughby Avenue, 48 HPD violations in 3 years for 63 homes.",
     );
+  });
+  test("this building's own count over the same months sits beside the worst one (35 Hope St, Dec 7)", () => {
+    expect(landlordSub(net, "3000000002", addr, { violations: 3, homes: 29 })).toEndWith("This one: 3 in the same 3 years for 29 homes.");
+    expect(landlordSub(net, "3000000001", addr, { violations: 48, homes: 63 })).not.toContain("This one");
   });
   test("a landlord too small to rank gets no verdict", () => {
     expect(landlordSub({ ...net, record: { ...net.record, ranked: false } }, "3000000002", addr)).toStartWith("151 buildings");
