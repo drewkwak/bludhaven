@@ -200,6 +200,8 @@ export const RULES: [RegExp, Keep, ((m: RegExpExecArray) => number)?][] = [
   [/(?:is|are|runs?|stays?) (?:above|over|higher)/, "above"],
   [/(?:is|are|runs?|stays?) (?:below|under|lower)/, "below"],
   [/without(?: any)?|no|zero|none/, "none"],
+  // "Any shootings", "at least one shooting": the areas that have some (QA-467).
+  [/(?<!(?:is|are) there )any(?! (?:relation|relationship|link|connection|correlation|pattern|overlap))|at least (?:one|a|an)|some/, "any"],
   // "High crime", "lots of bars", "few trees": against the city's rate, after any number was read.
   [/(?:very |really )?(?:high|heavy|lots of|a lot of|plenty of|tons of|many|so many|is high|are high)/, "above"],
   // "Where noise is bad": a harm said to be bad runs above the city.
