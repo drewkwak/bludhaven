@@ -25,6 +25,7 @@ import { commonAsked, MEASURE_TOPIC, measureTopic, PLACE_TOPICS, placeTopicOf, p
 import { turnOf } from "./followup";
 import { seasonQuestion } from "./rentSeasons";
 import { crimeKindsAsked, violenceAsked } from "./crime";
+import { violentAsked, violentQuery } from "./violentCrime";
 
 const BORO_FIPS: Record<string, string> = { manhattan: "36061", brooklyn: "36047", queens: "36081", bronx: "36005", "staten island": "36085" };
 import { addressAt, addressesIn, namedBuilding, nearAddress, ownerOfName } from "./addresses";
@@ -717,6 +718,8 @@ const GATED: readonly (readonly [datasets: readonly string[], test: (q: string) 
   [["acs", "rodents"], (q) => placeVerdictQuestion(q)?.key === "rats"],
   [["rent"], (q) => placeVerdictQuestion(q)?.key === "rent"],
   [[], seasonQuestion],
+  // Violent crime citywide from NYPD's published counts, which ship with the app (lib/violentCrime).
+  [[], violentAsked],
   [["area"], walkQuery],
   // lib/questions imports this module and this one imports it back: called late, not read at load.
   [["ehdp"], (q) => canopyQuestion(q)],
@@ -811,6 +814,8 @@ async function whereInPlace(q: string, c: LocalCtx): Promise<string | undefined>
   return `/?${view}`;
 }
 export async function localRoute(q: string, c: LocalCtx): Promise<{ kind: "query"; query: Query } | { kind: "href"; href: string } | undefined> {
+  // "Is violent crime at an all-time low?": NYPD's own counts, before any reading of the words as a map.
+  if (violentAsked(q)) return { kind: "query", query: violentQuery() };
   const where = await whereInPlace(q, c);
   if (where) return { kind: "href", href: where };
   const r0 = await routeLocal(q, c);

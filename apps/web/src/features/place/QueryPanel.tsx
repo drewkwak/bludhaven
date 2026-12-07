@@ -11,6 +11,7 @@ import { BORO_OF_FIPS } from "../../lib/monthly";
 import { measuresOf, multiRanked, profiled } from "../../lib/profileRef";
 import type { Nav } from "../shell/Workspace";
 import { m as msg } from "../../paraglide/messages.js";
+import { isViolentQuery } from "../../lib/violentCrime";
 
 const ProfilePanel = lazy(() => import("./Profile").then((m) => ({ default: m.ProfilePanel })));
 const LandlordRank = lazy(() => import("./Landlords").then((m) => ({ default: m.LandlordRank })));
@@ -58,14 +59,14 @@ const MeasurePanel = lazy(() => import("./Measures").then((m) => ({ default: m.M
 const PrecinctRank = lazy(() => import("./Precincts").then((m) => ({ default: m.PrecinctRank })));
 const CrimeKinds = lazy(() => import("./CrimeKinds").then((m) => ({ default: m.CrimeKinds })));
 const Violence = lazy(() => import("./Violence").then((m) => ({ default: m.Violence })));
+const ViolentCrime = lazy(() => import("./ViolentCrime").then((m) => ({ default: m.ViolentCrime })));
 
 /** `ask` runs a follow-up question the way the command line does. */
 export function QueryPanel({ query, q, boot, places, nav, ask, focus }: { query: Query; q?: string; boot: Boot; places: Places | undefined; nav: Nav; ask: (q: string) => void; focus?: string }) {
-  const m0 = query.measures[0];
+  const [m0, m1] = query.measures;
   const ds = m0 && "dataset" in m0 ? m0 : undefined;
   const area = profiled(query);
   const share = query.op === "rank" && ds?.dataset === "share" && ds.cat ? { base: ds.cat, cats: query.measures.slice(1).flatMap((m) => ("dataset" in m && m.dataset === ds.cat && m.cat ? [m.cat] : [])) } : undefined;
-  const m1 = query.measures[1];
   const afford = query.op === "rank" && ds?.dataset === "rent" && !!m1 && "dataset" in m1 && m1.dataset === "nypd";
   const gentrify = query.op === "rank" && ds?.dataset === "rent" && !!m1 && "dataset" in m1 && m1.dataset === "dobbisjobs";
   const multi = share || afford || gentrify ? undefined : multiRanked(query, q);
@@ -84,6 +85,7 @@ export function QueryPanel({ query, q, boot, places, nav, ask, focus }: { query:
   const several = measuresOf(query);
   // A kind of place in an area: the places themselves, before any reading of the area as a profile.
   if (query.op === "records" && ds?.dataset === "kinds" && q) el = <KindPlaces key={`${ds.cat}:${query.entities.map((e) => `${e.kind}:${e.id}`).join()}:${q}`} q={q} at={query.entities} boot={boot} places={places} />;
+  else if (isViolentQuery(query)) el = <ViolentCrime ask={ask} />;
   else if (several) el = <MeasurePanel key={`${focus}:${several.length}`} boot={boot} places={places} focusId={focus} refs={several} nav={nav} />;
   else if (query.op === "records" && ds?.dataset === "ask" && ds.cat) el = <NeedPanel key={`${ds.cat}:${q}`} need={ds.cat as Need} q={q} places={places} ask={ask} />;
   else if (query.op === "records" && ds?.dataset === "rent" && ds.cat === "season") el = <RentSeason key={query.entities.map((e) => e.id).join()} at={query.entities} q={q} places={places} ask={ask} />;

@@ -10523,5 +10523,27 @@
         "k=*": "comparados con la renta"
       }
     }
-  ]
+  ],
+  "vc_assault": "Agresión grave",
+  "vc_col_crime": "Delito",
+  "vc_col_vs": "{a} vs {b}",
+  "vc_col_ytd": "{year} hasta ahora",
+  "vc_crime_sub": "{n} en {year}",
+  "vc_headline": "{now} delitos violentos en la ciudad de Nueva York en {year} hasta el {date}: {pc} frente a las mismas semanas de {prev}.",
+  "vc_kick": "Tendencia · delitos violentos · ciudad de Nueva York · cifras del NYPD",
+  "vc_label": "Delitos violentos en la ciudad de Nueva York, año por año",
+  "vc_lede": "Asesinato, violación, robo y agresión grave, según los cuenta el NYPD.",
+  "vc_lede_pace": "Asesinato, violación, robo y agresión grave, según los cuenta el NYPD. Si lo que queda de {year} va como las mismas semanas del año pasado, cerrará cerca de {proj}.",
+  "vc_murder": "Asesinato",
+  "vc_next_murders": "Dónde ocurrieron los asesinatos",
+  "vc_next_shootings": "Tiroteos este año vs el pasado",
+  "vc_note": "Cifras publicadas por el NYPD: los años completos, de su tabla histórica; este año, del informe semanal CompStat. Las últimas semanas son preliminares. Las violaciones subieron después de que Nueva York ampliara su definición legal en septiembre de 2024.",
+  "vc_rail": "{n} delitos violentos en {year}",
+  "vc_rape": "Violación",
+  "vc_robbery": "Robo",
+  "vc_source_week": "CompStat, semana hasta el {date}",
+  "vc_source_years": "NYPD, 2000 a 2025",
+  "vc_year_sub": "Asesinato {m} · violación {r} · robo {b} · agresión grave {a}",
+  "vc_years_head": "Cada año completo, los cuatro delitos",
+  "vc_ytd_title": "{now} este año, {last} a esta semana de {prev}"
 }
