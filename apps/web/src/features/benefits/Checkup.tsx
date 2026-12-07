@@ -596,7 +596,8 @@ function People({ h, onDone, onSkip }: { h: Household; onDone: (h: Household) =>
         ))}
       </div>
       <div {...stylex.props(s.addRow)}>
-        {REL_ADD.map(([rel, label]) => (
+        {/* One spouse or partner: the button goes once one is added. */}
+        {REL_ADD.filter(([rel]) => rel !== "spouse" || !people.some((x) => x.rel === "spouse")).map(([rel, label]) => (
           <button key={rel} type="button" onClick={() => setPeople([...people, { rel, text: "" }])} {...stylex.props(part.btn, part.raised, s.add)}>
             <span aria-hidden>+</span>
             {label()}
