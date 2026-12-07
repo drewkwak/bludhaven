@@ -32,5 +32,6 @@ describe("restaurants by cuisine", () => {
     expect(f.nta.BK0102).toEqual([1]);
     expect(f.borough["36061"]).toEqual([2, 1]);
     expect(f.zip_boro).toEqual({ "10001": "36061", "11211": "36047" });
+    expect(f.zip_nta).toEqual({ "10001": "MN0501", "11211": "BK0102" });
   });
 });

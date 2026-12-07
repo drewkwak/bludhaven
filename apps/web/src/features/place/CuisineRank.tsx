@@ -10,6 +10,7 @@ import {
   cityCount,
   cuisineOf,
   MIN_RESTAURANTS,
+  placeCounts,
   rankCuisines,
   readCuisineCat,
   type CuisineAsk,
@@ -18,6 +19,7 @@ import {
 } from "../../lib/cuisines";
 import type { Nav } from "../shell/Workspace";
 import { Answer, s } from "./Answer";
+import { useAnswerMap, useRowHover, type PaintInput } from "../../lib/answerPaint";
 import { m as msg } from "../../paraglide/messages.js";
 
 const SHOWN = 15;
@@ -48,6 +50,9 @@ export function CuisineRank({
   }, []).data;
   const ranked = file && x ? rankCuisines(file, x, borough) : undefined;
   const name = (id: string) => nameOf(x, id, places);
+  const sub = (id: string) => (x?.grain === "zip" ? places?.nta[file?.zip_nta?.[id] ?? ""]?.[0] : undefined);
+  useAnswerMap(file && x ? paintOf(file, x, wordsOf(x), borough) : null, [file, cat, borough]);
+  const hover = useRowHover();
   const go = (id: string) =>
     x?.grain === "borough"
       ? nav({ focus: `borough:${id}`, query: undefined }, { push: true })
@@ -70,7 +75,7 @@ export function CuisineRank({
       next={nextOf(x, words, ask)}
     >
       {x && ranked && ranked.rows.length > 0 ? (
-        <Rows rows={ranked.rows.slice(0, SHOWN)} vs={x.order === "vs"} words={words} name={name} go={go} />
+        <Rows rows={ranked.rows.slice(0, SHOWN)} vs={x.order === "vs"} words={words} name={name} sub={sub} hover={hover} go={go} />
       ) : null}
     </Answer>
   );
@@ -87,6 +92,19 @@ function wordsOf(x: CuisineAsk): Words {
   };
   const units = { zip: msg.cu_units_zip, nta: msg.cu_units_nta, borough: msg.cu_units_borough }[x.grain]();
   return { a: label(x.a), b: label(x.b), units };
+}
+
+/** The map: the cuisine's restaurants by place, or A's share of A and B, at the list's level. */
+function paintOf(file: CuisinesFile, x: CuisineAsk, w: Words, borough?: string): PaintInput | null {
+  if (x.grain === "borough") return null;
+  const one = x.grain === "zip" ? msg.cu_one_zip() : msg.cu_one_nta();
+  const rows = placeCounts(file, x, borough);
+  if (x.order === "vs") {
+    const values = Object.fromEntries(rows.filter((r) => r.a + r.b > 0).map((r) => [r.id, Math.round((r.a / (r.a + r.b)) * 100)]));
+    return { kind: "areas", level: x.grain, over: true, values, title: cap(msg.cu_map_title_vs({ a: w.a, b: w.b })), unit: msg.cu_map_unit_vs({ one }), high: msg.cu_map_high_vs({ a: w.a }), low: msg.cu_map_low_vs({ b: w.b }) };
+  }
+  const values = Object.fromEntries(rows.filter((r) => r.a > 0).map((r) => [r.id, r.a]));
+  return { kind: "areas", level: x.grain, over: true, values, title: cap(msg.cu_map_title({ a: w.a })), unit: msg.cu_map_unit({ one }), high: msg.cu_map_high(), low: msg.cu_map_low() };
 }
 
 function nameOf(x: CuisineAsk | undefined, id: string, places: Places | undefined): string {
@@ -158,12 +176,16 @@ function Rows({
   vs,
   words,
   name,
+  sub,
+  hover,
   go,
 }: {
   rows: CuisineRanked[];
   vs: boolean;
   words: Words | undefined;
   name: (id: string) => string;
+  sub: (id: string) => string | undefined;
+  hover: ReturnType<typeof useRowHover>;
   go: (id: string) => void;
 }) {
   return (
@@ -176,11 +198,12 @@ function Rows({
       <ol {...stylex.props(s.rows)}>
         {rows.map((r, i) => (
           <li key={r.id}>
-            <button type="button" onClick={() => go(r.id)} {...stylex.props(s.row, s.button, st.cols)}>
+            <button type="button" onClick={() => go(r.id)} {...hover(r.id)} {...stylex.props(s.row, s.button, st.cols)}>
               <span {...stylex.props(s.who)}>
                 <span {...stylex.props(s.name, i === 0 && s.strong)}>
                   {i + 1}. {name(r.id)}
                 </span>
+                {sub(r.id) !== undefined ? <span {...stylex.props(s.sub)}>{sub(r.id)}</span> : null}
               </span>
               <span {...stylex.props(s.val)}>{r.a.toLocaleString()}</span>
               <span {...stylex.props(s.val)}>{(vs ? r.b : r.all).toLocaleString()}</span>

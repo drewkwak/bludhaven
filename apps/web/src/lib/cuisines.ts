@@ -12,6 +12,8 @@ export interface CuisinesFile {
   nta: Record<string, number[]>;
   zip: Record<string, number[]>;
   zip_boro: Record<string, string>;
+  /** ZIP -> the neighborhood most of its restaurants are in (files before Dec 7 lack it). */
+  zip_nta?: Record<string, string>;
 }
 
 export interface Cuisine {
@@ -291,20 +293,25 @@ const countOf = (file: CuisinesFile, key: string | undefined) => {
  * The areas in order: most of a cuisine first; fewest first among places with at least
  * MIN_RESTAURANTS; or, for "A over B", the places where A outnumbers B, widest gap first.
  */
-export function rankCuisines(
-  file: CuisinesFile,
-  x: CuisineAsk,
-  borough?: string,
-): { rows: CuisineRanked[]; places: number } {
+/** Every place at the ask's level (within a borough, when given) with both cuisines' counts and all its restaurants. */
+export function placeCounts(file: CuisinesFile, x: CuisineAsk, borough?: string): CuisineRanked[] {
   const a = countOf(file, x.a);
   const b = countOf(file, x.b);
   const inBoro = (id: string) =>
     !borough ||
     x.grain === "borough" ||
     (x.grain === "zip" ? file.zip_boro[id] === borough : NTA_BORO[id.slice(0, 2)] === borough);
-  const all = Object.entries(file[x.grain])
+  return Object.entries(file[x.grain])
     .filter(([id]) => inBoro(id))
     .map(([id, row]) => ({ id, a: a(row), b: b(row), all: row.reduce((s, n) => s + n, 0) }));
+}
+
+export function rankCuisines(
+  file: CuisinesFile,
+  x: CuisineAsk,
+  borough?: string,
+): { rows: CuisineRanked[]; places: number } {
+  const all = placeCounts(file, x, borough);
   if (x.order === "vs")
     return {
       rows: all.filter((r) => r.a > r.b).sort((p, q) => q.a - q.b - (p.a - p.b) || q.a - p.a),

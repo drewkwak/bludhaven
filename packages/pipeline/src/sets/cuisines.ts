@@ -28,6 +28,8 @@ export interface CuisinesFile {
   zip: Record<string, number[]>;
   /** ZIP -> the borough (county FIPS) most of its restaurants are in. */
   zip_boro: Record<string, string>;
+  /** ZIP -> the neighborhood (NTA) most of its restaurants are in, to name it by. */
+  zip_nta: Record<string, string>;
 }
 
 /** NTA code prefix -> county FIPS. */
@@ -40,6 +42,12 @@ export function openSince(asOf: string, months = OPEN_MONTHS): string {
   return d.toISOString().slice(0, 10);
 }
 
+const bump = (m: Map<string, Map<string, number>>, k: string, v: string) => {
+  const c = m.get(k) ?? new Map<string, number>();
+  c.set(v, (c.get(v) ?? 0) + 1);
+  m.set(k, c);
+};
+const most = (c: Map<string, number>) => [...c].sort((x, y) => y[1] - x[1])[0]?.[0] ?? "";
 const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
 
 export function cuisineCounts(rows: readonly CuisineRow[], asOf: string): CuisinesFile {
@@ -67,8 +75,10 @@ export function cuisineCounts(rows: readonly CuisineRow[], asOf: string): Cuisin
     nta: {},
     zip: {},
     zip_boro: {},
+    zip_nta: {},
   };
   const zipBoros = new Map<string, Map<string, number>>();
+  const zipNtas = new Map<string, Map<string, number>>();
   for (const r of open) {
     const i = at.get(String(r.cuisine).trim()) ?? 0;
     const nta = str(r.nta);
@@ -77,12 +87,12 @@ export function cuisineCounts(rows: readonly CuisineRow[], asOf: string): Cuisin
     tally(out.nta, nta, i);
     tally(out.zip, zip, i);
     tally(out.borough, boro, i);
-    if (zip && boro) {
-      const b = zipBoros.get(zip) ?? new Map<string, number>();
-      b.set(boro, (b.get(boro) ?? 0) + 1);
-      zipBoros.set(zip, b);
+    if (zip && boro && nta) {
+      bump(zipBoros, zip, boro);
+      bump(zipNtas, zip, nta);
     }
   }
-  for (const [zip, b] of zipBoros) out.zip_boro[zip] = [...b].sort((x, y) => y[1] - x[1])[0]?.[0] ?? "";
+  for (const [zip, b] of zipBoros) out.zip_boro[zip] = most(b);
+  for (const [zip, n] of zipNtas) out.zip_nta[zip] = most(n);
   return out;
 }
