@@ -1,6 +1,7 @@
 // /privacy: what the site keeps about visits and questions (ADR 0017), in plain words. Static.
 import { part } from "@bludhaven/ui";
 import * as stylex from "@stylexjs/stylex";
+import { ContactLink, useContact } from "../features/shell/Contact";
 import { ThemeSwitch } from "../features/shell/ThemeSwitch";
 import { Logo } from "../features/brand/Logo";
 import { createFileRoute } from "@tanstack/react-router";
@@ -31,6 +32,7 @@ const ITEMS = (): [string, string, string?][] => [
 ];
 
 function Privacy() {
+  const contact = useContact();
   return (
     <div {...stylex.props(s.page, part.docPage)}>
       <header {...stylex.props(s.top, part.docTop)}>
@@ -47,6 +49,14 @@ function Privacy() {
             <p {...stylex.props(s.p)}>{p}</p>
           </section>
         ))}
+        {contact ? (
+          <section id="contact" {...stylex.props(s.item)}>
+            <h2 {...stylex.props(s.h2)}>{m.app_privacy_contact()}</h2>
+            <p {...stylex.props(s.p)}>
+              {m.app_privacy_contact_p()} <ContactLink {...stylex.props(s.link)} />
+            </p>
+          </section>
+        ) : null}
       </main>
     </div>
   );
@@ -63,4 +73,5 @@ const s = stylex.create({
   item: { paddingBlock: "16px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   h2: { fontSize: t.lg, fontWeight: t.w500, marginBlock: "0 6px", color: color.fg },
   p: { margin: 0, color: color.fg2, lineHeight: t.lhLede },
+  link: { color: color.fg, overflowWrap: "anywhere" },
 });

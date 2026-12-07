@@ -512,6 +512,8 @@
   "app_present_prev": "Paso anterior",
   "app_present_region": "Presentación del caso",
   "app_privacy": "Privacidad",
+  "app_privacy_contact": "Contacto",
+  "app_privacy_contact_p": "Preguntas sobre tus datos o esta página:",
   "app_privacy_cookies": "Sin cookies de rastreo, sin cuentas",
   "app_privacy_cookies_p": "Preguntar guarda una cookie por un día, para que funcionen sus límites de uso justo. Las preguntas de esa cookie se agrupan con un código que cambia cada día, así que no se puede seguir a nadie de un día a otro. No guardamos direcciones IP ni datos del navegador. Las páginas de cada visita se agrupan con un número al azar que se guarda en esa pestaña del navegador y se borra cuando la cierras, así que no se puede conectar una visita con la siguiente. Si llegaste por un enlace en otro sitio, contamos el nombre de ese sitio, como google.com, nunca la página de donde viniste.",
   "app_privacy_counts": "Conteos de lo que pasa",
@@ -4276,6 +4278,8 @@
       }
     }
   ],
+  "contact_for": "Prensa, alianzas, anuncios y negocios",
+  "contact_label": "Contacto",
   "cu_col_all": "Todos los restaurantes",
   "cu_col_n": "Restaurantes",
   "cu_headline_fewest": "{name} tiene la menor cantidad de restaurantes de comida {cuisine}: {n}.",
@@ -4307,6 +4311,7 @@
   "cu_zip": "Código postal {zip}",
   "donate_bad_amount": "Escribe una cantidad de $1 a $5,000.",
   "donate_cancel": "Cancela una donación mensual cuando quieras desde el enlace del recibo de Stripe.",
+  "donate_contact": "Patrocinios y alianzas:",
   "donate_cost_h": "Cuánto cuesta",
   "donate_cost_p": "Servidores, mapas y almacenamiento para millones de registros de la ciudad, una actualización diaria de cada conjunto de datos y la IA que contesta preguntas en Preguntar. Sin muro de pago, sin cuentas y no se vende nada sobre ti.",
   "donate_desc": "Ayuda a que {brand} siga gratis: qué es, cuánto cuesta mantenerlo y a dónde va tu donación.",
@@ -10165,6 +10170,7 @@
   "stories_in_english": "Los reportajes están en inglés.",
   "stories_none": "Todavía no hay reportajes.",
   "suggest_again": "Enviar otro",
+  "suggest_business": "¿Prensa, alianzas o anuncios?",
   "suggest_contact": "Correo, si quieres respuesta (opcional)",
   "suggest_desc": "Dile a Pier qué agregar, arreglar o cambiar.",
   "suggest_err_limit": "Demasiados por hoy. Intenta mañana.",

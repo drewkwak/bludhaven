@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { clip, graph, seoHead, siteFrom, verifyMetaHtml, verifyTags, type Site } from "../src/features/seo/head";
+import { clip, contactFor, graph, seoHead, siteFrom, verifyMetaHtml, verifyTags, type Site } from "../src/features/seo/head";
 import { buildingSeo, buildingTitle, placeSeo, TITLE_MAX } from "../src/features/seo/pages";
 import { businessSeo } from "../src/features/business/seo";
 import { STATIC_PAGES } from "../src/features/seo/crawl";
@@ -66,7 +66,7 @@ const meta = (h: ReturnType<typeof seoHead>, key: string) =>
 
 describe("site config", () => {
   test("indexing needs both the switch and a configured origin", () => {
-    expect(siteFrom({ SITE_ORIGIN: "https://example.org/", INDEXING: "on" }, "https://preview.example.net/x")).toEqual({ origin: "https://example.org", index: true });
+    expect(siteFrom({ SITE_ORIGIN: "https://example.org/", INDEXING: "on" }, "https://preview.example.net/x")).toEqual({ origin: "https://example.org", index: true, contact: "hello@example.org" });
     expect(siteFrom({ INDEXING: "on" }, "https://preview.example.net/x")).toEqual({ origin: "https://preview.example.net", index: false });
     expect(siteFrom({ SITE_ORIGIN: "https://example.org" }, "https://preview.example.net/x").index).toBe(false);
     expect(siteFrom({ SITE_ORIGIN: "not a url", INDEXING: "on" }, "https://preview.example.net/").origin).toBe("https://preview.example.net");
@@ -368,6 +368,18 @@ describe("verifyTags", () => {
   test("rides on the site config only when set", () => {
     expect(siteFrom({ SITE_VERIFY: "x-check=abc" }, "https://preview.example.net/").verify).toEqual([{ name: "x-check", content: "abc" }]);
     expect("verify" in siteFrom({}, "https://preview.example.net/")).toBe(false);
+  });
+});
+
+describe("contact address", () => {
+  test("is hello@ at the configured domain, www dropped", () => {
+    expect(siteFrom({ SITE_ORIGIN: "https://www.example.org/" }, "https://example.org/").contact).toBe("hello@example.org");
+    expect(contactFor("https://example.org")).toBe("hello@example.org");
+  });
+  test("is absent without a configured origin, so previews show none", () => {
+    expect("contact" in siteFrom({}, "https://preview.example.net/")).toBe(false);
+    expect(contactFor("http://127.0.0.1:5180")).toBeUndefined();
+    expect(contactFor("http://localhost:5180")).toBeUndefined();
   });
 });
 

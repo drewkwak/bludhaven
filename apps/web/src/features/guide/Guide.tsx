@@ -25,6 +25,7 @@ import { ScriptOnce } from "@tanstack/react-router";
 import { earlyExampleScript } from "../../lib/earlyTyping";
 import { useMoney } from "../money/useMoney";
 import { DONATE_PATH, donateTitle } from "../money/config";
+import { ContactLink, useContact } from "../shell/Contact";
 import { m } from "../../paraglide/messages.js";
 import { exampleLabel, exampleOf, type Goal } from "./goals";
 import { NOTE_EVENT, NOTE_INLINE } from "../../lib/searchNote";
@@ -105,6 +106,7 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
   }, [text]);
   // Donations (ADR 0030): a footer cell beside sources and freshness, once ASK_SUPPORT_URL is set.
   const donate = useMoney().donate;
+  const contact = useContact();
   return (
     <section aria-label={m.side_guide_label()} {...stylex.props(s.guide)}>
       <header {...stylex.props(s.head)}>
@@ -310,6 +312,12 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
           <dt {...stylex.props(s.label)}>{m.side_guide_updated()}</dt>
           <dd {...stylex.props(s.metaV)}>{updated ?? m.side_guide_daily()}</dd>
         </div>
+        {contact ? (
+          <div {...stylex.props(s.metaCell)}>
+            <dt {...stylex.props(s.label)}>{m.contact_label()}</dt>
+            <dd {...stylex.props(s.metaV)}><ContactLink title={m.contact_for()} {...stylex.props(s.metaLink)} /></dd>
+          </div>
+        ) : null}
         {donate ? (
           // A button at the far end, so the row reads as two facts and one action.
           <div {...stylex.props(s.metaCell, s.metaAct)}>
@@ -660,4 +668,5 @@ const s = stylex.create({
     gap: "2px",
   },
   metaV: { margin: 0, fontSize: t.sm, color: color.fg2, fontVariantNumeric: "tabular-nums" },
+  metaLink: { color: { default: color.fg2, ":hover": color.fg } },
 });

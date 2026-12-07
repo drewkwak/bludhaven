@@ -512,6 +512,8 @@
   "app_present_prev": "Previous step",
   "app_present_region": "Presenting the case",
   "app_privacy": "Privacy",
+  "app_privacy_contact": "Contact",
+  "app_privacy_contact_p": "Questions about your data or this page:",
   "app_privacy_cookies": "No tracking cookies, no accounts",
   "app_privacy_cookies_p": "Ask sets one cookie, for a day, so its fair-use limits work. Questions from that cookie are grouped by a hash that changes every day, so no one can be followed from one day to the next. We don't store IP addresses or browsers. Each visit's pages are grouped by a random number kept in that browser tab, which is gone when the tab closes, so one visit can't be tied to the next. If a link on another site brought you here, we count that site's name, such as google.com, never the page you came from.",
   "app_privacy_counts": "Counts of what happens",
@@ -4276,6 +4278,8 @@
       }
     }
   ],
+  "contact_for": "Press, partnerships, ads and business",
+  "contact_label": "Contact",
   "cu_col_all": "All restaurants",
   "cu_col_n": "Restaurants",
   "cu_headline_fewest": "{name} has the fewest {cuisine} restaurants: {n}.",
@@ -4307,6 +4311,7 @@
   "cu_zip": "ZIP {zip}",
   "donate_bad_amount": "Enter an amount from $1 to $5,000.",
   "donate_cancel": "Cancel a monthly gift anytime from the link in Stripe's receipt.",
+  "donate_contact": "Sponsorships and partnerships:",
   "donate_cost_h": "What it costs",
   "donate_cost_p": "Servers, map tiles and storage for millions of city records, a daily refresh of every dataset, and the AI that answers questions in Ask. No paywall, no accounts, and nothing about you is sold.",
   "donate_desc": "Keep {brand} free: what it is, what it costs to run, and where a donation goes.",
@@ -10266,6 +10271,7 @@
   "stories_in_english": "Stories are in English.",
   "stories_none": "No stories yet.",
   "suggest_again": "Send another",
+  "suggest_business": "Press, partnerships or ads:",
   "suggest_contact": "Email, if you want a reply (optional)",
   "suggest_desc": "Tell Pier what to add, fix or change.",
   "suggest_err_limit": "Too many today. Try again tomorrow.",

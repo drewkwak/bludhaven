@@ -1,0 +1,4 @@
+{
+  "reason": "Dec 7: / measured 391.3 total against 391.2 after adding the contact address (hello@ at SITE_ORIGIN's domain) to the start page footer and the more menu, both in the first view. About 0.1 KB gz: a small component and six short messages per language.",
+  "routes": { "/": { "js": 1, "total": 1 } }
+}
