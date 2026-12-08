@@ -309,7 +309,7 @@ if (vs) {
     const after = new Map(o.first.map((y) => [y.url, y.total]));
     const ratios = r.first.flatMap((y) => {
       const b = after.get(y.url);
-      return b ? [y.total / b] : [];
+      return b === undefined ? [] : [y.total / b];
     });
     console.log(
       `  ${r.kind.padEnd(18)} p50 ${ms(t(r.first, 0.5))} -> ${ms(t(o.first, 0.5))} ${x(t(r.first, 0.5), t(o.first, 0.5))}   p90 ${ms(t(r.first, 0.9))} -> ${ms(t(o.first, 0.9))} ${x(t(r.first, 0.9), t(o.first, 0.9))}   per-URL median ${q(ratios, 0.5).toFixed(2)}x   repeat p50 ${ms(t(r.repeat, 0.5))} -> ${ms(t(o.repeat, 0.5))}`,
