@@ -225,7 +225,7 @@ export function BusinessSuggest({
       style={dropAt(input, input.closest("header") ? undefined : layout.rail)}
       onMouseDown={(e) => e.preventDefault()}
     >
-      <ReadAsRow input={input} />
+      <ReadAsRow input={input} kinds={[...(places.length ? (["place"] as const) : []), ...(allHits.length ? (["business"] as const) : []), ...(allLand.length ? (["landlord"] as const) : []), "question"]} />
       <ul id={BUSINESS_LIST_ID} role="listbox" aria-label={nPlaces ? m.app_biz_places_and() : m.app_biz_businesses()} {...stylex.props(s.list)}>
         {nPlaces ? <li role="presentation" {...stylex.props(drop.cap, drop.capIcon)}>{m.app_biz_places()}</li> : null}
         {places.slice(0, nPlaces).map((p, i) => (

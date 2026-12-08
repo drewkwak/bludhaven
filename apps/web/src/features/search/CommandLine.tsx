@@ -618,7 +618,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
         {hits.length && input.current && (as === "auto" || as === "address") ? createPortal(<div role="region" aria-label={m.app_addr_list()}>
           <ul id="bh-address-list" role="listbox" aria-label={away.current && note ? note : m.app_addr_list()} {...stylex.props(drop.box)}
             style={listAt(away.current?.isConnected ? away.current : input.current, !!away.current?.isConnected)}>
-            <li role="presentation"><ReadAsRow input={away.current?.isConnected ? away.current : input.current} /></li>
+            <li role="presentation"><ReadAsRow input={away.current?.isConnected ? away.current : input.current} kinds={["address", "question"]} /></li>
             {away.current?.isConnected && note ? <li role="presentation" {...stylex.props(s.listNote)}>{note}</li>
               : hits.some((h) => h.id < 0 && !h.city) ? <li role="presentation" {...stylex.props(s.optSub, s.which)}>{m.search_which_one()}</li> : null}
             {hits.map((h, i) => (

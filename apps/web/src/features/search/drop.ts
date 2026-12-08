@@ -20,8 +20,13 @@ const NUDGE = `calc(${space.s1} + ${space.s0})`;
  * home guide's) with its own edges. The styles keep it on screen, at least `min` wide, never taller
  * than the room under the box, and across the screen on a phone.
  */
+/** Marks the bordered well a box's text field sits in, so a list under it lines up with the well. */
+export const DROP_WELL = "data-drop-well";
+
 export function dropAt(input: HTMLElement, min: string = layout.dossier): CSSProperties {
-  const well = input.closest("form")?.parentElement?.closest("header") ? input.closest("form")!.parentElement! : input;
+  const well = input.closest("form")?.parentElement?.closest("header")
+    ? input.closest("form")!.parentElement!
+    : (input.closest(`[${DROP_WELL}]`) ?? input);
   const r = well.getBoundingClientRect();
   const own = input.getBoundingClientRect();
   return {

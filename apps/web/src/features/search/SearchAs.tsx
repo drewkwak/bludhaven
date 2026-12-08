@@ -115,13 +115,27 @@ export function ReadTag({ text, input }: { text: string; input: HTMLInputElement
 const PANE = "data-read-as";
 const READ_ROW_ID = "bh-read-as";
 
-/** "Or read it as" and the other kinds, each a tap away; at the top of a list under the box. */
-export function ReadAsRow({ input, onPicked }: { input: HTMLInputElement | null; onPicked?: () => void }) {
+/**
+ * "Or read it as" and the other kinds, each a tap away; at the top of a list under the box. A list
+ * names the kinds its words could be (`kinds`: the ones it has rows for, and a question), so the row
+ * offers only readings that find something.
+ */
+export function ReadAsRow({
+  input,
+  onPicked,
+  kinds,
+}: {
+  input: HTMLInputElement | null;
+  onPicked?: () => void;
+  kinds?: SearchAs[];
+}) {
   const [as, setAs] = useSearchAs();
   const reading = useReading();
   const now: SearchAs = as !== "auto" ? as : (reading ?? "auto");
   // Anything (Auto) is offered only to go back to it; the reading itself is the tag, not a choice here.
-  const others = KINDS.filter((k) => k.as !== now && (k.as !== "auto" || as !== "auto"));
+  const others = KINDS.filter(
+    (k) => k.as !== now && (k.as === "auto" ? as !== "auto" : !kinds || kinds.includes(k.as)),
+  );
   return (
     <div id={READ_ROW_ID} role="group" aria-label={m.search_as_or()} {...stylex.props(s.row)}>
       <span {...stylex.props(s.or)}>{m.search_as_or()}</span>

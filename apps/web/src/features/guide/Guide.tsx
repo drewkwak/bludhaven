@@ -6,6 +6,7 @@
 // complaints" into "is noise complaints a good building to rent in?"). "Explore the data" opens the
 // full workspace (explore=1).
 import { ReadTag } from "../search/SearchAs";
+import { DROP_WELL } from "../search/drop";
 import * as stylex from "@stylexjs/stylex";
 import { Logo } from "../brand/Logo";
 import { ThemeSwitch } from "../shell/ThemeSwitch";
@@ -135,7 +136,7 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
           <label htmlFor={id} {...stylex.props(s.label)}>
             {m.side_guide_input()}
           </label>
-          <div {...stylex.props(s.fieldRow)}>
+          <div {...{ [DROP_WELL]: "" }} {...stylex.props(s.fieldRow)}>
           <input
             id={id}
             ref={input}
