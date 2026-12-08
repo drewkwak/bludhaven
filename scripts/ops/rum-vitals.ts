@@ -59,7 +59,8 @@ const add = (k: string, x: Row) => {
   a.n += x.count;
   for (const [f, v] of Object.entries(x.sum ?? {})) a.s[f] = (a.s[f] ?? 0) + Number(v);
   for (const [f, v] of Object.entries(x.quantiles ?? {})) {
-    if (v == null || !Number.isFinite(Number(v))) continue;
+    // -1 means no sample for that path.
+    if (v == null || !Number.isFinite(Number(v)) || Number(v) < 0) continue;
     const [w, t] = a.q[f] ?? [0, 0];
     a.q[f] = [w + x.count, t + x.count * Number(v)];
   }
@@ -79,14 +80,15 @@ const p75 = (a: Acc, re: RegExp) => {
   if (!f) return "–";
   const [w, t] = a.q[f]!;
   const v = t / w;
-  return /cumulative|cls/i.test(f) ? `~${v.toFixed(2)}` : `~${Math.round(v / (v > 50000 ? 1000 : 1))}`;
+  // Times come in microseconds.
+  return /cumulative|cls/i.test(f) ? `~${v.toFixed(2)}` : `~${Math.round(v / 1000)} ms`;
 };
 console.log(`Web Analytics Core Web Vitals, ${host}, last ${days} days. Shares are good/needs work/poor %.`);
-console.log("| Page | Device | Loads | LCP share | LCP p75 | INP share | INP p75 | CLS share | CLS p75 |");
-console.log("|---|---|---|---|---|---|---|---|---|");
+console.log("| Page | Device | Loads | LCP share | LCP p75 | INP share | INP p75 | CLS share | CLS p75 | TTFB p75 |");
+console.log("|---|---|---|---|---|---|---|---|---|---|");
 for (const [k, a] of [...by].sort((x, y) => y[1].n - x[1].n)) {
   if (a.n < 3) continue;
   const [page, dev] = k.split(" | ");
-  console.log(`| \`${page}\` | ${dev} | ${a.n} | ${share(a, "lcp")} | ${p75(a, /^(largestContentfulPaint|lcp)/i)} | ${share(a, "inp")} | ${p75(a, /^(interactionToNextPaint|inp)/i)} | ${share(a, "cls")} | ${p75(a, /^(cumulativeLayoutShift|cls)/i)} |`);
+  console.log(`| \`${page}\` | ${dev} | ${a.n} | ${share(a, "lcp")} | ${p75(a, /^(largestContentfulPaint|lcp)/i)} | ${share(a, "inp")} | ${p75(a, /^(interactionToNextPaint|inp)/i)} | ${share(a, "cls")} | ${p75(a, /^(cumulativeLayoutShift|cls)/i)} | ${p75(a, /^timeToFirstByte/i)} |`);
 }
 export {};
