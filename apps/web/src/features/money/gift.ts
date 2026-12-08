@@ -2,6 +2,7 @@
 // what counts as a valid amount, and the Checkout Session request the Worker sends. The page only
 // picks an amount and a frequency; Stripe's own Checkout page takes the card, so card details never
 // reach this site's code or servers.
+import { listedDatasets } from "../../lib/listed";
 
 /** The amounts offered on the page, in dollars. The middle one starts selected. */
 export const PRESETS = [5, 10, 25, 50, 100] as const;
@@ -96,17 +97,15 @@ export interface DonateFacts {
   recent: { name: string; at: string }[];
 }
 
-/** Datasets that are part of the site's plumbing, not data a reader looks up. Unnamed ones (building
- * footprints, lot polygons) are left out too: only what the catalog lists counts. */
-const PLUMBING = new Set(["geo", "around"]);
-
 export function factsOf(datasets: Readonly<Record<string, { refreshed_at: string; paused?: boolean }>>, nameOf: (id: string) => string | undefined, n = 6): DonateFacts {
-  const live = Object.entries(datasets)
-    .filter(([k, e]) => !PLUMBING.has(k) && !e.paused && !!nameOf(k) && Number.isFinite(Date.parse(e.refreshed_at)))
-    .map(([k, e]) => ({ name: nameOf(k)!, at: e.refreshed_at, t: Date.parse(e.refreshed_at) }))
+  // Counted with the catalog's rule (lib/listed), so this matches the home page and /catalog.
+  const listed = listedDatasets(datasets, (k) => !!nameOf(k));
+  const live = listed
+    .map((k) => ({ name: nameOf(k)!, at: datasets[k]!.refreshed_at, t: Date.parse(datasets[k]!.refreshed_at) }))
+    .filter((e) => Number.isFinite(e.t))
     .sort((a, b) => b.t - a.t);
   return {
-    datasets: live.length,
+    datasets: listed.length,
     ...(live[0] ? { latest: live[0].at } : {}),
     recent: live.slice(0, n).map(({ name, at }) => ({ name, at })),
   };

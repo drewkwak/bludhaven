@@ -306,7 +306,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     { href: "/stories", label: m.app_ex_page_stories() },
     ...(boot.root.datasets.asp ? [{ href: CURB_MAP_HREF, label: m.app_ex_page_asp() }] : []),
     { href: "/places", label: m.app_ex_page_places() },
-    { href: "/catalog", label: m.app_ex_page_catalog({ n: String(Object.keys(boot.root.datasets).length) }) },
+    { href: "/catalog", label: m.app_ex_page_catalog({ n: String(boot.listed) }) },
   ];
   // The rows, then the page capsules, in arrow-key order. Forgetting a recent search shortens the
   // list: the chosen row stays inside it.

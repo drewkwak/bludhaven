@@ -5,6 +5,7 @@ import { indexEntry, loadDatasetDetails } from "@bludhaven/catalog";
 import { decodeDataset, decodeRoot, type DatasetManifest, type RootManifest } from "@bludhaven/schema";
 import { NotPublished, serverPubJson } from "./pub.server";
 import { sourceAt } from "./freshness";
+import { listedDatasets } from "./listed";
 
 /** An event dataset's citywide yearly counts, as its manifest's headline has them. */
 export interface CityLane {
@@ -26,6 +27,8 @@ export interface Boot {
   sources: Record<string, { source: string; sourceUrl: string }>;
   /** Borough names and where they sit, so the map picture the first view shows carries them. */
   boroughLabels: [string, number, number][];
+  /** How many datasets /catalog lists (lib/listed). Every page that states a dataset count uses this. */
+  listed: number;
 }
 
 export const CORE = ["rent", "geo", "nycha"];
@@ -69,6 +72,7 @@ async function load(): Promise<Boot> {
     lanes: Object.fromEntries(lanes),
     sources,
     boroughLabels,
+    listed: listedDatasets(root.datasets, (k) => !!indexEntry(k) || !!details[k]).length,
   };
   cached = { at: Date.now(), boot };
   return boot;
@@ -105,11 +109,11 @@ async function catalogRows(): Promise<CatalogRow[]> {
   if (catalogCache?.at === root.generated_at) return catalogCache.rows;
   const details = await loadDatasetDetails();
   const rows = Promise.all(
-    Object.entries(root.datasets)
-      // Only datasets the catalog describes: derived files (lookups, map tiles, a dropped duplicate)
-      // would otherwise show as bare ids with no source.
-      .filter(([k, e]) => k !== "geo" && k !== "around" && !e.paused && (!!indexEntry(k) || !!details[k]))
-      .map(async ([k, e]): Promise<CatalogRow | undefined> => {
+    // Only datasets the catalog describes (lib/listed): derived files (lookups, map tiles, a dropped
+    // duplicate) would otherwise show as bare ids with no source.
+    listedDatasets(root.datasets, (k) => !!indexEntry(k) || !!details[k])
+      .map(async (k): Promise<CatalogRow | undefined> => {
+        const e = root.datasets[k]!;
         try {
           const m = decodeDataset(await serverPubJson(e.manifest));
           const d = details[k];
