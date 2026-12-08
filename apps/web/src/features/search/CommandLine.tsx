@@ -267,6 +267,11 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   };
   const reading = readAs();
   useEffect(() => setReading(reading), [reading]);
+  // A kind picked is for the words it was picked for: an emptied box goes back to Anything.
+  const emptied = !q.trim();
+  useEffect(() => {
+    if (emptied) setAs("auto");
+  }, [emptied, setAs]);
   // With a stack open, words that edit it ("citywide", "only in Queens") are no place to open: the
   // place lists stay shut so Enter edits the stack (QA-408). The reader loads once a stack is open.
   const [chainRead, setChainRead] = useState<typeof import("../../lib/chainRead")>();
