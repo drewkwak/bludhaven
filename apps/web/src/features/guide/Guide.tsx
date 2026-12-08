@@ -5,8 +5,6 @@
 // the box when picked (nothing is chosen ahead: a picked "kind of question" once wrapped "noise
 // complaints" into "is noise complaints a good building to rent in?"). "Explore the data" opens the
 // full workspace (explore=1).
-import { SearchAsPicker } from "../search/SearchAs";
-import { useSearchAs } from "../../lib/searchAs";
 import * as stylex from "@stylexjs/stylex";
 import { Logo } from "../brand/Logo";
 import { ThemeSwitch } from "../shell/ThemeSwitch";
@@ -61,8 +59,6 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
     return () => removeEventListener(NOTE_EVENT, on);
   }, []);
   const input = useRef<HTMLInputElement>(null);
-  // What the search is for: Auto unless picked in the box's menu (the header's search reads the same pick).
-  const [as, setAs] = useSearchAs();
   // Sent before the page's code ran (Enter, or "Get the answer"): asked once the words are back in the box.
   const earlySend = useRef(false);
   useEarlyTyping(input, (typed) => {
@@ -139,7 +135,6 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
             {m.side_guide_input()}
           </label>
           <div {...stylex.props(s.fieldRow)}>
-          <SearchAsPicker as={as} onPick={setAs} input={input.current} />
           <input
             id={id}
             ref={input}
@@ -541,7 +536,7 @@ const s = stylex.create({
     whiteSpace: "nowrap",
   },
   form: { display: "grid", gap: space.s2 },
-  // The box: the "searching for" pill, then the text field, in one bordered well.
+  // The box: the text field in one bordered well.
   fieldRow: {
     display: "flex",
     alignItems: "center",
@@ -551,8 +546,7 @@ const s = stylex.create({
     borderStyle: "solid",
     borderColor: { default: color.edge2, ":focus-within": color.fg3 },
     borderRadius: shape.radiusMd,
-    paddingInlineStart: space.s2,
-    paddingInlineEnd: space.s3,
+    paddingInline: space.s3,
     minHeight: layout.touch,
   },
   field: {
