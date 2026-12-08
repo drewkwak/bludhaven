@@ -57,7 +57,7 @@ function normalized(b: ArrayBuffer) {
       .decode(b)
       .replace(/<meta name="[\w-]*verification"[^>]*>/g, "")
       // The router's copy of the same tags, and its object numbering, which those tags shift.
-      .replace(/verify:\$R\[\d+\]=\[[^\]]*\]\]?/g, "verify:[]")
+      .replace(/,verify:\$R\[\d+\]=\[(?:\$R\[\d+\]=)?\{[^}]*\}(?:,(?:\$R\[\d+\]=)?\{[^}]*\})*\]/g, "")
       .replace(/\$R\[\d+\]/g, "$R")
       .replace(/https?:\/\/[\w.-]+\.workers\.dev|https:\/\/(?:www\.)?pier\.nyc/g, "ORIGIN")
       .replace(/nonce="[^"]*"/g, 'nonce=""')
