@@ -158,6 +158,9 @@ describe("where a visit came from", () => {
     expect(shortLink(new URL("https://pier.nyc/ig"))).toBe("https://pier.nyc/?from=ig");
     expect(shortLink(new URL("https://pier.nyc/ig/"))).toBe("https://pier.nyc/?from=ig");
     expect(shortLink(new URL("https://pier.nyc/igloo"))).toBeUndefined();
+    expect(shortLink(new URL("https://pier.nyc/help"))).toBe("https://pier.nyc/benefits");
+    expect(shortLink(new URL("https://pier.nyc/help/?lang=es"))).toBe("https://pier.nyc/benefits?lang=es");
+    expect(shortLink(new URL("https://pier.nyc/helpers"))).toBeUndefined();
     expect(shortLink(new URL("https://pier.nyc/"))).toBeUndefined();
   });
 
