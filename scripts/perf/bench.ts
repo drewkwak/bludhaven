@@ -46,13 +46,16 @@ interface Sample {
 }
 
 /**
- * What a page or picture says, without what changes on every request or build: the CSP nonce, the
- * build's hashed asset names, millisecond timestamps (the router's load times) and Server-Timing.
+ * What a page or picture says, without what changes on every request, build or deployment: the CSP
+ * nonce, the build's hashed asset names, millisecond timestamps (the router's load times), the
+ * deployment's own address and its site-verification tags.
  * Two deployments of the same data that answer alike give the same string.
  */
 function normalized(b: ArrayBuffer) {
   return new TextDecoder()
     .decode(b)
+    .replace(/<meta name="[\w-]*verification"[^>]*>/g, "")
+    .replace(/https?:\/\/[\w.-]+\.workers\.dev|https:\/\/(?:www\.)?pier\.nyc/g, "ORIGIN")
     .replace(/nonce="[^"]*"/g, 'nonce=""')
     .replace(/\/assets\/[\w.-]+/g, "/assets/*")
     .replace(/\b1\d{12}\b/g, "T");
