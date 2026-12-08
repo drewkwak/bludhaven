@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 
-export type IconKind = "recent" | "address" | "sun" | "place" | "map" | "help" | "compare" | "shop" | "landlord";
+export type IconKind = "recent" | "address" | "sun" | "place" | "map" | "help" | "compare" | "shop" | "landlord" | "auto" | "ask";
 
 /** The drawing for one kind of row. */
 export function KindIcon({ kind }: { kind: IconKind }) {
@@ -40,6 +40,10 @@ export function KindIcon({ kind }: { kind: IconKind }) {
         <path d="M2 4l4-1.5 4 1.5 4-1.5v9.5l-4 1.5-4-1.5-4 1.5zM6 2.5v9.5M10 4v9.5" />
       ) : kind === "shop" ? (
         <path d="M2.5 6.5l1-4h9l1 4M2.5 6.5h11M3.5 6.5v7h9v-7M6.5 13.5v-4h3v4" />
+      ) : kind === "auto" ? (
+        <circle cx="8" cy="8" r="1.75" />
+      ) : kind === "ask" ? (
+        <path d="M2.5 3.5h11v7.5H7l-3 2.5V11H2.5z" />
       ) : kind === "help" ? (
         <path d="M8 13.5S2 10 2 6a3 3 0 0 1 6-1 3 3 0 0 1 6 1c0 4-6 7.5-6 7.5z" />
       ) : (
