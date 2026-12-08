@@ -179,12 +179,12 @@ else {
   const a = b.data?.viewer?.accounts?.[0];
   if (!a) unavailable("Billing period", b.errors?.map((e) => e.message).join("; ") ?? "no data");
   else {
-    type Day = { req: number; cpuMs: number; r2A: number; r2B: number; doReq: number; crawl: number };
+    type Day = { req: number; cpuMs: number; r2A: number; r2B: number; doReq: number };
     const days = new Map<string, Day>();
     const at = (d: string): Day => {
       const had = days.get(d);
       if (had) return had;
-      const fresh = { req: 0, cpuMs: 0, r2A: 0, r2B: 0, doReq: 0, crawl: 0 };
+      const fresh = { req: 0, cpuMs: 0, r2A: 0, r2B: 0, doReq: 0 };
       days.set(d, fresh);
       return fresh;
     };
