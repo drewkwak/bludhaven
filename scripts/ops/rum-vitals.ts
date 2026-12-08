@@ -26,10 +26,11 @@ const fields = async (type: string) =>
   (((await gql(`{ __type(name: "${type}") { fields { name } } }`)).data?.__type as { fields?: { name: string }[] } | null)?.fields ?? []).map((f) => f.name);
 const base = "AccountRumWebVitalsEventsAdaptiveGroups";
 const [sums, quants] = await Promise.all([fields(`${base}Sum`), fields(`${base}Quantiles`)]);
-console.log(`Web Analytics vitals fields: sum=${sums.join(",") || "?"} quantiles=${quants.join(",") || "?"}\n`);
 const want = (list: string[], re: RegExp) => list.filter((f) => re.test(f));
-const sumF = want(sums, /^(lcp|cls|inp|fid|fcp|ttfb)(Total|Good|NeedsImprovement|Poor)$/);
-const qF = want(quants, /P75$/);
+const sumF = want(sums, /^(lcp|cls|inp)(Good|NeedsImprovement|Poor)$/);
+// The API takes at most 30 fields a query.
+const qF = want(quants, /^(largestContentfulPaint|interactionToNextPaint|cumulativeLayoutShift|timeToFirstByte)P75$/);
+if (!sumF.length && !qF.length) console.log(`schema fields not found (sum: ${sums.length}, quantiles: ${quants.length})`);
 const until = new Date();
 const since = new Date(until.getTime() - days * 86400e3);
 const r = await gql(
