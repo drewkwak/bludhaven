@@ -754,7 +754,7 @@ function Sources({ ids, boot }: { ids: string[]; boot: Boot }) {
           ))}
         </tbody>
       </table>
-      <p {...stylex.props(s.mth)}><a href={localHref("/catalog")} {...stylex.props(s.a)}>{msg.pl_dos_all_datasets({ n: String(Object.keys(boot.root.datasets).length - 1) })}</a></p>
+      <p {...stylex.props(s.mth)}><a href={localHref("/catalog")} {...stylex.props(s.a)}>{msg.pl_dos_all_datasets({ n: String(boot.listed) })}</a></p>
       <p {...stylex.props(s.mth)}><a href={localHref("/places")} {...stylex.props(s.a)}>{msg.pl_dos_every_place()}</a></p>
     </div>
   );
