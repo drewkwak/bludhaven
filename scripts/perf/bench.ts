@@ -20,7 +20,7 @@ if (!/^https?:\/\//.test(base)) {
 }
 const arg = (name: string, d: string) => {
   const i = process.argv.indexOf(`--${name}`);
-  return i > 0 ? process.argv[i + 1]! : d;
+  return i > 0 ? (process.argv[i + 1] ?? d) : d;
 };
 const prod = /pier\.nyc/.test(base);
 const N = Math.min(prod ? 3 : 20, Number(arg("n", "6")));
@@ -57,7 +57,7 @@ async function hit(path: string): Promise<Sample> {
       ttfb,
       total,
       bytes: body.byteLength,
-      cold: /isolate;desc=cold/.test(st) || undefined,
+      cold: /isolate;desc=cold/.test(st) ? true : undefined,
       app: app ? Number(app) : undefined,
       pub: /pub;dur=[\d.]+;desc="([^"]*)"/.exec(st)?.[1],
     };
@@ -77,7 +77,9 @@ const pick = <T>(xs: T[], k: number) => {
   const a = [...new Set(xs)];
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(rand() * (i + 1));
-    [a[i], a[j]] = [a[j]!, a[i]!];
+    const t = a[i];
+    const u = a[j];
+    if (t !== undefined && u !== undefined) [a[i], a[j]] = [u, t];
   }
   return a.slice(0, k);
 };
@@ -91,17 +93,19 @@ const add = (kind: string, path: string) => {
 const kindOf = (path: string) => {
   const m = /^\/(?:es\/)?([a-z-]+)\//.exec(path);
   if (path === "/" || path === "/es/" || path === "/es") return "home";
-  return m ? m[1]! : path.replace(/^\/(?:es\/)?/, "").replace(/\?.*/, "") || "home";
+  if (m?.[1]) return m[1];
+  const rest = path.replace(/^\/(?:es\/)?/, "").replace(/\?.*/, "");
+  return rest === "" ? "home" : rest;
 };
 
 const index = await text("/sitemap.xml");
 const maps = [...index.matchAll(/<loc>([^<]+)<\/loc>/g)]
-  .map((m) => new URL(m[1]!).pathname)
+  .map((m) => new URL(m[1] ?? "/", base).pathname)
   .filter((p) => !p.startsWith("/sitemaps/es/"));
 for (const m of pick(maps, 40)) {
   const body = await text(m);
   for (const loc of pick(
-    [...body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((x) => new URL(x[1]!).pathname),
+    [...body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((x) => new URL(x[1] ?? "/", base).pathname),
     60,
   ))
     add(kindOf(loc), loc);
@@ -145,10 +149,10 @@ for (const k of pageKinds) {
   for (const p of (kinds.get(k) ?? []).slice(0, k === "b" ? 12 : 4)) {
     const html = await text(p);
     for (const m of html.matchAll(/(?:src|href)="(\/(?:streetmap|placemap|poster|ground)\.svg[^"]*)"/g))
-      add(m[1]!.slice(1).replace(/\.svg.*/, ".svg"), m[1]!.replace(/&amp;/g, "&"));
+      add((m[1] ?? "").slice(1).replace(/\.svg.*/, ".svg"), (m[1] ?? "").replace(/&amp;/g, "&"));
     // Pages not in the sitemaps (noindex: landlord networks, comparisons) are reached by links.
     for (const m of html.matchAll(/href="(\/(?:o\/[0-9a-f]{10}|compare\?[^"]+))"/g))
-      links.push(m[1]!.replace(/&amp;/g, "&"));
+      links.push((m[1] ?? "").replace(/&amp;/g, "&"));
   }
 }
 for (const l of links) add(kindOf(l), l);
@@ -156,7 +160,7 @@ for (const l of links) add(kindOf(l), l);
 // --- Measure -------------------------------------------------------------------------------------
 const q = (xs: number[], p: number) => {
   const s = [...xs].sort((a, b) => a - b);
-  return s.length ? s[Math.min(s.length - 1, Math.floor(p * s.length))]! : NaN;
+  return s.length ? (s[Math.min(s.length - 1, Math.floor(p * s.length))] ?? NaN) : NaN;
 };
 interface Row {
   kind: string;
