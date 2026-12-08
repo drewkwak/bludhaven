@@ -109,13 +109,17 @@ add("ask/status", "/api/v1/ask/status");
 
 // Endpoints the pages call: images drawn by the server (street, place and poster maps, ground).
 const pageKinds = [...kinds.keys()].filter((k) => !k.includes("/") && k !== "sitemap");
+const links: string[] = [];
 for (const k of pageKinds) {
-  for (const p of (kinds.get(k) ?? []).slice(0, 4)) {
+  for (const p of (kinds.get(k) ?? []).slice(0, k === "b" ? 12 : 4)) {
     const html = await text(p);
     for (const m of html.matchAll(/(?:src|href)="(\/(?:streetmap|placemap|poster|ground)\.svg[^"]*)"/g))
       add(m[1]!.slice(1).replace(/\.svg.*/, ".svg"), m[1]!.replace(/&amp;/g, "&"));
+    // Pages not in the sitemaps (noindex: landlord networks, comparisons) are reached by links.
+    for (const m of html.matchAll(/href="(\/(?:o\/[0-9a-f]{10}|compare\?[^"]+))"/g)) links.push(m[1]!.replace(/&amp;/g, "&"));
   }
 }
+for (const l of links) add(kindOf(l), l);
 
 // --- Measure -------------------------------------------------------------------------------------
 const q = (xs: number[], p: number) => {
