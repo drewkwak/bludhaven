@@ -42,7 +42,10 @@ interface Sample {
 async function hit(path: string): Promise<Sample> {
   const t0 = performance.now();
   try {
-    const r = await fetch(`${base}${path}`, { headers: { "user-agent": UA, "accept-encoding": "gzip, br" }, redirect: "manual" });
+    const r = await fetch(`${base}${path}`, {
+      headers: { "user-agent": UA, "accept-encoding": "gzip, br" },
+      redirect: "manual",
+    });
     const ttfb = performance.now() - t0;
     const body = await r.arrayBuffer();
     const total = performance.now() - t0;
@@ -69,7 +72,7 @@ const text = async (path: string) => {
 
 // A seeded shuffle, so a run is reproducible with --seed and different runs pick different pages.
 let seed = Number(arg("seed", String(Date.now() % 1e6)));
-const rand = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+const rand = () => (seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;
 const pick = <T>(xs: T[], k: number) => {
   const a = [...new Set(xs)];
   for (let i = a.length - 1; i > 0; i--) {
@@ -92,16 +95,44 @@ const kindOf = (path: string) => {
 };
 
 const index = await text("/sitemap.xml");
-const maps = [...index.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]!).pathname).filter((p) => !p.startsWith("/sitemaps/es/"));
+const maps = [...index.matchAll(/<loc>([^<]+)<\/loc>/g)]
+  .map((m) => new URL(m[1]!).pathname)
+  .filter((p) => !p.startsWith("/sitemaps/es/"));
 for (const m of pick(maps, 40)) {
   const body = await text(m);
-  for (const loc of pick([...body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((x) => new URL(x[1]!).pathname), 60)) add(kindOf(loc), loc);
+  for (const loc of pick(
+    [...body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((x) => new URL(x[1]!).pathname),
+    60,
+  ))
+    add(kindOf(loc), loc);
 }
 for (const p of ["/", "/compare", "/catalog", "/places", "/stories", "/benefits"]) add(kindOf(p), p);
 // Address searches people type, and points across the five boroughs for locate.
-for (const q of ["350 5th ave", "1 centre st", "20 w 34th st", "100 gold st", "1 police plaza", "250 broadway", "30 rockefeller plaza", "200 eastern pkwy", "1 main st brooklyn", "4 penn plaza", "89 e 42nd st", "11 wall st"])
+for (const q of [
+  "350 5th ave",
+  "1 centre st",
+  "20 w 34th st",
+  "100 gold st",
+  "1 police plaza",
+  "250 broadway",
+  "30 rockefeller plaza",
+  "200 eastern pkwy",
+  "1 main st brooklyn",
+  "4 penn plaza",
+  "89 e 42nd st",
+  "11 wall st",
+])
   add("api/search", `/api/v1/search?q=${encodeURIComponent(q)}`);
-for (const [lat, lon] of [[40.7484, -73.9857], [40.6782, -73.9442], [40.7282, -73.7949], [40.8448, -73.8648], [40.5795, -74.1502], [40.7128, -74.006], [40.6501, -73.9496], [40.758, -73.9855]])
+for (const [lat, lon] of [
+  [40.7484, -73.9857],
+  [40.6782, -73.9442],
+  [40.7282, -73.7949],
+  [40.8448, -73.8648],
+  [40.5795, -74.1502],
+  [40.7128, -74.006],
+  [40.6501, -73.9496],
+  [40.758, -73.9855],
+])
   add("api/locate", `/api/v1/locate?lat=${lat}&lon=${lon}`);
 add("pub/manifest", "/pub/manifest.json");
 add("sitemap", "/sitemap.xml");
@@ -116,7 +147,8 @@ for (const k of pageKinds) {
     for (const m of html.matchAll(/(?:src|href)="(\/(?:streetmap|placemap|poster|ground)\.svg[^"]*)"/g))
       add(m[1]!.slice(1).replace(/\.svg.*/, ".svg"), m[1]!.replace(/&amp;/g, "&"));
     // Pages not in the sitemaps (noindex: landlord networks, comparisons) are reached by links.
-    for (const m of html.matchAll(/href="(\/(?:o\/[0-9a-f]{10}|compare\?[^"]+))"/g)) links.push(m[1]!.replace(/&amp;/g, "&"));
+    for (const m of html.matchAll(/href="(\/(?:o\/[0-9a-f]{10}|compare\?[^"]+))"/g))
+      links.push(m[1]!.replace(/&amp;/g, "&"));
   }
 }
 for (const l of links) add(kindOf(l), l);
@@ -148,15 +180,35 @@ const pages = rows.filter((r) => !/\/|\.svg|sitemap/.test(r.kind));
 const endpoints = rows.filter((r) => /\/|\.svg|sitemap/.test(r.kind));
 const table = (title: string, rs: Row[]) => {
   console.log(`\n${title}  (ms; first = n different URLs once each, repeat = one URL again)`);
-  console.log("kind                 n  first p50  p90   max | repeat p50  p90 | KB p50 | cold | errors | slowest first URL");
-  const sorted = [...rs].sort((a, b) => q(b.first.map((s) => s.total), 0.5) - q(a.first.map((s) => s.total), 0.5));
+  console.log(
+    "kind                 n  first p50  p90   max | repeat p50  p90 | KB p50 | cold | errors | slowest first URL",
+  );
+  const sorted = [...rs].sort(
+    (a, b) =>
+      q(
+        b.first.map((s) => s.total),
+        0.5,
+      ) -
+      q(
+        a.first.map((s) => s.total),
+        0.5,
+      ),
+  );
   for (const r of sorted) {
-    const f = r.first.map((s) => s.total), rp = r.repeat.map((s) => s.total);
+    const f = r.first.map((s) => s.total),
+      rp = r.repeat.map((s) => s.total);
     const bad = [...r.first, ...r.repeat].filter((s) => s.status !== 200 && s.status !== 304);
     const worst = [...r.first].sort((a, b) => b.total - a.total)[0];
     console.log(
       `${r.kind.padEnd(18)} ${String(r.first.length).padStart(3)} ${ms(q(f, 0.5))}${ms(q(f, 0.9))}${ms(Math.max(...f))} | ${ms(q(rp, 0.5))}${ms(q(rp, 0.9))} |` +
-        `${String(Math.round(q(r.first.map((s) => s.bytes), 0.5) / 1024)).padStart(7)} | ${String([...r.first, ...r.repeat].filter((s) => s.cold).length).padStart(4)} | ` +
+        `${String(
+          Math.round(
+            q(
+              r.first.map((s) => s.bytes),
+              0.5,
+            ) / 1024,
+          ),
+        ).padStart(7)} | ${String([...r.first, ...r.repeat].filter((s) => s.cold).length).padStart(4)} | ` +
         `${bad.length ? bad.map((s) => s.status).join(",") : "-"}`.padEnd(6) +
         ` | ${worst?.url ?? ""} ${worst?.pub ? `(${worst.pub})` : ""}`,
     );
