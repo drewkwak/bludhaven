@@ -23,14 +23,21 @@ async function gql(query: string, variables: Record<string, unknown> = {}): Prom
 }
 // The node's field names, read from the schema so a renamed field shows up as a message, not a crash.
 const fields = async (type: string) =>
-  (((await gql(`{ __type(name: "${type}") { fields { name } } }`)).data?.__type as { fields?: { name: string }[] } | null)?.fields ?? []).map((f) => f.name);
+  (
+    (
+      (await gql(`{ __type(name: "${type}") { fields { name } } }`)).data?.__type as {
+        fields?: { name: string }[];
+      } | null
+    )?.fields ?? []
+  ).map((f) => f.name);
 const base = "AccountRumWebVitalsEventsAdaptiveGroups";
 const [sums, quants] = await Promise.all([fields(`${base}Sum`), fields(`${base}Quantiles`)]);
 const want = (list: string[], re: RegExp) => list.filter((f) => re.test(f));
 const sumF = want(sums, /^(lcp|cls|inp)(Good|NeedsImprovement|Poor)$/);
 // The API takes at most 30 fields a query.
 const qF = want(quants, /^(largestContentfulPaint|interactionToNextPaint|cumulativeLayoutShift|timeToFirstByte)P75$/);
-if (!sumF.length && !qF.length) console.log(`schema fields not found (sum: ${sums.length}, quantiles: ${quants.length})`);
+if (!sumF.length && !qF.length)
+  console.log(`schema fields not found (sum: ${sums.length}, quantiles: ${quants.length})`);
 const until = new Date();
 const since = new Date(until.getTime() - days * 86400e3);
 const r = await gql(
@@ -39,7 +46,12 @@ const r = await gql(
       count ${sumF.length ? `sum { ${sumF.join(" ")} }` : ""} ${qF.length ? `quantiles { ${qF.join(" ")} }` : ""} dimensions { requestPath deviceType } } } } }`,
   { acc: account, since: since.toISOString(), until: until.toISOString() },
 );
-type Row = { count: number; sum?: Record<string, number>; quantiles?: Record<string, number>; dimensions: { requestPath: string; deviceType: string } };
+type Row = {
+  count: number;
+  sum?: Record<string, number>;
+  quantiles?: Record<string, number>;
+  dimensions: { requestPath: string; deviceType: string };
+};
 const rows = ((r.data?.viewer as { accounts?: { v?: Row[] }[] })?.accounts?.[0]?.v ?? []) as Row[];
 if (!rows.length) {
   console.log(`no Web Analytics vitals rows (${JSON.stringify(r.errors ?? []).slice(0, 400)})`);
@@ -71,7 +83,9 @@ for (const x of rows) {
   add(`(all) | ${x.dimensions.deviceType}`, x);
 }
 const share = (a: Acc, m: string) => {
-  const g = a.s[`${m}Good`] ?? 0, ni = a.s[`${m}NeedsImprovement`] ?? 0, p = a.s[`${m}Poor`] ?? 0;
+  const g = a.s[`${m}Good`] ?? 0,
+    ni = a.s[`${m}NeedsImprovement`] ?? 0,
+    p = a.s[`${m}Poor`] ?? 0;
   const t = g + ni + p;
   return t ? `${Math.round((100 * g) / t)}/${Math.round((100 * ni) / t)}/${Math.round((100 * p) / t)} of ${t}` : "–";
 };
@@ -89,6 +103,8 @@ console.log("|---|---|---|---|---|---|---|---|---|---|");
 for (const [k, a] of [...by].sort((x, y) => y[1].n - x[1].n)) {
   if (a.n < 3) continue;
   const [page, dev] = k.split(" | ");
-  console.log(`| \`${page}\` | ${dev} | ${a.n} | ${share(a, "lcp")} | ${p75(a, /^(largestContentfulPaint|lcp)/i)} | ${share(a, "inp")} | ${p75(a, /^(interactionToNextPaint|inp)/i)} | ${share(a, "cls")} | ${p75(a, /^(cumulativeLayoutShift|cls)/i)} | ${p75(a, /^timeToFirstByte/i)} |`);
+  console.log(
+    `| \`${page}\` | ${dev} | ${a.n} | ${share(a, "lcp")} | ${p75(a, /^(largestContentfulPaint|lcp)/i)} | ${share(a, "inp")} | ${p75(a, /^(interactionToNextPaint|inp)/i)} | ${share(a, "cls")} | ${p75(a, /^(cumulativeLayoutShift|cls)/i)} | ${p75(a, /^timeToFirstByte/i)} |`,
+  );
 }
 export {};
