@@ -23,7 +23,7 @@ const arg = (name: string, d: string) => {
   return i > 0 ? (process.argv[i + 1] ?? d) : d;
 };
 const prod = /pier\.nyc/.test(base);
-const N = Math.min(prod ? 3 : 20, Number(arg("n", "6")));
+const N = Math.min(prod ? 3 : 40, Number(arg("n", "6")));
 const REPEAT = Math.min(prod ? 3 : 20, Number(arg("repeat", "8")));
 const only = arg("only", "").split(",").filter(Boolean);
 const UA = "Mozilla/5.0 (compatible; PierInternal bench)";
@@ -52,14 +52,19 @@ interface Sample {
  * Two deployments of the same data that answer alike give the same string.
  */
 function normalized(b: ArrayBuffer) {
-  return new TextDecoder()
-    .decode(b)
-    .replace(/<meta name="[\w-]*verification"[^>]*>/g, "")
-    .replace(/https?:\/\/[\w.-]+\.workers\.dev|https:\/\/(?:www\.)?pier\.nyc/g, "ORIGIN")
-    .replace(/nonce="[^"]*"/g, 'nonce=""')
-    .replace(/<meta property="csp-nonce" content="[^"]*"/g, '<meta property="csp-nonce" content=""')
-    .replace(/\/assets\/[\w.-]+/g, "/assets/*")
-    .replace(/\b1\d{12}\b/g, "T");
+  return (
+    new TextDecoder()
+      .decode(b)
+      .replace(/<meta name="[\w-]*verification"[^>]*>/g, "")
+      // The router's copy of the same tags, and its object numbering, which those tags shift.
+      .replace(/verify:\$R\[\d+\]=\[[^\]]*\]\]?/g, "verify:[]")
+      .replace(/\$R\[\d+\]/g, "$R")
+      .replace(/https?:\/\/[\w.-]+\.workers\.dev|https:\/\/(?:www\.)?pier\.nyc/g, "ORIGIN")
+      .replace(/nonce="[^"]*"/g, 'nonce=""')
+      .replace(/<meta property="csp-nonce" content="[^"]*"/g, '<meta property="csp-nonce" content=""')
+      .replace(/\/assets\/[\w.-]+/g, "/assets/*")
+      .replace(/\b1\d{12}\b/g, "T")
+  );
 }
 
 async function hit(path: string, origin = base): Promise<Sample> {
@@ -299,8 +304,15 @@ if (vs) {
         pc,
       );
     const x = (a: number, b: number) => `${(a / b).toFixed(2)}x`.padStart(7);
+    // Each URL's own before/after ratio, then their median: a slow lot is slow on both, so the
+    // pair says more than two medians taken apart.
+    const after = new Map(o.first.map((y) => [y.url, y.total]));
+    const ratios = r.first.flatMap((y) => {
+      const b = after.get(y.url);
+      return b ? [y.total / b] : [];
+    });
     console.log(
-      `  ${r.kind.padEnd(18)} p50 ${ms(t(r.first, 0.5))} -> ${ms(t(o.first, 0.5))} ${x(t(r.first, 0.5), t(o.first, 0.5))}   p90 ${ms(t(r.first, 0.9))} -> ${ms(t(o.first, 0.9))} ${x(t(r.first, 0.9), t(o.first, 0.9))}   repeat p50 ${ms(t(r.repeat, 0.5))} -> ${ms(t(o.repeat, 0.5))}`,
+      `  ${r.kind.padEnd(18)} p50 ${ms(t(r.first, 0.5))} -> ${ms(t(o.first, 0.5))} ${x(t(r.first, 0.5), t(o.first, 0.5))}   p90 ${ms(t(r.first, 0.9))} -> ${ms(t(o.first, 0.9))} ${x(t(r.first, 0.9), t(o.first, 0.9))}   per-URL median ${q(ratios, 0.5).toFixed(2)}x   repeat p50 ${ms(t(r.repeat, 0.5))} -> ${ms(t(o.repeat, 0.5))}`,
     );
   }
 }

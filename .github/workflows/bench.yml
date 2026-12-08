@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       origin: { description: "Origin to measure (default: staging's main hostname)", required: false }
-      n: { description: Different URLs per kind, required: false, default: "12" }
+      n: { description: Different URLs per kind, required: false, default: "24" }
   pull_request:
     types: [opened, synchronize, labeled]
 concurrency: { group: "bench-${{ github.ref }}", cancel-in-progress: true }
@@ -72,7 +72,7 @@ jobs:
       - name: Staging (before) and the preview (after), same URLs in turns
         run: |
           vs=${{ steps.o.outputs.preview }}
-          bun scripts/perf/bench.ts "${{ steps.o.outputs.staging }}" ${vs:+--vs "$vs"} --n "${{ inputs.n || '12' }}" --seed "$SEED" --json staging.json > staging.txt; cat staging.txt
+          bun scripts/perf/bench.ts "${{ steps.o.outputs.staging }}" ${vs:+--vs "$vs"} --n "${{ inputs.n || '24' }}" --seed "$SEED" --json staging.json > staging.txt; cat staging.txt
           { echo "### Staging and preview"; echo '```'; cat staging.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Production (what people get; few requests, internal User-Agent)
         if: always()
