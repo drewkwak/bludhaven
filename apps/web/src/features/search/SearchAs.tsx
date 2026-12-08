@@ -17,8 +17,10 @@ import { KindIcon, type IconKind } from "./KindIcon";
 import { useReading, useSearchAs } from "../../lib/searchAs";
 
 /** Each kind's name, icon and an example, in the page's language. */
-export const KINDS: { as: SearchAs; icon: IconKind; name: () => string; sub: () => string }[] = [
-  { as: "auto", icon: "auto", name: m.search_as_auto, sub: m.search_as_auto_sub },
+type Kind = { as: SearchAs; icon: IconKind; name: () => string; sub: () => string };
+const AUTO: Kind = { as: "auto", icon: "auto", name: m.search_as_auto, sub: m.search_as_auto_sub };
+export const KINDS: Kind[] = [
+  AUTO,
   { as: "address", icon: "address", name: m.search_as_address, sub: m.search_as_address_sub },
   { as: "place", icon: "place", name: m.search_as_place, sub: m.search_as_place_sub },
   { as: "landlord", icon: "landlord", name: m.search_as_landlord, sub: m.search_as_landlord_sub },
@@ -26,7 +28,7 @@ export const KINDS: { as: SearchAs; icon: IconKind; name: () => string; sub: () 
   { as: "question", icon: "ask", name: m.search_as_question, sub: m.search_as_question_sub },
 ];
 
-const kindOf = (as: SearchAs) => KINDS.find((k) => k.as === as) ?? KINDS[0]!;
+const kindOf = (as: SearchAs) => KINDS.find((k) => k.as === as) ?? AUTO;
 export const kindName = (as: SearchAs) => kindOf(as).name();
 
 /** The tag at the end of a box with text: what the words read as, or the kind the reader picked. */
@@ -36,27 +38,14 @@ export function ReadTag({ text, input }: { text: string; input: HTMLInputElement
   const btn = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const picked = as !== "auto";
-  const shown: SearchAs | null = picked ? as : text.trim() ? (reading ?? "auto") : null;
+  // The kind picked; else, once there is text, what it reads as ("anything" when nothing more is known).
+  let shown: SearchAs | null = null;
+  if (picked) shown = as;
+  else if (text.trim()) shown = reading ?? "auto";
   useEffect(() => {
     if (!shown) setOpen(false);
   }, [shown]);
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: PointerEvent) => {
-      const n = e.target instanceof Node ? e.target : null;
-      if (n && (btn.current?.contains(n) || (n instanceof Element && n.closest(`[${PANE}]`)))) return;
-      setOpen(false);
-    };
-    const esc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    addEventListener("pointerdown", away, true);
-    addEventListener("keydown", esc, true);
-    return () => {
-      removeEventListener("pointerdown", away, true);
-      removeEventListener("keydown", esc, true);
-    };
-  }, [open]);
+  useAwayClose(open, () => setOpen(false), btn);
   if (!shown) return null;
   const k = kindOf(shown);
   return (
@@ -79,20 +68,12 @@ export function ReadTag({ text, input }: { text: string; input: HTMLInputElement
           <span>{k.name()}</span>
         </button>
         {picked ? (
-          <button
-            type="button"
-            aria-label={m.search_as_back()}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => {
+          <TagClear
+            onClear={() => {
               setAs("auto");
               input?.focus();
             }}
-            {...stylex.props(s.clear)}
-          >
-            <svg aria-hidden="true" viewBox="0 0 10 10" {...stylex.props(s.x)}>
-              <path d="M2.5 2.5l5 5M7.5 2.5l-5 5" />
-            </svg>
-          </button>
+          />
         ) : null}
       </span>
       {open && input && !document.getElementById(READ_ROW_ID)
@@ -109,6 +90,46 @@ export function ReadTag({ text, input }: { text: string; input: HTMLInputElement
           )
         : null}
     </>
+  );
+}
+
+/** Closes an open pane on a press outside it and its button, or on Escape. */
+function useAwayClose(open: boolean, close: () => void, btn: React.RefObject<HTMLButtonElement | null>) {
+  const shut = useRef(close);
+  shut.current = close;
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      const n = e.target instanceof Node ? e.target : null;
+      if (n && (btn.current?.contains(n) || (n instanceof Element && n.closest(`[${PANE}]`)))) return;
+      shut.current();
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") shut.current();
+    };
+    addEventListener("pointerdown", away, true);
+    addEventListener("keydown", esc, true);
+    return () => {
+      removeEventListener("pointerdown", away, true);
+      removeEventListener("keydown", esc, true);
+    };
+  }, [open, btn]);
+}
+
+/** The × on a picked kind's tag: back to Anything. */
+function TagClear({ onClear }: { onClear: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={m.search_as_back()}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={onClear}
+      {...stylex.props(s.clear)}
+    >
+      <svg aria-hidden="true" viewBox="0 0 10 10" {...stylex.props(s.x)}>
+        <path d="M2.5 2.5l5 5M7.5 2.5l-5 5" />
+      </svg>
+    </button>
   );
 }
 

@@ -211,11 +211,23 @@ export function BusinessSuggest({
   }, [open, active, input, rows]);
 
   // What Enter opens: the chosen row's kind, told to the box so its tag can name it.
-  const chosen: SearchAs | null = !open || active < 0 ? null : active < nPlaces ? "place" : active < firstLand ? "business" : "landlord";
+  const chosenKind = (): SearchAs | null => {
+    if (!open || active < 0) return null;
+    if (active < nPlaces) return "place";
+    return active < firstLand ? "business" : "landlord";
+  };
+  const chosen = chosenKind();
+  const tell = useRef(onReading);
+  tell.current = onReading;
   useEffect(() => {
-    onReading?.(chosen);
+    tell.current?.(chosen);
   }, [chosen]);
-  useEffect(() => () => onReading?.(null), []);
+  useEffect(() => () => tell.current?.(null), []);
+  // The kinds these words find rows for, and a question: the readings offered above the rows.
+  const found: SearchAs[] = ["question"];
+  if (allLand.length) found.unshift("landlord");
+  if (allHits.length) found.unshift("business");
+  if (places.length) found.unshift("place");
   if (!open) return null;
   return createPortal(
     <div
@@ -225,7 +237,7 @@ export function BusinessSuggest({
       style={dropAt(input, input.closest("header") ? undefined : layout.rail)}
       onMouseDown={(e) => e.preventDefault()}
     >
-      <ReadAsRow input={input} kinds={[...(places.length ? (["place"] as const) : []), ...(allHits.length ? (["business"] as const) : []), ...(allLand.length ? (["landlord"] as const) : []), "question"]} />
+      <ReadAsRow input={input} kinds={found} />
       <ul id={BUSINESS_LIST_ID} role="listbox" aria-label={nPlaces ? m.app_biz_places_and() : m.app_biz_businesses()} {...stylex.props(s.list)}>
         {nPlaces ? <li role="presentation" {...stylex.props(drop.cap, drop.capIcon)}>{m.app_biz_places()}</li> : null}
         {places.slice(0, nPlaces).map((p, i) => (

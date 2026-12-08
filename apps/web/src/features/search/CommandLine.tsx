@@ -260,7 +260,12 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   // when the box suggests addresses, the chosen row's kind when a list of places, businesses or
   // landlords is open, a question when the words are one; else nothing more than "anything".
   const [listKind, setListKind] = useState<Reading>(null);
-  const reading: Reading = !q.trim() ? null : hits.length || looksLikeAddress(q) ? "address" : listKind ?? (questionShaped(q) ? "question" : null);
+  const readAs = (): Reading => {
+    if (!q.trim()) return null;
+    if (hits.length || looksLikeAddress(q)) return "address";
+    return listKind ?? (questionShaped(q) ? "question" : null);
+  };
+  const reading = readAs();
   useEffect(() => setReading(reading), [reading]);
   // With a stack open, words that edit it ("citywide", "only in Queens") are no place to open: the
   // place lists stay shut so Enter edits the stack (QA-408). The reader loads once a stack is open.

@@ -16,6 +16,13 @@ export function KindIcon({ kind }: { kind: IconKind }) {
         <path d="M8.25 8h6M12 8v2.25M14.25 8v1.75" />
       </svg>
     );
+  // A dot: anything. A speech bubble: a question.
+  if (kind === "auto" || kind === "ask")
+    return (
+      <svg viewBox="0 0 16 16" aria-hidden="true" {...stylex.props(s.icon)}>
+        {kind === "auto" ? <circle cx="8" cy="8" r="1.75" /> : <path d="M2.5 3.5h11v7.5H7l-3 2.5V11H2.5z" />}
+      </svg>
+    );
   return (
     <svg viewBox="0 0 16 16" aria-hidden="true" {...stylex.props(s.icon)}>
       {kind === "recent" ? (
@@ -40,10 +47,7 @@ export function KindIcon({ kind }: { kind: IconKind }) {
         <path d="M2 4l4-1.5 4 1.5 4-1.5v9.5l-4 1.5-4-1.5-4 1.5zM6 2.5v9.5M10 4v9.5" />
       ) : kind === "shop" ? (
         <path d="M2.5 6.5l1-4h9l1 4M2.5 6.5h11M3.5 6.5v7h9v-7M6.5 13.5v-4h3v4" />
-      ) : kind === "auto" ? (
-        <circle cx="8" cy="8" r="1.75" />
-      ) : kind === "ask" ? (
-        <path d="M2.5 3.5h11v7.5H7l-3 2.5V11H2.5z" />
+
       ) : kind === "help" ? (
         <path d="M8 13.5S2 10 2 6a3 3 0 0 1 6-1 3 3 0 0 1 6 1c0 4-6 7.5-6 7.5z" />
       ) : (
