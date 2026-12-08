@@ -57,14 +57,15 @@ function normalized(b: ArrayBuffer) {
     .replace(/<meta name="[\w-]*verification"[^>]*>/g, "")
     .replace(/https?:\/\/[\w.-]+\.workers\.dev|https:\/\/(?:www\.)?pier\.nyc/g, "ORIGIN")
     .replace(/nonce="[^"]*"/g, 'nonce=""')
+    .replace(/<meta property="csp-nonce" content="[^"]*"/g, '<meta property="csp-nonce" content=""')
     .replace(/\/assets\/[\w.-]+/g, "/assets/*")
     .replace(/\b1\d{12}\b/g, "T");
 }
 
-async function hit(path: string): Promise<Sample> {
+async function hit(path: string, origin = base): Promise<Sample> {
   const t0 = performance.now();
   try {
-    const r = await fetch(`${base}${path}`, {
+    const r = await fetch(`${origin}${path}`, {
       headers: { "user-agent": UA, "accept-encoding": "gzip, br", "x-pier-trace": "1" },
       redirect: "manual",
     });
@@ -197,24 +198,43 @@ interface Row {
   first: Sample[];
   repeat: Sample[];
 }
+// --vs <origin>: a second deployment of the same data (a preview beside staging), asked for each
+// URL right after the first one, in turns (which goes first alternates), so both see the same
+// moment's storage and network: a fair before and after.
+const vs = arg("vs", "").replace(/\/$/, "");
 const rows: Row[] = [];
+const rowsVs: Row[] = [];
+let turn = 0;
+/** One URL on the first deployment, and on --vs right before or after it. */
+async function both(u: string, a: Sample[], b: Sample[]) {
+  if (!vs) return void a.push(await hit(u));
+  if (turn++ % 2) {
+    b.push(await hit(u, vs));
+    a.push(await hit(u));
+  } else {
+    a.push(await hit(u));
+    b.push(await hit(u, vs));
+  }
+}
 for (const [kind, urls] of kinds) {
   const chosen = pick(
     urls.filter((u) => !opened.has(u)),
     N,
   );
-  const first: Sample[] = [];
-  for (const u of chosen) first.push(await hit(u));
-  const repeat: Sample[] = [];
-  for (let i = 0; i < REPEAT && chosen[0]; i++) repeat.push(await hit(chosen[0]));
+  const first: Sample[] = [],
+    firstVs: Sample[] = [];
+  for (const u of chosen) await both(u, first, firstVs);
+  const repeat: Sample[] = [],
+    repeatVs: Sample[] = [];
+  for (let i = 0; i < REPEAT && chosen[0]; i++) await both(chosen[0], repeat, repeatVs);
   rows.push({ kind, first, repeat });
+  if (vs) rowsVs.push({ kind, first: firstVs, repeat: repeatVs });
   process.stderr.write(".");
 }
 process.stderr.write("\n");
 
 const ms = (x: number) => (Number.isFinite(x) ? `${Math.round(x)}`.padStart(6) : "     -");
-const pages = rows.filter((r) => !/\/|\.svg|sitemap/.test(r.kind));
-const endpoints = rows.filter((r) => /\/|\.svg|sitemap/.test(r.kind));
+const isEndpoint = (r: Row) => /\/|\.svg|sitemap/.test(r.kind);
 const table = (title: string, rs: Row[]) => {
   console.log(`\n${title}  (ms; first = n different URLs once each, repeat = one URL again)`);
   console.log(
@@ -255,8 +275,35 @@ const table = (title: string, rs: Row[]) => {
   return sorted.find((r) => r.first.length >= 3);
 };
 console.log(`bench ${base}  n=${N} repeat=${REPEAT} seed=${arg("seed", "")}  ${new Date().toISOString()}`);
-const p = table("Pages", pages);
-const e = table("Endpoints", endpoints);
+const p = table(
+  "Pages",
+  rows.filter((r) => !isEndpoint(r)),
+);
+const e = table("Endpoints", rows.filter(isEndpoint));
+if (vs) {
+  console.log(`\n--vs ${vs}`);
+  table(
+    "Pages",
+    rowsVs.filter((r) => !isEndpoint(r)),
+  );
+  table("Endpoints", rowsVs.filter(isEndpoint));
+  console.log(
+    `\nBefore (${base}) and after (${vs}), first visits, same URLs in turns: p50 and p90 ms, and how many times faster`,
+  );
+  for (const r of rows) {
+    const o = rowsVs.find((x) => x.kind === r.kind);
+    if (!o || r.first.length < 3) continue;
+    const t = (xs: Sample[], pc: number) =>
+      q(
+        xs.map((x) => x.total),
+        pc,
+      );
+    const x = (a: number, b: number) => `${(a / b).toFixed(2)}x`.padStart(7);
+    console.log(
+      `  ${r.kind.padEnd(18)} p50 ${ms(t(r.first, 0.5))} -> ${ms(t(o.first, 0.5))} ${x(t(r.first, 0.5), t(o.first, 0.5))}   p90 ${ms(t(r.first, 0.9))} -> ${ms(t(o.first, 0.9))} ${x(t(r.first, 0.9), t(o.first, 0.9))}   repeat p50 ${ms(t(r.repeat, 0.5))} -> ${ms(t(o.repeat, 0.5))}`,
+    );
+  }
+}
 // The slowest first visit of each, read by read: which reads wait on which.
 for (const r of [p, e]) {
   const worst = [...(r?.first ?? [])].sort((a, b) => b.total - a.total)[0];
@@ -280,12 +327,12 @@ function firstDifference(url: string, a: string, b: string) {
 /** An earlier run's file (this script's own --json). */
 const hasRows = (x: unknown): x is { rows: Row[] } =>
   typeof x === "object" && x !== null && "rows" in x && Array.isArray(x.rows);
-function compareWith(file: string, earlier: { rows: Row[] }) {
+function compareWith(file: string, earlier: { rows: Row[] }, now: Row[] = rows) {
   const before = new Map<string, string>();
   for (const r of earlier.rows)
     for (const x of [...r.first, ...r.repeat]) if (x.status === 200 && x.body != null) before.set(x.url, x.body);
   console.log(`\nSame answers as ${file}:`);
-  for (const r of rows) {
+  for (const r of now) {
     let alike = 0,
       differ = 0,
       first = "";
@@ -304,6 +351,7 @@ function compareWith(file: string, earlier: { rows: Row[] }) {
 }
 // --same <earlier run's json>: is every URL both runs opened answered alike (normalized)? Run on a
 // preview against staging's file, it shows a speed-up changed nothing a visitor gets.
+if (vs) compareWith(base, { rows }, rowsVs);
 if (same) {
   const earlier: unknown = await Bun.file(same).json();
   if (hasRows(earlier)) compareWith(same, earlier);

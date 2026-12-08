@@ -1,13 +1,14 @@
 # Latency benchmark (scripts/perf/bench.ts): every page kind and GET endpoint, first visit and
 # repeat, from outside. Reports only. On a pull request that changes the script or this file, or
-# that carries the "bench" label: staging (main's code) and the PR's own preview, same pages, so
-# the two tables are a before and after. From the Actions tab: any origin.
+# that carries the "bench" label: staging (main's code) and the PR's own preview, each URL asked of
+# both in turns, so the tables are a fair before and after, and whether both answered alike; then
+# production, lightly. From the Actions tab: any origin.
 name: bench
 on:
   workflow_dispatch:
     inputs:
       origin: { description: "Origin to measure (default: staging's main hostname)", required: false }
-      n: { description: Different URLs per kind, required: false, default: "8" }
+      n: { description: Different URLs per kind, required: false, default: "12" }
   pull_request:
     types: [opened, synchronize, labeled]
 concurrency: { group: "bench-${{ github.ref }}", cancel-in-progress: true }
@@ -68,11 +69,11 @@ jobs:
             done
             echo "::warning::no preview for ${SHA:0:7}; measuring staging only"
           fi
-      - name: Staging (before)
-        run: bun scripts/perf/bench.ts "${{ steps.o.outputs.staging }}" --n "${{ inputs.n || '8' }}" --seed "$SEED" --json staging.json > staging.txt; cat staging.txt; { echo "### Staging"; echo '```'; cat staging.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-      - name: Preview (after)
-        if: steps.o.outputs.preview != ''
-        run: bun scripts/perf/bench.ts "${{ steps.o.outputs.preview }}" --n "${{ inputs.n || '8' }}" --seed "$SEED" --same staging.json --json preview.json > preview.txt; cat preview.txt; { echo "### Preview"; echo '```'; cat preview.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Staging (before) and the preview (after), same URLs in turns
+        run: |
+          vs=${{ steps.o.outputs.preview }}
+          bun scripts/perf/bench.ts "${{ steps.o.outputs.staging }}" ${vs:+--vs "$vs"} --n "${{ inputs.n || '12' }}" --seed "$SEED" --json staging.json > staging.txt; cat staging.txt
+          { echo "### Staging and preview"; echo '```'; cat staging.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Production (what people get; few requests, internal User-Agent)
         if: always()
         env: { CUSTOM_DOMAIN: "" }
