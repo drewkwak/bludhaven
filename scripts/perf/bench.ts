@@ -1,0 +1,168 @@
+// Finds the slowest page and the slowest endpoint of a deployment, by real latency from outside.
+//
+//   bun scripts/perf/bench.ts <origin> [--n 6] [--repeat 8] [--only b,biz] [--json out.json]
+//
+// For every page kind (start page, building, business, landlord, neighborhood, tract, zip, story,
+// the static pages) and every GET endpoint the pages call (address search, locate, the server-drawn
+// maps, the data manifest, sitemaps), it measures two things:
+// - first: n different URLs of that kind, each opened once, in a fresh order. A visitor opening a
+//   page nobody near them opened lately; nothing about that page is in memory or a cache yet.
+// - repeat: the first of those URLs opened `repeat` more times in a row. A page that is in memory.
+// Each request records time to first byte, time to the last byte and the size, and reads
+// Server-Timing for whether the isolate had just started and how long the app said it worked.
+// The page and endpoint lists come from the deployment's own sitemaps and from the images and
+// links in its pages, so nothing is tuned to a fixed URL. Run it against staging or a preview;
+// against production it sends the internal User-Agent and keeps n small.
+const base = (process.argv[2] ?? "").replace(/\/$/, "");
+if (!/^https?:\/\//.test(base)) {
+  console.log("usage: bun scripts/perf/bench.ts <origin> [--n 6] [--repeat 8] [--only kinds] [--json file]");
+  process.exit(2);
+}
+const arg = (name: string, d: string) => {
+  const i = process.argv.indexOf(`--${name}`);
+  return i > 0 ? process.argv[i + 1]! : d;
+};
+const prod = /pier\.nyc/.test(base);
+const N = Math.min(prod ? 3 : 20, Number(arg("n", "6")));
+const REPEAT = Math.min(prod ? 3 : 20, Number(arg("repeat", "8")));
+const only = arg("only", "").split(",").filter(Boolean);
+const UA = "Mozilla/5.0 (compatible; PierInternal bench)";
+
+interface Sample {
+  url: string;
+  status: number;
+  ttfb: number;
+  total: number;
+  bytes: number;
+  cold?: boolean;
+  app?: number;
+  pub?: string;
+}
+
+async function hit(path: string): Promise<Sample> {
+  const t0 = performance.now();
+  try {
+    const r = await fetch(`${base}${path}`, { headers: { "user-agent": UA, "accept-encoding": "gzip, br" }, redirect: "manual" });
+    const ttfb = performance.now() - t0;
+    const body = await r.arrayBuffer();
+    const total = performance.now() - t0;
+    const st = r.headers.get("server-timing") ?? "";
+    const app = /app;dur=([\d.]+)/.exec(st)?.[1];
+    return {
+      url: path,
+      status: r.status,
+      ttfb,
+      total,
+      bytes: body.byteLength,
+      cold: /isolate;desc=cold/.test(st) || undefined,
+      app: app ? Number(app) : undefined,
+      pub: /pub;dur=[\d.]+;desc="([^"]*)"/.exec(st)?.[1],
+    };
+  } catch {
+    return { url: path, status: 0, ttfb: performance.now() - t0, total: performance.now() - t0, bytes: 0 };
+  }
+}
+const text = async (path: string) => {
+  const r = await fetch(`${base}${path}`, { headers: { "user-agent": UA } }).catch(() => null);
+  return r?.ok ? r.text() : "";
+};
+
+// A seeded shuffle, so a run is reproducible with --seed and different runs pick different pages.
+let seed = Number(arg("seed", String(Date.now() % 1e6)));
+const rand = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+const pick = <T>(xs: T[], k: number) => {
+  const a = [...new Set(xs)];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [a[i], a[j]] = [a[j]!, a[i]!];
+  }
+  return a.slice(0, k);
+};
+
+// --- Discover URLs -------------------------------------------------------------------------------
+const kinds = new Map<string, string[]>();
+const add = (kind: string, path: string) => {
+  if (only.length && !only.includes(kind)) return;
+  kinds.set(kind, [...(kinds.get(kind) ?? []), path]);
+};
+const kindOf = (path: string) => {
+  const m = /^\/(?:es\/)?([a-z-]+)\//.exec(path);
+  if (path === "/" || path === "/es/" || path === "/es") return "home";
+  return m ? m[1]! : path.replace(/^\/(?:es\/)?/, "").replace(/\?.*/, "") || "home";
+};
+
+const index = await text("/sitemap.xml");
+const maps = [...index.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]!).pathname).filter((p) => !p.startsWith("/sitemaps/es/"));
+for (const m of pick(maps, 40)) {
+  const body = await text(m);
+  for (const loc of pick([...body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((x) => new URL(x[1]!).pathname), 60)) add(kindOf(loc), loc);
+}
+for (const p of ["/", "/compare", "/catalog", "/places", "/stories", "/benefits"]) add(kindOf(p), p);
+// Address searches people type, and points across the five boroughs for locate.
+for (const q of ["350 5th ave", "1 centre st", "20 w 34th st", "100 gold st", "1 police plaza", "250 broadway", "30 rockefeller plaza", "200 eastern pkwy", "1 main st brooklyn", "4 penn plaza", "89 e 42nd st", "11 wall st"])
+  add("api/search", `/api/v1/search?q=${encodeURIComponent(q)}`);
+for (const [lat, lon] of [[40.7484, -73.9857], [40.6782, -73.9442], [40.7282, -73.7949], [40.8448, -73.8648], [40.5795, -74.1502], [40.7128, -74.006], [40.6501, -73.9496], [40.758, -73.9855]])
+  add("api/locate", `/api/v1/locate?lat=${lat}&lon=${lon}`);
+add("pub/manifest", "/pub/manifest.json");
+add("sitemap", "/sitemap.xml");
+add("ask/status", "/api/v1/ask/status");
+
+// Endpoints the pages call: images drawn by the server (street, place and poster maps, ground).
+const pageKinds = [...kinds.keys()].filter((k) => !k.includes("/") && k !== "sitemap");
+for (const k of pageKinds) {
+  for (const p of (kinds.get(k) ?? []).slice(0, 4)) {
+    const html = await text(p);
+    for (const m of html.matchAll(/(?:src|href)="(\/(?:streetmap|placemap|poster|ground)\.svg[^"]*)"/g))
+      add(m[1]!.slice(1).replace(/\.svg.*/, ".svg"), m[1]!.replace(/&amp;/g, "&"));
+  }
+}
+
+// --- Measure -------------------------------------------------------------------------------------
+const q = (xs: number[], p: number) => {
+  const s = [...xs].sort((a, b) => a - b);
+  return s.length ? s[Math.min(s.length - 1, Math.floor(p * s.length))]! : NaN;
+};
+interface Row {
+  kind: string;
+  first: Sample[];
+  repeat: Sample[];
+}
+const rows: Row[] = [];
+for (const [kind, urls] of kinds) {
+  const chosen = pick(urls, N);
+  const first: Sample[] = [];
+  for (const u of chosen) first.push(await hit(u));
+  const repeat: Sample[] = [];
+  for (let i = 0; i < REPEAT && chosen[0]; i++) repeat.push(await hit(chosen[0]));
+  rows.push({ kind, first, repeat });
+  process.stderr.write(".");
+}
+process.stderr.write("\n");
+
+const ms = (x: number) => (Number.isFinite(x) ? `${Math.round(x)}`.padStart(6) : "     -");
+const pages = rows.filter((r) => !/\/|\.svg|sitemap/.test(r.kind));
+const endpoints = rows.filter((r) => /\/|\.svg|sitemap/.test(r.kind));
+const table = (title: string, rs: Row[]) => {
+  console.log(`\n${title}  (ms; first = n different URLs once each, repeat = one URL again)`);
+  console.log("kind                 n  first p50  p90   max | repeat p50  p90 | KB p50 | cold | errors | slowest first URL");
+  const sorted = [...rs].sort((a, b) => q(b.first.map((s) => s.total), 0.5) - q(a.first.map((s) => s.total), 0.5));
+  for (const r of sorted) {
+    const f = r.first.map((s) => s.total), rp = r.repeat.map((s) => s.total);
+    const bad = [...r.first, ...r.repeat].filter((s) => s.status !== 200 && s.status !== 304);
+    const worst = [...r.first].sort((a, b) => b.total - a.total)[0];
+    console.log(
+      `${r.kind.padEnd(18)} ${String(r.first.length).padStart(3)} ${ms(q(f, 0.5))}${ms(q(f, 0.9))}${ms(Math.max(...f))} | ${ms(q(rp, 0.5))}${ms(q(rp, 0.9))} |` +
+        `${String(Math.round(q(r.first.map((s) => s.bytes), 0.5) / 1024)).padStart(7)} | ${String([...r.first, ...r.repeat].filter((s) => s.cold).length).padStart(4)} | ` +
+        `${bad.length ? bad.map((s) => s.status).join(",") : "-"}`.padEnd(6) +
+        ` | ${worst?.url ?? ""} ${worst?.pub ? `(${worst.pub})` : ""}`,
+    );
+  }
+  return sorted[0];
+};
+console.log(`bench ${base}  n=${N} repeat=${REPEAT} seed=${arg("seed", "")}  ${new Date().toISOString()}`);
+const p = table("Pages", pages);
+const e = table("Endpoints", endpoints);
+console.log(`\nSlowest page: ${p?.kind}  ·  slowest endpoint: ${e?.kind}  (by first-visit p50 total)`);
+const out = arg("json", "");
+if (out) await Bun.write(out, JSON.stringify({ base, at: new Date().toISOString(), N, REPEAT, rows }, null, 1));
+export {};

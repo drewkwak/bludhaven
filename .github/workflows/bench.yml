@@ -1,0 +1,77 @@
+# Latency benchmark (scripts/perf/bench.ts): every page kind and GET endpoint, first visit and
+# repeat, from outside. Reports only. On a pull request that changes the script or this file, or
+# that carries the "bench" label: staging (main's code) and the PR's own preview, same pages, so
+# the two tables are a before and after. From the Actions tab: any origin.
+name: bench
+on:
+  workflow_dispatch:
+    inputs:
+      origin: { description: "Origin to measure (default: staging's main hostname)", required: false }
+      n: { description: Different URLs per kind, required: false, default: "8" }
+  pull_request:
+    types: [opened, synchronize, labeled]
+concurrency: { group: "bench-${{ github.ref }}", cancel-in-progress: true }
+permissions: { contents: read, actions: read, pull-requests: read }
+jobs:
+  changed:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    outputs: { run: "${{ steps.c.outputs.run }}" }
+    steps:
+      - id: c
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LABELED: ${{ contains(github.event.pull_request.labels.*.name, 'bench') }}
+          URL: ${{ github.event.pull_request.url }}
+        run: |
+          files=$(curl -sfL -H "Authorization: Bearer $GH_TOKEN" "$URL/files?per_page=100" | jq -r '.[].filename')
+          if [ "$LABELED" = true ] || echo "$files" | grep -qE '^(scripts/perf/bench\.ts|\.github/workflows/bench\.yml)$'; then
+            echo run=true >> "$GITHUB_OUTPUT"
+          fi
+  bench:
+    needs: [changed]
+    if: always() && (github.event_name == 'workflow_dispatch' || needs.changed.outputs.run == 'true')
+    runs-on: ubuntu-24.04
+    environment: { name: staging, deployment: false }
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y -qq jq >/dev/null
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: 1.3.8 }
+      - name: Find the origins
+        id: o
+        env:
+          ORIGIN: ${{ inputs.origin }}
+          CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          echo "staging=$(scripts/perf/staging-origin.sh)" >> "$GITHUB_OUTPUT"
+          if [ -n "$PR" ]; then
+            # Wait for the preview workflow to post this commit's deployment.
+            for i in $(seq 1 60); do
+              body=$(curl -sfL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$REPO/issues/$PR/comments?per_page=100" \
+                | jq -r '[.[] | select(.body | contains("<!-- pr-preview -->"))][-1].body // ""')
+              if echo "$body" | grep -q "${SHA:0:7}"; then
+                echo "preview=$(echo "$body" | grep -oE 'https://[a-z0-9.-]+\.workers\.dev' | head -1)" >> "$GITHUB_OUTPUT"; exit 0
+              fi
+              echo "waiting for the preview of ${SHA:0:7} ($i)"; sleep 20
+            done
+            echo "::warning::no preview for ${SHA:0:7}; measuring staging only"
+          fi
+      - name: Staging (before)
+        run: bun scripts/perf/bench.ts "${{ steps.o.outputs.staging }}" --n "${{ inputs.n || '8' }}" --seed 7 --json staging.json > staging.txt; cat staging.txt; { echo "### Staging"; echo '```'; cat staging.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Preview (after)
+        if: steps.o.outputs.preview != ''
+        run: bun scripts/perf/bench.ts "${{ steps.o.outputs.preview }}" --n "${{ inputs.n || '8' }}" --seed 7 --json preview.json > preview.txt; cat preview.txt; { echo "### Preview"; echo '```'; cat preview.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench
+          retention-days: 14
+          path: |
+            *.json
+            *.txt
