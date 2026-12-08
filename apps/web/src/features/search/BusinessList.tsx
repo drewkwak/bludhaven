@@ -27,8 +27,6 @@ import { intlLocale } from "../../lib/i18n";
 import { drop, dropAt } from "./drop";
 import { KindIcon } from "./KindIcon";
 import type { LandlordHit } from "../../lib/landlordName";
-import type { SearchAs } from "./route";
-import { kindName, OPEN_AS_EVENT } from "./SearchAs";
 
 export type { BusinessFiles } from "../../lib/businessName";
 
@@ -66,7 +64,6 @@ export function BusinessSuggest({
   areas,
   landlords,
   onLandlord,
-  as = "auto",
 }: {
   q: string;
   input: HTMLInputElement;
@@ -91,18 +88,15 @@ export function BusinessSuggest({
   /** Landlords whose name has the words typed: rows after the places, each opening its page. */
   landlords?: (q: string) => Promise<LandlordHit[]>;
   onLandlord?: (id: string) => void;
-  /** What the reader picked the search to be: only that kind's rows. On Auto, a line names what the top row is. */
-  as?: SearchAs;
 }) {
-  const [allHits, setHits] = useState<BusinessHit[]>([]);
+  const [hits, setHits] = useState<BusinessHit[]>([]);
   const [allLand, setLand] = useState<LandlordHit[]>([]);
-  const hits = as === "auto" || as === "business" ? allHits : [];
-  const land = (as === "auto" || as === "landlord") && onLandlord ? allLand.slice(0, as === "auto" ? 3 : 8) : [];
+  const land = onLandlord ? allLand.slice(0, 3) : [];
   const [active, setActive] = useState(-1);
   const [closed, setClosed] = useState(false);
   const placeRef = useRef(place);
   placeRef.current = place;
-  const nPlaces = onPlace && (as === "auto" || as === "place") ? places.length : 0;
+  const nPlaces = onPlace ? places.length : 0;
   const nLand = land.length;
   const nPlacesRef = useRef(nPlaces);
   nPlacesRef.current = nPlaces;
@@ -208,13 +202,6 @@ export function BusinessSuggest({
   }, [open, active, input, rows]);
 
   if (!open) return null;
-  // On Auto, what the top row (or the chosen one) is: the line says it, with a way to pick another kind.
-  const top = active >= 0 ? active : 0;
-  const rowKind = (): SearchAs => {
-    if (top < nPlaces) return "place";
-    return top < firstLand ? "business" : "landlord";
-  };
-  const reading = as === "auto" ? rowKind() : undefined;
   return createPortal(
     <div
       role="region"
@@ -223,14 +210,6 @@ export function BusinessSuggest({
       style={dropAt(input, input.closest("header") ? undefined : layout.rail)}
       onMouseDown={(e) => e.preventDefault()}
     >
-      {reading ? (
-        <p {...stylex.props(drop.cap, s.reading)}>
-          <span>{m.search_as_reading({ kind: kindName(reading) })}</span>
-          <button type="button" onClick={() => dispatchEvent(new CustomEvent(OPEN_AS_EVENT, { detail: input }))} {...stylex.props(s.change)}>
-            {m.search_as_change()}
-          </button>
-        </p>
-      ) : null}
       <ul id={BUSINESS_LIST_ID} role="listbox" aria-label={nPlaces ? m.app_biz_places_and() : m.app_biz_businesses()} {...stylex.props(s.list)}>
         {nPlaces ? <li role="presentation" {...stylex.props(drop.cap, drop.capIcon)}>{m.app_biz_places()}</li> : null}
         {places.slice(0, nPlaces).map((p, i) => (
@@ -316,8 +295,6 @@ export function BusinessSuggest({
 
 const s = stylex.create({
   group: { marginTop: NUDGE },
-  reading: { justifyContent: "flex-start", gap: space.s1 },
-  change: { appearance: "none", borderWidth: 0, backgroundColor: "transparent", padding: 0, font: "inherit", color: color.fg2, textDecoration: "underline", textUnderlineOffset: space.s0, cursor: "pointer" },
   list: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
   // Icon, the name with its address under it, and the grade: every name and address starts on the
   // same edge down the list, and the name has the row's whole width.
