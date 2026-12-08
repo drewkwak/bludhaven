@@ -47,7 +47,7 @@ async function hit(path: string): Promise<Sample> {
   const t0 = performance.now();
   try {
     const r = await fetch(`${base}${path}`, {
-      headers: { "user-agent": UA, "accept-encoding": "gzip, br" },
+      headers: { "user-agent": UA, "accept-encoding": "gzip, br", "x-pier-trace": "1" },
       redirect: "manual",
     });
     const ttfb = performance.now() - t0;
@@ -64,6 +64,7 @@ async function hit(path: string): Promise<Sample> {
       cold: /isolate;desc=cold/.test(st) ? true : undefined,
       app: app ? Number(app) : undefined,
       pub: /pub;dur=[\d.]+;desc="([^"]*)"/.exec(st)?.[1],
+      reads: [...st.matchAll(/read;dur=(\d+);desc="([^"]*)"/g)].map((m) => `${m[2] ?? ""} · ${m[1] ?? ""} ms`),
       heavy:
         [/big;desc="([^"]*)"/.exec(st)?.[1], /slow;desc="([^"]*)"/.exec(st)?.[1]].filter(Boolean).join(" | ") ||
         undefined,
@@ -237,6 +238,13 @@ const table = (title: string, rs: Row[]) => {
 console.log(`bench ${base}  n=${N} repeat=${REPEAT} seed=${arg("seed", "")}  ${new Date().toISOString()}`);
 const p = table("Pages", pages);
 const e = table("Endpoints", endpoints);
+// The slowest first visit of each, read by read: which reads wait on which.
+for (const r of [p, e]) {
+  const worst = [...(r?.first ?? [])].sort((a, b) => b.total - a.total)[0];
+  if (!worst?.reads || worst.reads.length === 0) continue;
+  console.log(`\nReads for ${worst.url} (${Math.round(worst.total)} ms; start ms, KB, file · read ms):`);
+  for (const x of [...worst.reads].sort((a, b) => parseFloat(a) - parseFloat(b))) console.log(`  ${x}`);
+}
 console.log(
   `\nSlowest page: ${p?.kind}  ·  slowest endpoint: ${e?.kind}  (by first-visit p50 total, kinds with 3+ URLs)`,
 );

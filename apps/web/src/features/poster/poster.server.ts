@@ -4,6 +4,7 @@ import { env } from "cloudflare:workers";
 import { decodeCube } from "@bludhaven/schema";
 import { readTile } from "../../../../tiles/src/handler";
 import { serverPubFetch } from "../../lib/pub.server";
+import { timedRead } from "../../lib/timing.server";
 import { classify } from "../../lib/view";
 import { drawPoster, type Tile } from "./draw";
 import { parsePoster, posterBox, worldX, worldY, type TileSet } from "./geometry";
@@ -18,7 +19,15 @@ async function gunzipIfNeeded(b: ArrayBuffer): Promise<Uint8Array> {
 export async function tileBytes(path: string): Promise<Uint8Array | undefined> {
   const pub = (env as { PUB?: R2Bucket }).PUB;
   if (pub) {
-    const t = await readTile(async (k, offset, length) => (await pub.get(k, { range: { offset, length } }))?.arrayBuffer(), "pub/", path);
+    const t = await readTile(
+      (k, offset, length) =>
+        timedRead(async () => {
+          const b = await (await pub.get(k, { range: { offset, length } }))?.arrayBuffer();
+          return b ? Object.assign(b, { size: b.byteLength }) : undefined;
+        }, `${k.slice(4)}/${offset}`),
+      "pub/",
+      path,
+    );
     return t?.data ? gunzipIfNeeded(t.data) : undefined;
   }
   const r = await serverPubFetch(path);
