@@ -8,6 +8,8 @@ const IG_PARAM = "from";
 
 /** Where pier.nyc/ig sends a visitor (the home page, marked once), or undefined for any other path. */
 export function shortLink(url: URL): string | undefined {
+  // pier.nyc/help, the short link shared for the benefits checkup.
+  if (url.pathname === "/help" || url.pathname === "/help/") return new URL(`/benefits${url.search}`, url).href;
   if (url.pathname !== IG_PATH && url.pathname !== `${IG_PATH}/`) return undefined;
   return new URL(`/?${IG_PARAM}=ig`, url).href;
 }
