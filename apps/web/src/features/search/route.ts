@@ -93,8 +93,13 @@ export type Decision = { rule: string; track?: Track; note?: string } &
     | { do: "say" }
   );
 
+/** What the reader picked a search to be, from the box's "searching for" menu. "auto": the steps below decide. */
+export type SearchAs = "auto" | "address" | "place" | "landlord" | "business" | "question";
+
 export interface RouteEnv {
   boot: Boot;
+  /** Searched for as one kind of thing, picked by the reader: only that kind is looked for (searchAs). */
+  as?: SearchAs;
   search: ViewSearch;
   places: Places | undefined;
   here?: Here;
@@ -137,6 +142,7 @@ const TO_ASK =
 export const toAsk = (text: string) => TO_ASK.test(text);
 
 export async function routeSearch(input: string, env: RouteEnv): Promise<Decision> {
+  if (env.as !== undefined && env.as !== "auto") return searchAs(input, env.as, env);
   if (toAsk(input)) return { rule: "to-ask", do: "ask", text: input.trim() };
   const d = await checked(input, env);
   // Typed on a page, a question the steps could not answer is about that page's place: answered
@@ -144,6 +150,52 @@ export async function routeSearch(input: string, env: RouteEnv): Promise<Decisio
   return env.here && strayed(d) && pageAsked(input, env.here, env.places)
     ? { rule: "about-page", do: "ask", text: input.trim(), about: true }
     : d;
+}
+
+/** The steps whose decision is an address or a building, for a search picked as an address. */
+const ADDRESS_RULES = /^(address|building-name|place-name|corner|near-address|picked)/;
+/** The steps whose decision is a neighborhood, borough or ZIP, for a search picked as a place. */
+const PLACE_RULES = /^(zip|place-name|map|named-place|compare)/;
+
+/**
+ * A search the reader said is one kind of thing: only that kind is looked for, and finding none says
+ * so, never something of another kind. A question goes to Ask as asked.
+ */
+async function searchAs(input: string, as: Exclude<SearchAs, "auto">, env: RouteEnv): Promise<Decision> {
+  const text = input.trim();
+  const none = (kind: string): Decision => ({ rule: `as-${as}-none`, do: "say", note: m.search_as_none({ kind, typed: text }) });
+  if (as === "question") return { rule: "as-question", do: "ask", text };
+  if (as === "landlord") return (await landlordDecision(text, env.boot)) ?? none(m.search_as_landlord().toLowerCase());
+  if (as === "business") return (await asBusiness(text, env.boot)) ?? none(m.search_as_business().toLowerCase());
+  const rest = { ...env, as: undefined, forceAsk: false };
+  if (as === "place" && env.places && !zipOnly(text))
+    return asPlace(text, env.places) ?? none(m.search_as_place().toLowerCase());
+  const d = await checked(text, rest);
+  const address = as === "address";
+  const fits = address ? ADDRESS_RULES : PLACE_RULES;
+  if (fits.test(d.rule) && d.do !== "ask") return d;
+  return none((address ? m.search_as_address() : m.search_as_place()).toLowerCase());
+}
+
+/** A business by its name: its page, or a pick among its locations. */
+async function asBusiness(text: string, boot: Boot): Promise<Decision | undefined> {
+  if (!boot.root.datasets.businesses) return undefined;
+  const files = { manifest: () => loadManifest(boot.root, boot.datasets, "businesses"), read: pubJson };
+  const biz = await import("../../lib/businessName").then(
+    (x) => x.nameMatch(text, files, false),
+    () => null,
+  );
+  if (biz && "id" in biz) return { rule: "as-business", do: "biz", track: { kind: "parse", text }, id: biz.id };
+  if (biz && "which" in biz) return businessWhich(biz);
+  return undefined;
+}
+
+/** A neighborhood or borough by its name, or typed part way (the row the list puts first). */
+function asPlace(text: string, places: Places): Decision | undefined {
+  const typed = parseQuestion(text, places).place ? text : placesTyped(text, places)[0]?.go;
+  const p = typed !== undefined ? parseQuestion(typed, places) : undefined;
+  if (!p?.place || p.place.kind === "address") return undefined;
+  return { rule: "as-place", do: "place", track: { kind: "parse", text }, place: p.place, patch: { q: typed } };
 }
 
 /** Decisions that answer nothing: words the reader couldn't read, or the city map with no place or measure. */
