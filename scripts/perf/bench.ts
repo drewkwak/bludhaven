@@ -39,6 +39,8 @@ interface Sample {
   pub?: string;
   /** Server-Timing's three largest and three slowest published-file reads. */
   heavy?: string;
+  /** Every file the server read (with --trace): "start ms, size, path" and how long it took. */
+  reads?: string[];
 }
 
 async function hit(path: string): Promise<Sample> {
@@ -76,7 +78,7 @@ const text = async (path: string) => {
 };
 
 // A seeded shuffle, so a run is reproducible with --seed and different runs pick different pages.
-let seed = Number(arg("seed", String(Date.now() % 1e6)));
+let seed = Number(arg("seed", String(Date.now()))) % 2 ** 31;
 const rand = () => (seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;
 const pick = <T>(xs: T[], k: number) => {
   const a = [...new Set(xs)];
@@ -150,8 +152,11 @@ add("ask/status", "/api/v1/ask/status");
 // Endpoints the pages call: images drawn by the server (street, place and poster maps, ground).
 const pageKinds = [...kinds.keys()].filter((k) => !k.includes("/") && k !== "sitemap");
 const links: string[] = [];
+const opened = new Set<string>();
 for (const k of pageKinds) {
-  for (const p of (kinds.get(k) ?? []).slice(0, k === "b" ? 12 : 4)) {
+  // Read from the end of the list, and never measured: opening a page here would warm it.
+  for (const p of (kinds.get(k) ?? []).slice(k === "b" ? -12 : -4)) {
+    if ((kinds.get(k) ?? []).length > N + 4) opened.add(p);
     const html = await text(p);
     for (const m of html.matchAll(/(?:src|href)="(\/(?:streetmap|placemap|poster|ground)\.svg[^"]*)"/g))
       add((m[1] ?? "").slice(1).replace(/\.svg.*/, ".svg"), (m[1] ?? "").replace(/&amp;/g, "&"));
@@ -174,7 +179,10 @@ interface Row {
 }
 const rows: Row[] = [];
 for (const [kind, urls] of kinds) {
-  const chosen = pick(urls, N);
+  const chosen = pick(
+    urls.filter((u) => !opened.has(u)),
+    N,
+  );
   const first: Sample[] = [];
   for (const u of chosen) first.push(await hit(u));
   const repeat: Sample[] = [];

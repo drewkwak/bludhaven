@@ -34,6 +34,9 @@ jobs:
     runs-on: ubuntu-24.04
     environment: { name: staging, deployment: false }
     timeout-minutes: 45
+    # One seed a run: staging, the preview and production open the same pages, and pages no earlier
+    # run opened, so a "first" visit isn't answered from what the last run left in a cache.
+    env: { SEED: "${{ github.run_id }}" }
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get install -y -qq jq >/dev/null
@@ -66,16 +69,16 @@ jobs:
             echo "::warning::no preview for ${SHA:0:7}; measuring staging only"
           fi
       - name: Staging (before)
-        run: bun scripts/perf/bench.ts "${{ steps.o.outputs.staging }}" --n "${{ inputs.n || '8' }}" --seed 7 --json staging.json > staging.txt; cat staging.txt; { echo "### Staging"; echo '```'; cat staging.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+        run: bun scripts/perf/bench.ts "${{ steps.o.outputs.staging }}" --n "${{ inputs.n || '8' }}" --seed "$SEED" --json staging.json > staging.txt; cat staging.txt; { echo "### Staging"; echo '```'; cat staging.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Preview (after)
         if: steps.o.outputs.preview != ''
-        run: bun scripts/perf/bench.ts "${{ steps.o.outputs.preview }}" --n "${{ inputs.n || '8' }}" --seed 7 --json preview.json > preview.txt; cat preview.txt; { echo "### Preview"; echo '```'; cat preview.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+        run: bun scripts/perf/bench.ts "${{ steps.o.outputs.preview }}" --n "${{ inputs.n || '8' }}" --seed "$SEED" --json preview.json > preview.txt; cat preview.txt; { echo "### Preview"; echo '```'; cat preview.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Production (what people get; few requests, internal User-Agent)
         if: always()
         env: { CUSTOM_DOMAIN: "" }
         run: |
           url=$(GH_TOKEN=${{ github.token }} REPO=${{ github.repository }} scripts/perf/staging-origin.sh production)
-          bun scripts/perf/bench.ts "$url" --n 3 --repeat 3 --seed 7 --json production.json > production.txt; cat production.txt
+          bun scripts/perf/bench.ts "$url" --n 3 --repeat 3 --seed "$SEED" --json production.json > production.txt; cat production.txt
           { echo "### Production"; echo '```'; cat production.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
