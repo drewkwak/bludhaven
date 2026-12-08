@@ -37,6 +37,8 @@ interface Sample {
   cold?: boolean;
   app?: number;
   pub?: string;
+  /** Server-Timing's three largest and three slowest published-file reads. */
+  heavy?: string;
 }
 
 async function hit(path: string): Promise<Sample> {
@@ -60,6 +62,9 @@ async function hit(path: string): Promise<Sample> {
       cold: /isolate;desc=cold/.test(st) ? true : undefined,
       app: app ? Number(app) : undefined,
       pub: /pub;dur=[\d.]+;desc="([^"]*)"/.exec(st)?.[1],
+      heavy:
+        [/big;desc="([^"]*)"/.exec(st)?.[1], /slow;desc="([^"]*)"/.exec(st)?.[1]].filter(Boolean).join(" | ") ||
+        undefined,
     };
   } catch {
     return { url: path, status: 0, ttfb: performance.now() - t0, total: performance.now() - t0, bytes: 0 };
@@ -216,13 +221,17 @@ const table = (title: string, rs: Row[]) => {
         `${bad.length ? bad.map((s) => s.status).join(",") : "-"}`.padEnd(6) +
         ` | ${worst?.url ?? ""} ${worst?.pub ? `(${worst.pub})` : ""}`,
     );
+    if (worst?.heavy) console.log(`${"".padEnd(22)}heaviest reads: ${worst.heavy}`);
   }
-  return sorted[0];
+  // One URL is not a measurement: a kind ranks only with three or more different URLs.
+  return sorted.find((r) => r.first.length >= 3);
 };
 console.log(`bench ${base}  n=${N} repeat=${REPEAT} seed=${arg("seed", "")}  ${new Date().toISOString()}`);
 const p = table("Pages", pages);
 const e = table("Endpoints", endpoints);
-console.log(`\nSlowest page: ${p?.kind}  ·  slowest endpoint: ${e?.kind}  (by first-visit p50 total)`);
+console.log(
+  `\nSlowest page: ${p?.kind}  ·  slowest endpoint: ${e?.kind}  (by first-visit p50 total, kinds with 3+ URLs)`,
+);
 const out = arg("json", "");
 if (out) await Bun.write(out, JSON.stringify({ base, at: new Date().toISOString(), N, REPEAT, rows }, null, 1));
 export {};

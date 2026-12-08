@@ -58,6 +58,9 @@ jobs:
               if echo "$body" | grep -q "${SHA:0:7}"; then
                 echo "preview=$(echo "$body" | grep -oE 'https://[a-z0-9.-]+\.workers\.dev' | head -1)" >> "$GITHUB_OUTPUT"; exit 0
               fi
+              # A newer push makes this run's commit stale: its own run measures that one.
+              head=$(curl -sfL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$REPO/pulls/$PR" | jq -r .head.sha)
+              [ "$head" != "$SHA" ] && { echo "::warning::${SHA:0:7} is no longer the PR head"; break; }
               echo "waiting for the preview of ${SHA:0:7} ($i)"; sleep 20
             done
             echo "::warning::no preview for ${SHA:0:7}; measuring staging only"
@@ -67,6 +70,13 @@ jobs:
       - name: Preview (after)
         if: steps.o.outputs.preview != ''
         run: bun scripts/perf/bench.ts "${{ steps.o.outputs.preview }}" --n "${{ inputs.n || '8' }}" --seed 7 --json preview.json > preview.txt; cat preview.txt; { echo "### Preview"; echo '```'; cat preview.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Production (what people get; few requests, internal User-Agent)
+        if: always()
+        env: { CUSTOM_DOMAIN: "" }
+        run: |
+          url=$(GH_TOKEN=${{ github.token }} REPO=${{ github.repository }} scripts/perf/staging-origin.sh production)
+          bun scripts/perf/bench.ts "$url" --n 3 --repeat 3 --seed 7 --json production.json > production.txt; cat production.txt
+          { echo "### Production"; echo '```'; cat production.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
