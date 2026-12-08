@@ -27,6 +27,8 @@ import { intlLocale } from "../../lib/i18n";
 import { drop, dropAt } from "./drop";
 import { KindIcon } from "./KindIcon";
 import type { LandlordHit } from "../../lib/landlordName";
+import type { SearchAs } from "./route";
+import { ReadAsRow } from "./SearchAs";
 
 export type { BusinessFiles } from "../../lib/businessName";
 
@@ -64,6 +66,8 @@ export function BusinessSuggest({
   areas,
   landlords,
   onLandlord,
+  as = "auto",
+  onReading,
 }: {
   q: string;
   input: HTMLInputElement;
@@ -88,15 +92,20 @@ export function BusinessSuggest({
   /** Landlords whose name has the words typed: rows after the places, each opening its page. */
   landlords?: (q: string) => Promise<LandlordHit[]>;
   onLandlord?: (id: string) => void;
+  /** What the reader picked the search to be: only that kind's rows. On Auto, a line names what the top row is. */
+  as?: SearchAs;
+  /** Told what Enter would open (the chosen row's kind), or null when no row is chosen. */
+  onReading?: (kind: SearchAs | null) => void;
 }) {
-  const [hits, setHits] = useState<BusinessHit[]>([]);
+  const [allHits, setHits] = useState<BusinessHit[]>([]);
   const [allLand, setLand] = useState<LandlordHit[]>([]);
-  const land = onLandlord ? allLand.slice(0, 3) : [];
+  const hits = as === "auto" || as === "business" ? allHits : [];
+  const land = (as === "auto" || as === "landlord") && onLandlord ? allLand.slice(0, as === "auto" ? 3 : 8) : [];
   const [active, setActive] = useState(-1);
   const [closed, setClosed] = useState(false);
   const placeRef = useRef(place);
   placeRef.current = place;
-  const nPlaces = onPlace ? places.length : 0;
+  const nPlaces = onPlace && (as === "auto" || as === "place") ? places.length : 0;
   const nLand = land.length;
   const nPlacesRef = useRef(nPlaces);
   nPlacesRef.current = nPlaces;
@@ -201,6 +210,24 @@ export function BusinessSuggest({
     };
   }, [open, active, input, rows]);
 
+  // What Enter opens: the chosen row's kind, told to the box so its tag can name it.
+  const chosenKind = (): SearchAs | null => {
+    if (!open || active < 0) return null;
+    if (active < nPlaces) return "place";
+    return active < firstLand ? "business" : "landlord";
+  };
+  const chosen = chosenKind();
+  const tell = useRef(onReading);
+  tell.current = onReading;
+  useEffect(() => {
+    tell.current?.(chosen);
+  }, [chosen]);
+  useEffect(() => () => tell.current?.(null), []);
+  // The kinds these words find rows for, and a question: the readings offered above the rows.
+  const found: SearchAs[] = ["question"];
+  if (allLand.length) found.unshift("landlord");
+  if (allHits.length) found.unshift("business");
+  if (places.length) found.unshift("place");
   if (!open) return null;
   return createPortal(
     <div
@@ -210,6 +237,7 @@ export function BusinessSuggest({
       style={dropAt(input, input.closest("header") ? undefined : layout.rail)}
       onMouseDown={(e) => e.preventDefault()}
     >
+      <ReadAsRow input={input} kinds={found} />
       <ul id={BUSINESS_LIST_ID} role="listbox" aria-label={nPlaces ? m.app_biz_places_and() : m.app_biz_businesses()} {...stylex.props(s.list)}>
         {nPlaces ? <li role="presentation" {...stylex.props(drop.cap, drop.capIcon)}>{m.app_biz_places()}</li> : null}
         {places.slice(0, nPlaces).map((p, i) => (

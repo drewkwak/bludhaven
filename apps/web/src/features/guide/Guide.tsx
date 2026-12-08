@@ -5,6 +5,8 @@
 // the box when picked (nothing is chosen ahead: a picked "kind of question" once wrapped "noise
 // complaints" into "is noise complaints a good building to rent in?"). "Explore the data" opens the
 // full workspace (explore=1).
+import { ReadTag } from "../search/SearchAs";
+import { DROP_WELL } from "../search/drop";
 import * as stylex from "@stylexjs/stylex";
 import { Logo } from "../brand/Logo";
 import { ThemeSwitch } from "../shell/ThemeSwitch";
@@ -134,7 +136,7 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
           <label htmlFor={id} {...stylex.props(s.label)}>
             {m.side_guide_input()}
           </label>
-          <div {...stylex.props(s.fieldRow)}>
+          <div {...{ [DROP_WELL]: "" }} {...stylex.props(s.fieldRow)}>
           <input
             id={id}
             ref={input}
@@ -155,6 +157,7 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
             spellCheck={false}
             {...stylex.props(s.field)}
           />
+          <ReadTag text={text} input={input.current} />
           </div>
           {nudge ? (
             <p id={`${id}-nudge`} role="status" {...stylex.props(s.preview)}>
@@ -536,7 +539,7 @@ const s = stylex.create({
     whiteSpace: "nowrap",
   },
   form: { display: "grid", gap: space.s2 },
-  // The box: the text field in one bordered well.
+  // The box: the text field, then the tag naming what it reads (search/SearchAs), in one bordered well.
   fieldRow: {
     display: "flex",
     alignItems: "center",
@@ -546,7 +549,8 @@ const s = stylex.create({
     borderStyle: "solid",
     borderColor: { default: color.edge2, ":focus-within": color.fg3 },
     borderRadius: shape.radiusMd,
-    paddingInline: space.s3,
+    paddingInlineStart: space.s3,
+    paddingInlineEnd: space.s2,
     minHeight: layout.touch,
   },
   field: {
