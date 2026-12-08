@@ -101,7 +101,7 @@ export function factsOf(datasets: Readonly<Record<string, { refreshed_at: string
   // Counted with the catalog's rule (lib/listed), so this matches the home page and /catalog.
   const listed = listedDatasets(datasets, (k) => !!nameOf(k));
   const live = listed
-    .map((k) => ({ name: nameOf(k)!, at: datasets[k]!.refreshed_at, t: Date.parse(datasets[k]!.refreshed_at) }))
+    .map(([k, e]) => ({ name: nameOf(k) ?? k, at: e.refreshed_at, t: Date.parse(e.refreshed_at) }))
     .filter((e) => Number.isFinite(e.t))
     .sort((a, b) => b.t - a.t);
   return {

@@ -112,8 +112,7 @@ async function catalogRows(): Promise<CatalogRow[]> {
     // Only datasets the catalog describes (lib/listed): derived files (lookups, map tiles, a dropped
     // duplicate) would otherwise show as bare ids with no source.
     listedDatasets(root.datasets, (k) => !!indexEntry(k) || !!details[k])
-      .map(async (k): Promise<CatalogRow | undefined> => {
-        const e = root.datasets[k]!;
+      .map(async ([k, e]): Promise<CatalogRow | undefined> => {
         try {
           const m = decodeDataset(await serverPubJson(e.manifest));
           const d = details[k];
