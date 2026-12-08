@@ -72,7 +72,7 @@ jobs:
         run: bun scripts/perf/bench.ts "${{ steps.o.outputs.staging }}" --n "${{ inputs.n || '8' }}" --seed "$SEED" --json staging.json > staging.txt; cat staging.txt; { echo "### Staging"; echo '```'; cat staging.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Preview (after)
         if: steps.o.outputs.preview != ''
-        run: bun scripts/perf/bench.ts "${{ steps.o.outputs.preview }}" --n "${{ inputs.n || '8' }}" --seed "$SEED" --json preview.json > preview.txt; cat preview.txt; { echo "### Preview"; echo '```'; cat preview.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+        run: bun scripts/perf/bench.ts "${{ steps.o.outputs.preview }}" --n "${{ inputs.n || '8' }}" --seed "$SEED" --same staging.json --json preview.json > preview.txt; cat preview.txt; { echo "### Preview"; echo '```'; cat preview.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Production (what people get; few requests, internal User-Agent)
         if: always()
         env: { CUSTOM_DOMAIN: "" }

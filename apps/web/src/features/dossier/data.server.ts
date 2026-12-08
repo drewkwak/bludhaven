@@ -327,6 +327,12 @@ export async function listedElsewhere(bbl: string, asked: string): Promise<strin
 export async function loadBuilding(bbl: string, opts: { preview?: string } = {}): Promise<BuildingView | { missing: "data" | "lot" }> {
   const b = await buildingsFiles();
   if (!b) return { missing: "data" };
+  const showUtil = utilitiesOn(opts.preview);
+  // The reads that need only the BBL start with the block file instead of after it: on a first
+  // visit each is an R2 round trip, and waiting for the block first put one more in front of all of
+  // them. Each is the same call the page makes below (kept files are shared by path), so what the
+  // page shows is unchanged; for a lot that isn't there they are dropped unread.
+  const early = /^[1-5]\d{9}$/.test(bbl) ? earlyReads(bbl, showUtil) : undefined;
   const block = await blockFile(`${b.lots}${blockOf(bbl)}.json`);
   const lot = block?.lots[bbl];
   if (!lot) return { missing: "lot" };
@@ -335,9 +341,14 @@ export async function loadBuilding(bbl: string, opts: { preview?: string } = {})
   // (In waves, each wave's slowest read held up the next, which was most of the page's server time.)
   const plP = places();
   const footP = manifest("footprints").catch(() => undefined);
-  const nearP = import("../compare/data.server").then((m) => m.lotNear(bbl, at)).catch(() => null);
   // lotfacts for the home report; imported here, not at the top, since compare's loader imports this file.
-  const showUtil = utilitiesOn(opts.preview);
+  const compareP = import("../compare/data.server");
+  const nearP = compareP.then((m) => m.lotNear(bbl, at)).catch(() => null);
+  // The schools and subway area files need only the point, not lotfacts' answer: start them now.
+  if (at) {
+    void compareP.then((m) => m.warmSchools(at)).catch(() => undefined);
+    warmSubway(at);
+  }
   const [pl, geo, rent, owner, around, network, worth, worthLot, openViol, foot, planned, near, status, nearby, deeds, internet, sun, subway, asp, transit, placenames, restroom, businesses] = await Promise.all([
     plP,
     manifest("geo"),
@@ -349,24 +360,24 @@ export async function loadBuilding(bbl: string, opts: { preview?: string } = {})
       : Promise.resolve(null),
     ownerOf(lot.o, b.owners),
     lot.t && b.places ? json<PlaceLots>(`${b.places}tract/${lot.t}.json`) : Promise.resolve(undefined),
-    networkOf(bbl).catch(() => null),
+    early?.network ?? networkOf(bbl).catch(() => null),
     lot.t ? worthOf("tract", lot.t).catch(() => null) : Promise.resolve(null),
     (lot.u ?? 0) >= STANDOUT_MIN_HOMES ? worthOfLot(bbl).catch(() => null) : Promise.resolve(null),
-    openViolationsAt(bbl).catch(() => null),
+    early?.openViol ?? openViolationsAt(bbl).catch(() => null),
     footP,
     at ? footP.then((f) => (f ? plannedNear(bbl, at[0], at[1]) : null)).catch(() => null) : Promise.resolve(null),
     nearP,
-    lotStatus(bbl).catch(() => null),
+    early?.status ?? lotStatus(bbl).catch(() => null),
     at && (lot.u ?? 0) >= 6 ? nearbyRows(b.m.files?.nearby, at).catch(() => null) : Promise.resolve(null),
-    lotDeeds(bbl).catch(() => null),
-    showUtil ? lotInternet(bbl).catch(() => null) : Promise.resolve(null),
-    at ? footP.then((f) => (f ? lotSun(bbl) : null)).catch(() => null) : Promise.resolve(null),
+    early?.deeds ?? lotDeeds(bbl).catch(() => null),
+    showUtil ? (early?.internet ?? lotInternet(bbl).catch(() => null)) : Promise.resolve(null),
+    at ? footP.then((f) => (f ? (early?.sun ?? lotSun(bbl)) : null)).catch(() => null) : Promise.resolve(null),
     at ? nearP.then((n) => subwayAt(at, n?.station?.id, n?.station?.m)).catch(() => null) : null,
     at ? import("../park/data.server").then((m) => m.aspNear(at[0], at[1], 2)).catch(() => null) : null,
     at ? manifest("transit").catch(() => undefined) : undefined,
     at ? manifest("placenames").catch(() => undefined) : undefined,
     at ? import("../restrooms/data.server").then((m) => m.restroomNear(at[0], at[1])).catch(() => null) : null,
-    import("../business/lot.server").then((m) => m.lotBusinesses(bbl)).catch(() => null),
+    early?.businesses ?? import("../business/lot.server").then((m) => m.lotBusinesses(bbl)).catch(() => null),
   ]);
   const tiles = basemapBase(geo?.tiles?.basemap?.url);
   const geoM = at ? geo : undefined;
@@ -419,6 +430,36 @@ export async function loadBuilding(bbl: string, opts: { preview?: string } = {})
     home.basics = { ...home.basics, ...(net ? { internet: net } : {}), ...(u.energy ? { energy: energyCell(u.energy) } : {}) };
   }
   return { ...view, home, life, lastDeed };
+}
+
+/**
+ * The building page's reads that need only the BBL, started together (loadBuilding). Each settles,
+ * never rejects, except `sun`, which the page reads only for a lot with a point and footprints.
+ */
+function earlyReads(bbl: string, showUtil: boolean) {
+  const sun = lotSun(bbl);
+  sun.catch(() => undefined);
+  // lotfacts' block file and index, which lotNear reads first; lotNear asks for the same kept files.
+  void import("../compare/data.server").then((m) => m.lotFactsFiles(bbl)).catch(() => undefined);
+  return {
+    network: networkOf(bbl).catch(() => null),
+    openViol: openViolationsAt(bbl).catch(() => null),
+    status: lotStatus(bbl).catch(() => null),
+    deeds: lotDeeds(bbl).catch(() => null),
+    internet: showUtil ? lotInternet(bbl).catch(() => null) : null,
+    sun,
+    businesses: import("../business/lot.server").then((m) => m.lotBusinesses(bbl)).catch(() => null),
+  };
+}
+
+/** Starts the reads subwayAt makes for a point (the index without its track cells, and the point's area file). */
+function warmSubway(at: [number, number]) {
+  void manifest("subwayfacts")
+    .then((m) => {
+      const core = m?.files?.[SUBWAY_CORE], track = m?.files?.track;
+      if (core && track) return Promise.all([immutable(core, () => json<SubwayIndex>(core)), areaRows(track, at[0], at[1], AREA_REACH.track)]);
+    })
+    .catch(() => undefined);
 }
 
 /** The lot's sun worked out ahead (the lotsun set), with the days it is for; null when the set or lot isn't there. */

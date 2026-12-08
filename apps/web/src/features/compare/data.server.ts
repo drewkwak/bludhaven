@@ -303,18 +303,32 @@ function stormOfLot(v: unknown, idx: LotFactsIndex): (number | null)[] | null {
   return keys.map((k, i) => (missing.has(k) ? null : (known?.[i] ?? 0)));
 }
 
-export async function lotNear(bbl: string, at: [number, number] | null = null): Promise<LotNear | null> {
+/** The lotfacts index and the lot's block file (both kept), or null when the set isn't published. */
+export async function lotFactsFiles(bbl: string) {
   const m = await manifest("lotfacts").catch(() => undefined);
   const idxP = m?.files?.index,
     lotsP = m?.files?.lots;
   if (!idxP || !lotsP) return null;
   const blockP = `${lotsP}${blockOf(bbl)}.json`;
-  const [idx, block] = await Promise.all([
+  return Promise.all([
     immutable(idxP, () => json<LotFactsIndex>(idxP)),
     immutable(blockP, () =>
       json<{ v: number; lots: Record<string, LotFactsRow> }>(blockP),
     ).catch(() => undefined),
   ]);
+}
+
+/** Starts the reads schoolsFor makes first for a point (the schools area file), so they wait on nothing else. */
+export function warmSchools(at: [number, number]): void {
+  void manifest("schools")
+    .then((m) => areaRows(m?.files?.areas, at[0], at[1], AREA_REACH.schools))
+    .catch(() => undefined);
+}
+
+export async function lotNear(bbl: string, at: [number, number] | null = null): Promise<LotNear | null> {
+  const files = await lotFactsFiles(bbl);
+  if (!files) return null;
+  const [idx, block] = files;
   const row = block?.lots[bbl];
   if (!idx || !row) return null;
   const f = (k: string) => row[idx.fields.indexOf(k)] ?? null;

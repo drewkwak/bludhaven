@@ -1,0 +1,84 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`building page data is what it was before the reads were reordered 1`] = `"{"bbl":"1009720001","lot":{"a":"1 STUYVESANT OVAL","z":"10009","t":"36061004400","o":"FIXTURE HOLDINGS LLC","u":24,"ut":26,"y":1931,"f":5,"c":"D1","lu":"2","lon":-73.9776,"lat":40.7316,"e":{"311":[306,2],"hpdviol":[277,3,288,7,302,2],"hpdcomp":[288,4,310,1],"dobviol":[269,1],"permits":[296,1],"sales":[231,1]}},"place":{"tract":"36061004400","tractName":"Census tract 44","nta":"MN0601","ntaName":"Stuyvesant Town-Peter Cooper Village","borough":"Manhattan"},"rent":{"level":"tract","baseYear":2025,"points":[{"year":2000,"period":"2000","v":1939,"m":null,"top":false},{"year":2009,"period":"2005–09","v":2035,"m":47,"top":false},{"year":2010,"period":"2006–10","v":2120,"m":63,"top":false},{"year":2011,"period":"2007–11","v":2385,"m":114,"top":false},{"year":2012,"period":"2008–12","v":2407,"m":100,"top":false},{"year":2013,"period":"2009–13","v":2387,"m":122,"top":false},{"year":2014,"period":"2010–14","v":2377,"m":100,"top":false},{"year":2015,"period":"2011–15","v":2432,"m":113,"top":false},{"year":2016,"period":"2012–16","v":2453,"m":92,"top":false},{"year":2017,"period":"2013–17","v":2576,"m":215,"top":false},{"year":2018,"period":"2014–18","v":2895,"m":223,"top":false},{"year":2019,"period":"2015–19","v":3319,"m":537,"top":false},{"year":2020,"period":"2016–20","v":3676,"m":669,"top":false},{"year":2021,"period":"2017–21","v":3285,"m":754,"top":false},{"year":2022,"period":"2018–22","v":2893,"m":600,"top":false},{"year":2023,"period":"2019–23","v":3418,"m":1152,"top":false},{"year":2024,"period":"2020–24","v":3237,"m":863,"top":false}],"source":"ACS 5-year, median gross rent","refreshed":"2026-11-28T21:13:48.247Z","compare":[{"key":"parent","label":"Stuyvesant Town-Peter Cooper Village","values":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"key":"typical","label":"Typical tract","values":[1403,1579,1608,1628.5,1657,1672,1701,1723,1753,1776,1811,1847.5,1890,1936,1965,1951,1926]}],"stand":{"amount":{"kind":"amount","value":3237,"lo":2374,"hi":4100,"top":false,"pct":92.83752860411899,"pctLo":79.72540045766591,"pctHi":100,"of":2185,"q":[293,560.8,674.7,822.6,956.7,1074.6,1155.1,1198.9,1238.2,1280.6,1313.8,1352.2,1396.1,1417,1444.5,1470,1492,1514.3,1534,1552.9,1571,1595.3,1614.5,1628,1646.2,1663,1681,1695,1707.5,1720,1729,1740,1748.9,1756.4,1768,1775,1785.2,1794,1806,1815,1825.6,1837,1845,1856,1862,1873.8,1885,1895,1907.3,1916,1926,1936,1949,1959.5,1969,1984.2,1996.1,2009.9,2022.2,2039.6,2055,2069.2,2084,2103,2117,2129,2141.4,2158.8,2176.2,2192,2206,2219,2236,2249,2264.2,2281,2298.8,2320.7,2336.5,2356,2382.2,2407,2456.9,2493,2543.6,2605.4,2641.4,2709.1,2783.8,2854.5,2953.6,3035.2,3175.6,3260.1,3351.9,3477.4,3619,3619,3619,3619,3619],"breaks":[1350,1550,1700,1850,2050,2400]},"change":{"kind":"change","value":52.68867924528302,"lo":11.872807500844495,"hi":93.50455098972154,"top":false,"pct":89.05339805825243,"pctLo":34.95145631067961,"pctHi":97.47572815533981,"of":2060,"q":[-79.1,-30.7,-21.5,-17.7,-14.5,-13,-11,-9,-7.7,-6.1,-4.7,-2.9,-2,-1.1,-0.5,0.1,0.8,1.5,2.2,3.1,3.8,4.3,5.1,5.4,6,6.4,6.9,7.5,8.2,8.7,9.1,9.6,10.3,10.9,11.4,11.9,12.4,12.7,13.1,13.7,14.2,14.6,15,15.5,15.8,16.4,16.8,17.3,17.8,18.1,18.7,19.2,19.5,20,20.5,20.8,21.5,22.2,22.6,23.2,23.9,24.4,25,25.6,26.5,27.3,27.6,28.1,28.4,29.4,30.2,30.8,31.3,32.1,32.9,33.7,34.2,35.1,35.9,36.8,37.6,39,40,41.3,43.2,44.8,47.3,48.8,50.2,52.6,55.3,57.5,59.7,63.9,67.9,72.2,79.1,86.9,101.6,130.1,364.8],"breaks":[-42,-22,-2,2,22,42],"clear":true},"basePeriod":"2006–10"}},"owner":{"name":"FIXTURE HOLDINGS LLC","n":2,"units":32,"lots":[["1009720010","7 STUYVESANT OVAL",8]]},"around":{"lots":3,"units":34,"top":[["1009720010","7 STUYVESANT OVAL",8,1,1]]},"block":[["1009720005","5 STUYVESANT OVAL",2],["1009720010","7 STUYVESANT OVAL",8]],"network":null,"worth":null,"worthLot":null,"openViol":null,"footprints":"footprints/fixture/cells/","planned":[{"job":"B09999999","bbl":"1009729999","address":"1 FIXTURE PLACE","stories":16,"heightM":52,"status":"permitted","since":"2026-09-01","distM":40,"side":"south","cell":[108,124],"rings":[[2023,2035,300,0,0,240,-300,0]]}],"near":null,"status":null,"subway":null,"trip":null,"asp":null,"restroom":null,"businesses":{"rows":[{"id":"90000003","name":"Bushwick Fixture Hotel","what":"","food":true,"grade":null,"closed":null,"serious":0,"uninspected":true},{"id":"90000002","name":"Fixture Dumpling House","what":"Chinese","food":true,"grade":null,"closed":"2025-11-03","serious":3,"uninspected":false},{"id":"90000001","name":"Oval's Fixture Bagels","what":"Bagels/Pretzels","food":true,"grade":"A","closed":null,"serious":0,"uninspected":false}],"food":"2025-11-27","dcwp":null},"utilities":{"internet":null,"energy":null,"nycha":false,"homes":true},"housing":"rental","sun":null,"map":"/streetmap.svg?b=1009720001&t=tiles%2Fbasemap.e1faa464&l=buildings%2Ffixture%2Flots%2F&f=footprints%2Ffixture%2Fcells%2F&v=4","meta":{"set":"fixture","plutoAsOf":"2025-10-01","owners":true,"lots":3,"withEvents":3,"lanes":[{"key":"hpdviol","sources":[],"first":228,"last":310,"lots":3},{"key":"hpdcomp","sources":[],"first":228,"last":310,"lots":3},{"key":"dobviol","sources":[],"first":228,"last":310,"lots":3},{"key":"permits","sources":[],"first":228,"last":310,"lots":3},{"key":"sales","sources":[],"first":228,"last":310,"lots":3},{"key":"311","sources":[],"first":228,"last":310,"lots":3}],"refreshed":"2026-11-29T00:41:44.978Z"},"home":{"pool":[{"key":"planned","tone":"typical","tag":"next door","title":"A 16-story building is permitted 40 m to the south.","body":"Expect construction nearby, and check what it would do to your light.","href":"#sunlight","go":"See what it would take","score":82}],"better":null,"basics":{"station":null,"school":null,"landlord":null,"internet":{"v":"Not on FCC map","sub":"home internet"}}},"life":null,"lastDeed":null}"`;
+
+exports[`place map tract 36061004400 draws the same picture 1`] = `
+{
+  "bytes": 23,
+  "sha": "9dbe664f9d9c569cf99f552d19d9746d92ad9a67e32b4d7afd6165a700988da7",
+  "status": 404,
+  "type": null,
+}
+`;
+
+exports[`place map tract 36061004400 dark draws the same picture 1`] = `
+{
+  "bytes": 23,
+  "sha": "9dbe664f9d9c569cf99f552d19d9746d92ad9a67e32b4d7afd6165a700988da7",
+  "status": 404,
+  "type": null,
+}
+`;
+
+exports[`place map tract 36061004400 light draws the same picture 1`] = `
+{
+  "bytes": 23,
+  "sha": "9dbe664f9d9c569cf99f552d19d9746d92ad9a67e32b4d7afd6165a700988da7",
+  "status": 404,
+  "type": null,
+}
+`;
+
+exports[`place map nta MN0601 draws the same picture 1`] = `
+{
+  "bytes": 23,
+  "sha": "9dbe664f9d9c569cf99f552d19d9746d92ad9a67e32b4d7afd6165a700988da7",
+  "status": 404,
+  "type": null,
+}
+`;
+
+exports[`place map nta MN0601 dark draws the same picture 1`] = `
+{
+  "bytes": 23,
+  "sha": "9dbe664f9d9c569cf99f552d19d9746d92ad9a67e32b4d7afd6165a700988da7",
+  "status": 404,
+  "type": null,
+}
+`;
+
+exports[`place map nta MN0601 light draws the same picture 1`] = `
+{
+  "bytes": 23,
+  "sha": "9dbe664f9d9c569cf99f552d19d9746d92ad9a67e32b4d7afd6165a700988da7",
+  "status": 404,
+  "type": null,
+}
+`;
+
+exports[`place map zip 10009 draws the same picture 1`] = `
+{
+  "bytes": 23,
+  "sha": "9dbe664f9d9c569cf99f552d19d9746d92ad9a67e32b4d7afd6165a700988da7",
+  "status": 404,
+  "type": null,
+}
+`;
+
+exports[`place map zip 10009 dark draws the same picture 1`] = `
+{
+  "bytes": 23,
+  "sha": "9dbe664f9d9c569cf99f552d19d9746d92ad9a67e32b4d7afd6165a700988da7",
+  "status": 404,
+  "type": null,
+}
+`;
+
+exports[`place map zip 10009 light draws the same picture 1`] = `
+{
+  "bytes": 23,
+  "sha": "9dbe664f9d9c569cf99f552d19d9746d92ad9a67e32b4d7afd6165a700988da7",
+  "status": 404,
+  "type": null,
+}
+`;

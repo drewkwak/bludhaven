@@ -34,6 +34,8 @@ interface Sample {
   ttfb: number;
   total: number;
   bytes: number;
+  /** The body with what differs between two builds or two requests taken out (normalized()), for --same. */
+  body?: string;
   cold?: boolean;
   app?: number;
   pub?: string;
@@ -41,6 +43,19 @@ interface Sample {
   heavy?: string;
   /** Every file the server read (with --trace): "start ms, size, path" and how long it took. */
   reads?: string[];
+}
+
+/**
+ * What a page or picture says, without what changes on every request or build: the CSP nonce, the
+ * build's hashed asset names, millisecond timestamps (the router's load times) and Server-Timing.
+ * Two deployments of the same data that answer alike give the same string.
+ */
+function normalized(b: ArrayBuffer) {
+  return new TextDecoder()
+    .decode(b)
+    .replace(/nonce="[^"]*"/g, 'nonce=""')
+    .replace(/\/assets\/[\w.-]+/g, "/assets/*")
+    .replace(/\b1\d{12}\b/g, "T");
 }
 
 async function hit(path: string): Promise<Sample> {
@@ -61,6 +76,7 @@ async function hit(path: string): Promise<Sample> {
       ttfb,
       total,
       bytes: body.byteLength,
+      body: normalized(body),
       cold: /isolate;desc=cold/.test(st) ? true : undefined,
       app: app ? Number(app) : undefined,
       pub: /pub;dur=[\d.]+;desc="([^"]*)"/.exec(st)?.[1],
@@ -248,6 +264,47 @@ for (const r of [p, e]) {
 console.log(
   `\nSlowest page: ${p?.kind}  ·  slowest endpoint: ${e?.kind}  (by first-visit p50 total, kinds with 3+ URLs)`,
 );
+// --same <earlier run's json>: is every URL both runs opened answered alike (normalized)? Run on a
+// preview against staging's file, it shows a speed-up changed nothing a visitor gets.
+const same = arg("same", "");
+/** Where two normalized bodies first part, with a little of each around it. */
+function firstDifference(url: string, a: string, b: string) {
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  const at = (x: string) => JSON.stringify(x.slice(Math.max(0, i - 40), i + 80));
+  return `${url} at ${i}: ${at(a)} vs ${at(b)}`;
+}
+/** An earlier run's file (this script's own --json). */
+const hasRows = (x: unknown): x is { rows: Row[] } =>
+  typeof x === "object" && x !== null && "rows" in x && Array.isArray(x.rows);
+function compareWith(file: string, earlier: { rows: Row[] }) {
+  const before = new Map<string, string>();
+  for (const r of earlier.rows)
+    for (const x of [...r.first, ...r.repeat]) if (x.status === 200 && x.body != null) before.set(x.url, x.body);
+  console.log(`\nSame answers as ${file}:`);
+  for (const r of rows) {
+    let alike = 0,
+      differ = 0,
+      first = "";
+    for (const x of new Map([...r.first, ...r.repeat].map((y) => [y.url, y])).values()) {
+      const b = before.get(x.url);
+      if (b == null || x.status !== 200 || x.body == null) continue;
+      if (b === x.body) alike++;
+      else {
+        differ++;
+        first ||= firstDifference(x.url, b, x.body);
+      }
+    }
+    if (alike + differ)
+      console.log(`  ${r.kind.padEnd(18)} ${alike} alike, ${differ} differ${first ? `  first: ${first}` : ""}`);
+  }
+}
+// --same <earlier run's json>: is every URL both runs opened answered alike (normalized)? Run on a
+// preview against staging's file, it shows a speed-up changed nothing a visitor gets.
+if (same) {
+  const earlier: unknown = await Bun.file(same).json();
+  if (hasRows(earlier)) compareWith(same, earlier);
+}
 const out = arg("json", "");
 if (out) await Bun.write(out, JSON.stringify({ base, at: new Date().toISOString(), N, REPEAT, rows }, null, 1));
 export {};
