@@ -1,6 +1,5 @@
 // Serves /robots.txt, /sitemap.xml and /sitemaps/*.xml from the published files: tracts,
 // neighborhoods and ZIPs from the place index, buildings and businesses from the pipeline's shard lists.
-import { BUSINESS_ID_RE } from "@bludhaven/schema/businesses";
 import { decodeDataset, decodeRoot, type DatasetManifest } from "@bludhaven/schema";
 import { serverPubFetch } from "../../lib/pub.server";
 import type { Places } from "../../lib/data";
@@ -8,6 +7,9 @@ import type { Site } from "./head";
 import { day, robotsTxt, shardLocs, sitemapDir, sitemapIndex, SITEMAP_LOCALES, STATIC_PAGES, urlset, type BuildingShards, type Loc } from "./crawl";
 import type { Locale } from "../../lib/i18n";
 import { liveStories } from "../stories/list";
+
+/** A DOHMH restaurant id (CAMIS); DCWP ids ("BA-1234567-2022") are left out of the sitemaps. */
+const CAMIS_RE = /^\d{5,10}$/;
 
 async function json<T>(path: string): Promise<T | undefined> {
   const r = await serverPubFetch(path);
@@ -59,7 +61,8 @@ export async function crawlResponse(pathname: string, site: Site): Promise<Respo
         // The stories are written in English only (a Spanish address redirects to the English one).
         ...(l === "en" ? [{ path: `${dir}stories.xml`, lastmod: liveStories()[0]?.date }] : []),
         ...(b?.idx.shards.map((_, i) => ({ path: `${dir}buildings-${i + 1}.xml`, lastmod: buildingsAt })) ?? []),
-        ...(z?.idx.shards.map((_, i) => ({ path: `${dir}businesses-${i + 1}.xml`, lastmod: bizAt })) ?? []),
+        // Restaurant pages are indexed in English only (see businessSeo).
+        ...(l === "en" ? (z?.idx.shards.map((_, i) => ({ path: `${dir}businesses-${i + 1}.xml`, lastmod: bizAt })) ?? []) : []),
       ];
     })));
   }
@@ -84,13 +87,15 @@ export async function crawlResponse(pathname: string, site: Site): Promise<Respo
   const m = /^(buildings|businesses)-(\d{1,3})\.xml$/.exec(file);
   if (m) {
     const biz = m[1] === "businesses";
+    if (biz && locale !== "en") return notFound();
     const b = await sitemapShards(await ds.one(m[1]!));
     const name = b?.idx.shards[Number(m[2]) - 1];
     if (!b || !name) return notFound();
     const r = await serverPubFetch(`${b.prefix}${name}`);
     if (!r.ok) return notFound();
-    const locs = shardLocs(await r.text(), biz ? BUSINESS_ID_RE : /^\d{10}$/, biz ? "/biz/" : "/b/", biz ? bizAt : buildingsAt);
-    return xml(urlset(site, locs, locale));
+    // Businesses: restaurants only (DOHMH CAMIS ids); license-only DCWP pages are noindex.
+    const locs = shardLocs(await r.text(), biz ? CAMIS_RE : /^\d{10}$/, biz ? "/biz/" : "/b/", biz ? bizAt : buildingsAt);
+    return xml(urlset(site, locs, locale, biz));
   }
   return notFound();
 }

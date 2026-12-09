@@ -420,6 +420,20 @@ describe("business pages", () => {
     expect(businessSeo("BA-9-2022", undefined, prod).ld).toBeUndefined();
   });
 
+  test("a restaurant is indexed in English only; a license-only business is not indexed", () => {
+    const food = businessSeo("50012345", view({ inspections: [] }), prod);
+    as("en");
+    const en = seoHead(prod, food);
+    expect(meta(en, "robots")).toStartWith("index");
+    expect(en.links).toEqual([{ rel: "canonical", href: "https://example.org/biz/50012345" }]);
+    as("es");
+    const es = seoHead(prod, food);
+    expect(meta(es, "robots")).toBe("noindex, follow");
+    expect(es.links).toEqual([{ rel: "canonical", href: "https://example.org/es/biz/50012345" }]);
+    as("en");
+    expect(meta(seoHead(prod, businessSeo("BA-9-2022", view({ id: "BA-9-2022", what: "Tobacco Retail Dealer" }), prod)), "robots")).toBe("noindex, follow");
+  });
+
   test("a sitemap shard reads each line's own date, and old shards of bare ids still work", () => {
     expect(shardLocs("3044540060\t2026-10-01\n1009720001\nnot-an-id\t2026-01-01\n", /^\d{10}$/, "/b/", "2026-12-01")).toEqual([
       { path: "/b/3044540060", lastmod: "2026-10-01" },
