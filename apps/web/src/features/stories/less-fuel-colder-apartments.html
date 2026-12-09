@@ -7,7 +7,7 @@
 <link rel="canonical" href="__ORIGIN__/s/less-fuel-colder-apartments">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Pier">
-<meta property="og:title" content="New York buildings that cut their fuel saw no-heat complaints rise 75%. In similar buildings, 3%.">
+<meta property="og:title" content="New York buildings that cut their energy use saw no-heat complaints rise 75%. In similar buildings, 3%.">
 <meta property="og:description" content="1,890 apartment buildings reported cutting their energy use by 13% or more between 2022 and 2024, as the city’s climate law took effect. City records show no-heat complaints there went from 6.9 to 12.1 per 100 apartments. In similar buildings that didn’t cut, they barely moved.">
 <meta property="og:url" content="__ORIGIN__/s/less-fuel-colder-apartments">
 <meta property="og:image" content="__ORIGIN__/s/less-fuel-colder-apartments/og.jpg?v=2">
@@ -15,13 +15,13 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="No-heat complaints per 100 apartments in buildings that cut their energy use: 6.9 in 2022, 12.1 in 2025, with the headline">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="New York buildings that cut their fuel saw no-heat complaints rise 75%. In similar buildings, 3%.">
+<meta name="twitter:title" content="New York buildings that cut their energy use saw no-heat complaints rise 75%. In similar buildings, 3%.">
 <meta name="twitter:description" content="1,890 apartment buildings reported cutting their energy use by 13% or more between 2022 and 2024, as the city’s climate law took effect. City records show no-heat complaints there went from 6.9 to 12.1 per 100 apartments. In similar buildings that didn’t cut, they barely moved.">
 <meta name="twitter:image" content="__ORIGIN__/s/less-fuel-colder-apartments/og.jpg?v=2">
 <meta name="theme-color" content="#f4e4cf">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/s/less-fuel-colder-apartments/fonts/big-shoulders-display-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
-<title>New York buildings that cut their fuel saw no-heat complaints rise 75%. In similar buildings, 3%.</title>
+<title>New York buildings that cut their energy use saw no-heat complaints rise 75%. In similar buildings, 3%.</title>
 <style>
 @font-face{font-family:Shoulders;src:url(/s/less-fuel-colder-apartments/fonts/big-shoulders-display-latin-500-normal.woff2) format('woff2');font-weight:500;font-display:swap}
 @font-face{font-family:Shoulders;src:url(/s/less-fuel-colder-apartments/fonts/big-shoulders-display-latin-800-normal.woff2) format('woff2');font-weight:800;font-display:swap}
@@ -68,11 +68,11 @@ figure{margin:34px 0 40px}
 .fs .how-to{display:block;color:var(--ink2)}
 .chart svg{display:block;width:100%;height:auto;overflow:visible}
 .chart .chart.n{display:none}
-svg .ax{font:400 0.75rem var(--sans);fill:var(--mute)}
-svg .lab{font:800 1.125rem var(--disp);text-transform:uppercase;letter-spacing:.03em}
-svg .val{font:800 1.1875rem var(--disp)}
-svg .vals{font:500 0.875rem var(--disp)}
-svg .note{font:500 0.8125rem var(--disp);letter-spacing:.05em;text-transform:uppercase}
+svg .ax{font:400 12px var(--sans);fill:var(--mute)}
+svg .lab{font:800 18px var(--disp);text-transform:uppercase;letter-spacing:.03em}
+svg .val{font:800 19px var(--disp)}
+svg .vals{font:500 14px var(--disp)}
+svg .note{font:500 13px var(--disp);letter-spacing:.05em;text-transform:uppercase}
 svg .val,svg .lab,svg .note{paint-order:stroke;stroke:rgba(240,236,229,.92);stroke-width:5px;stroke-linejoin:round}
 .src{margin:10px 0 0;font:400 0.75rem/1.5 var(--sans);color:var(--mute)}
 .chart{touch-action:pan-y}
@@ -106,7 +106,7 @@ footer a{text-decoration:none}
 
 /* the dial: real values only, one per year, the number slides as the year changes */
 #dial{position:relative;height:220vh;margin-top:-68px}
-.dial-in{position:sticky;top:0;height:100svh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,540px);gap:clamp(32px,5vw,90px);align-items:center;padding:76px clamp(20px,3.4vw,48px) 40px;max-width:1300px;margin:0 auto}
+.dial-in{position:sticky;top:0;height:100svh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,540px);gap:clamp(32px,5vw,90px);align-items:center;padding:calc(28px + 3rem) clamp(20px,3.4vw,48px) 40px;max-width:1300px;margin:0 auto}
 .dial-l{align-self:center}
 .dial-num{position:relative;display:block;height:.92em;overflow:hidden;font:900 min(clamp(10.625rem,22vw,21.25rem),34svh)/.92 var(--disp);letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--cold)}
 .dial-num span{position:absolute;left:0;top:0;transition:transform .7s var(--io),opacity .7s var(--io)}
@@ -122,6 +122,11 @@ footer a{text-decoration:none}
 .hint::after{content:"";display:block;width:1px;height:28px;margin:8px auto 0;background:currentColor;animation:drip 1.8s ease-in-out infinite}
 @keyframes drip{0%{transform:scaleY(0);transform-origin:top}45%{transform:scaleY(1);transform-origin:top}55%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
 .m-only{display:none}
+/* when type is too big for one screen, the dial stops being sticky and shows 2025 */
+#dial.tall{height:auto;margin-top:0} #dial.tall .dial-in{position:relative;height:auto;padding-top:24px} #dial.tall .hint{display:none}
+html:not(.js) .chips,html:not(.js) .how-to{display:none}
+.top a,footer a{display:inline-flex;align-items:center;min-height:44px}
+.step .card a.k{display:flex;align-items:center;min-height:44px;margin-top:4px}
 .dekrow{max-width:760px;margin:0 auto 80px;padding:0 clamp(20px,3.4vw,48px)}
 
 /* one building: a tally, one mark per complaint */
@@ -147,7 +152,7 @@ html.js .step.on .card{opacity:1}
 #tip .row{display:block;color:var(--ink2)}
 #tip i{font-style:normal;font:800 1rem var(--disp);color:var(--ink)}
 #tip i.cold{color:var(--cold)} #tip i.warm{color:var(--warm)}
-#tip a{display:flex;align-items:center;min-height:36px;margin-top:4px;font-weight:600;color:var(--cold);text-decoration:none}
+#tip a{display:flex;align-items:center;min-height:44px;margin-top:4px;font-weight:600;color:var(--cold);text-decoration:none}
 .legend{position:absolute;right:clamp(16px,3vw,40px);bottom:22px;margin:0;font:500 0.8125rem var(--disp);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);text-align:right;line-height:1.7}
 .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:0}
 .mapnote{max-width:760px;margin:0 auto 90px;padding:14px clamp(20px,3.4vw,48px) 0}
@@ -161,7 +166,7 @@ html.js .step.on .card{opacity:1}
 /* look up your building */
 .look form{display:flex;gap:8px;margin:18px 0 10px;flex-wrap:wrap}
 .look label{display:block;width:100%;font:500 0.875rem var(--disp);letter-spacing:.07em;text-transform:uppercase;color:var(--mute)}
-.look input{flex:1 1 240px;min-height:52px;padding:0 16px;border-radius:6px;border:1px solid rgba(29,26,23,.35);background:#fffdf9;font:400 1.125rem var(--sans);color:var(--ink)}
+.look input{flex:1 1 12rem;min-width:0;width:100%;min-height:52px;padding:0 16px;border-radius:6px;border:1px solid rgba(29,26,23,.35);background:#fffdf9;font:400 1.125rem var(--sans);color:var(--ink)}
 .look button[type=submit]{min-height:52px;padding:0 22px;border-radius:6px;border:0;background:var(--ink);color:#f6efe6;font:600 1rem var(--sans);cursor:pointer}
 .hits{margin:6px 0 0;padding:0;list-style:none}
 .hits button{display:block;width:100%;min-height:44px;padding:8px 0;text-align:left;border:0;border-top:1px solid var(--rule);background:none;font:400 1.0625rem var(--sans);color:var(--ink);cursor:pointer}
@@ -178,19 +183,26 @@ html.js .step.on .card{opacity:1}
   .top{padding:16px 20px}
   .logo{height:21px}
   #dial{height:190vh;margin-top:-58px}
-  .dial-in{grid-template-columns:1fr;align-content:center;gap:22px;padding:62px 20px 30px}
+  .dial-in{grid-template-columns:1fr;align-content:center;gap:22px;padding:calc(20px + 3rem) 20px 30px}
   .dial-num{font-size:min(clamp(7.5rem,36vw,11.875rem),24svh)}
   .d-only{display:none} .m-only{display:block}
   .dekrow .dek{font-size:1.1875rem}
   #dial-years{gap:14px;font-size:1.375rem}
   h1{font-size:clamp(2rem,9vw,2.75rem)}
   .sec{grid-template-columns:1fr;gap:6px;padding:0 20px;margin-bottom:70px}
-  .rail{position:static;text-align:left;font-size:5.25rem;margin-bottom:14px}
+  .rail{position:static;text-align:left;font-size:min(5.25rem,21vw);margin-bottom:14px}
   h2{font-size:2.25rem}
-  .temps{font-size:3.875rem}
+  .temps{font-size:min(3.875rem,16vw)}
   .chart .chart.w{display:none} .chart .chart.n{display:block}
   table .hide{display:none}
-  td{font-size:1.3125rem}
+  .sec>*{min-width:0}
+  table{table-layout:fixed}
+  th:first-child,td:first-child{width:34%}
+  th,td{hyphens:auto;overflow-wrap:break-word}
+  td.cut{white-space:nowrap}
+  td{font-size:1.3125rem;white-space:normal}
+  td .ar{display:inline-block}
+  th{font-size:0.6875rem}
   .steps{padding:0 14px}
   .step{max-width:none;align-items:flex-end;padding-bottom:12svh}
   .step .card{font-size:1rem;padding:14px 16px}
@@ -213,12 +225,12 @@ html.js .step.on .card{opacity:1}
       <p class="dial-st">Buildings that held steady <b id="dial-steady">6.2</b></p>
     </div>
     <div>
-      <h1>New York buildings that cut their fuel saw no&#8209;heat complaints <span class="cold">rise&nbsp;75%.</span> <span class="warm">In similar buildings, 3%.</span></h1>
+      <h1>New York buildings that cut their energy use saw no&#8209;heat complaints <span class="cold">rise&nbsp;75%.</span> <span class="warm">In similar buildings, 3%.</span></h1>
       <p class="dek d-only">1,890 apartment buildings reported cutting their energy use by 13% or more between 2022 and 2024, as the city’s climate law took effect. City records show no-heat complaints there went from 6.9 to 12.1 per 100 apartments. In similar buildings that didn’t cut, they barely moved.</p>
       <p class="by d-only">Pier · Dec. 9, 2026 · City energy reports, 2022–2024 · HPD complaints and violations, 2022–2026</p>
     </div>
+    <p class="hint" aria-hidden="true">Scroll</p>
   </div>
-  <p class="hint" aria-hidden="true">Scroll</p>
 </section>
 <div class="dekrow m-only">
   <p class="dek">1,890 apartment buildings reported cutting their energy use by 13% or more between 2022 and 2024, as the city’s climate law took effect. City records show no-heat complaints there went from 6.9 to 12.1 per 100 apartments. In similar buildings that didn’t cut, they barely moved.</p>
@@ -235,7 +247,7 @@ html.js .step.on .card{opacity:1}
       <p class="ft">Five complaints became 102</p>
       <p class="fs">No-heat complaints to HPD at 1270 E. 18th St. Each mark is one complaint.</p>
       <div class="chart tally" data-chart="tally" data-label="No-heat complaints at 1270 E. 18th St.: 5 in 2022, 102 in 2025"><div class="chart w"><svg viewBox="0 0 680 168" role="img" aria-label="No-heat complaints at 1270 E. 18th St.: 5 in 2022, 102 in 2025."><text x="0.0" y="34.0" class="lab" text-anchor="start" fill="#1d1a17">2022</text><line x1="64.0" x2="64.0" y1="12" y2="40" stroke="#6d655c" stroke-width="2.2" stroke-linecap="round"/><line x1="70.0" x2="70.0" y1="12" y2="40" stroke="#6d655c" stroke-width="2.2" stroke-linecap="round"/><line x1="76.0" x2="76.0" y1="12" y2="40" stroke="#6d655c" stroke-width="2.2" stroke-linecap="round"/><line x1="82.0" x2="82.0" y1="12" y2="40" stroke="#6d655c" stroke-width="2.2" stroke-linecap="round"/><line x1="88.0" x2="88.0" y1="12" y2="40" stroke="#6d655c" stroke-width="2.2" stroke-linecap="round"/><text x="100.0" y="34.0" class="val" text-anchor="start" fill="#6d655c">5</text><text x="0.0" y="94.0" class="lab" text-anchor="start" fill="#1d1a17">2025</text><line x1="64.0" x2="64.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="70.0" x2="70.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="76.0" x2="76.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="82.0" x2="82.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="88.0" x2="88.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="94.0" x2="94.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="100.0" x2="100.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="106.0" x2="106.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="112.0" x2="112.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="118.0" x2="118.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="132.0" x2="132.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="138.0" x2="138.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="144.0" x2="144.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="150.0" x2="150.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="156.0" x2="156.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="162.0" x2="162.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="168.0" x2="168.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="174.0" x2="174.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="180.0" x2="180.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="186.0" x2="186.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="200.0" x2="200.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="206.0" x2="206.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="212.0" x2="212.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="218.0" x2="218.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="224.0" x2="224.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="230.0" x2="230.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="236.0" x2="236.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="242.0" x2="242.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="248.0" x2="248.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="254.0" x2="254.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="268.0" x2="268.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="274.0" x2="274.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="280.0" x2="280.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="286.0" x2="286.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="292.0" x2="292.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="298.0" x2="298.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="304.0" x2="304.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="310.0" x2="310.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="316.0" x2="316.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="322.0" x2="322.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="336.0" x2="336.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="342.0" x2="342.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="348.0" x2="348.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="354.0" x2="354.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="360.0" x2="360.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="366.0" x2="366.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="372.0" x2="372.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="378.0" x2="378.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="384.0" x2="384.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="390.0" x2="390.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="404.0" x2="404.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="410.0" x2="410.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="416.0" x2="416.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="422.0" x2="422.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="428.0" x2="428.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="434.0" x2="434.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="440.0" x2="440.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="446.0" x2="446.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="452.0" x2="452.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="458.0" x2="458.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="472.0" x2="472.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="478.0" x2="478.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="484.0" x2="484.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="490.0" x2="490.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="496.0" x2="496.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="502.0" x2="502.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="508.0" x2="508.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="514.0" x2="514.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="520.0" x2="520.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="526.0" x2="526.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="540.0" x2="540.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="546.0" x2="546.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="552.0" x2="552.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="558.0" x2="558.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="564.0" x2="564.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="570.0" x2="570.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="576.0" x2="576.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="582.0" x2="582.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="588.0" x2="588.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="594.0" x2="594.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="608.0" x2="608.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="614.0" x2="614.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="620.0" x2="620.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="626.0" x2="626.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="632.0" x2="632.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="638.0" x2="638.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="644.0" x2="644.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="650.0" x2="650.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="656.0" x2="656.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="662.0" x2="662.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="64.0" x2="64.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="70.0" x2="70.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="76.0" x2="76.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="82.0" x2="82.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="88.0" x2="88.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="94.0" x2="94.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="100.0" x2="100.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="106.0" x2="106.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="112.0" x2="112.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="118.0" x2="118.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="132.0" x2="132.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="138.0" x2="138.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><text x="150.0" y="134.0" class="val" text-anchor="start" fill="#2a6c9e">102</text></svg></div><div class="chart n"><svg viewBox="0 0 360 208" role="img" aria-label="No-heat complaints at 1270 E. 18th St.: 5 in 2022, 102 in 2025."><text x="0.0" y="34.0" class="lab" text-anchor="start" fill="#1d1a17">2022</text><line x1="52.0" x2="52.0" y1="12" y2="40" stroke="#6d655c" stroke-width="2.2" stroke-linecap="round"/><line x1="58.0" x2="58.0" y1="12" y2="40" stroke="#6d655c" stroke-width="2.2" stroke-linecap="round"/><line x1="64.0" x2="64.0" y1="12" y2="40" stroke="#6d655c" stroke-width="2.2" stroke-linecap="round"/><line x1="70.0" x2="70.0" y1="12" y2="40" stroke="#6d655c" stroke-width="2.2" stroke-linecap="round"/><line x1="76.0" x2="76.0" y1="12" y2="40" stroke="#6d655c" stroke-width="2.2" stroke-linecap="round"/><text x="88.0" y="34.0" class="val" text-anchor="start" fill="#6d655c">5</text><text x="0.0" y="94.0" class="lab" text-anchor="start" fill="#1d1a17">2025</text><line x1="52.0" x2="52.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="58.0" x2="58.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="64.0" x2="64.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="70.0" x2="70.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="76.0" x2="76.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="82.0" x2="82.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="88.0" x2="88.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="94.0" x2="94.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="100.0" x2="100.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="106.0" x2="106.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="120.0" x2="120.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="126.0" x2="126.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="132.0" x2="132.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="138.0" x2="138.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="144.0" x2="144.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="150.0" x2="150.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="156.0" x2="156.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="162.0" x2="162.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="168.0" x2="168.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="174.0" x2="174.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="188.0" x2="188.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="194.0" x2="194.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="200.0" x2="200.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="206.0" x2="206.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="212.0" x2="212.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="218.0" x2="218.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="224.0" x2="224.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="230.0" x2="230.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="236.0" x2="236.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="242.0" x2="242.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="256.0" x2="256.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="262.0" x2="262.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="268.0" x2="268.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="274.0" x2="274.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="280.0" x2="280.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="286.0" x2="286.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="292.0" x2="292.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="298.0" x2="298.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="304.0" x2="304.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="310.0" x2="310.0" y1="72" y2="100" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="52.0" x2="52.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="58.0" x2="58.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="64.0" x2="64.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="70.0" x2="70.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="76.0" x2="76.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="82.0" x2="82.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="88.0" x2="88.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="94.0" x2="94.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="100.0" x2="100.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="106.0" x2="106.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="120.0" x2="120.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="126.0" x2="126.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="132.0" x2="132.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="138.0" x2="138.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="144.0" x2="144.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="150.0" x2="150.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="156.0" x2="156.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="162.0" x2="162.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="168.0" x2="168.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="174.0" x2="174.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="188.0" x2="188.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="194.0" x2="194.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="200.0" x2="200.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="206.0" x2="206.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="212.0" x2="212.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="218.0" x2="218.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="224.0" x2="224.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="230.0" x2="230.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="236.0" x2="236.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="242.0" x2="242.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="256.0" x2="256.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="262.0" x2="262.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="268.0" x2="268.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="274.0" x2="274.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="280.0" x2="280.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="286.0" x2="286.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="292.0" x2="292.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="298.0" x2="298.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="304.0" x2="304.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="310.0" x2="310.0" y1="112" y2="140" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="52.0" x2="52.0" y1="152" y2="180" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="58.0" x2="58.0" y1="152" y2="180" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="64.0" x2="64.0" y1="152" y2="180" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="70.0" x2="70.0" y1="152" y2="180" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="76.0" x2="76.0" y1="152" y2="180" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="82.0" x2="82.0" y1="152" y2="180" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="88.0" x2="88.0" y1="152" y2="180" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="94.0" x2="94.0" y1="152" y2="180" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="100.0" x2="100.0" y1="152" y2="180" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="106.0" x2="106.0" y1="152" y2="180" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="120.0" x2="120.0" y1="152" y2="180" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="126.0" x2="126.0" y1="152" y2="180" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="132.0" x2="132.0" y1="152" y2="180" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="138.0" x2="138.0" y1="152" y2="180" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="144.0" x2="144.0" y1="152" y2="180" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="150.0" x2="150.0" y1="152" y2="180" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="156.0" x2="156.0" y1="152" y2="180" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="162.0" x2="162.0" y1="152" y2="180" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="168.0" x2="168.0" y1="152" y2="180" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="174.0" x2="174.0" y1="152" y2="180" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="188.0" x2="188.0" y1="152" y2="180" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><line x1="194.0" x2="194.0" y1="152" y2="180" stroke="#2a6c9e" stroke-width="2.2" stroke-linecap="round"/><text x="206.0" y="174.0" class="val" text-anchor="start" fill="#2a6c9e">102</text></svg></div></div>
-      <p class="src">HPD complaints, problem type “no heat” · NYC energy benchmarking (Local Law 84). · A comment request to the owner is pending; any response will be added before publication.</p>
+      <p class="src">HPD complaints, problem type “no heat” · NYC energy benchmarking (Local Law 84). · Comment request to the owner pending.</p>
     </figure>
     <p>It isn't alone. Across the city, the apartment buildings that cut their energy use the most are the ones where tenants started calling about the cold.</p>
   </div>
@@ -258,10 +270,10 @@ html.js .step.on .card{opacity:1}
     <p class="legend"><i style="background:var(--cold)"></i>Cut energy use 13%+<br><i style="background:var(--warm)"></i>Held steady, within 5%</p>
   </div>
   <div class="steps">
-    <div class="step" data-step="all"><p class="card"><b>Every building</b>Each dot is an apartment building with 10 or more units that reported its energy use to the city for both 2022 and 2024.</p></div>
-    <div class="step" data-step="cut"><p class="card"><b>The ones that cut</b>Blue: buildings whose weather-adjusted energy use fell 13% or more. Red: buildings that held within 5%. The cuts are everywhere, from Washington Heights to Coney Island.</p></div>
-    <div class="step" data-step="size"><p class="card"><b>The complaints</b>Now each dot is sized by its tenants' heat and hot water complaints to HPD in 2025. Blue buildings are about a third of the map, but 49 of the 100 biggest dots.</p></div>
-    <div class="step" data-step="zoom"><p class="card"><b>Central Brooklyn</b>At 1270 E. 18th St., energy use fell 45%. At 160 Parkside Ave., it fell 22%. Both went from a few heat and hot water complaints in 2023 to more than 60 in 2025.</p></div>
+    <div class="step" data-step="all"><p class="card"><b>5,569 buildings report their energy use</b>Each dot is an apartment building with 10 or more units that reported its energy use to the city for both 2022 and 2024.</p></div>
+    <div class="step" data-step="cut"><p class="card"><b>A third of them cut 13% or more</b>Blue: buildings whose weather-adjusted energy use fell 13% or more. Red: buildings that held within 5%. The cuts are everywhere, from Washington Heights to Coney Island.</p></div>
+    <div class="step" data-step="size"><p class="card"><b>The biggest complaint counts cluster at buildings that cut</b>Now each dot is sized by its tenants' heat and hot water complaints to HPD in 2025. Blue buildings are about a third of the map, but 49 of the 100 biggest dots.</p></div>
+    <div class="step" data-step="zoom"><p class="card"><b>Two Brooklyn buildings: deep cuts, dozens of complaints</b>At 1270 E. 18th St., energy use fell 45%. At 160 Parkside Ave., it fell 22%. Both went from a few heat and hot water complaints in 2023 to more than 60 in 2025.</p></div>
     <div class="step" data-step="explore"><div class="card"><b>Your turn</b>Point at or tap any building to see its numbers. With a keyboard, focus the map and use the arrow keys.<span class="chips" role="group" aria-label="Show buildings"><button type="button" data-f="all" aria-pressed="true">All</button><button type="button" data-f="cut" aria-pressed="false">Cut</button><button type="button" data-f="steady" aria-pressed="false">Steady</button></span><a class="k" href="#lookup">Or look up your own address →</a></div></div>
   </div>
 </section>
@@ -280,13 +292,13 @@ html.js .step.on .card{opacity:1}
       <div class="chart" data-chart="lines" data-label="No-heat complaints per 100 apartments rose from 6.9 in 2022 to 12.1 in 2025 in buildings that cut energy use, and from 6.2 to 6.4 in buildings that held steady. 2026 through Dec. 8: 9.4 and 6.3."><div class="chart w"><svg viewBox="0 0 680 330" role="img" aria-label="No-heat complaints per 100 apartments: buildings that cut fuel rose from 6.9 in 2022 to 12.1 in 2025; steady buildings stayed near 6."><line x1="34" x2="568" y1="296.0" y2="296.0" stroke="rgba(29,26,23,.14)"/><text x="26.0" y="300.0" class="ax" text-anchor="end">0</text><line x1="34" x2="568" y1="217.1" y2="217.1" stroke="rgba(29,26,23,.14)"/><text x="26.0" y="221.1" class="ax" text-anchor="end">4</text><line x1="34" x2="568" y1="138.3" y2="138.3" stroke="rgba(29,26,23,.14)"/><text x="26.0" y="142.3" class="ax" text-anchor="end">8</text><line x1="34" x2="568" y1="59.4" y2="59.4" stroke="rgba(29,26,23,.14)"/><text x="26.0" y="63.4" class="ax" text-anchor="end">12</text><text x="34.0" y="320.0" class="ax" text-anchor="middle">2022</text><text x="165.5" y="320.0" class="ax" text-anchor="middle">2023</text><text x="297.0" y="320.0" class="ax" text-anchor="middle">2024</text><text x="428.5" y="320.0" class="ax" text-anchor="middle">2025</text><text x="560.0" y="320.0" class="ax" text-anchor="middle">2026*</text><path d="M34.0,173.8 L165.5,185.6 L297.0,185.6 L428.5,169.8" fill="none" stroke="#b8321f" stroke-width="2" stroke-linejoin="round"/><path d="M428.5,169.8 L560.0,171.8" fill="none" stroke="#b8321f" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round"/><circle cx="34.0" cy="173.8" r="2.6" fill="#b8321f" stroke="#b8321f" stroke-width="1.5"/><circle cx="165.5" cy="185.6" r="2.6" fill="#b8321f" stroke="#b8321f" stroke-width="1.5"/><circle cx="297.0" cy="185.6" r="2.6" fill="#b8321f" stroke="#b8321f" stroke-width="1.5"/><circle cx="428.5" cy="169.8" r="4" fill="#b8321f" stroke="#b8321f" stroke-width="1.5"/><circle cx="560.0" cy="171.8" r="2.6" fill="#f2ede4" stroke="#b8321f" stroke-width="1.5"/><path d="M34.0,160.0 L165.5,175.7 L297.0,124.5 L428.5,57.5" fill="none" stroke="#2a6c9e" stroke-width="3" stroke-linejoin="round"/><path d="M428.5,57.5 L560.0,110.7" fill="none" stroke="#2a6c9e" stroke-width="3" stroke-dasharray="2 5" stroke-linecap="round"/><circle cx="34.0" cy="160.0" r="2.6" fill="#2a6c9e" stroke="#2a6c9e" stroke-width="1.5"/><circle cx="165.5" cy="175.7" r="2.6" fill="#2a6c9e" stroke="#2a6c9e" stroke-width="1.5"/><circle cx="297.0" cy="124.5" r="2.6" fill="#2a6c9e" stroke="#2a6c9e" stroke-width="1.5"/><circle cx="428.5" cy="57.5" r="4" fill="#2a6c9e" stroke="#2a6c9e" stroke-width="1.5"/><circle cx="560.0" cy="110.7" r="2.6" fill="#f2ede4" stroke="#2a6c9e" stroke-width="1.5"/><text x="436.5" y="47.5" class="val" text-anchor="start" fill="#2a6c9e">12.1</text><text x="32.0" y="148.0" class="val" text-anchor="start" fill="#2a6c9e">6.9</text><text x="570.0" y="114.7" class="lab" text-anchor="start" fill="#2a6c9e">Cut fuel</text><text x="570.0" y="187.8" class="lab" text-anchor="start" fill="#b8321f">Steady</text></svg></div><div class="chart n"><svg viewBox="0 0 360 300" role="img" aria-label="No-heat complaints per 100 apartments: buildings that cut fuel rose from 6.9 in 2022 to 12.1 in 2025; steady buildings stayed near 6."><line x1="30" x2="276" y1="266.0" y2="266.0" stroke="rgba(29,26,23,.14)"/><text x="22.0" y="270.0" class="ax" text-anchor="end">0</text><line x1="30" x2="276" y1="195.7" y2="195.7" stroke="rgba(29,26,23,.14)"/><text x="22.0" y="199.7" class="ax" text-anchor="end">4</text><line x1="30" x2="276" y1="125.4" y2="125.4" stroke="rgba(29,26,23,.14)"/><text x="22.0" y="129.4" class="ax" text-anchor="end">8</text><line x1="30" x2="276" y1="55.1" y2="55.1" stroke="rgba(29,26,23,.14)"/><text x="22.0" y="59.1" class="ax" text-anchor="end">12</text><text x="30.0" y="290.0" class="ax" text-anchor="middle">’22</text><text x="89.5" y="290.0" class="ax" text-anchor="middle">’23</text><text x="149.0" y="290.0" class="ax" text-anchor="middle">’24</text><text x="208.5" y="290.0" class="ax" text-anchor="middle">’25</text><text x="268.0" y="290.0" class="ax" text-anchor="middle">’26</text><path d="M30.0,157.1 L89.5,167.6 L149.0,167.6 L208.5,153.5" fill="none" stroke="#b8321f" stroke-width="2" stroke-linejoin="round"/><path d="M208.5,153.5 L268.0,155.3" fill="none" stroke="#b8321f" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round"/><circle cx="30.0" cy="157.1" r="2.6" fill="#b8321f" stroke="#b8321f" stroke-width="1.5"/><circle cx="89.5" cy="167.6" r="2.6" fill="#b8321f" stroke="#b8321f" stroke-width="1.5"/><circle cx="149.0" cy="167.6" r="2.6" fill="#b8321f" stroke="#b8321f" stroke-width="1.5"/><circle cx="208.5" cy="153.5" r="4" fill="#b8321f" stroke="#b8321f" stroke-width="1.5"/><circle cx="268.0" cy="155.3" r="2.6" fill="#f2ede4" stroke="#b8321f" stroke-width="1.5"/><path d="M30.0,144.8 L89.5,158.8 L149.0,113.1 L208.5,53.4" fill="none" stroke="#2a6c9e" stroke-width="3" stroke-linejoin="round"/><path d="M208.5,53.4 L268.0,100.8" fill="none" stroke="#2a6c9e" stroke-width="3" stroke-dasharray="2 5" stroke-linecap="round"/><circle cx="30.0" cy="144.8" r="2.6" fill="#2a6c9e" stroke="#2a6c9e" stroke-width="1.5"/><circle cx="89.5" cy="158.8" r="2.6" fill="#2a6c9e" stroke="#2a6c9e" stroke-width="1.5"/><circle cx="149.0" cy="113.1" r="2.6" fill="#2a6c9e" stroke="#2a6c9e" stroke-width="1.5"/><circle cx="208.5" cy="53.4" r="4" fill="#2a6c9e" stroke="#2a6c9e" stroke-width="1.5"/><circle cx="268.0" cy="100.8" r="2.6" fill="#f2ede4" stroke="#2a6c9e" stroke-width="1.5"/><text x="216.5" y="43.4" class="val" text-anchor="start" fill="#2a6c9e">12.1</text><text x="28.0" y="132.8" class="val" text-anchor="start" fill="#2a6c9e">6.9</text><text x="278.0" y="104.8" class="lab" text-anchor="start" fill="#2a6c9e">Cut</text><text x="278.0" y="171.3" class="lab" text-anchor="start" fill="#b8321f">Steady</text></svg></div></div>
       <p class="src">HPD complaints, problem type “no heat” · NYC energy benchmarking (Local Law 84), weather-normalized site energy use intensity</p>
     </figure>
-    <p class="caveat">Complaints count calls, not people, and one tenant can call many times. So Pier also checked what HPD's own inspectors found.</p>
+    <p class="caveat">Complaints count calls, not people, and one tenant can call many times. So Pier also checked what HPD's own inspectors found. Broken boilers, complaint-prone buildings and an earlier trend don't explain the gap; <a href="#else">see below</a>.</p>
     <p>In 2025 inspectors wrote a heat violation at 13.5% of the buildings that cut, up from 6.0% in 2022. At steady buildings, the share went from 5.6% to 10.0%.</p>
   </div>
 </section>
 
 <section class="sec">
-  <p class="rail cold">19.9<small>No-heat complaints per 100<br>stabilized apartments, 2025</small></p>
+  <p class="rail cold">19.9<small>No-heat complaints per 100 apts.<br>in stabilized buildings that cut, 2025.<br>10.6 where they held steady</small></p>
   <div class="body">
     <h2>Most of the rise was in rent-stabilized buildings</h2>
     <p>About 70,000 of the apartments in buildings that cut are rent-stabilized. In buildings where more than 35% of the units are stabilized, no-heat complaints per 100 apartments went from 11.0 in 2022 to 19.9 in 2025 after a cut. Stabilized buildings that didn't cut stayed at 10.6.</p>
@@ -333,13 +345,13 @@ html.js .step.on .card{opacity:1}
 </section>
 
 <section class="sec">
-  <p class="rail cold">3.4×<small>Complaints at cut buildings<br>with no history of them</small></p>
+  <p class="rail cold">3.4×<small>Complaints at cut buildings vs.<br>steady ones, among buildings<br>with no complaint history</small></p>
   <div class="body">
-    <h2>What else could explain it</h2>
+    <h2 id="else">What else could explain it</h2>
     <ul class="list">
     <li><b>Broken boilers</b>A dead boiler burns less fuel and leaves people cold. But the share of buildings with a defect found at their yearly boiler inspection stayed flat in both groups, around 9% and 7%. Among buildings that cut and had no boiler defect in 2023 or 2024, complaints still went from 7.3 to 12.8 per 100 apartments. At steady buildings with no defect, they went from 6.8 to 6.9.</li>
     <li><b>Buildings that always complain</b>Pier compared buildings with the same complaint history in 2022 and 2023. At every level, the ones that cut had more complaints in 2025. Among buildings with no no-heat complaints before, the ones that cut had 3.4 times as many.</li>
-    <li><b>A trend already under way</b>Before the cuts, from 2022 to 2023, the two groups moved together. Buildings that cut energy a year earlier, from 2021 to 2022, saw their complaints rise in step with steady buildings, not faster.</li>
+    <li><b>A trend already under way</b>Before the cuts, from 2022 to 2023, complaints fell slightly in both groups. Pier also ran the same test a year earlier: buildings that cut energy from 2021 to 2022 saw complaints rise somewhat faster than steady buildings over the next two years, from 3.9 to 5.7 per 100 apartments against 4.1 to 5.0, but the gap was far smaller than after the 2022–24 cuts.</li>
     </ul>
     <figure>
       <p class="ft">With the same complaint history, the buildings that cut had more complaints</p>
@@ -351,7 +363,7 @@ html.js .step.on .card{opacity:1}
 </section>
 
 <section class="sec">
-  <p class="rail cold">26.5<small>Heat complaints per 100 apts. on<br>the rent-regulated path, 2025</small></p>
+  <p class="rail cold">26.5<small>Heat complaints per 100 apts., 2025,<br>rent-regulated buildings that cut.<br>16.1 where they held steady</small></p>
   <div class="body">
     <h2>What the climate law asked</h2>
     <p>Local Law 97 caps emissions at most buildings over 25,000 square feet starting in 2024. Rent-regulated buildings were given a different path: instead of meeting a cap right away, they had to carry out 13 energy measures by the end of 2024. The first on the list is “adjusting temperature set points for heat and hot water.”</p>
@@ -383,7 +395,7 @@ html.js .step.on .card{opacity:1}
     <tr><td>610-616 W. 157th St.<small>Manhattan</small></td><td class="hide">48</td><td class="cut">−38%</td><td>3<span class="ar">→</span><span class="to">43</span></td><td>0<span class="ar">→</span><span class="to">4</span></td></tr>
     </tbody>
     </table>
-    <p class="src">Energy: weather-normalized site energy use intensity · Complaints and violations: HPD, by calendar year · Comment requests to the owners of these six buildings are pending; responses will be added before publication.</p>
+    <p class="src">Energy: weather-normalized site energy use intensity · Complaints and violations: HPD, by calendar year · Comment requests to the owners of these six buildings pending.</p>
     </figure>
   </div>
 </section>
@@ -508,7 +520,14 @@ function setYear(i) {
   dialSteady.textContent = fmt1(STEADY[i]);
   dialYears.forEach((y, j) => y.classList.toggle("on", j === i));
 }
+function fitDial() {
+  dial.classList.remove("tall");
+  const tall = $(".dial-in").scrollHeight > innerHeight + 2;
+  dial.classList.toggle("tall", tall);
+  if (tall) setYear(3);
+}
 function hero() {
+  if (dial.classList.contains("tall")) return;
   const r = dial.getBoundingClientRect();
   const p = clamp(-r.top / Math.max(1, r.height - innerHeight), 0, 1);
   dial.style.setProperty("--p", p.toFixed(3));
@@ -541,14 +560,30 @@ function brooklyn() {
 const px = (lon, lat) => [W / 2 + (lon - cam.lon) * K * cam.s, H / 2 - (lat - cam.lat) * cam.s];
 
 function size() {
-  DPR = Math.min(2, devicePixelRatio || 1);
+  DPR = Math.min(2, devicePixelRatio || 1); sprites.clear();
   W = stage.clientWidth; H = stage.clientHeight;
   canvas.width = W * DPR; canvas.height = H * DPR;
   canvas.style.width = W + "px"; canvas.style.height = H + "px";
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 }
 
-let dirty = true, landPath = null, filter = "all";
+let dirty = true, landPath = null, filter = "all", PU = null, PV = null;
+const sprites = new Map();
+/** A pre-drawn dot, radius rounded to a quarter pixel; ring = white outline for big cut dots. */
+function sprite(col, r, ring) {
+  const q = Math.round(r * 4) / 4, key = col + q + ring + DPR;
+  let c = sprites.get(key);
+  if (c) return c;
+  const size = Math.ceil(q * 2 + 4), d = Math.ceil(size * DPR);
+  c = document.createElement("canvas"); c.width = c.height = d;
+  const g = c.getContext("2d"); g.scale(DPR, DPR);
+  g.fillStyle = col; g.beginPath(); g.arc(size / 2, size / 2, q, 0, 6.2832); g.fill();
+  if (ring) { g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = 0.8; g.stroke(); }
+  c.size = size; c.half = size / 2;
+  if (sprites.size > 4000) sprites.clear();
+  sprites.set(key, c);
+  return c;
+}
 function buildLand() {
   // land rings in projected base units (lon * K, -lat); drawn through a transform each frame
   landPath = new Path2D();
@@ -557,9 +592,9 @@ function buildLand() {
     landPath.closePath();
   }
 }
-const shown = (i) => filter === "all" || (filter === "cut") === (B.k[i] === 1);
+const shown = (i) => filter === "all" || current !== "explore" || (filter === "cut") === (B.k[i] === 1);
 function radius(i, base, zoom) {
-  return base + look.size * Math.sqrt(B.z[i]) * 0.55 * Math.sqrt(zoom) * (B.k[i] ? 1 : 0.9);
+  return base + look.size * Math.sqrt(B.z[i]) * 0.55 * Math.sqrt(zoom);
 }
 function draw() {
   if (!B) return;
@@ -575,23 +610,27 @@ function draw() {
   const base = clamp(1.3 * Math.sqrt(zoom), 1.3, 4.2);
   const n = B.b.length;
   const hiOn = look.hi > 0.01;
-  // steady first, cut on top; each group is one path and one fill
+  // steady first, cut on top. Positions come from precomputed projected units (no allocation per dot).
+  // When the colors are settled, each dot is a cached sprite; while they blend, one path per group.
+  const s = cam.s, bx = W / 2 - cam.lon * K * s, by = H / 2 + cam.lat * s;
+  const settled = false; // sprites measured slower than one path per group; kept off
   for (const pass of [0, 1]) {
     const cut = pass === 1;
-    const path = new Path2D(), ring = new Path2D();
+    const a = cut ? lerp(0.42, 0.85, look.mix) : lerp(0.42, lerp(0.4, 0.5, look.size), look.mix);
+    const dim = hiOn ? 1 - look.hi * 0.55 : 1;
+    const col = mix(INK, cut ? COLD : WARM, look.mix);
+    const rings = cut && look.size > 0.5;
+    const path = settled ? null : new Path2D();
+    ctx.globalAlpha = a * dim;
     for (let i = 0; i < n; i++) {
       if (B.k[i] !== pass || !shown(i)) continue;
-      const [x, y] = px(B.lon[i], B.lat[i]);
+      const x = PU[i] * s + bx, y = PV[i] * s + by;
       if (x < -40 || y < -40 || x > W + 40 || y > H + 40) continue;
       const r = radius(i, base, zoom);
-      path.moveTo(x + r, y); path.arc(x, y, r, 0, 6.2832);
-      if (cut && look.size > 0.5 && r > 4) { ring.moveTo(x + r, y); ring.arc(x, y, r, 0, 6.2832); }
+      if (settled) { const sp = sprite(col, r, rings && r > 4); ctx.drawImage(sp, x - sp.half, y - sp.half, sp.size, sp.size); }
+      else { path.moveTo(x + r, y); path.arc(x, y, r, 0, 6.2832); }
     }
-    const a = cut ? lerp(0.42, 0.85, look.mix) : lerp(0.42, lerp(0.4, 0.28, look.size), look.mix);
-    ctx.globalAlpha = a * (hiOn ? 1 - look.hi * 0.55 : 1);
-    ctx.fillStyle = mix(INK, cut ? COLD : WARM, look.mix);
-    ctx.fill(path);
-    if (cut && look.size > 0.5) { ctx.globalAlpha = 0.8 * (hiOn ? 1 - look.hi * 0.55 : 1); ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 0.8; ctx.stroke(ring); }
+    if (!settled) { ctx.fillStyle = col; ctx.fill(path); }
   }
   ctx.globalAlpha = 1;
   // the two highlighted buildings, redrawn at full strength with labels that stay on screen
@@ -608,14 +647,15 @@ function draw() {
       const t1 = labels[j].toUpperCase(), t2 = W < 600 ? `${B.a[i]} → ${B.z[i]} complaints, 2023 → 2025` : `${B.a[i]} → ${B.z[i]} heat and hot water complaints, 2023 → 2025`;
       ctx.font = "800 17px Shoulders, sans-serif"; const w1 = ctx.measureText(t1).width;
       ctx.font = "400 13px Inst, sans-serif"; const w2 = ctx.measureText(t2).width;
-      const tw = Math.max(w1, w2), left = x + r + 10 + tw > W - 12;
-      const tx = left ? Math.max(12 + tw, x - r - 10) : x + r + 10;
-      ctx.textAlign = left ? "right" : "left";
+      const tw = Math.max(w1, w2), above = W < 600, left = !above && x + r + 10 + tw > W - 12;
+      let tx = left ? Math.max(12 + tw, x - r - 10) : x + r + 10, ty = y;
+      if (above) { tx = clamp(x, 12 + tw / 2, W - 12 - tw / 2); ty = y - r - 30; }
+      ctx.textAlign = above ? "center" : left ? "right" : "left";
       ctx.lineWidth = 4; ctx.strokeStyle = "rgba(240,236,229,.9)"; ctx.lineJoin = "round";
       ctx.font = "800 17px Shoulders, sans-serif"; ctx.fillStyle = INK;
-      ctx.strokeText(t1, tx, y - 2); ctx.fillText(t1, tx, y - 2);
+      ctx.strokeText(t1, tx, ty - 2); ctx.fillText(t1, tx, ty - 2);
       ctx.font = "400 13px Inst, sans-serif"; ctx.fillStyle = MUTE;
-      ctx.strokeText(t2, tx, y + 15); ctx.fillText(t2, tx, y + 15);
+      ctx.strokeText(t2, tx, ty + 15); ctx.fillText(t2, tx, ty + 15);
     });
     ctx.globalAlpha = 1; ctx.textAlign = "left";
   }
@@ -650,7 +690,7 @@ function goCam(to, ms = 1400) {
 const lookTweens = {};
 function goLook(key, to, ms = 1000) {
   const from = look[key], id = (lookTweens[key] = (lookTweens[key] || 0) + 1);
-  return tween(ms, (t) => { if (lookTweens[key] !== id) return; look[key] = lerp(from, to, t); redraw(); });
+  return tween(ms, (t) => { if (lookTweens[key] !== id) return; look[key] = t >= 1 ? to : lerp(from, to, t); redraw(); });
 }
 
 const STEPS = {
@@ -658,7 +698,13 @@ const STEPS = {
   cut() { goLook("mix", 1); goLook("size", 0); goLook("hi", 0); goCam(fitCity()); exploring = false; },
   size() { goLook("mix", 1); goLook("size", 1); goLook("hi", 0); goCam(fitCity()); exploring = false; },
   zoom() { goLook("mix", 1); goLook("size", 1); goLook("hi", 0, 300); goCam(brooklyn(), 1500).then(() => { if (current === "zoom") goLook("hi", 1, 700); }); exploring = false; },
-  explore() { goLook("mix", 1); goLook("size", 1); goLook("hi", 0); goCam(fitCity()); exploring = true; },
+  explore() {
+    goLook("mix", 1); goLook("size", 1); goLook("hi", 0); exploring = true;
+    goCam(fitCity()).then(() => {
+      if (current !== "explore" || !B || hover >= 0 || W < 760 || !hiIdx.length || !shown(hiIdx[0])) return;
+      hover = hiIdx[0]; const [x, y] = px(B.lon[hover], B.lat[hover]); redraw(); showTip(hover, x, y);
+    });
+  },
 };
 let current = "";
 function setStep(name) {
@@ -666,7 +712,7 @@ function setStep(name) {
   current = name;
   $$(".step").forEach((s) => s.classList.toggle("on", s.dataset.step === name));
   stage.classList.toggle("exploring", name === "explore");
-  if (name !== "explore") { tip.hidden = true; hover = -1; if (filter !== "all") setFilter("all"); }
+  if (name !== "explore") { tip.hidden = true; hover = -1; kb = -1; redraw(); }
   STEPS[name]();
 }
 
@@ -706,6 +752,7 @@ let kbOrder = [], kb = -1;
 function loadMap() {
   return Promise.all([fetch(SLUG + "buildings.json").then((r) => r.json()), fetch(SLUG + "land.json").then((r) => r.json())]).then(([b, land]) => {
     B = b; LAND = land; buildLand();
+    PU = Float32Array.from(B.lon, (v) => v * K); PV = Float32Array.from(B.lat, (v) => -v);
     hiIdx = HI.map((x) => B.b.indexOf(x)).filter((i) => i >= 0);
     redraw();
   });
@@ -811,9 +858,13 @@ function lines(box, animate) {
   const tc = el("text", { class: "val", "text-anchor": "middle", fill: COLD }, g);
   const ts = el("text", { class: "val", "text-anchor": "middle", fill: WARM }, g);
   const yl = el("text", { class: "lab", "text-anchor": "middle", fill: INK, y: T - 14 }, g);
+  const grip = el("g", {}, g);
+  el("circle", { r: 11, fill: INK }, grip);
+  el("path", { d: "M-3,-4 L-7,0 L-3,4 M3,-4 L7,0 L3,4", stroke: "#f6efe6", "stroke-width": 1.6, fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round" }, grip);
   const setScrub = (i) => {
     g.setAttribute("opacity", 1);
     rule.setAttribute("x1", x(i)); rule.setAttribute("x2", x(i));
+    grip.setAttribute("transform", `translate(${x(i)},${h - Bm})`);
     const a = cut[i], b = st[i];
     tc.setAttribute("x", x(i)); tc.setAttribute("y", y(a) - 12); tc.textContent = fmt1(a);
     ts.setAttribute("x", x(i)); ts.setAttribute("y", y(b) + 24); ts.textContent = fmt1(b);
@@ -920,12 +971,12 @@ function fuel(box, animate) {
     vals: [100, 100, 100], col,
   });
   const S = { st: mk(WARM, 2), cut: mk(COLD, 3.2) };
-  const put = (s, vals, name) => {
+  const sign = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v)}%`;
+  const put = (s, vals, name, pct) => {
     s.path.setAttribute("d", pathD(vals.map((v, i) => [x(i), y(v)])));
     s.dots.forEach((d, i) => { d.setAttribute("cx", x(i)); d.setAttribute("cy", y(vals[i])); });
-    const pct = Math.round(vals[2] - 100);
     s.lab.setAttribute("x", x(2) + 12); s.lab.setAttribute("y", y(vals[2]) + 6);
-    s.lab.textContent = `${name} ${pct > 0 ? "+" : ""}${pct}%`;
+    if (pct != null) s.lab.textContent = `${name} ${sign(pct)}`;
   };
   let month = box.dataset.month || "December";
   const show = (m, ms) => {
@@ -933,16 +984,22 @@ function fuel(box, animate) {
     const toCut = d.cut.map((v) => (v / d.cut[0]) * 100), toSt = d.st.map((v) => (v / d.st[0]) * 100);
     const fc = S.cut.vals.slice(), fs = S.st.vals.slice();
     note.textContent = d.note ? d.note.toUpperCase() : "";
+    // the end labels name the month's real change at once; only the lines move
+    const pc = Math.round(toCut[2] - 100), ps = Math.round(toSt[2] - 100);
+    S.cut.lab.textContent = `${narrow ? "Cut" : "Cut energy"} ${sign(pc)}`; S.st.lab.textContent = `Steady ${sign(ps)}`;
+    const word = (v) => (v === 0 ? "the same fuel" : `${Math.abs(v)}% ${v > 0 ? "more" : "less"} fuel`);
+    const svgEl = box.querySelector("svg");
+    if (svgEl) svgEl.setAttribute("aria-label", `${m} fuel use: steady buildings burned ${word(ps)} in ${m} 2025 than in ${m} 2023; buildings that cut burned ${word(pc)}.`);
     return tween(ms, (t) => {
       S.cut.vals = fc.map((v, i) => lerp(v, toCut[i], t));
       S.st.vals = fs.map((v, i) => lerp(v, toSt[i], t));
-      put(S.st, S.st.vals, "Steady"); put(S.cut, S.cut.vals, narrow ? "Cut" : "Cut fuel");
+      put(S.st, S.st.vals); put(S.cut, S.cut.vals);
       // keep the two end labels apart
       const a = +S.cut.lab.getAttribute("y"), b = +S.st.lab.getAttribute("y");
       if (Math.abs(a - b) < 18) { const m2 = (a + b) / 2; S.cut.lab.setAttribute("y", m2 + (a >= b ? 9 : -9)); S.st.lab.setAttribute("y", m2 + (a >= b ? -9 : 9)); }
     });
   };
-  put(S.st, [100, 100, 100], "Steady"); put(S.cut, [100, 100, 100], "Cut fuel");
+  put(S.st, [100, 100, 100]); put(S.cut, [100, 100, 100]);
   const chips = $$(".chips button", box.closest("figure"));
   chips.forEach((c) => {
     c.onclick = () => {
@@ -999,15 +1056,6 @@ function matched(box, animate) {
     const go = (t) => { const xx = lerp(x(f), x(c), t); cd.setAttribute("cx", xx); link.setAttribute("x2", xx); };
     if (!animate) go(1); else setTimeout(() => tween(1000, go).then(() => fadeIn([lab], 0, 600)), still ? 0 : 300 + i * 220);
   });
-}
-
-/* table: rows arrive one after another */
-function table() {
-  const rows = $$("#six tbody tr");
-  rows.forEach((r) => (r.style.opacity = still ? 1 : 0));
-  rows.forEach((r, i) => setTimeout(() => {
-    tween(700, (t) => { r.style.opacity = t; r.style.transform = `translateY(${(1 - t) * 10}px)`; });
-  }, still ? 0 : i * 140));
 }
 
 /* one building: a mark per complaint, scratched in as you arrive */
@@ -1070,6 +1118,7 @@ function lookup() {
       <div class="big"><div class="${cut ? "cold" : "warm"}">${B.e[i] > 0 ? "+" : ""}${B.e[i]}%<small>Energy use, 2022 to 2024</small></div>
       <div>${B.a[i]} → <span class="${cut ? "cold" : "warm"}">${B.z[i]}</span><small>Heat and hot water complaints,<br>2023 → 2025</small></div></div>
       <p>${cut ? "This building is one of the ones that cut." : "This building held steady."} It has ${B.u[i]} apartments, so that's ${per(B.a[i])} complaints per 100 apartments in 2023 and ${per(B.z[i])} in 2025.</p>
+      <p class="src">These are all heat and hot water complaints, from Pier's copy of HPD records, which starts in 2023, so they run higher than the no-heat counts in the story. See “About the map” above.</p>
       <p><a href="/b/${B.b[i]}" data-reload>See its full record on Pier →</a></p>`);
   };
   form.addEventListener("submit", async (e) => {
@@ -1104,13 +1153,16 @@ function init() {
     CHARTS[box.dataset.chart](box, false);
     onEnter(box, () => { done.add(box); CHARTS[box.dataset.chart](box, true); });
   });
-  onEnter($("#six"), table);
   lookup();
   let rw = innerWidth;
   addEventListener("resize", () => { if (innerWidth !== rw) { rw = innerWidth; renderAll(false); } });
   initMap();
   addEventListener("scroll", () => { cool(); hero(); }, { passive: true });
-  cool(); hero();
+  fitDial(); cool(); hero();
+  addEventListener("resize", () => { fitDial(); hero(); });
+  document.fonts?.ready.then(() => { fitDial(); hero(); });
+  // text size changes after load (reader zoom) re-check whether the dial still fits
+  if ("ResizeObserver" in window) { let last = 0; new ResizeObserver(() => { const h = $(".dial-in h1").offsetHeight; if (h !== last) { last = h; fitDial(); hero(); } }).observe($(".dial-in h1")); }
 }
 if (document.readyState === "loading") addEventListener("DOMContentLoaded", init); else init();
 })();
