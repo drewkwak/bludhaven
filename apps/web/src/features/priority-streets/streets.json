@@ -18,7 +18,7 @@
       "c": [
         ["1st Ave", [["E 12th St", "E 2nd St"]], 0],
         ["2nd Ave", [["E 10th St", "E 2nd St"]], 0],
-        ["E Houston St", [["Columbia St", "Franklin D Roosevelt Dr"]], 0]
+        ["E Houston St", [["Columbia St", "FDR Dr"]], 0]
       ],
       "i": [
         ["E Houston St & Bowery", 0, 40.72418, -73.99251],
@@ -27,9 +27,9 @@
         ["Rivington St & Allen St", 0, 40.72053, -73.98986],
         ["Delancey St & Chrystie St", 0, 40.72005, -73.99286],
         ["Grand St & Chrystie St", 1, 40.71815, -73.99383],
-        ["Delancey St & Clinton St & Williamsburg Brg", 0, 40.71782, -73.98572],
-        ["Williamsburg Brg & Franklin D Roosevelt Dr", 0, 40.71506, -73.97659],
-        ["Franklin D Roosevelt Dr & South St & Montgomery St", 1, 40.71071, -73.9847]
+        ["Delancey St & Clinton St & Williamsburg Bridge", 0, 40.71782, -73.98572],
+        ["Williamsburg Bridge & FDR Dr", 0, 40.71506, -73.97659],
+        ["FDR Dr & South St & Montgomery St", 1, 40.71071, -73.9847]
       ]
     },
     "manhattan-4": {
@@ -142,7 +142,7 @@
         ["1st Ave & E 58th St", 1, 40.75899, -73.96243],
         ["3rd Ave & E 42nd St", 1, 40.75077, -73.97445],
         ["1st Ave & E 42nd St", 0, 40.74888, -73.96999],
-        ["E 37th St & Queens Midtown Tunl", 0, 40.74572, -73.9722],
+        ["E 37th St & Queens Midtown Tunnel", 0, 40.74572, -73.9722],
         ["1st Ave & E 34th St", 1, 40.74379, -73.97351],
         ["2nd Ave & E 23rd St", 1, 40.73789, -73.98091],
         ["1st Ave & E 23rd St", 1, 40.7369, -73.97854]
@@ -162,7 +162,7 @@
         [
           "Central Park W",
           [
-            ["W 106th St / Central Park Great Hl", "97th St Transverse / W 97th St"],
+            ["W 106th St / Central Park Great Hill", "97th St Transverse / W 97th St"],
             ["W 94th St", "W 84th St"],
             ["W 81st St / 79th St Transverse", "W 68th St"]
           ],
@@ -450,7 +450,7 @@
     },
     "bronx-4": {
       "c": [
-        ["Morris Ave", [["E 174th St", "E 161st St / Concourse Vlg E"]], 0],
+        ["Morris Ave", [["E 174th St", "E 161st St / Concourse Village E"]], 0],
         ["Grand Concourse", [["Mcclellan St", "E 156th St"]], 0],
         [
           "Webster Ave",
@@ -590,7 +590,7 @@
         ["Webster Ave & E Mosholu Pkwy S", 1, 40.86858, -73.88147],
         ["University Ave & W Fordham Rd", 1, 40.86276, -73.90494],
         ["Jerome Ave & W Fordham Rd & E Fordham Rd", 1, 40.86276, -73.90108],
-        ["W Fordham Rd & Exterior St & University Heights Brg", 1, 40.86215, -73.91343]
+        ["W Fordham Rd & Exterior St & University Heights Bridge", 1, 40.86215, -73.91343]
       ]
     },
     "bronx-8": {
@@ -715,7 +715,7 @@
           ],
           0
         ],
-        ["Grand St", [["Metropolitan Ave / Metropolitan Avenue Brg", "Rodney St"]], 0],
+        ["Grand St", [["Metropolitan Ave / Metropolitan Avenue Bridge", "Rodney St"]], 0],
         [
           "Bedford Ave",
           [
@@ -740,7 +740,7 @@
         ["Meeker Ave & Apollo St & Vandervoort Ave", 1, 40.72421, -73.93765],
         ["Meeker Ave & Humboldt St", 1, 40.72025, -73.94441],
         ["Union Ave & Meeker Ave", 1, 40.71503, -73.95178],
-        ["Williamsburg Brg & Driggs Ave", 1, 40.71059, -73.96191],
+        ["Williamsburg Bridge & Driggs Ave", 1, 40.71059, -73.96191],
         ["Union Ave & S 4th St & Meserole St", 1, 40.7074, -73.95053],
         ["Lorimer St & Mc Kibbin St", 0, 40.70437, -73.94781],
         ["Broadway & Gerry St", 0, 40.70277, -73.94545],
@@ -925,7 +925,7 @@
     },
     "brooklyn-6": {
       "c": [
-        ["Union St", [["Union St Brg", "8th Ave"]], 0],
+        ["Union St", [["Union St Bridge", "8th Ave"]], 0],
         [
           "4th Ave",
           [
@@ -1381,7 +1381,7 @@
           "21st St",
           [
             ["21st Ave", "23rd Dr"],
-            ["Robert F Kennedy Brg", "31st Dr"],
+            ["Robert F Kennedy Bridge", "31st Dr"],
             ["34th Ave", "41st Ave"]
           ],
           0
@@ -1453,7 +1453,7 @@
         ["69th St", [["Roosevelt Ave", "51st Ave"]], 0],
         ["37th Ave", [["Woodside Ave", "64th St"]], 0],
         ["Jackson Ave", [["", "48th Ave"]], 0],
-        ["21st St", [["Ed Koch Br Upper Ry En Rp / Ed Koch Br Upper Rdwy Et 21st St", ""]], 0],
+        ["21st St", [["Ed Koch Queensboro Bridge ramp", ""]], 0],
         ["Roosevelt Ave", [["Woodside Ave / 59th St", "50th St"]], 0]
       ],
       "i": [
@@ -2016,19 +2016,19 @@
     "queens-14": {
       "c": [
         [
-          "Bch Channel Dr",
+          "Beach Channel Dr",
           [
             ["Delia Ct", "Hartman Ln"],
-            ["Bch 38th St", "Bch 42nd St"],
-            ["Bch 51st St", "Bch 70th St"]
+            ["Beach 38th St", "Beach 42nd St"],
+            ["Beach 51st St", "Beach 70th St"]
           ],
           0
         ]
       ],
       "i": [
         ["Mott Ave & Grassmere Ter", 1, 40.60563, -73.75665],
-        ["Bch 35th St & Rockaway Fwy", 0, 40.59585, -73.76762],
-        ["Bch 46th St & Bch Channel Dr", 1, 40.59556, -73.77739]
+        ["Beach 35th St & Rockaway Fwy", 0, 40.59585, -73.76762],
+        ["Beach 46th St & Beach Channel Dr", 1, 40.59556, -73.77739]
       ]
     },
     "queens-parks": {
