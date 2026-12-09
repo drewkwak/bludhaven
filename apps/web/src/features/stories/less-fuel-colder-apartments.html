@@ -113,7 +113,7 @@ footer a{text-decoration:none}
 .dial-num span.out{transform:translateY(-55%);opacity:0}
 .dial-num span.in{transform:translateY(55%);opacity:0}
 .dial-cap{margin:16px 0 0;font:500 1.125rem/1.3 var(--disp);letter-spacing:.07em;text-transform:uppercase;color:var(--mute)}
-#dial-years{display:flex;gap:22px;margin:22px 0 0;font:800 1.625rem var(--disp)}
+#dial-years{display:flex;flex-wrap:wrap;gap:4px 22px;margin:22px 0 0;font:800 1.625rem var(--disp)}
 #dial-years span{color:rgba(29,26,23,.25);transition:color .6s var(--io)}
 #dial-years span.on{color:var(--ink)}
 .dial-st{margin:16px 0 0;font:500 1rem var(--disp);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
@@ -194,7 +194,7 @@ html.js .step.on .card{opacity:1}
   .d-only{display:none} .m-only{display:block}
   .dekrow .dek{font-size:1.1875rem}
   #dial-years{gap:14px;font-size:1.375rem}
-  h1{font-size:clamp(2rem,9vw,2.75rem)}
+  h1{font-size:min(2.75rem,10vw)}
   .sec{grid-template-columns:1fr;gap:6px;padding:0 20px;margin-bottom:70px}
   .rail{position:static;text-align:left;font-size:min(5.25rem,21vw);margin-bottom:14px}
   h2{font-size:2.25rem}
@@ -209,7 +209,7 @@ html.js .step.on .card{opacity:1}
   #six td:first-child{grid-column:1/-1}
   #six td.hide{display:none}
   #six td[data-l]::before{content:attr(data-l);display:block;margin-bottom:4px;font:500 0.75rem/1.25 var(--disp);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
-  .step .card{max-height:46svh;overflow:auto}
+  .step .card{max-height:62svh;overflow:auto}
   td{font-size:1.3125rem;white-space:normal}
   td .ar{display:inline-block}
   th{font-size:0.6875rem}
@@ -329,7 +329,7 @@ html.js .step.on .card{opacity:1}
     <h2>The heat stopped following the weather</h2>
     <figure class="photo">
       <img src="/s/less-fuel-colder-apartments/flues-800.jpg" srcset="/s/less-fuel-colder-apartments/flues-800.jpg 800w, /s/less-fuel-colder-apartments/flues-1600.jpg 1600w" sizes="(max-width: 860px) 100vw, 640px" width="1600" height="1167" loading="lazy" decoding="async" alt="Metal boiler flues and brick chimneys on Brooklyn rooftops, with a church tower behind">
-      <figcaption>Boiler flues on Brooklyn rooftops carry off the exhaust of the gas and oil that heat the apartments below. <span class="src">Photo: <a href="https://commons.wikimedia.org/wiki/File:Chimneys_(Brooklyn,_NY)_(5720200242).jpg">takomabibelot</a>, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>, via Wikimedia Commons</span></figcaption>
+      <figcaption>Boiler flues on Brooklyn rooftops in 2011. Flues like these carry off the exhaust of the gas and oil burned for heat. None of these buildings is in the analysis. <span class="src">Photo: <a href="https://commons.wikimedia.org/wiki/File:Chimneys_(Brooklyn,_NY)_(5720200242).jpg">takomabibelot</a>, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>, via Wikimedia Commons</span></figcaption>
     </figure>
     <p>A building's boiler should burn more when it gets colder. The city also publishes monthly energy use, and in a sample of about 300 of these buildings, that's no longer true for the ones that cut.</p>
     <p>December 2025 was the coldest December in 25 years at LaGuardia Airport, according to the Northeast Regional Climate Center. The steady buildings burned 28% more fuel that month than they had in December 2023. The buildings that cut burned 4% more.</p>
@@ -394,10 +394,10 @@ html.js .step.on .card{opacity:1}
 </section>
 
 <section class="sec">
-  <p class="rail cold">6<small>Examples, picked from<br>the steepest rises</small></p>
+  <p class="rail cold">6<small>Examples, picked to show<br>sharp rises</small></p>
   <div class="body">
     <h2>Six examples</h2>
-    <p>Pier picked these six from the rent-stabilized buildings with 40 or more apartments that cut their energy use, to show what the rise looks like building by building. They are among the steepest increases, not typical cases.</p>
+    <p>Pier picked these six from the rent-stabilized buildings with 40 or more apartments that cut their energy use, to show what sharp rises in no-heat complaints or heat violations look like building by building. They are not typical cases.</p>
     <figure>
     <p class="ft">Deep cuts and steep complaint rises</p>
     <table id="six">
@@ -646,7 +646,7 @@ function draw() {
       ctx.globalAlpha = look.hi;
       ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.arc(x, y, r + 4, 0, 6.2832); ctx.stroke();
-      const t1 = labels[j].toUpperCase(), t2 = W < 600 ? `${B.a[i]} → ${B.z[i]} complaints, 2023 → 2025` : `${B.a[i]} → ${B.z[i]} heat and hot water complaints, 2023 → 2025`;
+      const t1 = labels[j].toUpperCase(), t2 = W < 1000 ? `${B.a[i]} → ${B.z[i]} complaints, 2023 → 2025` : `${B.a[i]} → ${B.z[i]} heat and hot water complaints, 2023 → 2025`;
       ctx.font = "800 17px Shoulders, sans-serif"; const w1 = ctx.measureText(t1).width;
       ctx.font = "400 13px Inst, sans-serif"; const w2 = ctx.measureText(t2).width;
       const tw = Math.max(w1, w2), above = W < 600, left = !above && x + r + 10 + tw > W - 12;
@@ -706,6 +706,7 @@ const STEPS = {
       const st = $('.step[data-step="explore"]').getBoundingClientRect();
       if (current !== "explore" || !mapOn || st.bottom < innerHeight * 0.3 || st.top > innerHeight || innerHeight < 520 || !B || hover >= 0 || !hiIdx.length || !shown(hiIdx[0])) return;
       hover = hiIdx[0]; const [x, y] = px(B.lon[hover], B.lat[hover]); redraw(); showTip(hover, x, y);
+      demoAt = scrollY;
     });
   },
 };
@@ -763,9 +764,9 @@ function loadMap() {
   return Promise.all([fetch(SLUG + "buildings.json").then((r) => r.json()), fetch(SLUG + "land.json").then((r) => r.json())]).then(([b, land]) => {
     B = b; LAND = land; buildLand();
     PU = Float32Array.from(B.lon, (v) => v * K); PV = Float32Array.from(B.lat, (v) => -v);
-    // biggest first; three bands, groups alternating which goes on top
+    // biggest first; bands of 300, groups alternating which goes on top
     ORDER = B.b.map((_, i) => i).sort((a, b) => B.z[b] - B.z[a]);
-    BANDS = []; for (let j = 0; j < ORDER.length; j += 1900) BANDS.push(j); BANDS.push(ORDER.length);
+    BANDS = []; for (let j = 0; j < ORDER.length; j += 300) BANDS.push(j); BANDS.push(ORDER.length);
     hiIdx = HI.map((x) => B.b.indexOf(x)).filter((i) => i >= 0);
     redraw();
   });
@@ -775,7 +776,7 @@ function setFilter(f) {
   $$("[data-f]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.f === f));
   redraw();
 }
-let mapOn = false;
+let mapOn = false, demoAt = -1;
 function initMap() {
   size();
   canvas.tabIndex = 0;
@@ -805,6 +806,7 @@ function initMap() {
   });
   canvas.addEventListener("pointerleave", (e) => { if (e.relatedTarget === tip || tip.contains(e.relatedTarget)) return; hover = -1; tip.hidden = true; redraw(); });
   tip.addEventListener("pointerleave", (e) => { if (e.relatedTarget !== canvas) { hover = -1; tip.hidden = true; redraw(); } });
+  canvas.addEventListener("pointerdown", () => { demoAt = -1; });
   canvas.addEventListener("click", (e) => {
     const [mx, my] = at(e);
     const i = pick(mx, my);
@@ -813,6 +815,7 @@ function initMap() {
   });
   // keyboard: arrows step through the buildings with the most complaints
   canvas.addEventListener("keydown", (e) => {
+    demoAt = -1;
     if (!B || !["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp", "Escape", "Enter"].includes(e.key)) return;
     if (e.key === "Escape") { hover = kb = -1; tip.hidden = true; redraw(); return; }
     if (e.key === "Enter") { if (hover >= 0) location.href = "/b/" + B.b[hover]; return; }
@@ -1137,6 +1140,7 @@ function lookup() {
       <div class="big"><div class="${cut ? "cold" : "warm"}">${B.e[i] > 0 ? "+" : ""}${B.e[i]}%<small>Energy use, 2022 to 2024</small></div>
       <div>${B.a[i]} → <span class="${cut ? "cold" : "warm"}">${B.z[i]}</span><small>Heat and hot water complaints,<br>2023 → 2025</small></div></div>
       <p>${cut ? "This building is one of the ones that cut." : "This building held steady."} It has ${B.u[i]} apartments, so that's ${per(B.a[i])} complaints per 100 apartments in 2023 and ${per(B.z[i])} in 2025.</p>
+      ${Math.max(B.a[i], B.z[i]) > 5 * B.u[i] ? `<p class="src">That's more than five complaints per apartment in a year. Repeat calls can push counts this high.</p>` : ""}
       <p class="src">These are all heat and hot water complaints, from Pier's copy of HPD records, which starts in 2023, so they run higher than the no-heat counts in the story. See “About the map” above.</p>
       <p><a href="/b/${B.b[i]}" data-reload>See its full record on Pier →</a></p>`);
   };
@@ -1178,6 +1182,8 @@ function init() {
   initMap();
   addEventListener("scroll", () => {
     cool(); hero();
+    // the demo tooltip is a hint: it goes away once the reader scrolls on
+    if (demoAt >= 0 && Math.abs(scrollY - demoAt) > 40) { demoAt = -1; if (!tip.hidden) { tip.hidden = true; hover = -1; redraw(); } }
     if (!tip.hidden && hover >= 0 && B) { const [x, y] = px(B.lon[hover], B.lat[hover]); showTip(hover, x, y); }
   }, { passive: true });
   fitDial(); cool(); hero();
