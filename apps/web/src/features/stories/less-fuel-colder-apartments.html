@@ -55,7 +55,7 @@ h1{margin:0 0 20px;font:800 clamp(2.375rem,3.6vw,3.625rem)/.97 var(--disp);text-
 .by{margin:18px 0 0;font:600 0.75rem/1.6 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
 
 .sec{display:grid;grid-template-columns:240px minmax(0,640px);gap:56px;padding:0 clamp(20px,3.4vw,48px);justify-content:center;margin:0 0 90px}
-.rail{margin:0;position:sticky;top:28px;align-self:start;text-align:right;font:900 6.5rem/.84 var(--disp);letter-spacing:-.01em}
+.rail{margin:0;position:sticky;top:28px;align-self:start;text-align:right;font:900 min(6.5rem,9vw)/.84 var(--disp);letter-spacing:-.01em}
 .rail small{display:block;margin-top:12px;font:500 0.9375rem/1.3 var(--disp);letter-spacing:.07em;text-transform:uppercase;color:var(--mute)}
 h2{margin:0 0 16px;font:800 2.625rem/.98 var(--disp);text-transform:uppercase;letter-spacing:.004em;text-wrap:balance}
 .body p{margin:0 0 1.05em}
@@ -133,6 +133,10 @@ html:not(.js) .chips,html:not(.js) .how-to,html:not(.js) .js-only{display:none}
 
 /* one building: a tally, one mark per complaint */
 .tally svg{display:block;width:100%;height:auto}
+.photo{margin:0 0 34px}
+.photo img{display:block;width:100%;height:auto;border-radius:4px;background:#d9d2c7}
+.photo figcaption{margin:10px 0 0;font:400 0.9375rem/1.5 var(--sans);color:var(--mute)}
+.photo figcaption .src{display:block;margin-top:2px}
 
 /* the map */
 #atlas{position:relative;margin:40px 0 0}
@@ -249,7 +253,7 @@ html.js .step.on .card{opacity:1}
   <div class="body">
     <h2>One building</h2>
     <p>1270 E. 18th St. is a 65-apartment rent-stabilized building in Brooklyn. Between 2022 and 2024, the energy use it reported to the city, adjusted for the weather, fell 45%.</p>
-    <p>In 2022, its tenants filed five no-heat complaints with the city's housing department. In 2025 they filed 102.</p>
+    <p>In 2022, its tenants filed five no-heat complaints with the city's housing department. In 2025 they filed 102. It's one of the steepest rises in the data, not a typical case.</p>
     <figure>
       <p class="ft">Five complaints became 102</p>
       <p class="fs">No-heat complaints to HPD at 1270 E. 18th St. Each mark is one complaint.</p>
@@ -266,7 +270,7 @@ html.js .step.on .card{opacity:1}
     <h2>The floor</h2>
     <p>Every winter, New York's housing code sets a floor. When it's below 55 degrees outside, an apartment must be at least 68 during the day, and at least 62 overnight in any weather.</p>
     <div class="temps"><div><small>Day</small>68°</div><div><small>Night</small>62°</div></div>
-    <p>In 2024, the first year of the emissions limits in the city's climate law, Local Law 97, many large buildings began burning less. Pier compared the energy reports these buildings file with the city each year against the complaints their tenants made to the Department of Housing Preservation and Development (HPD).</p>
+    <p>Many large buildings reported using less energy in 2024, the first year of the emissions limits in the city's climate law, Local Law 97, than they had in 2022. Pier compared the energy reports these buildings file with the city each year against the complaints their tenants made to the Department of Housing Preservation and Development (HPD).</p>
   </div>
 </section>
 
@@ -309,7 +313,7 @@ html.js .step.on .card{opacity:1}
   <div class="body">
     <h2>Most of the rise was in rent-stabilized buildings</h2>
     <p>About 70,000 of the apartments in buildings that cut are rent-stabilized. In buildings where more than 35% of the units are stabilized, no-heat complaints per 100 apartments went from 11.0 in 2022 to 19.9 in 2025 after a cut. Stabilized buildings that didn't cut stayed at 10.6.</p>
-    <p>Stabilized buildings weren't more likely to cut than others. Of the stabilized buildings that either cut or held steady, 36% cut, against 33% of the other buildings. But where they did, their tenants complained far more.</p>
+    <p>Stabilized buildings were only slightly more likely to cut than others. Of the stabilized buildings that either cut or held steady, 36% cut, against 33% of the other buildings. But where they did, their tenants complained far more.</p>
     <figure>
       <p class="ft">In stabilized buildings that cut, complaints nearly doubled</p>
       <p class="fs">No-heat complaints per 100 apartments, 2022 and 2025: <span class="cold">cut energy use</span> and <span class="warm">held steady</span></p>
@@ -323,6 +327,10 @@ html.js .step.on .card{opacity:1}
   <p class="rail warm">+28%<small>More fuel at steady buildings,<br>December 2025 vs. 2023</small></p>
   <div class="body">
     <h2>The heat stopped following the weather</h2>
+    <figure class="photo">
+      <img src="/s/less-fuel-colder-apartments/flues-800.jpg" srcset="/s/less-fuel-colder-apartments/flues-800.jpg 800w, /s/less-fuel-colder-apartments/flues-1600.jpg 1600w" sizes="(max-width: 860px) 100vw, 640px" width="1600" height="1167" loading="lazy" decoding="async" alt="Metal boiler flues and brick chimneys on Brooklyn rooftops, with a church tower behind">
+      <figcaption>Boiler flues on Brooklyn rooftops carry off the exhaust of the gas and oil that heat the apartments below. <span class="src">Photo: <a href="https://commons.wikimedia.org/wiki/File:Chimneys_(Brooklyn,_NY)_(5720200242).jpg">takomabibelot</a>, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>, via Wikimedia Commons</span></figcaption>
+    </figure>
     <p>A building's boiler should burn more when it gets colder. The city also publishes monthly energy use, and in a sample of about 300 of these buildings, that's no longer true for the ones that cut.</p>
     <p>December 2025 was the coldest December in 25 years at LaGuardia Airport, according to the Northeast Regional Climate Center. The steady buildings burned 28% more fuel that month than they had in December 2023. The buildings that cut burned 4% more.</p>
     <figure>
@@ -340,8 +348,8 @@ html.js .step.on .card{opacity:1}
 <section class="sec">
   <p class="rail cold">197<small>Complaints at cut buildings for every<br>100 at steady ones, fall 2025</small></p>
   <div class="body">
-    <h2>The gap has widened every season</h2>
-    <p>The difference didn't arrive on one date. It grew through the 2024 heating season, kept growing in 2025, and was widest in the fall of 2025. In 2026, through Dec. 8, the cut buildings logged 9.4 complaints per 100 apartments, against 6.3 at the steady buildings.</p>
+    <h2>The gap widened through 2025</h2>
+    <p>The difference didn't arrive on one date. It grew through the 2024 heating season, kept growing in 2025, and was widest in the fall of 2025. In 2026, through Dec. 8, it narrowed but held: the cut buildings logged 9.4 complaints per 100 apartments, against 6.3 at the steady buildings.</p>
     <figure>
       <p class="ft">By fall 2025, cut buildings had nearly twice the complaints</p>
       <p class="fs">No-heat complaints per apartment at buildings that cut, for every 100 at steady buildings, by heating season</p>
@@ -386,11 +394,12 @@ html.js .step.on .card{opacity:1}
 </section>
 
 <section class="sec">
-  <p class="rail cold">6<small>Rent-stabilized buildings<br>with 40+ apartments</small></p>
+  <p class="rail cold">6<small>Examples, picked from<br>the steepest rises</small></p>
   <div class="body">
-    <h2>Six of the buildings</h2>
+    <h2>Six examples</h2>
+    <p>Pier picked these six from the rent-stabilized buildings with 40 or more apartments that cut their energy use, to show what the rise looks like building by building. They are among the steepest increases, not typical cases.</p>
     <figure>
-    <p class="ft">All six cut their energy use, and complaints rose at each</p>
+    <p class="ft">Deep cuts and steep complaint rises</p>
     <table id="six">
     <thead><tr><th>Building</th><th class="hide">Apts.</th><th>Energy use<br>2022–24</th><th>No-heat complaints<br>2022 → 2025</th><th>Heat violations<br>2022 → 2025</th></tr></thead>
     <tbody>
@@ -562,7 +571,7 @@ function fitCity() {
 function brooklyn() {
   const narrow = W < 760;
   const s = Math.min(W, H) / 0.085 * (narrow ? 0.9 : 1);
-  return { lon: narrow ? -73.957 : -73.957 - (W * 0.16) / (s * K), lat: 40.638, s };
+  return { lon: narrow ? -73.957 : -73.957 - (W * 0.16) / (s * K), lat: narrow ? 40.612 : 40.638, s };
 }
 const px = (lon, lat) => [W / 2 + (lon - cam.lon) * K * cam.s, H / 2 - (lat - cam.lat) * cam.s];
 
@@ -618,7 +627,7 @@ function draw() {
         if (x < -40 || y < -40 || x > W + 40 || y > H + 40) continue;
         const r = radius(i, base, zoom);
         path.moveTo(x + r, y); path.arc(x, y, r, 0, 6.2832); any = true;
-        if (look.size > 0.5 && r > 4) { ring.moveTo(x + r, y); ring.arc(x, y, r, 0, 6.2832); }
+        if (look.size > 0.5 && r > 6) { ring.moveTo(x + r, y); ring.arc(x, y, r, 0, 6.2832); }
       }
       if (!any) continue;
       ctx.fillStyle = cols[pass]; ctx.fill(path);
@@ -731,7 +740,7 @@ function showTip(i, mx, my) {
     `<b>${BORO[B.b[i][0]]} · ${B.u[i]} apartments</b>` +
     `<span class="row"><i class="${cut ? "cold" : "warm"}">${B.e[i] > 0 ? "+" : ""}${B.e[i]}%</i> energy use, 2022–24</span>` +
     `<span class="row"><i>${B.a[i]} → ${B.z[i]}</i> heat and hot water complaints, 2023 → 2025</span>` +
-    (B.z[i] > 5 * B.u[i] ? `<span class="row">That's more than five per apartment; a few tenants may have called many times.</span>` : "") +
+    (Math.max(B.a[i], B.z[i]) > 5 * B.u[i] ? `<span class="row">That's more than five complaints per apartment in a year. Repeat calls can push counts this high.</span>` : "") +
     `<a href="/b/${B.b[i]}" data-reload>See this building on Pier →</a>` +
     `<button type="button" class="x" aria-label="Close">×</button>`;
   tip.querySelector(".x").onclick = () => { hover = -1; kb = -1; tip.hidden = true; redraw(); };
@@ -739,6 +748,8 @@ function showTip(i, mx, my) {
   tip.hidden = false;
   const cr = canvas.getBoundingClientRect();
   const cx = cr.left + mx, cy = cr.top + my;
+  const vis = Math.max(0, Math.min(cr.bottom, innerHeight) - Math.max(cr.top, 0));
+  if (cy < Math.max(cr.top, 0) || cy > Math.min(cr.bottom, innerHeight) || vis < innerHeight * 0.6) { tip.hidden = true; return; }
   const tw = tip.offsetWidth, th = tip.offsetHeight;
   let x = cx + 16, y = cy + 16;
   if (x + tw > innerWidth - 8) x = cx - tw - 16;
@@ -752,9 +763,9 @@ function loadMap() {
   return Promise.all([fetch(SLUG + "buildings.json").then((r) => r.json()), fetch(SLUG + "land.json").then((r) => r.json())]).then(([b, land]) => {
     B = b; LAND = land; buildLand();
     PU = Float32Array.from(B.lon, (v) => v * K); PV = Float32Array.from(B.lat, (v) => -v);
-    // biggest first; bands of about 300 dots
+    // biggest first; three bands, groups alternating which goes on top
     ORDER = B.b.map((_, i) => i).sort((a, b) => B.z[b] - B.z[a]);
-    BANDS = []; for (let j = 0; j < ORDER.length; j += 300) BANDS.push(j); BANDS.push(ORDER.length);
+    BANDS = []; for (let j = 0; j < ORDER.length; j += 1900) BANDS.push(j); BANDS.push(ORDER.length);
     hiIdx = HI.map((x) => B.b.indexOf(x)).filter((i) => i >= 0);
     redraw();
   });
@@ -1165,7 +1176,10 @@ function init() {
   let rw = innerWidth;
   addEventListener("resize", () => { if (innerWidth !== rw) { rw = innerWidth; renderAll(false); } });
   initMap();
-  addEventListener("scroll", () => { cool(); hero(); }, { passive: true });
+  addEventListener("scroll", () => {
+    cool(); hero();
+    if (!tip.hidden && hover >= 0 && B) { const [x, y] = px(B.lon[hover], B.lat[hover]); showTip(hover, x, y); }
+  }, { passive: true });
   fitDial(); cool(); hero();
   addEventListener("resize", () => { fitDial(); hero(); });
   document.fonts?.ready.then(() => { fitDial(); hero(); });
