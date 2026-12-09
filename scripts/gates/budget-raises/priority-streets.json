@@ -1,0 +1,4 @@
+{
+  "reason": "Dec 9: / measured 355.5 against 354.8 after adding /priority-streets and /priority-streets/$board, whose head and loader (board names, key check) sit in the route tree every page loads. The streets themselves stay on the server and the search words load only on a search.",
+  "routes": { "/": { "js": 1, "total": 1 }, "/compare": { "js": 1, "total": 1 } }
+}

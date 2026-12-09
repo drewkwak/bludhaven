@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { BOARD_KEYS, boardCounts, boardOf } from "../src/features/priority-streets/data.server";
-import { boardIn, partsOf, priorityAsked, priorityHref } from "../src/features/priority-streets/names";
+import { boardIn, priorityAsked, priorityHref } from "../src/features/priority-streets/asked";
+import { partsOf } from "../src/features/priority-streets/names";
 import { STATIC_PAGES } from "../src/features/seo/crawl";
 
 describe("priority streets", () => {
