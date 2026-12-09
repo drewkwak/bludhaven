@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { BOARD_KEYS, boardCounts, boardOf } from "../src/features/priority-streets/data.server";
 import { boardIn, priorityAsked, priorityHref } from "../src/features/priority-streets/asked";
 import { partsOf } from "../src/features/priority-streets/names";
+import { BOARD_VIEW } from "../src/features/priority-streets/views";
 import { STATIC_PAGES } from "../src/features/seo/crawl";
 
 describe("priority streets", () => {
@@ -38,14 +39,29 @@ describe("priority streets", () => {
     expect(priorityAsked("where are the streets plan priority corridors")).toBe(true);
     expect(priorityAsked("intersecciones prioritarias en el bronx")).toBe(true);
     expect(priorityAsked("most dangerous intersections in brooklyn")).toBe(false);
-    expect(priorityHref("priority corridors brooklyn cb 3")).toBe("/priority-streets/brooklyn-3");
-    expect(priorityHref("priority intersections in community board 14 in queens")).toBe("/priority-streets/queens-14");
+    expect(priorityHref("priority corridors brooklyn cb 3")).toMatch(
+      /^\/\?explore=1&layers=priority,boro&z=\d+\.\d\d\/40\.\d{4}\/-73\.\d{4}&q=/,
+    );
+    expect(boardIn("priority intersections in community board 14 in queens")).toBe("queens-14");
     expect(boardIn("junta comunitaria 3 del Bronx")).toBe("bronx-3");
     expect(boardIn("brooklyn cb 19")).toBeUndefined();
-    expect(priorityHref("vision zero priority streets")).toBe("/priority-streets");
+    expect(priorityHref("vision zero priority streets")).toBe(
+      `/?explore=1&layers=priority,boro&q=${encodeURIComponent("vision zero priority streets")}`,
+    );
+    for (const k of BOARD_KEYS) expect(BOARD_VIEW[k]).toMatch(/^\d+\.\d\d\/40\.\d{4}\/-7[34]\.\d{4}$/);
   });
 
   test("the list is in the sitemap", () => {
     expect(STATIC_PAGES).toContain("/priority-streets");
+  });
+});
+
+describe("priority streets map file", () => {
+  test("lines and corners carry their board and names", async () => {
+    const text = await Bun.file(new URL("../public/priority-streets.geojson", import.meta.url)).text();
+    expect(text.match(/"type":"Point"/g)).toHaveLength(435);
+    const boards = new Set([...text.matchAll(/"b":"([a-z-]+\d*)"/g)].map((x) => x[1]));
+    expect(boards).toEqual(new Set(BOARD_KEYS));
+    expect(text).not.toMatch(/"[sn]":""/);
   });
 });

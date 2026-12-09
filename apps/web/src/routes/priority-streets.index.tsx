@@ -6,6 +6,7 @@ import { getBoards } from "../features/priority-streets/load";
 import { boardLabel } from "../features/priority-streets/label";
 import { BOROUGHS } from "../features/priority-streets/names";
 import { PS_SOURCES } from "../features/priority-streets/sources";
+import { priorityMapHref } from "../features/priority-streets/views";
 import { seoHead, siteOf } from "../features/seo/head";
 import { m } from "../paraglide/messages.js";
 
@@ -22,6 +23,9 @@ function PriorityStreets() {
   return (
     <GuideFrame crumb={m.ps_crumb()}>
       <GuideTitle title={m.ps_title()} lede={m.ps_lede()} />
+      <P>
+        <Go to={priorityMapHref(undefined)}>{m.ps_on_map()}</Go>
+      </P>
       <GuideSection id="boards" title={m.ps_h_boards()}>
         {BOROUGHS.map(([slug, name]) => {
           const here = boards.filter((b) => b.key.startsWith(`${slug}-`));

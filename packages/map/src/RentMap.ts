@@ -28,6 +28,8 @@ let LIGHT = false;
 /** A color handed in by the app, which may be a light-dark() pair (tokens/ink): MapLibre takes one color. */
 const one = (c: string) => solid(c, LIGHT ? "light" : "dark");
 type GeoJSONData = Parameters<maplibregl.GeoJSONSource["setData"]>[0];
+/** A parsed GeoJSON object (its `type` says which kind). */
+const isGeoJSON = (x: object): x is Exclude<GeoJSONData, string> => "type" in x;
 
 export interface TileLayer {
   url: string; // absolute URL template ending in /{z}/{x}/{y}.mvt
@@ -659,6 +661,34 @@ export class RentMap {
       m.setPaintProperty("curb-p", "circle-stroke-color", casing);
     }
     for (const id of ["curb-case", "curb-l", "curb-p"]) if (m.getLayer(id)) m.setLayoutProperty(id, "visibility", fc ? "visible" : "none");
+  }
+
+  /**
+   * The Streets Plan's priority streets (apps/web features/priority-streets): its corridors as lines
+   * and its intersections as dots, in the curbs' "move now" tone, cased dark. A corner the tracing
+   * could not pin down (`k` 0) is drawn hollow. null removes them.
+   */
+  setPriority(fc: object | null) {
+    if (!this.booted || (fc && !isGeoJSON(fc))) return;
+    const m = this.map;
+    const red = CURB.tone[0] ?? CURB.casing;
+    const sure: maplibregl.ExpressionSpecification = ["==", ["get", "k"], 1];
+    const src = m.getSource<maplibregl.GeoJSONSource>("prio");
+    if (src && fc) void src.setData(fc);
+    else if (fc) {
+      m.addSource("prio", { type: "geojson", data: fc });
+      const lines: maplibregl.FilterSpecification = ["!=", ["geometry-type"], "Point"];
+      const dots: maplibregl.FilterSpecification = ["==", ["geometry-type"], "Point"];
+      m.addLayer({ id: "prio-case", type: "line", source: "prio", filter: lines, layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": CURB.casing, "line-width": ["interpolate", ["linear"], ["zoom"], 10, 3, 14, 7, 17, 12] } });
+      m.addLayer({ id: "prio-l", type: "line", source: "prio", filter: lines, layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": red, "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.5, 14, 4, 17, 8] } });
+      m.addLayer({ id: "prio-p", type: "circle", source: "prio", filter: dots,
+        paint: { "circle-color": ["case", sure, red, CURB.casing],
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 3, 14, 6, 17, 9],
+          "circle-stroke-color": ["case", sure, CURB.casing, red], "circle-stroke-width": 2 } });
+    }
+    for (const id of ["prio-case", "prio-l", "prio-p"]) if (m.getLayer(id)) m.setLayoutProperty(id, "visibility", fc ? "visible" : "none");
   }
 
   /** The curb nearest a point, within a finger's reach. */

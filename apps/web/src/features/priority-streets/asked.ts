@@ -1,6 +1,7 @@
 // Searches for the Streets Plan's priority streets, and the community board one names. Loaded by
 // the search on a search, so no page's first view carries the words.
 import { partsOf } from "./names";
+import { priorityMapHref } from "./views";
 
 const BORO_WORDS: [RegExp, string][] = [
   [/\bmanhattan\b/, "manhattan"],
@@ -28,8 +29,5 @@ const ASKED_ES = /\b(?:plan (?:maestro )?de calles|(?:corredores?|intersecciones
 /** The search asks for the Streets Plan's priority streets. */
 export const priorityAsked = (q: string): boolean => ASKED_EN.test(q) || ASKED_ES.test(q);
 
-/** The page a priority streets search opens: the board's page when one is named, else the list. */
-export const priorityHref = (q: string) => {
-  const key = boardIn(q);
-  return key ? `/priority-streets/${key}` : "/priority-streets";
-};
+/** What a priority streets search opens: the map with them on, at the board when one is named. */
+export const priorityHref = (q: string) => priorityMapHref(boardIn(q), q);

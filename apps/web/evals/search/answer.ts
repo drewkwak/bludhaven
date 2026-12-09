@@ -72,7 +72,7 @@ export function ofHref(href: string): Omit<Got, "rule"> {
   const layers = u.searchParams.get("layers") ?? "";
   if (/\bhelp\b|restrooms/.test(layers))
     return { kind: "help", subject: `help:${u.hash.replace(/^#hk=/, "") || "all"}` };
-  if (/\basp\b/.test(layers) || /subway/.test(layers)) return { kind: "page", subject: layers };
+  if (/\basp\b/.test(layers) || /subway|priority/.test(layers)) return { kind: "page", subject: layers };
   const focus = u.searchParams.get("focus") ?? undefined;
   if (layers) return { kind: "area", subject: layers.split(",")[0], place: focus };
   // The home view names the part it leads with (`at=flood`), which says what the page answers.

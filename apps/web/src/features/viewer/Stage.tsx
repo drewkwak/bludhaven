@@ -69,6 +69,13 @@ import { m } from "../../paraglide/messages.js";
 const loadTable = () => import("../table/Table");
 const Cameras = lazy(() => import("./Cameras").then((m) => ({ default: m.Cameras })));
 const Pins = lazy(() => import("./Pins").then((m) => ({ default: m.Pins })));
+let prioFile: Promise<object | null> | undefined;
+/** The priority streets' lines and corners, fetched once. */
+const priorityStreets = () =>
+  (prioFile ??= fetch("/priority-streets.geojson")
+    .then(async (r): Promise<unknown> => (r.ok ? r.json() : null))
+    .then((x) => (typeof x === "object" ? x : null))
+    .catch(() => null));
 const Curbs = lazy(() => import("../park/Curbs").then((m) => ({ default: m.Curbs })));
 const SubwayMap = lazy(() => import("../subway/SubwayMap").then((m) => ({ default: m.SubwayMap })));
 const Help = lazy(() => import("../help/Help").then((m) => ({ default: m.Help })));
@@ -496,6 +503,21 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
     // Each repaints the areas under it: after the press's frame, as the recolor above.
     return afterPaint(() => m.setDots(dots ? { fc: dots.fc } : null));
   }, [dots, ready]);
+
+  // The Streets Plan's priority streets (features/priority-streets): one file, fetched when the layer is first on.
+  const prioOn = search.layers.includes("priority");
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready) return;
+    if (!prioOn) return m.setPriority(null);
+    let live = true;
+    void priorityStreets().then((fc) => {
+      if (live && fc) m.setPriority(fc);
+    });
+    return () => {
+      live = false;
+    };
+  }, [prioOn, ready]);
 
   // An owner network (ADR 0013): its lots as rings sized by homes, framed. It takes the overlay's place.
   const [net, setNet] = useState<{ id: string; n: number; caption: string } | null>(null);

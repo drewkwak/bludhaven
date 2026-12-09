@@ -7,6 +7,7 @@ import { getBoard } from "../features/priority-streets/load";
 import { boardLabel } from "../features/priority-streets/label";
 import { partsOf } from "../features/priority-streets/names";
 import { PS_SOURCES } from "../features/priority-streets/sources";
+import { priorityMapHref } from "../features/priority-streets/views";
 import { seoHead, siteOf } from "../features/seo/head";
 import { notFoundHeaders } from "../features/seo/status";
 import { m } from "../paraglide/messages.js";
@@ -47,6 +48,9 @@ function Board() {
   return (
     <GuideFrame crumb={m.ps_crumb()}>
       <GuideTitle title={m.ps_board_title({ board: name })} lede={m.ps_board_lede()} />
+      <P>
+        <Go to={priorityMapHref(board, `${name} ${m.ps_crumb().toLowerCase()}`)}>{m.ps_on_map()}</Go>
+      </P>
       <GuideSection id="corridors" title={m.ps_h_corridors()}>
         {v.c.length ? (
           <List
