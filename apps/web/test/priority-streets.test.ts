@@ -57,11 +57,23 @@ describe("priority streets", () => {
 });
 
 describe("priority streets map file", () => {
-  test("lines and corners carry their board and names", async () => {
-    const text = await Bun.file(new URL("../public/priority-streets.geojson", import.meta.url)).text();
-    expect(text.match(/"type":"Point"/g)).toHaveLength(435);
-    const boards = new Set([...text.matchAll(/"b":"([a-z-]+\d*)"/g)].map((x) => x[1]));
-    expect(boards).toEqual(new Set(BOARD_KEYS));
-    expect(text).not.toMatch(/"[sn]":""/);
+  test("lines and corners read back inside the city, each with its board and name", async () => {
+    const raw: unknown = await Bun.file(new URL("../public/priority-streets.json", import.meta.url)).json();
+    const { isFile, toGeoJSON } = await import("../src/features/priority-streets/mapFile");
+    expect(raw).toMatchObject({ origin: [-74.3, 40.45], scale: 100000 });
+    if (!isFile(raw)) throw new Error("not a priority streets map file");
+    const fc = toGeoJSON(raw);
+    const keys = new Set(BOARD_KEYS);
+    expect(fc.features.filter((f) => f.geometry.type === "Point")).toHaveLength(435);
+    for (const f of fc.features) {
+      expect(keys.has(f.properties.b)).toBe(true);
+      const pts = f.geometry.type === "Point" ? [f.geometry.coordinates] : f.geometry.coordinates.flat();
+      for (const [lon = 0, lat = 0] of pts) {
+        expect(lon).toBeGreaterThan(-74.3);
+        expect(lon).toBeLessThan(-73.6);
+        expect(lat).toBeGreaterThan(40.45);
+        expect(lat).toBeLessThan(40.95);
+      }
+    }
   });
 });

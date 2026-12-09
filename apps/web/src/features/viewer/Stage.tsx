@@ -72,10 +72,7 @@ const Pins = lazy(() => import("./Pins").then((m) => ({ default: m.Pins })));
 let prioFile: Promise<object | null> | undefined;
 /** The priority streets' lines and corners, fetched once. */
 const priorityStreets = () =>
-  (prioFile ??= fetch("/priority-streets.geojson")
-    .then(async (r): Promise<unknown> => (r.ok ? r.json() : null))
-    .then((x) => (typeof x === "object" ? x : null))
-    .catch(() => null));
+  (prioFile ??= import("../priority-streets/mapFile").then((f) => f.loadPriorityMap()).catch(() => null));
 const Curbs = lazy(() => import("../park/Curbs").then((m) => ({ default: m.Curbs })));
 const SubwayMap = lazy(() => import("../subway/SubwayMap").then((m) => ({ default: m.SubwayMap })));
 const Help = lazy(() => import("../help/Help").then((m) => ({ default: m.Help })));
