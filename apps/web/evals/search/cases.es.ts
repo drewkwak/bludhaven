@@ -117,6 +117,8 @@ export const CASES_ES: Case[] = [
   kind("restaurantes limpios en Harlem", "dots|kind|area|rank", "restaurant", "harlem"),
   special("reportajes", "page", "stories"),
   special("últimos reportajes", "page", "stories"),
+  special("corredores prioritarios del plan de calles", "page", "priority-streets(?!/)"),
+  special("intersecciones prioritarias en la junta comunitaria 3 del Bronx", "page", "priority-streets/bronx-3"),
   special("¿Qué significa 02B?", "page", "restaurant-grades"),
   special("¿Qué significa la infracción 04L?", "page", "restaurant-grades"),
   special("¿Cómo califican a los restaurantes?", "page", "restaurant-grades"),

@@ -1,0 +1,50 @@
+import { describe, expect, test } from "bun:test";
+import { BOARD_KEYS, boardCounts, boardOf } from "../src/features/priority-streets/data.server";
+import { boardIn, partsOf, priorityAsked, priorityHref } from "../src/features/priority-streets/names";
+import { STATIC_PAGES } from "../src/features/seo/crawl";
+
+describe("priority streets", () => {
+  test("every community board has a page with streets, and every key reads back", () => {
+    // 59 community boards and one parks-and-airports page a borough.
+    expect(BOARD_KEYS).toHaveLength(64);
+    for (const k of BOARD_KEYS) expect(partsOf(k)).toBeDefined();
+    const total = boardCounts().reduce((a, b) => ({ c: a.c + b.c, i: a.i + b.i }), { c: 0, i: 0 });
+    expect(total.i).toBe(435);
+    expect(total.c).toBeGreaterThan(300);
+  });
+
+  test("a board lists streets with readable names and corners inside the city", () => {
+    const b = boardOf("manhattan-3");
+    if (!b) throw new Error("no manhattan-3");
+    expect(b.c.map((c) => c[0])).toContain("1st Ave");
+    for (const [, sure, lat, lon] of b.i) {
+      expect([0, 1]).toContain(sure);
+      expect(lat).toBeGreaterThan(40.49);
+      expect(lon).toBeLessThan(-73.7);
+    }
+    expect(boardOf("toString")).toBeUndefined();
+    expect(boardOf("brooklyn-19")).toBeUndefined();
+  });
+
+  test("keys outside the boroughs' boards are not boards", () => {
+    expect(partsOf("brooklyn-18")).toEqual({ boro: "Brooklyn", n: 18 });
+    expect(partsOf("staten-island-parks")).toEqual({ boro: "Staten Island", n: null });
+    for (const k of ["brooklyn-19", "manhattan-0", "manhattan-03", "queens", "jersey-1"])
+      expect(partsOf(k)).toBeUndefined();
+  });
+
+  test("searches open the list, or the board they name", () => {
+    expect(priorityAsked("where are the streets plan priority corridors")).toBe(true);
+    expect(priorityAsked("intersecciones prioritarias en el bronx")).toBe(true);
+    expect(priorityAsked("most dangerous intersections in brooklyn")).toBe(false);
+    expect(priorityHref("priority corridors brooklyn cb 3")).toBe("/priority-streets/brooklyn-3");
+    expect(priorityHref("priority intersections in community board 14 in queens")).toBe("/priority-streets/queens-14");
+    expect(boardIn("junta comunitaria 3 del Bronx")).toBe("bronx-3");
+    expect(boardIn("brooklyn cb 19")).toBeUndefined();
+    expect(priorityHref("vision zero priority streets")).toBe("/priority-streets");
+  });
+
+  test("the list is in the sitemap", () => {
+    expect(STATIC_PAGES).toContain("/priority-streets");
+  });
+});

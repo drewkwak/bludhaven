@@ -1,0 +1,2260 @@
+{
+  "source": "Traced from the map \"Vision Zero Priority Corridors, Intersections, and Areas\" on page 33 of NYC DOT, NYC Streets Plan 2027-2031 (https://www.nyc.gov/html/dot/downloads/pdf/nyc-streets-plan.pdf), matched to the NYC street centerline (inkn-q76z) and checked against injury crashes 2021-2025 (h9gi-nx95). Not an official DOT list.",
+  "traced": "2026-12-09",
+  "boards": {
+    "manhattan-1": { "c": [["6th Ave (Ave of the Americas)", [["Laight St", "Church St / Franklin St"]], 0]], "i": [] },
+    "manhattan-2": {
+      "c": [
+        ["W Houston St", [["", "Thompson St"]], 0],
+        ["6th Ave (Ave of the Americas)", [["Carmine St / Minetta Ln", "Thompson St"]], 0]
+      ],
+      "i": [
+        ["E Houston St & Mott St", 0, 40.72477, -73.99415],
+        ["Canal St & Lafayette St", 1, 40.71844, -74.00053],
+        ["Canal St & Bowery", 1, 40.71665, -73.99581]
+      ]
+    },
+    "manhattan-3": {
+      "c": [
+        ["1st Ave", [["E 12th St", "E 2nd St"]], 0],
+        ["2nd Ave", [["E 10th St", "E 2nd St"]], 0],
+        ["E Houston St", [["Columbia St", "Franklin D Roosevelt Dr"]], 0]
+      ],
+      "i": [
+        ["E Houston St & Bowery", 0, 40.72418, -73.99251],
+        ["Ave A & E Houston St", 0, 40.72232, -73.98625],
+        ["Ave C & E Houston St", 0, 40.72079, -73.98126],
+        ["Rivington St & Allen St", 0, 40.72053, -73.98986],
+        ["Delancey St & Chrystie St", 0, 40.72005, -73.99286],
+        ["Grand St & Chrystie St", 1, 40.71815, -73.99383],
+        ["Delancey St & Clinton St & Williamsburg Brg", 0, 40.71782, -73.98572],
+        ["Williamsburg Brg & Franklin D Roosevelt Dr", 0, 40.71506, -73.97659],
+        ["Franklin D Roosevelt Dr & South St & Montgomery St", 1, 40.71071, -73.9847]
+      ]
+    },
+    "manhattan-4": {
+      "c": [
+        [
+          "9th Ave",
+          [
+            ["W 58th St", "W 54th St"],
+            ["", "Hudson St / W 14th St"]
+          ],
+          0
+        ],
+        [
+          "8th Ave",
+          [
+            ["W 48th St", "W 42nd St"],
+            ["W 36th St", "W 14th St"]
+          ],
+          0
+        ],
+        ["11th Ave", [["W 58th St", "W 23rd St"]], 0],
+        ["7th Ave", [["W 25th St", "W 13th St"]], 0],
+        ["6th Ave (Ave of the Americas)", [["W 23rd St", "W 13th St"]], 0],
+        ["W 34th St", [["11th Ave", "8th Ave"]], 0],
+        ["W 57th St", [["12th Ave", "10th Ave"]], 0],
+        ["W 42nd St", [["8th Ave", "9th Ave"]], 0]
+      ],
+      "i": [
+        ["10th Ave & W 55th St", 1, 40.76782, -73.98951],
+        ["8th Ave & W 57th St", 1, 40.76672, -73.98288],
+        ["9th Ave & W 51st St", 1, 40.76412, -73.9885],
+        ["8th Ave & W 50th St", 1, 40.7623, -73.98611],
+        ["9th Ave & W 44th St", 1, 40.75974, -73.99169],
+        ["10th Ave & W 41st St", 1, 40.759, -73.99593],
+        ["8th Ave & W 38th St", 1, 40.75472, -73.99163],
+        ["6th Ave (Ave of the Americas) & W 25th St", 1, 40.74419, -73.99187]
+      ]
+    },
+    "manhattan-5": {
+      "c": [
+        [
+          "6th Ave (Ave of the Americas)",
+          [
+            ["W 57th St", "W 44th St"],
+            ["W 32nd St", "W 28th St"]
+          ],
+          0
+        ],
+        [
+          "7th Ave",
+          [
+            ["W 55th St", "W 48th St"],
+            ["W 31st St", "W 25th St"]
+          ],
+          0
+        ],
+        [
+          "W 42nd St",
+          [
+            ["7th Ave", "8th Ave"],
+            ["E 42nd St / 5th Ave", "6th Ave (Ave of the Americas)"]
+          ],
+          0
+        ],
+        ["E 57th St", [["5th Ave / W 57th St", "Lexington Ave"]], 0],
+        ["E 42nd St", [["W 42nd St / 5th Ave", ""]], 0],
+        ["W 57th St", [["5th Ave / E 57th St", "6th Ave (Ave of the Americas)"]], 0]
+      ],
+      "i": [
+        ["7th Ave & W 57th St", 1, 40.76553, -73.98004],
+        ["7th Ave & Broadway & W 45th St", 1, 40.75798, -73.98554],
+        ["6th Ave (Ave of the Americas) & W 42nd St", 1, 40.75485, -73.98412],
+        ["7th Ave & W 38th St", 1, 40.75353, -73.98879],
+        ["6th Ave (Ave of the Americas) & W 40th St", 0, 40.75356, -73.98504],
+        ["6th Ave (Ave of the Americas) & W 36th St", 1, 40.75109, -73.98685],
+        ["7th Ave & W 33rd St", 1, 40.75033, -73.99111],
+        ["Broadway & W 34th St", 0, 40.74986, -73.98794]
+      ]
+    },
+    "manhattan-6": {
+      "c": [
+        [
+          "3rd Ave",
+          [
+            ["E 58th St", "E 45th St"],
+            ["E 39th St", "E 17th St"]
+          ],
+          0
+        ],
+        [
+          "2nd Ave",
+          [
+            ["E 56th St", "E 26th St"],
+            ["E 21st St", "E 17th St"]
+          ],
+          0
+        ],
+        [
+          "1st Ave",
+          [
+            ["E 56th St", ""],
+            ["E 33rd St", "E 26th St"]
+          ],
+          0
+        ],
+        ["E 34th St", [["Madison Ave", "2nd Ave"]], 0],
+        ["E 57th St", [["Lexington Ave", "2nd Ave"]], 0]
+      ],
+      "i": [
+        ["1st Ave & E 58th St", 1, 40.75899, -73.96243],
+        ["3rd Ave & E 42nd St", 1, 40.75077, -73.97445],
+        ["1st Ave & E 42nd St", 0, 40.74888, -73.96999],
+        ["E 37th St & Queens Midtown Tunl", 0, 40.74572, -73.9722],
+        ["1st Ave & E 34th St", 1, 40.74379, -73.97351],
+        ["2nd Ave & E 23rd St", 1, 40.73789, -73.98091],
+        ["1st Ave & E 23rd St", 1, 40.7369, -73.97854]
+      ]
+    },
+    "manhattan-7": {
+      "c": [
+        [
+          "Broadway",
+          [
+            ["Cathedral Pkwy", "W 98th St"],
+            ["W 93rd St", "W 68th St"],
+            ["W 63rd St", "W 60th St"]
+          ],
+          0
+        ],
+        [
+          "Central Park W",
+          [
+            ["W 106th St / Central Park Great Hl", "97th St Transverse / W 97th St"],
+            ["W 94th St", "W 84th St"],
+            ["W 81st St / 79th St Transverse", "W 68th St"]
+          ],
+          0
+        ]
+      ],
+      "i": [
+        ["Amsterdam Ave & W 96th St", 1, 40.79406, -73.97037],
+        ["Central Park W & 97th St Transverse & W 96th St", 1, 40.79167, -73.96469],
+        ["Central Park W & W 81st St & 79th St Transverse", 1, 40.78203, -73.97172],
+        ["Columbus Ave & W 72nd St", 1, 40.77742, -73.9788],
+        ["Broadway & W 65th St", 0, 40.77309, -73.98232],
+        ["Central Park W & W 65th St & 65th St Transverse", 1, 40.77179, -73.97919]
+      ]
+    },
+    "manhattan-8": {
+      "c": [
+        [
+          "3rd Ave",
+          [
+            ["E 93rd St", "E 86th St"],
+            ["E 80th St", "E 58th St"]
+          ],
+          0
+        ],
+        [
+          "1st Ave",
+          [
+            ["E 95th St", "E 87th St"],
+            ["E 83rd St", "E 61st St"]
+          ],
+          0
+        ],
+        [
+          "2nd Ave",
+          [
+            ["E 95th St", "E 90th St"],
+            ["E 76th St", "E 69th St"]
+          ],
+          0
+        ]
+      ],
+      "i": [
+        ["Madison Ave & E 86th St", 1, 40.78087, -73.95882],
+        ["2nd Ave & E 86th St", 1, 40.77788, -73.95174],
+        ["3rd Ave & E 84th St", 1, 40.77751, -73.95495],
+        ["2nd Ave & E 79th St", 1, 40.77335, -73.95506],
+        ["2nd Ave & E 66th St", 1, 40.765, -73.96115],
+        ["2nd Ave & E 60th St", 1, 40.76124, -73.96388]
+      ]
+    },
+    "manhattan-9": {
+      "c": [
+        [
+          "Broadway",
+          [
+            ["W 152nd St", "W 133rd St"],
+            ["Tiemann Pl", "W 116th St"]
+          ],
+          0
+        ],
+        ["W 125th St", [["", "Frederick Douglass Blvd"]], 0]
+      ],
+      "i": [
+        ["Amsterdam Ave & W 145th St", 1, 40.82524, -73.94761],
+        ["St Nicholas Ave & W 141st St", 1, 40.82127, -73.94608],
+        ["Amsterdam Ave & W 131st St", 1, 40.81637, -73.95409],
+        ["W 125th St & Broadway", 0, 40.81581, -73.9584],
+        ["Amsterdam Ave & W 125th St", 1, 40.8134, -73.95626],
+        ["Cathedral Pkwy & Manhattan Ave", 1, 40.80116, -73.95965]
+      ]
+    },
+    "manhattan-10": {
+      "c": [
+        [
+          "Adam Clayton Powell Jr Blvd",
+          [
+            ["", "W 148th St"],
+            ["W 143rd St", "W 137th St"],
+            ["W 132nd St", "W 111th St"]
+          ],
+          0
+        ],
+        [
+          "Lenox Ave",
+          [
+            ["W 141st St", "W 128th St"],
+            ["W 123rd St", "W 111th St"]
+          ],
+          0
+        ],
+        [
+          "Frederick Douglass Blvd",
+          [
+            ["Harlem River Dr", "W 154th St"],
+            ["W 133rd St", "W 111th St"]
+          ],
+          0
+        ],
+        ["W 116th St", [["Manhattan Ave", "5th Ave / E 116th St"]], 0],
+        ["W 125th St", [["Adam Clayton Powell Jr Blvd", "Frederick Douglass Blvd"]], 0]
+      ],
+      "i": [
+        ["Frederick Douglass Blvd & W 145th St", 0, 40.82285, -73.94192],
+        ["Adam Clayton Powell Jr Blvd & W 145th St", 1, 40.82168, -73.93915],
+        ["Lenox Ave & W 145th St", 1, 40.82045, -73.93623],
+        ["Frederick Douglass Blvd & W 140th St", 1, 40.81968, -73.94423],
+        ["Frederick Douglass Blvd & W 135th St", 1, 40.81651, -73.94655],
+        ["Adam Clayton Powell Jr Blvd & W 134th St", 0, 40.81467, -73.94427],
+        ["5th Ave & E 129th St & W 129th St", 1, 40.80897, -73.9404],
+        ["Lenox Ave & W 125th St", 1, 40.8078, -73.94554]
+      ]
+    },
+    "manhattan-11": {
+      "c": [
+        ["2nd Ave", [["E 127th St", "E 97th St"]], 0],
+        ["1st Ave", [["", "E 96th St"]], 0],
+        [
+          "3rd Ave",
+          [
+            ["E 115th St", "E 108th St"],
+            ["E 104th St", "E 98th St"]
+          ],
+          0
+        ],
+        ["E 116th St", [["2nd Ave", ""]], 0],
+        ["E 125th St", [["W 125th St / 5th Ave", "Lexington Ave"]], 0]
+      ],
+      "i": [
+        ["E 135th St & Madison Ave", 0, 40.81216, -73.93621],
+        ["3rd Ave & E 125th St", 1, 40.80371, -73.93582],
+        ["1st Ave & E 125th St", 0, 40.80184, -73.93138],
+        ["Madison Ave & E 118th St", 1, 40.8013, -73.9439],
+        ["Madison Ave & E 116th St", 1, 40.79999, -73.94485],
+        ["3rd Ave & E 118th St", 1, 40.79926, -73.93905],
+        ["Park Ave & E 116th St", 1, 40.79926, -73.9431],
+        ["Park Ave & E 110th St", 1, 40.79553, -73.94617],
+        ["3rd Ave & E 106th St", 1, 40.79158, -73.94468],
+        ["Madison Ave & E 96th St", 1, 40.78724, -73.95417],
+        ["3rd Ave & E 96th St", 1, 40.7852, -73.94933]
+      ]
+    },
+    "manhattan-12": {
+      "c": [
+        [
+          "Broadway",
+          [
+            ["Thayer St", "W 193rd St"],
+            ["W 178th St", "W 153rd St"]
+          ],
+          0
+        ],
+        [
+          "Audubon Ave",
+          [
+            ["Fort George Ave", "W 183rd St"],
+            ["W 176th St", "W 166th St"]
+          ],
+          0
+        ],
+        [
+          "St Nicholas Ave",
+          [
+            ["Wadsworth Ave", "W 182nd St"],
+            ["W 176th St", "W 172nd St"],
+            ["W 166th St", "W 162nd St"]
+          ],
+          0
+        ]
+      ],
+      "i": [
+        ["Broadway & W 204th St", 1, 40.86702, -73.92311],
+        ["Broadway & Academy St", 1, 40.86634, -73.92501],
+        ["Sherman Ave & W 207th St", 1, 40.86581, -73.92],
+        ["9th Ave & W 207th St", 0, 40.86379, -73.917],
+        ["Sherman Ave & Dyckman St", 1, 40.86358, -73.92601],
+        ["10th Ave & Dyckman St", 1, 40.85892, -73.92296],
+        ["Broadway & Fairview Ave", 1, 40.85672, -73.93263],
+        ["Broadway & W 181st St", 1, 40.85018, -73.93576],
+        ["St Nicholas Ave & W 178th St", 1, 40.84737, -73.93517],
+        ["W 180th St & Audubon Ave", 1, 40.84805, -73.93285],
+        ["W 155th St & St Nicholas Ave", 1, 40.8309, -73.94137]
+      ]
+    },
+    "manhattan-parks": { "c": [], "i": [["97th St Transverse & E 97th St & 5th Ave", 1, 40.78859, -73.95528]] },
+    "bronx-1": {
+      "c": [
+        [
+          "St Anns Ave",
+          [
+            ["E 159th St", "Westchester Ave"],
+            ["E 147th St", "E 141st St"]
+          ],
+          0
+        ],
+        ["E 138th St", [["Alexander Ave", "Jackson Ave"]], 0],
+        [
+          "E 149th St",
+          [
+            ["Park Ave", "Courtlandt Ave"],
+            ["", "Prospect Ave"]
+          ],
+          0
+        ],
+        [
+          "3rd Ave",
+          [
+            ["E 158th St", "E 153rd St"],
+            ["E 147th St", "E 141st St"]
+          ],
+          0
+        ],
+        ["Prospect Ave", [["Macy Pl", "E 149th St"]], 0],
+        ["Grand Concourse", [["E 149th St", "E 138th St"]], 0],
+        ["Southern Blvd", [["Prospect Ave", "Bruckner Blvd"]], 0],
+        ["Westchester Ave", [["Bergen Ave", "Trinity Ave"]], 0]
+      ],
+      "i": [
+        ["Tinton Ave & Westchester Ave", 0, 40.81807, -73.905],
+        ["Melrose Ave & E 149th St", 0, 40.81611, -73.91779],
+        ["E 149th St & Brook Ave", 1, 40.81494, -73.91496],
+        ["E 149th St & St Anns Ave", 1, 40.81428, -73.91296],
+        ["E 138th St & 3rd Ave & Morris Ave", 0, 40.81109, -73.9273],
+        ["St Anns Ave & E 138th St", 1, 40.80682, -73.9175],
+        ["Bruckner Blvd & E 140th St", 0, 40.80559, -73.91052],
+        ["E 135th St & St Anns Ave", 1, 40.80491, -73.91882],
+        ["Bruckner Blvd & E 138th St", 1, 40.80465, -73.91228],
+        ["Bruckner Blvd & St Anns Ave", 1, 40.8036, -73.91978]
+      ]
+    },
+    "bronx-2": {
+      "c": [
+        ["E 149th St", [["", "Oak Point Ave"]], 0],
+        ["Southern Blvd", [["Leggett Ave", "E 149th St"]], 0],
+        ["Westchester Ave", [["E 165th St", "Intervale Ave"]], 0],
+        ["Hunts Point Ave", [["Seneca Ave", "Faile St"]], 0]
+      ],
+      "i": [
+        ["Westchester Ave & Hoe Ave", 0, 40.82531, -73.89068],
+        ["Westchester Ave & Rev James A Polite Ave & E 163rd St", 1, 40.82108, -73.89893],
+        ["Bruckner Blvd & Hunts Point Ave", 0, 40.82024, -73.89074],
+        ["Bruckner Blvd & Tiffany St", 0, 40.81774, -73.89307],
+        ["Longwood Ave & Bruckner Blvd", 0, 40.8157, -73.89518],
+        ["Leggett Ave & Bruckner Blvd", 0, 40.81306, -73.89817],
+        ["E 149th St & Bruckner Blvd", 0, 40.80968, -73.90302]
+      ]
+    },
+    "bronx-3": {
+      "c": [
+        [
+          "3rd Ave",
+          [
+            ["Cross Bronx Expy", "Claremont Pkwy"],
+            ["E 170th St", ""]
+          ],
+          0
+        ],
+        ["Prospect Ave", [["Jennings St", "Westchester Ave / E 160th St"]], 0],
+        [
+          "Boston Rd",
+          [
+            ["Southern Blvd", "Stebbins Ave"],
+            ["E 169th St", "E 165th St"]
+          ],
+          0
+        ],
+        [
+          "Southern Blvd",
+          [
+            ["Boston Rd", "E 172nd St"],
+            ["Freeman St", ""]
+          ],
+          0
+        ],
+        ["E 167th St", [["Webster Ave", "Boston Rd"]], 0]
+      ],
+      "i": [
+        ["Claremont Pkwy & Park Ave", 1, 40.83928, -73.90382],
+        ["Claremont Pkwy & 3rd Ave", 0, 40.83821, -73.90118],
+        ["Claremont Pkwy & Crotona Ave", 1, 40.83649, -73.89773],
+        ["3rd Ave & St Pauls Pl", 1, 40.83593, -73.90291],
+        ["Melrose Ave & E 161st St", 1, 40.8242, -73.91384],
+        ["3rd Ave & E 163rd St", 1, 40.82407, -73.90871]
+      ]
+    },
+    "bronx-4": {
+      "c": [
+        ["Morris Ave", [["E 174th St", "E 161st St / Concourse Vlg E"]], 0],
+        ["Grand Concourse", [["Mcclellan St", "E 156th St"]], 0],
+        [
+          "Webster Ave",
+          [
+            ["E 174th St", "E Mount Eden Ave"],
+            ["E 170th St", "Brook Ave"]
+          ],
+          0
+        ],
+        [
+          "Jerome Ave",
+          [
+            ["E Mount Eden Ave / W Mount Eden Ave", "E 171st St"],
+            ["Shakespeare Ave", "E 164th St"]
+          ],
+          0
+        ],
+        ["W 170th St", [["University Ave", "Cromwell Ave"]], 0],
+        ["E 161st St", [["Grand Concourse", "Park Ave"]], 0],
+        ["E 167th St", [["Sherman Ave", "Webster Ave"]], 0]
+      ],
+      "i": [
+        ["Grand Concourse & E Mount Eden Ave", 0, 40.84334, -73.91209],
+        ["Jerome Ave & E 170th St & W 170th St", 1, 40.84023, -73.91768],
+        ["Claremont Pkwy & Clay Ave", 1, 40.83973, -73.90571],
+        ["Grand Concourse & E 170th St", 0, 40.83889, -73.9139],
+        ["Edward L Grant Hwy & Jerome Ave", 1, 40.8366, -73.92223],
+        ["E 170th St & Webster Ave", 1, 40.83624, -73.9074],
+        ["Grand Concourse & E 167th St", 0, 40.83467, -73.91783],
+        ["E 161st St & River Ave", 0, 40.82798, -73.92584],
+        ["Grand Concourse & E 149th St", 0, 40.81863, -73.92738]
+      ]
+    },
+    "bronx-5": {
+      "c": [
+        ["Webster Ave", [["E 189th St", "E 178th St"]], 0],
+        [
+          "University Ave",
+          [
+            ["Hall of Fame Ter / W 181st St", ""],
+            ["W 176th St", ""]
+          ],
+          0
+        ],
+        ["W Tremont Ave", [["Jerome Ave / E Tremont Ave", "Grand Ave"]], 0],
+        ["Jerome Ave", [["Buchanan Pl", "E Burnside Ave / W Burnside Ave"]], 0]
+      ],
+      "i": [
+        ["Grand Concourse & E 188th St", 0, 40.86144, -73.89792],
+        ["Grand Concourse & E 184th St", 0, 40.85937, -73.89901],
+        ["Grand Concourse & E 183rd St", 0, 40.85749, -73.90014],
+        ["Jerome Ave & E Burnside Ave & W Burnside Ave", 1, 40.85382, -73.90733],
+        ["University Ave & W Burnside Ave", 1, 40.85377, -73.91227],
+        ["Grand Concourse & E 180th St", 1, 40.8536, -73.90291],
+        ["W Tremont Ave & University Ave", 1, 40.85056, -73.91553],
+        ["Jerome Ave & E 177th St", 1, 40.85019, -73.91058],
+        ["Grand Concourse & E Tremont Ave", 0, 40.84965, -73.90608],
+        ["Grand Ave & W 176th St", 1, 40.84862, -73.91397],
+        ["Grand Concourse & Mount Hope Pl", 1, 40.84859, -73.90699],
+        ["E Tremont Ave & Webster Ave", 0, 40.84771, -73.90096],
+        ["E 175th St & Grand Concourse", 1, 40.84682, -73.90855],
+        ["Webster Ave & Ittner Pl", 1, 40.84498, -73.90247]
+      ]
+    },
+    "bronx-6": {
+      "c": [
+        [
+          "Southern Blvd",
+          [
+            ["", "E 180th St"],
+            ["E Tremont Ave", "Crotona Park E"]
+          ],
+          0
+        ],
+        [
+          "E Tremont Ave",
+          [
+            ["Park Ave", "Daly Ave"],
+            ["W Farms Rd", ""]
+          ],
+          0
+        ],
+        ["E 180th St", [["Webster Ave", "Daly Ave"]], 0],
+        ["3rd Ave", [["", "E Tremont Ave"]], 0],
+        ["E Fordham Rd", [["3rd Ave / Mill River Rd", "Crotona Ave"]], 0],
+        ["Boston Rd", [["Bronx Park S", "E Tremont Ave"]], 0]
+      ],
+      "i": [
+        ["E Fordham Rd & Southern Blvd", 0, 40.85718, -73.88076],
+        ["3rd Ave & E 175th St", 1, 40.84419, -73.89743],
+        ["Cross Bronx Expy & Boston Rd & Vyse Ave", 1, 40.83946, -73.88384]
+      ]
+    },
+    "bronx-7": {
+      "c": [
+        [
+          "Jerome Ave",
+          [
+            ["E 208th St", "W 192nd St"],
+            ["E 184th St / W 184th St", "Buchanan Pl"]
+          ],
+          0
+        ],
+        [
+          "Bainbridge Ave",
+          [
+            ["", "E 205th St / E 204th St"],
+            ["E 199th St", "Library Ln"]
+          ],
+          0
+        ],
+        [
+          "Webster Ave",
+          [
+            ["E Gun Hill Rd", "Parkside Pl"],
+            ["E 199th St", "E Fordham Rd"]
+          ],
+          0
+        ],
+        [
+          "University Ave",
+          [
+            ["W 192nd St", "W 188th St"],
+            ["W Fordham Rd", "Hall of Fame Ter / W 181st St"]
+          ],
+          0
+        ],
+        ["E Gun Hill Rd", [["Dekalb Ave", "Webster Ave"]], 0],
+        ["Bailey Ave", [["W 193rd St", "Sedgwick Ave"]], 0],
+        ["Grand Concourse", [["", "Bedford Park Blvd"]], 0],
+        ["E Fordham Rd", [["Valentine Ave", ""]], 0],
+        ["E Kingsbridge Rd", [["", "E Fordham Rd"]], 0]
+      ],
+      "i": [
+        ["E Mosholu Pkwy S & Bainbridge Ave", 1, 40.87214, -73.88247],
+        ["Grand Concourse & E 198th St", 0, 40.87026, -73.89114],
+        ["Webster Ave & E Mosholu Pkwy S", 1, 40.86858, -73.88147],
+        ["University Ave & W Fordham Rd", 1, 40.86276, -73.90494],
+        ["Jerome Ave & W Fordham Rd & E Fordham Rd", 1, 40.86276, -73.90108],
+        ["W Fordham Rd & Exterior St & University Heights Brg", 1, 40.86215, -73.91343]
+      ]
+    },
+    "bronx-8": {
+      "c": [
+        ["Broadway", [["", "W 230th St"]], 0],
+        ["Bailey Ave", [["Charles Halley Pl", "W 193rd St"]], 0],
+        ["W Kingsbridge Rd", [["Bailey Ave", "Sedgwick Ave"]], 0],
+        ["University Ave", [["Reservoir Ave", "W 195th St"]], 0]
+      ],
+      "i": [
+        ["W 225th St & Broadway", 1, 40.87468, -73.90979],
+        ["W Kingsbridge Rd & University Ave", 1, 40.86829, -73.90107]
+      ]
+    },
+    "bronx-9": {
+      "c": [
+        [
+          "Westchester Ave",
+          [
+            ["White Plains Rd", "Beach Ave"],
+            ["Noble Ave", "Elder Ave"]
+          ],
+          0
+        ],
+        [
+          "Bronx River Ave",
+          [
+            ["Cross Bronx Expy", "E 174th St"],
+            ["Close Ave", "Story Ave"]
+          ],
+          0
+        ],
+        ["E Tremont Ave", [["Bronxdale Ave / Castle Hill Ave", "White Plains Rd"]], 0]
+      ],
+      "i": [
+        ["Rosedale Ave & E 177th St", 1, 40.83566, -73.87],
+        ["White Plains Rd & E 177th St", 1, 40.83372, -73.86292],
+        ["Westchester Ave & Bronx River Ave & Close Ave", 1, 40.82831, -73.88295],
+        ["Rosedale Ave & Watson Ave", 1, 40.82743, -73.86822]
+      ]
+    },
+    "bronx-10": {
+      "c": [
+        [
+          "E Tremont Ave",
+          [
+            ["Montgomery Pl", "Blondell Ave"],
+            ["La Salle Ave", "Otis Ave"],
+            ["Randall Ave", "Schurz Ave"]
+          ],
+          0
+        ]
+      ],
+      "i": []
+    },
+    "bronx-11": {
+      "c": [
+        [
+          "E Tremont Ave",
+          [
+            ["Montgomery Pl", "Bronxdale Ave / Castle Hill Ave"],
+            ["", ""]
+          ],
+          0
+        ],
+        ["White Plains Rd", [["Adee Ave", ""]], 0],
+        ["E Gun Hill Rd", [["", "Stillwell Ave"]], 0]
+      ],
+      "i": [
+        ["Allerton Ave & Gunther Ave", 0, 40.86501, -73.83601],
+        ["Bronxdale Ave & Cruger Ave", 1, 40.85096, -73.86681]
+      ]
+    },
+    "bronx-12": {
+      "c": [
+        [
+          "White Plains Rd",
+          [
+            ["E 242nd St", "E 213th St"],
+            ["", "Adee Ave"]
+          ],
+          0
+        ],
+        ["Webster Ave", [["E 236th St", "E Gun Hill Rd"]], 0],
+        [
+          "E Gun Hill Rd",
+          [
+            ["Tilden St", "Young Ave"],
+            ["Allerton Ave", ""]
+          ],
+          0
+        ],
+        ["Jerome Ave", [["", ""]], 0]
+      ],
+      "i": [
+        ["Jerome Ave & Bainbridge Ave", 1, 40.88742, -73.87792],
+        ["Boston Rd & Provost Ave & Conner St", 1, 40.886, -73.82791],
+        ["E Gun Hill Rd & White Plains Rd", 0, 40.87737, -73.86637],
+        ["Arnow Ave & Bruner Ave", 1, 40.86936, -73.83656]
+      ]
+    },
+    "bronx-parks": {
+      "c": [
+        ["Jerome Ave", [["", "E Gun Hill Rd / W Gun Hill Rd"]], 0],
+        ["Broadway", [["", "Van Cortlandt Park S"]], 0],
+        ["Southern Blvd", [["", ""]], 0]
+      ],
+      "i": [
+        ["E 233rd St & Jerome Ave", 1, 40.89523, -73.88004],
+        ["Van Cortlandt Park S & W Gun Hill Rd", 1, 40.88436, -73.88705],
+        ["Bronx Park E & Southern Blvd & Allerton Ave", 1, 40.86537, -73.87042]
+      ]
+    },
+    "brooklyn-1": {
+      "c": [
+        ["Morgan Ave", [["Norman Ave", "Flushing Ave / Wilson Ave"]], 0],
+        [
+          "Flushing Ave",
+          [
+            ["St Nicholas Ave", "Evergreen Ave"],
+            ["Thornton St", "Classon Ave"]
+          ],
+          0
+        ],
+        ["Grand St", [["Metropolitan Ave / Metropolitan Avenue Brg", "Rodney St"]], 0],
+        [
+          "Bedford Ave",
+          [
+            ["Manhattan Ave", "N 12th St"],
+            ["Grand St", "Keap St"]
+          ],
+          0
+        ],
+        ["Bushwick Ave", [["Metropolitan Ave", ""]], 0],
+        [
+          "Union Ave",
+          [
+            ["Devoe St", "Ten Eyck St"],
+            ["Broadway / Heyward St", "Marcy Ave / Gerry St"]
+          ],
+          0
+        ],
+        ["Broadway", [["S 8th St", "Union Ave / Heyward St"]], 0]
+      ],
+      "i": [
+        ["Mcguinness Blvd & Greenpoint Ave", 0, 40.73048, -73.9514],
+        ["Meeker Ave & Apollo St & Vandervoort Ave", 1, 40.72421, -73.93765],
+        ["Meeker Ave & Humboldt St", 1, 40.72025, -73.94441],
+        ["Union Ave & Meeker Ave", 1, 40.71503, -73.95178],
+        ["Williamsburg Brg & Driggs Ave", 1, 40.71059, -73.96191],
+        ["Union Ave & S 4th St & Meserole St", 1, 40.7074, -73.95053],
+        ["Lorimer St & Mc Kibbin St", 0, 40.70437, -73.94781],
+        ["Broadway & Gerry St", 0, 40.70277, -73.94545],
+        ["Flushing Ave & Bushwick Ave", 1, 40.70192, -73.93698],
+        ["Flushing Ave & Broadway", 1, 40.70073, -73.94193]
+      ]
+    },
+    "brooklyn-2": {
+      "c": [
+        [
+          "Atlantic Ave",
+          [
+            ["", "Smith St"],
+            ["Bond St", "4th Ave"],
+            ["Fort Greene Pl", "Clermont Ave"],
+            ["St James Pl", "Classon Ave"]
+          ],
+          0
+        ],
+        ["Washington Ave", [["Flushing Ave", "Atlantic Ave"]], 0],
+        ["Vanderbilt Ave", [["Flushing Ave", "Gates Ave"]], 0],
+        ["Flushing Ave", [["", "Williamsburg St W"]], 0],
+        [
+          "Myrtle Ave",
+          [
+            ["Emerson Pl", "Clinton Ave"],
+            ["Hudson Walk", "Washington Walk"]
+          ],
+          0
+        ],
+        [
+          "Fulton St",
+          [
+            ["Lawrence St", "Bond St"],
+            ["Hanson Pl / Greene Ave", "Clermont Ave"],
+            ["Washington Ave", "Downing St"]
+          ],
+          0
+        ]
+      ],
+      "i": [
+        ["Navy St & Nassau St & Flushing Ave", 1, 40.69825, -73.98055],
+        ["Tillary St & Adams St", 0, 40.69626, -73.98868],
+        ["Tillary St & Flatbush Ave Extension", 0, 40.69613, -73.98447],
+        ["Myrtle Ave & Flatbush Ave Extension", 0, 40.6936, -73.98337],
+        ["Myrtle Ave & Adelphi St", 1, 40.69322, -73.97187],
+        ["Fulton St & Adams St & Boerum Pl", 0, 40.69209, -73.98893],
+        ["Fulton St & Flatbush Ave Extension & Flatbush Ave", 0, 40.68887, -73.98084],
+        ["Atlantic Ave & Hoyt St", 1, 40.68778, -73.987],
+        ["Fulton St & Lafayette Ave", 1, 40.68703, -73.97621],
+        ["Washington Ave & Greene Ave", 1, 40.68675, -73.96553],
+        ["Lafayette Ave & Rockwell Pl", 0, 40.68673, -73.97907],
+        ["Vanderbilt Ave & Gates Ave", 0, 40.68421, -73.96806]
+      ]
+    },
+    "brooklyn-3": {
+      "c": [
+        [
+          "Fulton St",
+          [
+            ["Marcy Ave", ""],
+            ["Franklin Ave", ""]
+          ],
+          0
+        ],
+        ["Tompkins Ave", [["Flushing Ave", "Decatur St"]], 0],
+        ["Marcy Ave", [["Flushing Ave / Union Ave", "Mac Donough St"]], 0],
+        ["Malcolm X Blvd", [["Pulaski St", "Marion St"]], 0],
+        ["Marcus Garvey Blvd", [["Hart St", "Fulton St"]], 0],
+        ["Howard Ave", [["Broadway", "Atlantic Ave"]], 0],
+        ["Ralph Ave", [["Putnam Ave", "Mac Dougal St"]], 0],
+        [
+          "Myrtle Ave",
+          [
+            ["", "Marcy Ave"],
+            ["Franklin Ave", "Emerson Pl"]
+          ],
+          0
+        ],
+        ["Bedford Ave", [["Greene Ave", "Fulton St"]], 0],
+        ["Atlantic Ave", [["Classon Ave", "Bedford Pl"]], 0]
+      ],
+      "i": [
+        ["Throop Ave & Park Ave", 1, 40.69823, -73.94395],
+        ["Nostrand Ave & Park Ave", 1, 40.69721, -73.95293],
+        ["Vernon Ave & Marcus Garvey Blvd", 1, 40.69562, -73.94056],
+        ["Bedford Ave & Myrtle Ave", 1, 40.69459, -73.95614],
+        ["Myrtle Ave & Nostrand Ave", 1, 40.69501, -73.95249],
+        ["Dekalb Ave & Franklin Ave", 1, 40.6907, -73.95727],
+        ["Bedford Ave & Lafayette Ave", 1, 40.68945, -73.95512],
+        ["Ralph Ave & Gates Ave", 1, 40.68928, -73.92398],
+        ["Classon Ave & Fulton St", 1, 40.68175, -73.95859],
+        ["Fulton St & Nostrand Ave", 1, 40.6804, -73.94956],
+        ["New York Ave & Atlantic Ave", 0, 40.67833, -73.94692],
+        ["Atlantic Ave & Ralph Ave", 0, 40.67703, -73.92182]
+      ]
+    },
+    "brooklyn-4": {
+      "c": [
+        [
+          "Bushwick Ave",
+          [
+            ["Noll St", "Jefferson St"],
+            ["Dekalb Ave", "Aberdeen St"]
+          ],
+          0
+        ],
+        ["Myrtle Ave", [["Gates Ave", "Evergreen Ave"]], 0],
+        [
+          "Broadway",
+          [
+            ["Dodworth St", "Grove St"],
+            ["Covert St", "Aberdeen St"]
+          ],
+          0
+        ]
+      ],
+      "i": [
+        ["Myrtle Ave & Bushwick Ave", 1, 40.69732, -73.93227],
+        ["Broadway & Myrtle Ave & Jefferson St", 1, 40.69699, -73.93522],
+        ["Gates Ave & Central Ave", 1, 40.69389, -73.91776],
+        ["Eastern Pkwy & Bushwick Ave", 0, 40.68146, -73.90401],
+        ["Broadway & Eastern Pkwy", 0, 40.68, -73.90542]
+      ]
+    },
+    "brooklyn-5": {
+      "c": [
+        ["Sutter Ave", [["Drew St", "Van Sinderen Ave"]], 0],
+        [
+          "Pitkin Ave",
+          [
+            ["Ruby St", "Wyona St"],
+            ["Georgia Ave", "Van Sinderen Ave"]
+          ],
+          0
+        ],
+        [
+          "Pennsylvania Ave",
+          [
+            ["Atlantic Ave", "Glenmore Ave"],
+            ["Sutter Ave", "Hegeman Ave"],
+            ["Stanley Ave", "Cozine Ave"],
+            ["Twin Pines Dr", "Seaview Ave"]
+          ],
+          0
+        ],
+        [
+          "Jamaica Ave",
+          [
+            ["Eldert Ln", "Logan St"],
+            ["Essex St", "Warwick St"],
+            ["Schenck Ct", "Vermont St"]
+          ],
+          0
+        ],
+        ["New Lots Ave", [["Atkins Ave", "Van Sinderen Ave"]], 0],
+        [
+          "Linden Blvd",
+          [
+            ["Eldert Ln", "Pine St"],
+            ["Loring Ave", "Berriman St"],
+            ["Alabama Ave", ""]
+          ],
+          0
+        ],
+        ["Atlantic Ave", [["Montauk Ave", "Vermont St"]], 0]
+      ],
+      "i": [
+        ["Highland Pl & Jamaica Ave & Highland Blvd", 1, 40.68537, -73.8822],
+        ["Atlantic Ave & Crescent St", 0, 40.68163, -73.87154],
+        ["Atlantic Ave & Logan St", 0, 40.68011, -73.87741],
+        ["Pennsylvania Ave & Jamaica Ave", 0, 40.67817, -73.89748],
+        ["Atlantic Ave & Georgia Ave", 0, 40.67559, -73.89877],
+        ["Pennsylvania Ave & Pitkin Ave", 1, 40.6719, -73.89587],
+        ["Linden Blvd & Drew St", 0, 40.6698, -73.86098],
+        ["Blake Ave & Van Sinderen Ave", 1, 40.66689, -73.90127],
+        ["Linden Blvd & Ashford St", 0, 40.66273, -73.88082],
+        ["Linden Blvd & Schenck Ave", 0, 40.66135, -73.88407],
+        ["Linden Blvd & Pennsylvania Ave", 0, 40.65847, -73.89043],
+        ["Flatlands Ave & Pennsylvania Ave", 0, 40.65276, -73.88618]
+      ]
+    },
+    "brooklyn-6": {
+      "c": [
+        ["Union St", [["Union St Brg", "8th Ave"]], 0],
+        [
+          "4th Ave",
+          [
+            ["Pacific St", "1st St"],
+            ["8th St", "12th St"]
+          ],
+          0
+        ],
+        ["3rd Ave", [["St Marks Pl / Wyckoff St", "1st St"]], 0]
+      ],
+      "i": [
+        ["8th Ave & Union St", 1, 40.6735, -73.97296],
+        ["4th Ave & 5th St", 0, 40.67274, -73.98664],
+        ["2nd Ave & 9th St", 1, 40.67261, -73.99338]
+      ]
+    },
+    "brooklyn-7": {
+      "c": [
+        ["4th Ave", [["46th St", "58th St"]], 0],
+        ["Caton Ave", [["E 8th St", "Dahill Rd"]], 0]
+      ],
+      "i": [
+        ["2nd Ave & 50th St", 1, 40.6491, -74.01693],
+        ["3rd Ave & 52nd St", 1, 40.64646, -74.01558],
+        ["58th St & 3rd Ave", 0, 40.64312, -74.01913],
+        ["3rd Ave & 60th St", 0, 40.64198, -74.0203]
+      ]
+    },
+    "brooklyn-8": {
+      "c": [
+        [
+          "St Johns Pl",
+          [
+            ["Plaza St E", "Classon Ave"],
+            ["", "Troy Ave"]
+          ],
+          0
+        ],
+        [
+          "Atlantic Ave",
+          [
+            ["Washington Ave", "Franklin Ave"],
+            ["Brooklyn Ave", "Troy Ave"],
+            ["", "Ralph Ave"]
+          ],
+          0
+        ],
+        ["Eastern Pkwy", [["Nostrand Ave", "Albany Ave"]], 0],
+        ["Ralph Ave", [["Dean St", "Union St"]], 0],
+        ["Flatbush Ave", [["Bergen St", "Plaza St W / Plaza St E"]], 0],
+        ["Washington Ave", [["Pacific St", "St Johns Pl"]], 0],
+        ["Troy Ave", [["Atlantic Ave", "St Johns Pl"]], 0],
+        ["Albany Ave", [["Atlantic Ave", "Sterling Pl"]], 0],
+        ["Vanderbilt Ave", [["Dean St", "Plaza St E"]], 0],
+        ["Rochester Ave", [["Atlantic Ave", "Park Pl"]], 0],
+        ["Utica Ave", [["Atlantic Ave", "Park Pl"]], 0],
+        ["Bedford Ave", [["Prospect Pl", "St Johns Pl"]], 0],
+        ["Schenectady Ave", [["Dean St", "Prospect Pl"]], 0]
+      ],
+      "i": [
+        ["Atlantic Ave & Vanderbilt Ave", 0, 40.6817, -73.96751],
+        ["Bedford Ave & Atlantic Ave", 0, 40.67865, -73.95297],
+        ["Atlantic Ave & Nostrand Ave", 1, 40.67837, -73.9497],
+        ["Atlantic Ave & Connector", 0, 40.67746, -73.93281],
+        ["Bedford Ave & Bergen St", 1, 40.67626, -73.95307],
+        ["Eastern Pkwy & Washington Ave", 0, 40.67163, -73.96257],
+        ["Schenectady Ave & Sterling Pl", 1, 40.67163, -73.93364],
+        ["Utica Ave & Sterling Pl", 0, 40.67148, -73.93087],
+        ["St Johns Pl & Rochester Ave", 1, 40.67044, -73.92818],
+        ["Bedford Ave & Eastern Pkwy", 0, 40.67013, -73.95527],
+        ["Rogers Ave & Eastern Pkwy", 0, 40.67002, -73.95327],
+        ["Albany Ave & Eastern Pkwy", 0, 40.66926, -73.93943],
+        ["Troy Ave & Eastern Pkwy", 0, 40.66911, -73.93666],
+        ["Schenectady Ave & Eastern Pkwy", 0, 40.66896, -73.93389],
+        ["Eastern Pkwy & Utica Ave", 0, 40.66881, -73.93112],
+        ["Eastern Pkwy & Buffalo Ave", 0, 40.66851, -73.92561]
+      ]
+    },
+    "brooklyn-9": {
+      "c": [
+        ["Empire Blvd", [["Bedford Ave", "Schenectady Ave"]], 0],
+        ["Albany Ave", [["President St", "Clarkson Ave"]], 0],
+        [
+          "Bedford Ave",
+          [
+            ["President St", "Montgomery St"],
+            ["Lefferts Ave", "Clarkson Ave"]
+          ],
+          0
+        ],
+        ["Parkside Ave", [["New York Ave", "Flatbush Ave"]], 0],
+        ["Schenectady Ave", [["President St", "Winthrop St"]], 0],
+        ["Troy Ave", [["President St", "Hawthorne St"]], 0],
+        ["Ocean Ave", [["E Lake Dr / Lincoln Rd", "Parkside Ave / East Dr"]], 0],
+        ["Flatbush Ave", [["", "Woodruff Ave / Clarkson Ave"]], 0],
+        ["Washington Ave", [["President St", ""]], 0],
+        ["Utica Ave", [["Rutland Rd", "Clarkson Ave"]], 0],
+        ["Rochester Ave", [["President St", "E New York Ave"]], 0]
+      ],
+      "i": [
+        ["Rochester Ave & Eastern Pkwy", 1, 40.66844, -73.92837],
+        ["Bedford Ave & Empire Blvd", 1, 40.66353, -73.95721],
+        ["Remsen Ave & Utica Ave & E New York Ave", 0, 40.66324, -73.9316],
+        ["Ocean Ave & Parkside Ave & East Dr", 1, 40.65489, -73.96188]
+      ]
+    },
+    "brooklyn-10": {
+      "c": [
+        ["4th Ave", [["Senator St", "96th St"]], 0],
+        [
+          "3rd Ave",
+          [
+            ["Senator St", "Ovington Ave"],
+            ["Bay Ridge Pkwy", "Shore Rd"]
+          ],
+          0
+        ]
+      ],
+      "i": [
+        ["3rd Ave & 73rd St", 1, 40.63284, -74.02723],
+        ["Bay Ridge Pkwy & 10th Ave", 1, 40.6243, -74.01403],
+        ["Bay Ridge Pkwy & 12th Ave", 1, 40.62164, -74.00963],
+        ["Cropsey Ave & 14th Ave & Poly Pl", 1, 40.60766, -74.01702]
+      ]
+    },
+    "brooklyn-11": {
+      "c": [
+        ["Ave P", [["65th St", "Bay Pkwy"]], 0],
+        ["Quentin Rd", [["Dahill Rd", "W 7th St"]], 0]
+      ],
+      "i": [
+        ["17th Ave & 65th St", 1, 40.62052, -73.99247],
+        ["86th St & Bay Pkwy", 1, 40.60196, -73.99381],
+        ["Bath Ave & Bay Pkwy", 1, 40.59856, -73.99734],
+        ["Bay Pkwy & Shore Pkwy", 0, 40.59645, -73.99951]
+      ]
+    },
+    "brooklyn-12": {
+      "c": [
+        [
+          "Ocean Pkwy",
+          [
+            ["Beverley Rd", "18th Ave"],
+            ["", "Ave M"],
+            ["Ave N", "Ave P"]
+          ],
+          1
+        ],
+        ["Ave J", [["E 10th St", "Dahill Rd"]], 0],
+        ["Beverley Rd", [["E 9th St", "E 3rd St"]], 0],
+        ["Church Ave", [["E 2nd St", "Old New Utrecht Rd"]], 0],
+        ["Ave P", [["E 4th St", "Mcdonald Ave"]], 0]
+      ],
+      "i": [
+        ["Church Ave & Ocean Pkwy", 1, 40.64492, -73.97442],
+        ["Fort Hamilton Pkwy & 41st St", 1, 40.64221, -73.99193],
+        ["59th St & 17th Ave", 1, 40.62396, -73.98889],
+        ["Bay Pkwy & Mcdonald Ave", 1, 40.62092, -73.9753],
+        ["Ocean Pkwy & Ave M", 0, 40.61704, -73.96883],
+        ["Ocean Pkwy & Ave P", 0, 40.60947, -73.9674]
+      ]
+    },
+    "brooklyn-13": {
+      "c": [
+        [
+          "Neptune Ave",
+          [
+            ["Brighton 7th St", "W 12th St"],
+            ["W 16th St", "W 37th St"]
+          ],
+          0
+        ],
+        [
+          "Ocean Pkwy",
+          [
+            ["Ave Y", "Ave Z"],
+            ["Connector", "Surf Ave / Sea Breeze Ave"]
+          ],
+          0
+        ],
+        [
+          "Coney Island Ave",
+          [
+            ["Ave Y", "Manor Ct"],
+            ["Ocean View Ave", ""]
+          ],
+          0
+        ]
+      ],
+      "i": [
+        ["Shore Pkwy & Bay 44th St", 1, 40.58849, -73.99187],
+        ["Shore Pkwy & Ocean Pkwy", 0, 40.58459, -73.96637],
+        ["Coney Island Ave & Neptune Ave", 1, 40.58197, -73.95994],
+        ["Neptune Ave & Stillwell Ave", 1, 40.57921, -73.98194]
+      ]
+    },
+    "brooklyn-14": {
+      "c": [
+        [
+          "Ocean Ave",
+          [
+            ["Tennis Ct", "Dorchester Rd"],
+            ["Ditmas Ave", "Ave P"]
+          ],
+          0
+        ],
+        [
+          "Coney Island Ave",
+          [
+            ["", "Beverley Rd"],
+            ["Cortelyou Rd", "Newkirk Ave"],
+            ["Glenwood Rd", "Ave J"],
+            ["Ave K", "Ave P"]
+          ],
+          0
+        ],
+        [
+          "Bedford Ave",
+          [
+            ["Clarkson Ave", "Tilden Ave"],
+            ["Farragut Rd", "Ave O"]
+          ],
+          0
+        ],
+        [
+          "Flatbush Ave",
+          [
+            ["Woodruff Ave / Clarkson Ave", "Clarendon Rd"],
+            ["E 26th St", "E 29th St / Glenwood Rd"]
+          ],
+          0
+        ],
+        ["Ave J", [["E 29th St", "E 10th St"]], 0],
+        ["Caton Ave", [["Flatbush Ave", "E 8th St"]], 0],
+        ["Beverley Rd", [["Flatbush Ave", "E 9th St"]], 0],
+        ["Ave P", [["Ocean Ave", "E 10th St"]], 0],
+        ["Ocean Pkwy", [["18th Ave", ""]], 0],
+        ["Church Ave", [["", "E 10th St"]], 0],
+        ["Linden Blvd", [["Flatbush Ave", "Bedford Ave / Caton Ave"]], 0]
+      ],
+      "i": [
+        ["Ocean Ave & Church Ave", 1, 40.65009, -73.96101],
+        ["Farragut Rd & Bedford Ave", 1, 40.63583, -73.95343],
+        ["Coney Island Ave & Foster Ave", 1, 40.6323, -73.96678],
+        ["Flatbush Ave & Ave H", 1, 40.63172, -73.94648],
+        ["Ave K & Coney Island Ave", 1, 40.62238, -73.96472],
+        ["Bedford Ave & Kings Hwy", 0, 40.61306, -73.94912]
+      ]
+    },
+    "brooklyn-15": {
+      "c": [
+        ["Bedford Ave", [["Ave P", "Emmons Ave"]], 0],
+        ["Ocean Ave", [["Kings Hwy", "Emmons Ave"]], 0],
+        [
+          "Coney Island Ave",
+          [
+            ["Ave P", "Ave U"],
+            ["Ave V", "Ave Y"],
+            ["Manor Ct", "Banner Ave"]
+          ],
+          0
+        ],
+        [
+          "Ocean Pkwy",
+          [
+            ["Kings Hwy", "Ave S"],
+            ["Ave U", "Ave T"],
+            ["Gravesend Neck Rd", "Ave Y"]
+          ],
+          0
+        ],
+        [
+          "Quentin Rd",
+          [
+            ["E 13th St / Kings Hwy", "E 8th St"],
+            ["E 4th St", "Dahill Rd"]
+          ],
+          0
+        ]
+      ],
+      "i": [
+        ["Ocean Pkwy & Quentin Rd", 0, 40.60729, -73.96699],
+        ["Ocean Pkwy & Ave S", 0, 40.60251, -73.96608],
+        ["Coney Island Ave & Ave U", 1, 40.59832, -73.96119],
+        ["Ocean Pkwy & Ave V", 0, 40.59574, -73.9648],
+        ["Neptune Ave & Cass Pl", 1, 40.58274, -73.95604]
+      ]
+    },
+    "brooklyn-16": {
+      "c": [
+        [
+          "Rockaway Ave",
+          [
+            ["Bainbridge St", ""],
+            ["Glenmore Ave", "Hegeman Ave"]
+          ],
+          0
+        ],
+        [
+          "Saratoga Ave",
+          [
+            ["Hancock St", "Hull St"],
+            ["Atlantic Ave", "E New York Ave"]
+          ],
+          0
+        ],
+        [
+          "Howard Ave",
+          [
+            ["Atlantic Ave", "Sterling Pl"],
+            ["E New York Ave / Pitkin Ave", "E 98th St"]
+          ],
+          0
+        ],
+        ["Pitkin Ave", [["", "Eastern Pkwy"]], 0],
+        [
+          "Sutter Ave",
+          [
+            ["", "Amboy St"],
+            ["Howard Ave", "Ralph Ave"]
+          ],
+          0
+        ],
+        ["Linden Blvd", [["", "Connector"]], 0],
+        ["Atlantic Ave", [["Howard Ave", "Rockaway Ave"]], 0],
+        ["Eastern Pkwy", [["Prospect Pl", "Saratoga Ave"]], 0],
+        ["New Lots Ave", [["", "Hegeman Ave / Watkins St"]], 0],
+        ["Fulton St", [["Saratoga Ave", "Rockaway Ave"]], 0],
+        ["Ralph Ave", [["E New York Ave", "E 98th St"]], 0]
+      ],
+      "i": [
+        ["Eastern Pkwy & Herkimer St", 0, 40.67737, -73.9079],
+        ["Atlantic Ave & Rockaway Ave", 0, 40.67627, -73.91094],
+        ["Eastern Pkwy & Pacific St", 1, 40.67538, -73.90812],
+        ["Eastern Pkwy & St Marks Ave", 0, 40.67308, -73.91115],
+        ["Eastern Pkwy & Howard Ave", 0, 40.66945, -73.91993],
+        ["Sutter Ave & Saratoga Ave", 1, 40.6662, -73.91666],
+        ["Linden Blvd & Rockaway Ave", 0, 40.65468, -73.90691]
+      ]
+    },
+    "brooklyn-17": {
+      "c": [
+        ["Linden Blvd", [["Ave A", "Bedford Ave / Caton Ave"]], 0],
+        [
+          "Church Ave",
+          [
+            ["E 96th St", "Remsen Ave"],
+            ["Schenectady Ave", "Bedford Ave"]
+          ],
+          0
+        ],
+        [
+          "Utica Ave",
+          [
+            ["Clarkson Ave", "Linden Blvd"],
+            ["Snyder Ave", ""]
+          ],
+          0
+        ],
+        [
+          "Rockaway Pkwy",
+          [
+            ["E New York Ave / Buffalo Ave", "Clarkson Ave"],
+            ["Lenox Rd", "Church Ave"]
+          ],
+          0
+        ],
+        ["Remsen Ave", [["E 56th St", "Ave B"]], 0],
+        ["Albany Ave", [["Clarkson Ave", "Snyder Ave"]], 0],
+        ["Ave D", [["E 48th St", "E 40th St"]], 0],
+        ["Ave H", [["", "E 35th St"]], 0]
+      ],
+      "i": [
+        ["E 54th St & Remsen Ave & Winthrop St", 1, 40.65935, -73.92726],
+        ["Linden Blvd & Rockaway Pkwy", 0, 40.65409, -73.91217],
+        ["Church Ave & Kings Hwy", 0, 40.65248, -73.92269],
+        ["Church Ave & Utica Ave", 1, 40.65174, -73.93038],
+        ["Ditmas Ave & Remsen Ave", 1, 40.64811, -73.91473],
+        ["E 29th St & Tilden Ave", 1, 40.64686, -73.95013],
+        ["Ave D & Kings Hwy", 0, 40.64241, -73.92519],
+        ["Ave D & Utica Ave", 1, 40.64214, -73.92936]
+      ]
+    },
+    "brooklyn-18": {
+      "c": [
+        ["Utica Ave", [["", "Fillmore Ave"]], 0],
+        [
+          "Ave J",
+          [
+            ["E 102nd St", "Rockaway Pkwy"],
+            ["E 58th St", "E 38th St"],
+            ["New York Ave", "E 29th St"]
+          ],
+          0
+        ],
+        ["Flatbush Ave", [["", ""]], 0],
+        ["Ave H", [["E 57th St", "Albany Ave"]], 0],
+        ["Remsen Ave", [["Krier Pl", "Ave J"]], 0],
+        ["Rockaway Pkwy", [["Ave L", "Ave N"]], 0],
+        ["Rockaway Ave", [["", "Foster Ave"]], 0]
+      ],
+      "i": [
+        ["Glenwood Rd & E 102nd St", 1, 40.64758, -73.89856],
+        ["Remsen Ave & Ave J", 1, 40.63859, -73.90413],
+        ["Ave L & E 96th St", 1, 40.63823, -73.89599],
+        ["E 82nd St & Glenwood Rd", 1, 40.63797, -73.91346],
+        ["Flatlands Ave & E 80th St", 1, 40.63552, -73.91328],
+        ["Glenwood Rd & Ralph Ave", 1, 40.63449, -73.91885],
+        ["Ave J & E 80th St & Paerdegat 1st St", 1, 40.63387, -73.91144],
+        ["Seaview Ave & Rockaway Pkwy", 0, 40.6338, -73.88959],
+        ["Flatlands Ave & Ralph Ave", 1, 40.63208, -73.9186],
+        ["Rockaway Pkwy & Shore Pkwy", 0, 40.63086, -73.88631],
+        ["Remsen Ave & Seaview Ave", 0, 40.63034, -73.89494],
+        ["Ave J & Flatbush Ave", 1, 40.62732, -73.94182],
+        ["Flatbush Ave & Kings Hwy", 1, 40.6225, -73.93673],
+        ["Flatbush Ave & Flatlands Ave", 1, 40.62122, -73.93538],
+        ["Flatbush Ave & Ave T", 0, 40.61154, -73.92426],
+        ["Flatbush Ave & Ave U", 0, 40.60986, -73.92232]
+      ]
+    },
+    "brooklyn-parks": {
+      "c": [
+        [
+          "Flatbush Ave",
+          [
+            ["Grand Army Plz", "East Dr"],
+            ["", ""]
+          ],
+          0
+        ],
+        ["Eastern Pkwy", [["", "Washington Ave"]], 0],
+        ["Parkside Ave", [["", "Parade Pl"]], 0],
+        ["Ocean Ave", [["Flatbush Ave / Empire Blvd", "E Lake Dr / Lincoln Rd"]], 0]
+      ],
+      "i": [
+        ["Flatbush Ave & Empire Blvd & Ocean Ave", 1, 40.6631, -73.96239],
+        ["Parkside Ave & Parade Pl", 1, 40.6532, -73.96621],
+        ["Flatbush Ave & Aviation Rd", 0, 40.58367, -73.89384]
+      ]
+    },
+    "queens-1": {
+      "c": [
+        [
+          "Steinway St",
+          [
+            ["", "23rd Ave"],
+            ["25th Ave", "Broadway"],
+            ["34th Ave", "36th Ave"]
+          ],
+          0
+        ],
+        [
+          "21st St",
+          [
+            ["21st Ave", "23rd Dr"],
+            ["Robert F Kennedy Brg", "31st Dr"],
+            ["34th Ave", "41st Ave"]
+          ],
+          0
+        ],
+        [
+          "31st St",
+          [
+            ["21st Ave", ""],
+            ["30th Ave", "Northern Blvd / 40th Ave"]
+          ],
+          0
+        ],
+        ["31st Ave", [["12th St", "Brooklyn Queens Expy W"]], 0],
+        ["Broadway", [["12th St", "53rd Pl"]], 0],
+        ["34th Ave", [["Vernon Blvd", "46th St"]], 0],
+        [
+          "Northern Blvd",
+          [
+            ["46th St", "42nd St"],
+            ["62nd St", "50th St"],
+            ["37th St / Standard Ln", ""]
+          ],
+          0
+        ],
+        [
+          "30th Ave",
+          [
+            ["12th St / Welling Ct", "30th St"],
+            ["36th St", "57th St"]
+          ],
+          0
+        ],
+        ["48th St", [["Brooklyn Queens Expy W", "Newtown Rd"]], 1],
+        ["Astoria Blvd N", [["48th St", "76th St"]], 0],
+        ["32nd Ave", [["62nd St", "53rd Pl"]], 0]
+      ],
+      "i": [
+        ["31st St & Hoyt Ave S", 1, 40.7704, -73.9177],
+        ["Astoria Blvd S & Steinway St", 1, 40.76886, -73.91094],
+        ["Astoria Blvd S & 44th St", 1, 40.76824, -73.90709],
+        ["Steinway St & 25th Ave", 1, 40.76797, -73.91168],
+        ["Newtown Ave & 30th Ave & 33rd St", 1, 40.76616, -73.91978],
+        ["Northern Blvd & 34th Ave & 48th St", 0, 40.75368, -73.91447],
+        ["Queens Plz N & 21st St", 0, 40.75254, -73.94384],
+        ["Northern Blvd & Steinway St & 39th St", 1, 40.75241, -73.92442],
+        ["Queens Plz N & Crescent St", 1, 40.75098, -73.94026]
+      ]
+    },
+    "queens-2": {
+      "c": [
+        [
+          "Queens Blvd",
+          [
+            ["Skillman Ave", "34th St"],
+            ["39th St", "60th St"],
+            ["", ""]
+          ],
+          0
+        ],
+        [
+          "Woodside Ave",
+          [
+            ["", "54th St"],
+            ["Roosevelt Ave / 59th St", ""]
+          ],
+          0
+        ],
+        ["39th St", [["", "Hunters Point Ave / 51st Ave"]], 0],
+        ["69th St", [["Roosevelt Ave", "51st Ave"]], 0],
+        ["37th Ave", [["Woodside Ave", "64th St"]], 0],
+        ["Jackson Ave", [["", "48th Ave"]], 0],
+        ["21st St", [["Ed Koch Br Upper Ry En Rp / Ed Koch Br Upper Rdwy Et 21st St", ""]], 0],
+        ["Roosevelt Ave", [["Woodside Ave / 59th St", "50th St"]], 0]
+      ],
+      "i": [
+        ["34th Ave & 58th St & Broadway", 1, 40.75185, -73.90357],
+        ["37th Ave & Broadway", 1, 40.74852, -73.89573],
+        ["39th Ave & 65th St", 0, 40.74624, -73.89894],
+        ["Queens Blvd & 36th St", 0, 40.74452, -73.92887],
+        ["Queens Blvd & 61st St", 0, 40.7411, -73.90258],
+        ["Queens Blvd & 65th Pl", 0, 40.74096, -73.8996],
+        ["Hunters Point Ave & Van Dam St", 1, 40.73968, -73.93458],
+        ["Borden Ave & Van Dam St", 1, 40.7375, -73.93508],
+        ["Borden Ave & Greenpoint Ave", 1, 40.73716, -73.93081],
+        ["Review Ave & 37th St", 0, 40.73377, -73.93742],
+        ["Queens Midtown Expy & Maurice Ave", 1, 40.72774, -73.90673],
+        ["Maspeth Ave & Rust St", 1, 40.72291, -73.91385]
+      ]
+    },
+    "queens-3": {
+      "c": [
+        ["Roosevelt Ave", [["114th St", "72nd St"]], 0],
+        ["32nd Ave", [["107th St", "Brooklyn Queens Expy E"]], 0],
+        [
+          "31st Ave",
+          [
+            ["101st St", "77th St"],
+            ["71st St", "Brooklyn Queens Expy E"]
+          ],
+          0
+        ],
+        [
+          "37th Ave",
+          [
+            ["114th St", "99th St"],
+            ["93rd St", "85th St"],
+            ["78th St", "73rd St"]
+          ],
+          0
+        ],
+        [
+          "Northern Blvd",
+          [
+            ["111th St", ""],
+            ["101st St", "79th St"]
+          ],
+          0
+        ],
+        [
+          "Astoria Blvd",
+          [
+            ["85th St", "88th St"],
+            ["25th Ave", "114th St"]
+          ],
+          0
+        ],
+        ["34th Ave", [["", "96th St"]], 0],
+        ["82nd St", [["25th Ave", "35th Ave"]], 0],
+        ["74th St", [["32nd Ave", "37th Rd"]], 0],
+        ["Junction Blvd", [["94th St / 32nd Ave", "35th Ave"]], 0],
+        ["108th St", [["35th Ave", "Roosevelt Ave"]], 0]
+      ],
+      "i": [
+        ["Astoria Blvd S & Boody St", 1, 40.76574, -73.89247],
+        ["Astoria Blvd & 24th Ave", 0, 40.76493, -73.88694],
+        ["30th Ave & 90th St", 1, 40.76199, -73.87896],
+        ["31st Ave & 74th St", 1, 40.75846, -73.89347],
+        ["Northern Blvd & 108th St", 1, 40.75783, -73.861],
+        ["Northern Blvd & 103rd St", 1, 40.75764, -73.86568],
+        ["Northern Blvd & 76th St", 1, 40.75498, -73.89095],
+        ["Northern Blvd & 69th St", 1, 40.75429, -73.8975],
+        ["114th St & 39th Ave", 1, 40.75338, -73.85301],
+        ["37th Ave & Junction Blvd", 1, 40.75155, -73.87084],
+        ["37th Ave & 82nd St", 1, 40.74975, -73.88431]
+      ]
+    },
+    "queens-4": {
+      "c": [
+        ["Queens Blvd", [["73rd St", ""]], 0],
+        ["Junction Blvd", [["40th Rd", "Horace Harding Expy"]], 0],
+        ["108th St", [["Roosevelt Ave", "Horace Harding Expy"]], 0],
+        ["Broadway", [["75th St", "Queens Blvd"]], 0],
+        ["111th St", [["Roosevelt Ave", "56th Ave"]], 0],
+        ["Woodside Ave", [["79th St", "73rd St"]], 0],
+        ["Grand Ave", [["Calamus Ave / 84th St", ""]], 0],
+        ["74th St", [["Broadway", "Woodside Ave"]], 0]
+      ],
+      "i": []
+    },
+    "queens-5": {
+      "c": [
+        [
+          "Grand Ave",
+          [
+            ["", "69th Ln"],
+            ["55th Dr", "58th Rd"],
+            ["56th St", "Grand St Bridge"]
+          ],
+          0
+        ],
+        [
+          "69th St",
+          [
+            ["Maurice Ave / Calamus Ave", "Clinton Ave"],
+            ["58th Ave", "60th Rd"],
+            ["62nd Ave", "Metropolitan Ave"]
+          ],
+          0
+        ],
+        [
+          "Fresh Pond Rd",
+          [
+            ["Flushing Ave", "60th Rd"],
+            ["Menahan St", "Myrtle Ave"]
+          ],
+          0
+        ],
+        [
+          "Cypress Ave",
+          [
+            ["Jefferson Ave", "Norman St"],
+            ["79th Ave", "Cypress Hills St"]
+          ],
+          0
+        ],
+        [
+          "Eliot Ave",
+          [
+            ["77th Pl", "69th Ln"],
+            ["68th St", "63rd St"]
+          ],
+          0
+        ],
+        ["Forest Ave", [["Harman St", "Myrtle Ave / George St"]], 0]
+      ],
+      "i": [
+        ["69th St & Grand Ave & Borden Ave", 1, 40.72593, -73.89534],
+        ["Rust St & Grand Ave", 1, 40.71963, -73.91132],
+        ["Eliot Ave & 69th St", 1, 40.71947, -73.89116],
+        ["Eliot Ave & Fresh Pond Rd", 1, 40.71463, -73.90116],
+        ["Metropolitan Ave & Fresh Pond Rd", 1, 40.71271, -73.9006],
+        ["Cypress Hills St & Cypress Ave", 1, 40.69233, -73.88268],
+        ["Cypress Ave & Vermont Pl", 1, 40.69144, -73.89063]
+      ]
+    },
+    "queens-6": {
+      "c": [
+        [
+          "Queens Blvd",
+          [
+            ["Horace Harding Expy", "63rd Ave"],
+            ["Connector", "71st Ave"],
+            ["Connector", "Union Tpke"]
+          ],
+          0
+        ],
+        [
+          "Woodhaven Blvd",
+          [
+            ["Dry Harbor Rd", "64th Rd"],
+            ["65th Rd", "Myrtle Ave"]
+          ],
+          0
+        ],
+        [
+          "108th St",
+          [
+            ["62nd Ave", "63rd Rd"],
+            ["65th Rd", ""]
+          ],
+          0
+        ]
+      ],
+      "i": [
+        ["64th Ave & 108th St", 1, 40.73295, -73.84961],
+        ["Queens Blvd & 63rd Rd", 0, 40.73028, -73.86219],
+        ["Woodhaven Blvd & Eliot Ave", 1, 40.72931, -73.87137],
+        ["Queens Blvd & 65th Ave", 0, 40.72864, -73.85805],
+        ["Burns St & Yellowstone Blvd", 1, 40.72202, -73.85348]
+      ]
+    },
+    "queens-7": {
+      "c": [
+        [
+          "College Point Blvd",
+          [
+            ["Lax Ave", "Whitestone Expy"],
+            ["34th Ave", "Northern Blvd"],
+            ["36th Rd", "Roosevelt Ave"],
+            ["Sanford Ave", "58th Rd"]
+          ],
+          0
+        ],
+        [
+          "Northern Blvd",
+          [
+            ["Parsons Blvd", "Crocheron Ave / 161st St"],
+            ["Sanford Ave / 166th St", "Utopia Pkwy"]
+          ],
+          0
+        ],
+        ["164th St", [["Pidgeon Meadow Rd", "Horace Harding Expy"]], 0],
+        [
+          "Main St",
+          [
+            ["Northern Blvd", "Blossom Ave"],
+            ["", "61st Rd / Horace Harding Expy"]
+          ],
+          0
+        ],
+        [
+          "Kissena Blvd",
+          [
+            ["Main St / 41st Ave", "45th Ave"],
+            ["Rose Ave", "59th Ave"]
+          ],
+          0
+        ],
+        [
+          "Linden Pl",
+          [
+            ["23rd Ave", "28th Ave"],
+            ["31st Rd", "Northern Blvd"]
+          ],
+          0
+        ],
+        [
+          "Bowne St",
+          [
+            ["38th Ave", "Franklin Ave"],
+            ["Cherry Ave", "Negundo Ave"]
+          ],
+          0
+        ],
+        [
+          "Union St",
+          [
+            ["Willets Point Blvd / 25th Rd", "31st Rd"],
+            ["37th Ave", "Franklin Ave"]
+          ],
+          0
+        ]
+      ],
+      "i": [
+        ["Whitestone Expy & 20th Ave", 1, 40.7817, -73.8257],
+        ["Whitestone Expy & Whitestone Ep Turnaround Eb", 1, 40.77189, -73.83308],
+        ["Whitestone Expy & Farrington St", 1, 40.77046, -73.83421],
+        ["32nd Ave & Union St", 1, 40.76897, -73.82668],
+        ["32nd Ave & College Point Blvd & Whitestone Expy", 1, 40.76644, -73.83766],
+        ["Northern Blvd & Bowne St", 1, 40.76436, -73.82594],
+        ["Northern Blvd & Union St", 0, 40.76406, -73.82812],
+        ["Northern Blvd & Prince St", 0, 40.76258, -73.83325],
+        ["Roosevelt Ave & College Point Blvd", 1, 40.75812, -73.83425],
+        ["College Point Blvd & 41st Ave", 1, 40.75633, -73.83368],
+        ["Seaver Way & 126th St & Roosevelt Ave", 1, 40.75535, -73.84325],
+        ["Main St & Dahlia Ave", 1, 40.75187, -73.82636],
+        ["Kissena Blvd & Horace Harding Expy", 0, 40.73923, -73.8151]
+      ]
+    },
+    "queens-8": {
+      "c": [
+        [
+          "Main St",
+          [
+            ["62nd Ave", "72nd Ave"],
+            ["75th Ave", "78th Rd"],
+            ["Grand Central Pkwy", "Manton St"]
+          ],
+          0
+        ],
+        [
+          "Hillside Ave",
+          [
+            ["195th St", "164th St"],
+            ["153rd St", ""]
+          ],
+          0
+        ],
+        [
+          "164th St",
+          [
+            ["Horace Harding Expy", "78th Ave"],
+            ["81st Ave", "Hillside Ave"]
+          ],
+          0
+        ],
+        [
+          "Parsons Blvd",
+          [
+            ["Horace Harding Expy", "78th Rd"],
+            ["Goethals Ave", "159th St"]
+          ],
+          0
+        ],
+        ["Kissena Blvd", [["65th Ave", "75th Ave"]], 0],
+        ["150th St", [["Grand Central Pkwy", "Hillside Ave"]], 0],
+        ["Queens Blvd", [["84th Dr", "Hillside Ave"]], 0]
+      ],
+      "i": [
+        ["Horace Harding Expy & Utopia Pkwy", 0, 40.73886, -73.793],
+        ["Francis Lewis Blvd & 73rd Ave", 0, 40.73626, -73.77294],
+        ["Francis Lewis Blvd & Mc Laughlin Ave", 0, 40.72547, -73.76566],
+        ["Main St & 73rd Ave & Vleigh Pl", 0, 40.72466, -73.82083],
+        ["Union Tpke & 79th Ave", 0, 40.72145, -73.80475],
+        ["Hillside Ave & Francis Lewis Blvd", 1, 40.72104, -73.7595],
+        ["Grand Central Pkwy & Midland Pkwy", 1, 40.72021, -73.78485],
+        ["Union Tpke & Parsons Blvd", 0, 40.71998, -73.80906],
+        ["Main St & Union Tpke", 0, 40.71775, -73.81707],
+        ["Hillside Ave & Parsons Blvd", 1, 40.70772, -73.80279]
+      ]
+    },
+    "queens-9": {
+      "c": [
+        [
+          "103rd Ave",
+          [
+            ["131st St", "95th St"],
+            ["Rockaway Blvd", "86th St"]
+          ],
+          0
+        ],
+        [
+          "Jamaica Ave",
+          [
+            ["133rd St", "117th St"],
+            ["109th St", "96th St"],
+            ["91st St", "75th St"]
+          ],
+          0
+        ],
+        [
+          "Woodhaven Blvd",
+          [
+            ["", "Connector"],
+            ["Connector", "103rd Ave"]
+          ],
+          0
+        ],
+        ["Lefferts Blvd", [["84th Ave", "103rd Ave"]], 0],
+        ["Rockaway Blvd", [["", "91st St"]], 0],
+        ["Queens Blvd", [["", "Van Wyck Expy"]], 0],
+        ["Hillside Ave", [["Van Wyck Expy", "Lefferts Blvd"]], 0],
+        ["Van Wyck Expy", [["89th Ave", "102nd Ave"]], 0],
+        ["Liberty Ave", [["84th St", "Ruby St"]], 0]
+      ],
+      "i": [
+        ["Lefferts Blvd & Metropolitan Ave", 1, 40.70615, -73.83177],
+        ["Jamaica Ave & Metropolitan Ave", 1, 40.70243, -73.81744],
+        ["Jamaica Ave & Woodhaven Blvd", 0, 40.69371, -73.85207],
+        ["111th St & Atlantic Ave", 0, 40.69221, -73.83487],
+        ["Liberty Ave & Van Wyck Expy", 1, 40.69186, -73.81099]
+      ]
+    },
+    "queens-10": {
+      "c": [
+        [
+          "Liberty Ave",
+          [
+            ["133rd St", "98th St"],
+            ["88th St", "92nd St"]
+          ],
+          0
+        ],
+        [
+          "Rockaway Blvd",
+          [
+            ["98th St", "105th St"],
+            ["111th St", "Van Wyck Expy"]
+          ],
+          0
+        ],
+        [
+          "107th Ave",
+          [
+            ["Van Wyck Expy", "116th St"],
+            ["111th St", "104th St"]
+          ],
+          0
+        ],
+        [
+          "N Conduit Ave",
+          [
+            ["76th St", "79th St"],
+            ["Cross Bay Blvd", "Raleigh St"],
+            ["134th Pl", "121st St"]
+          ],
+          0
+        ],
+        [
+          "Lefferts Blvd",
+          [
+            ["103rd Ave", "111th Ave"],
+            ["Rockaway Blvd", "150th Ave"]
+          ],
+          0
+        ],
+        ["109th Ave", [["Van Wyck Expy", "108th St"]], 0],
+        ["S Conduit Ave", [["Ruby St", "149th Ave"]], 1],
+        ["135th Ave", [["114th St", "127th St"]], 0],
+        ["Linden Blvd", [["Van Wyck Expy", "122nd St"]], 0],
+        ["Van Wyck Expy", [["105th Ave", "107th Ave"]], 0]
+      ],
+      "i": [
+        ["107th Ave & 113th St", 1, 40.68298, -73.82823],
+        ["Rockaway Blvd & Woodhaven Blvd & Cross Bay Blvd", 0, 40.68068, -73.84443],
+        ["Lefferts Blvd & Linden Blvd", 1, 40.67876, -73.8205],
+        ["108th St & Rockaway Blvd", 1, 40.67816, -73.83108],
+        ["149th Ave & 116th St", 1, 40.66924, -73.82422],
+        ["130th St & 135th Ave", 1, 40.66856, -73.80986],
+        ["N Conduit Ave & Albert Rd", 0, 40.66722, -73.83488],
+        ["N Conduit Ave & 114th St", 1, 40.66609, -73.82808],
+        ["Lefferts Blvd & N Conduit Ave & Old South Rd", 1, 40.66613, -73.82224]
+      ]
+    },
+    "queens-11": {
+      "c": [
+        [
+          "Northern Blvd",
+          [
+            ["223rd St", "215th St"],
+            ["212th St", "Utopia Pkwy"]
+          ],
+          0
+        ]
+      ],
+      "i": [
+        ["54th Ave & Thornhill Ave", 1, 40.76125, -73.73331],
+        ["Northern Blvd & Bell Blvd", 1, 40.76029, -73.76935],
+        ["75th Ave & Springfield Blvd", 1, 40.7402, -73.75139]
+      ]
+    },
+    "queens-12": {
+      "c": [
+        [
+          "Linden Blvd",
+          [
+            ["203rd St", "190th St"],
+            ["174th St", "Newburg St"],
+            ["168th St", "Van Wyck Expy"]
+          ],
+          0
+        ],
+        [
+          "Liberty Ave",
+          [
+            ["Brinkerhoff Ave", "170th St"],
+            ["165th St", "Pinegrove St"]
+          ],
+          0
+        ],
+        [
+          "Guy R Brewer Blvd",
+          [
+            ["", "120th Ave"],
+            ["129th Ave", "137th Ave"]
+          ],
+          0
+        ],
+        [
+          "Sutphin Blvd",
+          [
+            ["Hillside Ave", "90th Ave"],
+            ["Archer Ave", ""]
+          ],
+          0
+        ],
+        [
+          "Jamaica Ave",
+          [
+            ["Francis Lewis Blvd", "193rd St"],
+            ["185th St", "172nd St"],
+            ["139th St", "146th St"]
+          ],
+          0
+        ],
+        ["Van Wyck Expy", [["109th Ave", "133rd Ave"]], 0],
+        ["150th St", [["Hillside Ave", "107th Ave"]], 0],
+        [
+          "Rockaway Blvd",
+          [
+            ["Van Wyck Expy", "148th St"],
+            ["132nd Ave", "135th Ave"]
+          ],
+          0
+        ],
+        [
+          "Merrick Blvd",
+          [
+            ["Hillside Ave / 166th St", "90th Ave"],
+            ["125th Ave", "Zoller Rd"],
+            ["Montauk St", "Springfield Blvd"]
+          ],
+          0
+        ],
+        ["Archer Ave", [["150th St", "Van Wyck Expy"]], 0],
+        ["Parsons Blvd", [["89th Ave", "Jamaica Ave"]], 0]
+      ],
+      "i": [
+        ["Jamaica Ave & 187th Pl", 0, 40.71035, -73.77174],
+        ["Jamaica Ave & 170th St", 1, 40.70718, -73.78975],
+        ["Jamaica Ave & Merrick Blvd", 1, 40.70584, -73.79396],
+        ["Merrick Blvd & Archer Ave", 1, 40.70443, -73.79285],
+        ["Jamaica Ave & 161st St", 0, 40.704, -73.79855],
+        ["Liberty Ave & Merrick Blvd", 0, 40.70251, -73.79056],
+        ["Jamaica Ave & Queens Blvd", 1, 40.70254, -73.8143],
+        ["148th St & Lowe Ct", 1, 40.70243, -73.80708],
+        ["Linden Blvd & 205th St", 1, 40.69578, -73.74745],
+        ["Linden Blvd & Merrick Blvd", 1, 40.69163, -73.77928],
+        ["Linden Blvd & Farmers Blvd", 0, 40.69168, -73.76239],
+        ["Lucas St & Ridgedale St", 0, 40.6827, -73.75317],
+        ["Merrick Blvd & 130th Rd", 1, 40.6798, -73.76187],
+        ["Guy R Brewer Blvd & Baisley Blvd", 1, 40.67837, -73.77948],
+        ["Rockaway Blvd & Baisley Blvd", 1, 40.67239, -73.78575],
+        ["Van Wyck Expy & 135th Ave", 1, 40.66779, -73.8001],
+        ["N Conduit Ave & Rockaway Blvd", 1, 40.66753, -73.78063],
+        ["N Conduit Ave & 150th St", 1, 40.66685, -73.78941]
+      ]
+    },
+    "queens-13": {
+      "c": [
+        [
+          "Hillside Ave",
+          [
+            ["261st St", "231st St"],
+            ["218th St", "212th Pl"]
+          ],
+          0
+        ],
+        [
+          "Jamaica Ave",
+          [
+            ["242nd St", "225th St"],
+            ["Springfield Blvd", "Francis Lewis Blvd"]
+          ],
+          0
+        ],
+        [
+          "Merrick Blvd",
+          [
+            ["Springfield Blvd", "232nd St"],
+            ["", "244th St"]
+          ],
+          0
+        ],
+        ["Hempstead Ave", [["Jamaica Ave", "223rd St"]], 0],
+        ["Linden Blvd", [["Nashville Blvd", "229th St"]], 0],
+        ["N Boundary Rd", [["Farmers Blvd", "Eastern Rd"]], 0],
+        ["Rockaway Blvd", [["157th St", "145th Dr"]], 0]
+      ],
+      "i": [
+        ["Hillside Ave & 263rd St", 1, 40.73793, -73.70558],
+        ["Hillside Ave & Springfield Blvd", 1, 40.72994, -73.74482],
+        ["225th St & Hempstead Ave", 1, 40.71164, -73.72938],
+        ["113th Ave & 208th St", 1, 40.70342, -73.74741],
+        ["Linden Blvd & 233rd St", 0, 40.69109, -73.7291],
+        ["S Conduit Ave & Farmers Blvd", 1, 40.6667, -73.76713],
+        ["S Conduit Ave & Springfield Blvd", 0, 40.66566, -73.75827],
+        ["S Conduit Ave & 153rd Pl", 1, 40.66632, -73.78593],
+        ["Rockaway Blvd & N Boundary Rd", 1, 40.65615, -73.76745]
+      ]
+    },
+    "queens-14": {
+      "c": [
+        [
+          "Bch Channel Dr",
+          [
+            ["Delia Ct", "Hartman Ln"],
+            ["Bch 38th St", "Bch 42nd St"],
+            ["Bch 51st St", "Bch 70th St"]
+          ],
+          0
+        ]
+      ],
+      "i": [
+        ["Mott Ave & Grassmere Ter", 1, 40.60563, -73.75665],
+        ["Bch 35th St & Rockaway Fwy", 0, 40.59585, -73.76762],
+        ["Bch 46th St & Bch Channel Dr", 1, 40.59556, -73.77739]
+      ]
+    },
+    "queens-parks": {
+      "c": [
+        ["Roosevelt Ave", [["Seaver Way / 126th St", "Stadium Pl N / Stadium Pl S"]], 0],
+        ["Woodhaven Blvd", [["Myrtle Ave", "Park Ln S"]], 0],
+        ["Lefferts Blvd", [["", ""]], 0],
+        ["Northern Blvd", [["", "Grand Central Pkwy"]], 1]
+      ],
+      "i": [["Horace Harding Expy & College Point Blvd", 1, 40.74374, -73.83595]]
+    },
+    "staten-island-1": {
+      "c": [
+        [
+          "Forest Ave",
+          [
+            ["N Burgher Ave", "Duer Ln"],
+            ["Broadway", "Mundy Ave"],
+            ["Goethals Rd N", "Sanders St"],
+            ["Willowbrook Rd", "Eldridge Ave"]
+          ],
+          0
+        ],
+        [
+          "Victory Blvd",
+          [
+            ["Fremont St", "Jersey St"],
+            ["Cebra Ave", "Theresa Pl"],
+            ["Silver Lake Park Rd", "Highland Ave / E Cheshire Pl"],
+            ["Ontario Ave", "Beechwood Pl"],
+            ["Lester St", "Willowbrook Rd"]
+          ],
+          0
+        ],
+        [
+          "Castleton Ave",
+          [
+            ["Jersey St", "Heberton Ave"],
+            ["Nicholas Ave", "Port Richmond Ave"]
+          ],
+          0
+        ],
+        [
+          "Bay St",
+          [
+            ["Nick Laporte Pl / Borough Pl", "Central Ave"],
+            ["St Julian Pl", "Vanderbilt Ave"],
+            ["Camden St", "New Ln"],
+            ["Cliff St", "Wadsworth Ave"]
+          ],
+          0
+        ],
+        ["Van Duzer St", [["Hannah St", "Vanderbilt Ave / Richmond Rd"]], 0],
+        [
+          "Goethals Rd N",
+          [
+            ["Goethals Community E-f Row", ""],
+            ["South Ave", "Richmond Ave / W Caswell Ave"]
+          ],
+          0
+        ],
+        ["Targee St", [["Frean St", "Steuben St"]], 0],
+        [
+          "Narrows Rd N",
+          [
+            ["Little Clove Rd", "Neckar Ave"],
+            ["", "Fingerboard Rd"]
+          ],
+          0
+        ],
+        [
+          "South Ave",
+          [
+            ["Richmond Ter", "Arlington Pl"],
+            ["", "Lisk Ave"]
+          ],
+          0
+        ],
+        ["Willow Rd E", [["", "Cambridge Ave"]], 0],
+        [
+          "Jewett Ave",
+          [
+            ["Catherine Ct", "Bache St"],
+            ["Egbert Ave", "Victory Blvd"]
+          ],
+          0
+        ],
+        [
+          "Broadway",
+          [
+            ["Richmond Ter", "Delafield Ave"],
+            ["Harvest Ave", "Clove Rd / Tyler Ave"]
+          ],
+          0
+        ],
+        ["Hylan Blvd", [["Edgewater St", "Reynolds St"]], 0],
+        ["Richmond Ave", [["Vedder Ave", ""]], 0]
+      ],
+      "i": [
+        ["Daniel Low Ter & Benziger Ave", 1, 40.64006, -74.08017],
+        ["Victory Blvd & St Marks Pl & Bay St", 1, 40.63779, -74.07694],
+        ["Castleton Ave & Jewett Ave", 1, 40.63368, -74.12944],
+        ["Forest Ave & Broadway", 0, 40.62895, -74.11619],
+        ["Forest Ave & Jewett Ave", 1, 40.62634, -74.13131],
+        ["Forest Ave & Richmond Ave", 1, 40.62511, -74.14877],
+        ["Forest Ave & Willow Rd E & Trantor Pl", 0, 40.62497, -74.14577],
+        ["South Ave & Goethals Rd N", 1, 40.62157, -74.16848],
+        ["Clove Rd & Victory Blvd", 1, 40.61642, -74.10351],
+        ["Manor Rd & Victory Blvd", 1, 40.61308, -74.12256],
+        ["Victory Blvd & N Gannon Ave & Willow Rd E", 1, 40.60964, -74.14954],
+        ["Hylan Blvd & Narrows Rd N", 0, 40.60647, -74.0765]
+      ]
+    },
+    "staten-island-2": {
+      "c": [
+        [
+          "Richmond Ave",
+          [
+            ["Christopher Ln / Lamberts Ln", "Nome Ave"],
+            ["Ring Rd", ""]
+          ],
+          0
+        ],
+        [
+          "Hylan Blvd",
+          [
+            ["Narrows Rd S", "Burgher Ave"],
+            ["Delaware Ave", "Seaver Ave"],
+            ["Hull Ave", "Bedford Ave"],
+            ["Elmtree Ave", "Tysens Ln"]
+          ],
+          0
+        ],
+        [
+          "Victory Blvd",
+          [
+            ["Christopher Ln", "Towers Ln"],
+            ["Beresford Ave / Glen St", ""]
+          ],
+          0
+        ],
+        [
+          "South Ave",
+          [
+            ["Glen St / Fahy Ave", "Edward Curry Ave"],
+            ["Travis Ave", "Meredith Ave"]
+          ],
+          0
+        ],
+        ["Narrows Rd S", [["Targee St", "Fingerboard Rd"]], 0],
+        [
+          "Richmond Hill Rd",
+          [
+            ["Richmond Ave", "Marsh Ave"],
+            ["Forest Hill Rd", "Old Mill Rd"]
+          ],
+          0
+        ],
+        ["New Dorp Ln", [["Richmond Rd / 1st St", "Mill Rd / Sanchez Dr"]], 0],
+        ["Targee St", [["Clove Rd", "Richmond Rd"]], 0]
+      ],
+      "i": [
+        ["Victory Blvd & Canterbury Ave", 0, 40.60892, -74.15308],
+        ["South Ave & Teleport Dr", 0, 40.6079, -74.17906],
+        ["Narrows Rd S & Fingerboard Rd", 1, 40.60363, -74.0693],
+        ["Richmond Rd & Hunton St", 1, 40.59851, -74.09193],
+        ["Richmond Rd & Burgher Ave", 1, 40.59537, -74.09722],
+        ["Richmond Ave & Richmond Hill Rd", 0, 40.58889, -74.16747],
+        ["Richmond Ave & Yukon Ave", 0, 40.57696, -74.1696],
+        ["Richmond Ave & Forest Hill Rd", 0, 40.57092, -74.16971],
+        ["Allison Ave & Ebbitts Ave", 0, 40.56651, -74.11376],
+        ["Arthur Kill Rd & Richmond Ave", 1, 40.5611, -74.16983]
+      ]
+    },
+    "staten-island-3": {
+      "c": [
+        [
+          "Hylan Blvd",
+          [
+            ["Tysens Ln", "Isabella Ave"],
+            ["Ithaca St", "Fairbanks Ave"],
+            ["Whitman Ave", "Glover St"],
+            ["Hales Ave", "Inez St"],
+            ["Sharrott Ave", "Cunningham Rd"],
+            ["Butler Blvd", "Craig Ave"]
+          ],
+          0
+        ],
+        [
+          "Arden Ave",
+          [
+            ["", "Dover Grn"],
+            ["Rensselaer Ave", "Jeannette Ave"],
+            ["Blue Heron Dr", "Blueberry Ln / Ocean Dy"]
+          ],
+          0
+        ],
+        [
+          "Richmond Ave",
+          [
+            ["Drumgoole Rd E / Gurley Ave", "Sycamore St"],
+            ["Park Rd", "Hylan Blvd"]
+          ],
+          0
+        ],
+        [
+          "Page Ave",
+          [
+            ["Boscombe Ave", "Richmond Valley Rd"],
+            ["", ""]
+          ],
+          0
+        ]
+      ],
+      "i": [
+        ["Arden Ave & Mosely Ave", 1, 40.54139, -74.16979],
+        ["Drumgoole Rd W & Huguenot Ave", 1, 40.53584, -74.19377],
+        ["Hylan Blvd & Richard Ave", 1, 40.50862, -74.22375]
+      ]
+    },
+    "staten-island-parks": {
+      "c": [
+        ["Hylan Blvd", [["Buffalo St", ""]], 0],
+        ["New Dorp Ln", [["Mill Rd / Sanchez Dr", ""]], 0]
+      ],
+      "i": []
+    }
+  }
+}

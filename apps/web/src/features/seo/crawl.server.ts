@@ -7,6 +7,7 @@ import type { Site } from "./head";
 import { day, robotsTxt, shardLocs, sitemapDir, sitemapIndex, SITEMAP_LOCALES, STATIC_PAGES, urlset, type BuildingShards, type Loc } from "./crawl";
 import type { Locale } from "../../lib/i18n";
 import { liveStories } from "../stories/list";
+import { BOARD_KEYS } from "../priority-streets/data.server";
 
 /** A DOHMH restaurant id (CAMIS); DCWP ids ("BA-1234567-2022") are left out of the sitemaps. */
 const CAMIS_RE = /^\d{5,10}$/;
@@ -71,7 +72,10 @@ export async function crawlResponse(pathname: string, site: Site): Promise<Respo
   const locale = (lm?.[1] ?? "en") as Locale;
   if (!lm || (lm[1] === "en") || !SITEMAP_LOCALES.includes(locale)) return notFound();
   const file = lm[2]!;
-  if (file === "pages.xml") return xml(urlset(site, STATIC_PAGES.map((path) => ({ path })), locale));
+  if (file === "pages.xml") {
+    const boards = BOARD_KEYS.map((k) => `/priority-streets/${k}`);
+    return xml(urlset(site, [...STATIC_PAGES, ...boards].map((path) => ({ path })), locale));
+  }
   if (file === "stories.xml") return locale === "en" ? xml(urlset(site, liveStories().map((st) => ({ path: st.path, lastmod: st.date })), "en", true)) : notFound();
   if (file === "places.xml") {
     const p = (await ds.one("geo"))?.files?.places;
