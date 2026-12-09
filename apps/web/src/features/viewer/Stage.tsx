@@ -36,7 +36,7 @@ import { breaksOf, heightOf, placeUse, type Frame, type Resolved } from "../../l
 import { LABEL_ZOOM, labelStyle } from "@bludhaven/map/labels";
 import { MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
 import { Skyline } from "../guide/Skyline";
-import { offsetOf, POSTER_ZOOM, posterBox, posterSrc, tileSet, worldX, worldY } from "../poster/geometry";
+import { offsetOf, POSTER_ZOOM, posterBox, posterSrc, skyView, tileSet, worldX, worldY } from "../poster/geometry";
 import type { Focus } from "../../lib/stats";
 import type { Places } from "../../lib/data";
 import type { SetFile } from "../../lib/sets";
@@ -157,7 +157,11 @@ export const Stage = forwardRef<StageApi, {
   useEffect(() => {
     if (ready) mapRef.current?.setMe(me.at ? [me.at.lon, me.at.lat] : null);
   }, [ready, me.at]);
-  const poster = usePoster(boot, r, search, eventFrame, quiet || !!plain);
+  // Beside the guide the picture is the Skyline, drawn only from the poster. A map position the
+  // poster can't draw (zoomed in past its range, or turned or tilted, as a cleared search can leave
+  // the URL) is set aside there, so the guide shows the city instead of a blank map that can't move.
+  const sky = quiet ? skyView(search) : search;
+  const poster = usePoster(boot, r, sky, eventFrame, quiet || !!plain);
   // Picture first: the live map waits for intent. `want` starts it; `shown` fades it in.
   const pictureFirst = useRef(!!poster).current;
   const [want, setWant] = useState(!poster);
@@ -650,7 +654,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
         </p>
       ) : null}
       {quiet && poster ? (
-        <Skyline boot={boot} places={places} center={search.z ? [search.z.lon, search.z.lat] : LANDING.center} zoom={search.z ? search.z.zoom : LANDING.zoom}>
+        <Skyline boot={boot} places={places} center={sky.z ? [sky.z.lon, sky.z.lat] : LANDING.center} zoom={sky.z ? sky.z.zoom : LANDING.zoom}>
           <Poster p={poster} under={false} free />
         </Skyline>
       ) : posterOn && poster ? (
