@@ -98,6 +98,71 @@ td.cut{color:var(--warm)}
 footer{display:flex;align-items:center;justify-content:space-between;padding:26px clamp(20px,3.4vw,48px) 60px;font:600 12px var(--sans);letter-spacing:.06em;text-transform:uppercase;border-top:1px solid var(--rule);max-width:1000px;margin:0 auto}
 footer a{text-decoration:none}
 
+
+/* cooling: JS sets --cool from 0% to 100% as you read */
+body{background:color-mix(in oklab,#f4e3cd,#e2edf5 var(--cool,0%))}
+html.js body{transition:background-color .2s linear}
+
+/* the dial */
+#dial{position:relative;height:310vh}
+.dial-in{position:sticky;top:0;height:100svh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px);gap:clamp(32px,5vw,90px);align-items:center;padding:70px clamp(20px,3.4vw,48px) 40px;max-width:1300px;margin:0 auto}
+.dial-l{align-self:center}
+#dial-num{display:block;font:900 clamp(180px,24vw,380px)/.78 var(--disp);letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--warm)}
+.dial-cap{margin:18px 0 0;font:500 18px/1.3 var(--disp);letter-spacing:.07em;text-transform:uppercase;color:var(--mute)}
+#dial-years{display:flex;gap:22px;margin:26px 0 0;font:800 26px var(--disp)}
+#dial-years span{color:rgba(29,26,23,.25);transition:color .3s}
+#dial-years span.on{color:var(--ink)}
+.dial-st{margin:20px 0 0;font:500 16px var(--disp);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.dekrow{max-width:760px;margin:0 auto 80px;padding:0 clamp(20px,3.4vw,48px)}
+.dekrow .dek{font-size:24px;line-height:1.45}
+#dial-num{transition:color .35s}
+svg .val,svg .lab,svg .note{paint-order:stroke;stroke:rgba(240,236,229,.92);stroke-width:5px;stroke-linejoin:round}
+.dial-st b{font:800 26px var(--disp);color:var(--warm);letter-spacing:0;margin-left:6px;font-variant-numeric:tabular-nums}
+.hint{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);font:600 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--mute);opacity:calc(1 - var(--p,0) * 8)}
+.hint::after{content:"";display:block;width:1px;height:28px;margin:8px auto 0;background:currentColor;animation:drip 1.8s ease-in-out infinite}
+@keyframes drip{0%{transform:scaleY(0);transform-origin:top}45%{transform:scaleY(1);transform-origin:top}55%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+/* the map */
+#atlas{position:relative;margin:40px 0 90px}
+#map-stage{position:sticky;top:0;height:100svh;overflow:hidden}
+#map{display:block;touch-action:pan-y}
+.steps{position:relative;margin-top:-100svh;pointer-events:none;padding:0 clamp(20px,3.4vw,48px)}
+.step{min-height:100svh;display:flex;align-items:center;max-width:380px}
+.step:first-child{min-height:110svh}
+.step p{pointer-events:auto;margin:0;padding:20px 22px;border-radius:14px;background:color-mix(in oklab,var(--paper,#f3ece3) 86%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 10px 30px rgba(29,26,23,.08);font-size:18px;line-height:1.5;opacity:.35;transform:translateY(8px);transition:opacity .5s,transform .5s}
+.step.on p{opacity:1;transform:none}
+.step p b{font:800 22px/1 var(--disp);letter-spacing:.02em;text-transform:uppercase;display:block;margin-bottom:6px}
+.step[data-step=explore]{min-height:130svh}
+#tip{position:absolute;left:0;top:0;z-index:3;width:260px;padding:12px 14px;border-radius:12px;background:#fffdf9;box-shadow:0 12px 34px rgba(29,26,23,.18);font:400 13px/1.45 var(--sans);pointer-events:auto}
+#tip b{display:block;font:800 17px var(--disp);text-transform:uppercase;letter-spacing:.03em;margin-bottom:4px}
+#tip .row{display:block;color:var(--ink2)}
+#tip i{font-style:normal;font:800 16px var(--disp);color:var(--ink)}
+#tip i.cold{color:var(--cold)} #tip i.warm{color:var(--warm)}
+#tip a{display:block;margin-top:8px;font-weight:600;color:var(--cold);text-decoration:none}
+.legend{position:absolute;right:clamp(16px,3vw,40px);bottom:22px;font:500 13px var(--disp);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);text-align:right;line-height:1.7}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:0}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.chips button{font:600 13px var(--sans);padding:7px 13px;border-radius:999px;border:1px solid var(--rule);background:transparent;color:var(--ink2);cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.chips button:hover{border-color:rgba(29,26,23,.35)}
+.chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#f6efe6}
+.chart{touch-action:pan-y}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+
+@media (max-width:860px){
+  #dial{height:260vh}
+  .dial-in{grid-template-columns:1fr;align-content:center;gap:24px;padding:64px 20px 30px}
+  #dial-num{font-size:clamp(130px,40vw,200px)}
+  .dekrow .dek{font-size:20px}
+  #dial-years{gap:14px;font-size:22px}
+  .steps{padding:0 14px}
+  .step{max-width:none;align-items:flex-end;padding-bottom:16svh}
+  .step p{font-size:16px;padding:16px 18px}
+  .legend{top:70px;bottom:auto}
+  #tip{width:min(260px,80vw)}
+}
+@media (prefers-reduced-motion:reduce){.hint::after{animation:none}}
+
 @media (max-width:860px){
   body{font-size:18px}
   .top{padding:18px 20px}
@@ -120,14 +185,24 @@ footer a{text-decoration:none}
 <body>
 <header class="top"><a href="/" aria-label="Pier home"><svg class="logo" viewBox="0 0 103.91 32" role="img" aria-label="Pier"><path d="M3 7h26v3.6h-26ZM6 10.6h3.6v8.4h-3.6ZM14.2 10.6h3.6v8.4h-3.6ZM22.4 10.6h3.6v8.4h-3.6ZM45.24 4.97h3.56v22.07h-3.56ZM48.81 4.97h11v3.56h-11ZM56.24 8.53h3.56v6.11h-3.56ZM48.81 14.64h11v3.56h-11ZM64.05 4.97h3.56v22.07h-3.56ZM71.86 4.97h3.56v22.07h-3.56ZM75.42 4.97h9.68v3.56h-9.68ZM75.42 14.22h7.29v3.56h-7.29ZM75.42 23.47h9.68v3.56h-9.68ZM89.35 4.97h3.56v22.07h-3.56ZM92.91 4.97h11v3.56h-11ZM100.35 8.53h3.56v6.11h-3.56ZM92.91 14.64h11v3.56h-11ZM95.46 18.21H99.56L103.91 27.03H99.81Z" fill="#1d1a17"/><path d="M6 21.4h3.6v2.6h-3.6ZM14.2 21.4h3.6v4.6h-3.6ZM22.4 21.4h3.6v6.6h-3.6Z" fill="#1d1a17" opacity=".5"/><path d="M1.5 19h29v2.4h-29Z" fill="#2a6c9e"/></svg></a><time datetime="2026-12-09">Dec. 9, 2026</time></header>
 
-<section class="hero">
-  <p class="nums" aria-hidden="true"><span class="warm">6.9</span><small>No-heat complaints per 100 apartments, 2022</small><span class="cold">12.1</span><small>The same buildings, 2025</small></p>
-  <div>
-    <h1>New York buildings burned less fuel. <span class="cold">Their tenants filed 75% more no&#8209;heat complaints.</span></h1>
-    <p class="dek">1,890 apartment buildings reported cutting their energy use by 13% or more between 2022 and 2024, as the city’s climate law took effect. City records show no-heat complaints there went from 6.9 to 12.1 per 100 apartments. In similar buildings that didn’t cut, they barely moved.</p>
-    <p class="by">Pier · City energy reports, 2022–2024 · HPD complaints and violations, 2022–2026</p>
+<section id="dial">
+  <div class="dial-in">
+    <div class="dial-l" aria-hidden="true">
+      <span id="dial-num">6.9</span>
+      <p class="dial-cap">No-heat complaints per 100 apartments,<br>in buildings that cut their energy use</p>
+      <p id="dial-years"><span class="on">2022</span><span>2023</span><span>2024</span><span>2025</span></p>
+      <p class="dial-st">Buildings that held steady <b id="dial-steady">6.2</b></p>
+    </div>
+    <div>
+      <h1>New York buildings burned less fuel. <span class="cold">Their tenants filed 75% more no&#8209;heat complaints.</span></h1>
+    </div>
   </div>
+  <p class="hint">Scroll</p>
 </section>
+<div class="dekrow">
+  <p class="dek">1,890 apartment buildings reported cutting their energy use by 13% or more between 2022 and 2024, as the city’s climate law took effect. City records show no-heat complaints there went from 6.9 to 12.1 per 100 apartments. In similar buildings that didn’t cut, they barely moved.</p>
+  <p class="by">Pier · Dec. 9, 2026 · City energy reports, 2022–2024 · HPD complaints and violations, 2022–2026</p>
+</div>
 
 <section class="sec">
   <p class="rail warm">Oct.&nbsp;1<small>Heat season starts.<br>It runs to May 31.</small></p>
@@ -136,6 +211,21 @@ footer a{text-decoration:none}
     <p>Every winter, New York's housing code sets a floor. When it's below 55 degrees outside, an apartment must be at least 68 during the day, and at least 62 overnight in any weather.</p>
     <div class="temps"><div><small>Day</small>68°</div><div><small>Night</small>62°</div><div class="w"><small>December 2025, LaGuardia</small>Coldest in 25 years</div></div>
     <p>In 2024, the first year of the emissions limits in the city's climate law, Local Law 97, many large buildings began burning less. Pier compared the energy reports these buildings file with the city each year against the complaints their tenants made to the Department of Housing Preservation and Development (HPD).</p>
+  </div>
+</section>
+
+<section id="atlas">
+  <div id="map-stage">
+    <canvas id="map" aria-label="Map of apartment buildings in New York City that report their energy use. Blue: buildings that cut their energy use 13% or more from 2022 to 2024. Red: buildings that held steady."></canvas>
+    <div id="tip" hidden></div>
+    <p class="legend"><i style="background:var(--cold)"></i>Cut energy use 13%+<br><i style="background:var(--warm)"></i>Held steady, within 5%</p>
+  </div>
+  <div class="steps">
+    <div class="step" data-step="all"><p><b>Every building</b>Each dot is an apartment building with 10 or more units that reported its energy use to the city for both 2022 and 2024.</p></div>
+    <div class="step" data-step="cut"><p><b>The ones that cut</b>Blue: buildings whose weather-adjusted energy use fell 13% or more. Red: buildings that held within 5%. The cuts are everywhere, from Washington Heights to Coney Island.</p></div>
+    <div class="step" data-step="size"><p><b>The complaints</b>Now each dot is sized by its tenants' heat and hot water complaints to HPD in 2025. Half of the 100 biggest dots are blue, though blue buildings are only a third of the map.</p></div>
+    <div class="step" data-step="zoom"><p><b>Central Brooklyn</b>At 1270 E. 18th St., energy use fell 45%. At 160 Parkside Ave., it fell 22%. Both buildings went from a handful of complaints to dozens or more.</p></div>
+    <div class="step" data-step="explore"><p><b>Your turn</b>Point at or tap any building to see its numbers, and open it on Pier.</p></div>
   </div>
 </section>
 
@@ -148,7 +238,7 @@ footer a{text-decoration:none}
     <figure>
       <p class="ft">No-heat complaints per 100 apartments</p>
       <p class="fs"><span class="cold">Buildings that cut energy use</span> and <span class="warm">buildings that held steady</span>. *2026 runs through Dec. 8.</p>
-      <div class="chart w"><svg viewBox="0 0 680 330" role="img" aria-label="No-heat complaints per 100 apartments: buildings that cut fuel rose from 6.9 in 2022 to 12.1 in 2025; steady buildings stayed near 6."><line x1="34" x2="568" y1="296.0" y2="296.0" stroke="rgba(29,26,23,.14)"/><text x="26.0" y="300.0" class="ax" text-anchor="end">0</text><line x1="34" x2="568" y1="217.1" y2="217.1" stroke="rgba(29,26,23,.14)"/><text x="26.0" y="221.1" class="ax" text-anchor="end">4</text><line x1="34" x2="568" y1="138.3" y2="138.3" stroke="rgba(29,26,23,.14)"/><text x="26.0" y="142.3" class="ax" text-anchor="end">8</text><line x1="34" x2="568" y1="59.4" y2="59.4" stroke="rgba(29,26,23,.14)"/><text x="26.0" y="63.4" class="ax" text-anchor="end">12</text><text x="34.0" y="320.0" class="ax" text-anchor="middle">2022</text><text x="165.5" y="320.0" class="ax" text-anchor="middle">2023</text><text x="297.0" y="320.0" class="ax" text-anchor="middle">2024</text><text x="428.5" y="320.0" class="ax" text-anchor="middle">2025</text><text x="560.0" y="320.0" class="ax" text-anchor="middle">2026*</text><path d="M34.0,173.8 L165.5,185.6 L297.0,185.6 L428.5,169.8" fill="none" stroke="#b8321f" stroke-width="2" stroke-linejoin="round"/><path d="M428.5,169.8 L560.0,171.8" fill="none" stroke="#b8321f" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round"/><circle cx="34.0" cy="173.8" r="2.6" fill="#b8321f" stroke="#b8321f" stroke-width="1.5"/><circle cx="165.5" cy="185.6" r="2.6" fill="#b8321f" stroke="#b8321f" stroke-width="1.5"/><circle cx="297.0" cy="185.6" r="2.6" fill="#b8321f" stroke="#b8321f" stroke-width="1.5"/><circle cx="428.5" cy="169.8" r="4" fill="#b8321f" stroke="#b8321f" stroke-width="1.5"/><circle cx="560.0" cy="171.8" r="2.6" fill="#f2ede4" stroke="#b8321f" stroke-width="1.5"/><path d="M34.0,160.0 L165.5,175.7 L297.0,124.5 L428.5,57.5" fill="none" stroke="#2a6c9e" stroke-width="3" stroke-linejoin="round"/><path d="M428.5,57.5 L560.0,110.7" fill="none" stroke="#2a6c9e" stroke-width="3" stroke-dasharray="2 5" stroke-linecap="round"/><circle cx="34.0" cy="160.0" r="2.6" fill="#2a6c9e" stroke="#2a6c9e" stroke-width="1.5"/><circle cx="165.5" cy="175.7" r="2.6" fill="#2a6c9e" stroke="#2a6c9e" stroke-width="1.5"/><circle cx="297.0" cy="124.5" r="2.6" fill="#2a6c9e" stroke="#2a6c9e" stroke-width="1.5"/><circle cx="428.5" cy="57.5" r="4" fill="#2a6c9e" stroke="#2a6c9e" stroke-width="1.5"/><circle cx="560.0" cy="110.7" r="2.6" fill="#f2ede4" stroke="#2a6c9e" stroke-width="1.5"/><text x="436.5" y="47.5" class="val" text-anchor="start" fill="#2a6c9e">12.1</text><text x="32.0" y="148.0" class="val" text-anchor="start" fill="#2a6c9e">6.9</text><text x="570.0" y="114.7" class="lab" text-anchor="start" fill="#2a6c9e">Cut fuel</text><text x="570.0" y="187.8" class="lab" text-anchor="start" fill="#b8321f">Steady</text></svg></div><div class="chart n"><svg viewBox="0 0 360 300" role="img" aria-label="No-heat complaints per 100 apartments: buildings that cut fuel rose from 6.9 in 2022 to 12.1 in 2025; steady buildings stayed near 6."><line x1="30" x2="276" y1="266.0" y2="266.0" stroke="rgba(29,26,23,.14)"/><text x="22.0" y="270.0" class="ax" text-anchor="end">0</text><line x1="30" x2="276" y1="195.7" y2="195.7" stroke="rgba(29,26,23,.14)"/><text x="22.0" y="199.7" class="ax" text-anchor="end">4</text><line x1="30" x2="276" y1="125.4" y2="125.4" stroke="rgba(29,26,23,.14)"/><text x="22.0" y="129.4" class="ax" text-anchor="end">8</text><line x1="30" x2="276" y1="55.1" y2="55.1" stroke="rgba(29,26,23,.14)"/><text x="22.0" y="59.1" class="ax" text-anchor="end">12</text><text x="30.0" y="290.0" class="ax" text-anchor="middle">’22</text><text x="89.5" y="290.0" class="ax" text-anchor="middle">’23</text><text x="149.0" y="290.0" class="ax" text-anchor="middle">’24</text><text x="208.5" y="290.0" class="ax" text-anchor="middle">’25</text><text x="268.0" y="290.0" class="ax" text-anchor="middle">’26</text><path d="M30.0,157.1 L89.5,167.6 L149.0,167.6 L208.5,153.5" fill="none" stroke="#b8321f" stroke-width="2" stroke-linejoin="round"/><path d="M208.5,153.5 L268.0,155.3" fill="none" stroke="#b8321f" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round"/><circle cx="30.0" cy="157.1" r="2.6" fill="#b8321f" stroke="#b8321f" stroke-width="1.5"/><circle cx="89.5" cy="167.6" r="2.6" fill="#b8321f" stroke="#b8321f" stroke-width="1.5"/><circle cx="149.0" cy="167.6" r="2.6" fill="#b8321f" stroke="#b8321f" stroke-width="1.5"/><circle cx="208.5" cy="153.5" r="4" fill="#b8321f" stroke="#b8321f" stroke-width="1.5"/><circle cx="268.0" cy="155.3" r="2.6" fill="#f2ede4" stroke="#b8321f" stroke-width="1.5"/><path d="M30.0,144.8 L89.5,158.8 L149.0,113.1 L208.5,53.4" fill="none" stroke="#2a6c9e" stroke-width="3" stroke-linejoin="round"/><path d="M208.5,53.4 L268.0,100.8" fill="none" stroke="#2a6c9e" stroke-width="3" stroke-dasharray="2 5" stroke-linecap="round"/><circle cx="30.0" cy="144.8" r="2.6" fill="#2a6c9e" stroke="#2a6c9e" stroke-width="1.5"/><circle cx="89.5" cy="158.8" r="2.6" fill="#2a6c9e" stroke="#2a6c9e" stroke-width="1.5"/><circle cx="149.0" cy="113.1" r="2.6" fill="#2a6c9e" stroke="#2a6c9e" stroke-width="1.5"/><circle cx="208.5" cy="53.4" r="4" fill="#2a6c9e" stroke="#2a6c9e" stroke-width="1.5"/><circle cx="268.0" cy="100.8" r="2.6" fill="#f2ede4" stroke="#2a6c9e" stroke-width="1.5"/><text x="216.5" y="43.4" class="val" text-anchor="start" fill="#2a6c9e">12.1</text><text x="28.0" y="132.8" class="val" text-anchor="start" fill="#2a6c9e">6.9</text><text x="278.0" y="104.8" class="lab" text-anchor="start" fill="#2a6c9e">Cut</text><text x="278.0" y="171.3" class="lab" text-anchor="start" fill="#b8321f">Steady</text></svg></div>
+      <div class="chart" data-chart="lines" data-label="No-heat complaints per 100 apartments by year"><div class="chart w"><svg viewBox="0 0 680 330" role="img" aria-label="No-heat complaints per 100 apartments: buildings that cut fuel rose from 6.9 in 2022 to 12.1 in 2025; steady buildings stayed near 6."><line x1="34" x2="568" y1="296.0" y2="296.0" stroke="rgba(29,26,23,.14)"/><text x="26.0" y="300.0" class="ax" text-anchor="end">0</text><line x1="34" x2="568" y1="217.1" y2="217.1" stroke="rgba(29,26,23,.14)"/><text x="26.0" y="221.1" class="ax" text-anchor="end">4</text><line x1="34" x2="568" y1="138.3" y2="138.3" stroke="rgba(29,26,23,.14)"/><text x="26.0" y="142.3" class="ax" text-anchor="end">8</text><line x1="34" x2="568" y1="59.4" y2="59.4" stroke="rgba(29,26,23,.14)"/><text x="26.0" y="63.4" class="ax" text-anchor="end">12</text><text x="34.0" y="320.0" class="ax" text-anchor="middle">2022</text><text x="165.5" y="320.0" class="ax" text-anchor="middle">2023</text><text x="297.0" y="320.0" class="ax" text-anchor="middle">2024</text><text x="428.5" y="320.0" class="ax" text-anchor="middle">2025</text><text x="560.0" y="320.0" class="ax" text-anchor="middle">2026*</text><path d="M34.0,173.8 L165.5,185.6 L297.0,185.6 L428.5,169.8" fill="none" stroke="#b8321f" stroke-width="2" stroke-linejoin="round"/><path d="M428.5,169.8 L560.0,171.8" fill="none" stroke="#b8321f" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round"/><circle cx="34.0" cy="173.8" r="2.6" fill="#b8321f" stroke="#b8321f" stroke-width="1.5"/><circle cx="165.5" cy="185.6" r="2.6" fill="#b8321f" stroke="#b8321f" stroke-width="1.5"/><circle cx="297.0" cy="185.6" r="2.6" fill="#b8321f" stroke="#b8321f" stroke-width="1.5"/><circle cx="428.5" cy="169.8" r="4" fill="#b8321f" stroke="#b8321f" stroke-width="1.5"/><circle cx="560.0" cy="171.8" r="2.6" fill="#f2ede4" stroke="#b8321f" stroke-width="1.5"/><path d="M34.0,160.0 L165.5,175.7 L297.0,124.5 L428.5,57.5" fill="none" stroke="#2a6c9e" stroke-width="3" stroke-linejoin="round"/><path d="M428.5,57.5 L560.0,110.7" fill="none" stroke="#2a6c9e" stroke-width="3" stroke-dasharray="2 5" stroke-linecap="round"/><circle cx="34.0" cy="160.0" r="2.6" fill="#2a6c9e" stroke="#2a6c9e" stroke-width="1.5"/><circle cx="165.5" cy="175.7" r="2.6" fill="#2a6c9e" stroke="#2a6c9e" stroke-width="1.5"/><circle cx="297.0" cy="124.5" r="2.6" fill="#2a6c9e" stroke="#2a6c9e" stroke-width="1.5"/><circle cx="428.5" cy="57.5" r="4" fill="#2a6c9e" stroke="#2a6c9e" stroke-width="1.5"/><circle cx="560.0" cy="110.7" r="2.6" fill="#f2ede4" stroke="#2a6c9e" stroke-width="1.5"/><text x="436.5" y="47.5" class="val" text-anchor="start" fill="#2a6c9e">12.1</text><text x="32.0" y="148.0" class="val" text-anchor="start" fill="#2a6c9e">6.9</text><text x="570.0" y="114.7" class="lab" text-anchor="start" fill="#2a6c9e">Cut fuel</text><text x="570.0" y="187.8" class="lab" text-anchor="start" fill="#b8321f">Steady</text></svg></div><div class="chart n"><svg viewBox="0 0 360 300" role="img" aria-label="No-heat complaints per 100 apartments: buildings that cut fuel rose from 6.9 in 2022 to 12.1 in 2025; steady buildings stayed near 6."><line x1="30" x2="276" y1="266.0" y2="266.0" stroke="rgba(29,26,23,.14)"/><text x="22.0" y="270.0" class="ax" text-anchor="end">0</text><line x1="30" x2="276" y1="195.7" y2="195.7" stroke="rgba(29,26,23,.14)"/><text x="22.0" y="199.7" class="ax" text-anchor="end">4</text><line x1="30" x2="276" y1="125.4" y2="125.4" stroke="rgba(29,26,23,.14)"/><text x="22.0" y="129.4" class="ax" text-anchor="end">8</text><line x1="30" x2="276" y1="55.1" y2="55.1" stroke="rgba(29,26,23,.14)"/><text x="22.0" y="59.1" class="ax" text-anchor="end">12</text><text x="30.0" y="290.0" class="ax" text-anchor="middle">’22</text><text x="89.5" y="290.0" class="ax" text-anchor="middle">’23</text><text x="149.0" y="290.0" class="ax" text-anchor="middle">’24</text><text x="208.5" y="290.0" class="ax" text-anchor="middle">’25</text><text x="268.0" y="290.0" class="ax" text-anchor="middle">’26</text><path d="M30.0,157.1 L89.5,167.6 L149.0,167.6 L208.5,153.5" fill="none" stroke="#b8321f" stroke-width="2" stroke-linejoin="round"/><path d="M208.5,153.5 L268.0,155.3" fill="none" stroke="#b8321f" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round"/><circle cx="30.0" cy="157.1" r="2.6" fill="#b8321f" stroke="#b8321f" stroke-width="1.5"/><circle cx="89.5" cy="167.6" r="2.6" fill="#b8321f" stroke="#b8321f" stroke-width="1.5"/><circle cx="149.0" cy="167.6" r="2.6" fill="#b8321f" stroke="#b8321f" stroke-width="1.5"/><circle cx="208.5" cy="153.5" r="4" fill="#b8321f" stroke="#b8321f" stroke-width="1.5"/><circle cx="268.0" cy="155.3" r="2.6" fill="#f2ede4" stroke="#b8321f" stroke-width="1.5"/><path d="M30.0,144.8 L89.5,158.8 L149.0,113.1 L208.5,53.4" fill="none" stroke="#2a6c9e" stroke-width="3" stroke-linejoin="round"/><path d="M208.5,53.4 L268.0,100.8" fill="none" stroke="#2a6c9e" stroke-width="3" stroke-dasharray="2 5" stroke-linecap="round"/><circle cx="30.0" cy="144.8" r="2.6" fill="#2a6c9e" stroke="#2a6c9e" stroke-width="1.5"/><circle cx="89.5" cy="158.8" r="2.6" fill="#2a6c9e" stroke="#2a6c9e" stroke-width="1.5"/><circle cx="149.0" cy="113.1" r="2.6" fill="#2a6c9e" stroke="#2a6c9e" stroke-width="1.5"/><circle cx="208.5" cy="53.4" r="4" fill="#2a6c9e" stroke="#2a6c9e" stroke-width="1.5"/><circle cx="268.0" cy="100.8" r="2.6" fill="#f2ede4" stroke="#2a6c9e" stroke-width="1.5"/><text x="216.5" y="43.4" class="val" text-anchor="start" fill="#2a6c9e">12.1</text><text x="28.0" y="132.8" class="val" text-anchor="start" fill="#2a6c9e">6.9</text><text x="278.0" y="104.8" class="lab" text-anchor="start" fill="#2a6c9e">Cut</text><text x="278.0" y="171.3" class="lab" text-anchor="start" fill="#b8321f">Steady</text></svg></div></div>
       <p class="src">HPD complaints, problem type “no heat” · NYC energy benchmarking (Local Law 84), weather-normalized site energy use intensity</p>
     </figure>
     <p>HPD's own inspectors saw it too. In 2025 they wrote a heat violation at 13.5% of the buildings that cut, up from 6.0% in 2022. At steady buildings, the share went from 5.6% to 10.0%.</p>
@@ -164,7 +254,7 @@ footer a{text-decoration:none}
     <figure>
       <p class="ft">No-heat complaints per 100 apartments, 2022 and 2025</p>
       <p class="fs"><span class="cold">Cut energy use</span> and <span class="warm">held steady</span></p>
-      <div class="chart w"><svg viewBox="0 0 680 300" role="img" aria-label="In rent-stabilized buildings that cut fuel, no-heat complaints per 100 apartments rose from 11.0 to 19.9; in steady stabilized buildings they stayed at 10.6."><text x="40.0" y="16.0" class="lab" text-anchor="start" fill="#1d1a17">Rent-stabilized</text><line x1="40.0" x2="40.0" y1="40" y2="270" stroke="rgba(29,26,23,.14)"/><line x1="250.0" x2="250.0" y1="40" y2="270" stroke="rgba(29,26,23,.14)"/><text x="40.0" y="290.0" class="ax" text-anchor="middle">2022</text><text x="250.0" y="290.0" class="ax" text-anchor="middle">2025</text><line x1="40.0" y1="158.0" x2="250.0" y2="159.0" stroke="#b8321f" stroke-width="2"/><circle cx="40.0" cy="158.0" r="3.2" fill="#b8321f"/><circle cx="250.0" cy="159.0" r="4" fill="#b8321f"/><text x="258.0" y="165.0" class="val" text-anchor="start" fill="#b8321f">10.6</text><line x1="40.0" y1="155.0" x2="250.0" y2="65.2" stroke="#2a6c9e" stroke-width="3"/><circle cx="40.0" cy="155.0" r="3.2" fill="#2a6c9e"/><circle cx="250.0" cy="65.2" r="4" fill="#2a6c9e"/><text x="258.0" y="71.2" class="val" text-anchor="start" fill="#2a6c9e">19.9</text><text x="32.0" y="149.0" class="vals" text-anchor="end" fill="#2a6c9e">11.0</text><text x="32.0" y="170.0" class="vals" text-anchor="end" fill="#b8321f">10.7</text><text x="380.0" y="16.0" class="lab" text-anchor="start" fill="#1d1a17">Other buildings</text><line x1="380.0" x2="380.0" y1="40" y2="270" stroke="rgba(29,26,23,.14)"/><line x1="590.0" x2="590.0" y1="40" y2="270" stroke="rgba(29,26,23,.14)"/><text x="380.0" y="290.0" class="ax" text-anchor="middle">2022</text><text x="590.0" y="290.0" class="ax" text-anchor="middle">2025</text><line x1="380.0" y1="244.8" x2="590.0" y2="240.8" stroke="#b8321f" stroke-width="2"/><circle cx="380.0" cy="244.8" r="3.2" fill="#b8321f"/><circle cx="590.0" cy="240.8" r="4" fill="#b8321f"/><text x="598.0" y="258.8" class="val" text-anchor="start" fill="#b8321f">2.5</text><line x1="380.0" y1="241.8" x2="590.0" y2="225.6" stroke="#2a6c9e" stroke-width="3"/><circle cx="380.0" cy="241.8" r="3.2" fill="#2a6c9e"/><circle cx="590.0" cy="225.6" r="4" fill="#2a6c9e"/><text x="598.0" y="227.6" class="val" text-anchor="start" fill="#2a6c9e">4.0</text><text x="372.0" y="235.8" class="vals" text-anchor="end" fill="#2a6c9e">2.4</text><text x="372.0" y="256.8" class="vals" text-anchor="end" fill="#b8321f">2.1</text></svg></div><div class="chart n"><svg viewBox="0 0 360 300" role="img" aria-label="In rent-stabilized buildings that cut fuel, no-heat complaints per 100 apartments rose from 11.0 to 19.9; in steady stabilized buildings they stayed at 10.6."><text x="28.0" y="16.0" class="lab" text-anchor="start" fill="#1d1a17">Rent-stabilized</text><line x1="28.0" x2="28.0" y1="40" y2="270" stroke="rgba(29,26,23,.14)"/><line x1="122.0" x2="122.0" y1="40" y2="270" stroke="rgba(29,26,23,.14)"/><text x="28.0" y="290.0" class="ax" text-anchor="middle">2022</text><text x="122.0" y="290.0" class="ax" text-anchor="middle">2025</text><line x1="28.0" y1="158.0" x2="122.0" y2="159.0" stroke="#b8321f" stroke-width="2"/><circle cx="28.0" cy="158.0" r="3.2" fill="#b8321f"/><circle cx="122.0" cy="159.0" r="4" fill="#b8321f"/><text x="130.0" y="165.0" class="val" text-anchor="start" fill="#b8321f">10.6</text><line x1="28.0" y1="155.0" x2="122.0" y2="65.2" stroke="#2a6c9e" stroke-width="3"/><circle cx="28.0" cy="155.0" r="3.2" fill="#2a6c9e"/><circle cx="122.0" cy="65.2" r="4" fill="#2a6c9e"/><text x="130.0" y="71.2" class="val" text-anchor="start" fill="#2a6c9e">19.9</text><text x="20.0" y="149.0" class="vals" text-anchor="end" fill="#2a6c9e">11.0</text><text x="20.0" y="170.0" class="vals" text-anchor="end" fill="#b8321f">10.7</text><text x="208.0" y="16.0" class="lab" text-anchor="start" fill="#1d1a17">Other buildings</text><line x1="208.0" x2="208.0" y1="40" y2="270" stroke="rgba(29,26,23,.14)"/><line x1="302.0" x2="302.0" y1="40" y2="270" stroke="rgba(29,26,23,.14)"/><text x="208.0" y="290.0" class="ax" text-anchor="middle">2022</text><text x="302.0" y="290.0" class="ax" text-anchor="middle">2025</text><line x1="208.0" y1="244.8" x2="302.0" y2="240.8" stroke="#b8321f" stroke-width="2"/><circle cx="208.0" cy="244.8" r="3.2" fill="#b8321f"/><circle cx="302.0" cy="240.8" r="4" fill="#b8321f"/><text x="310.0" y="258.8" class="val" text-anchor="start" fill="#b8321f">2.5</text><line x1="208.0" y1="241.8" x2="302.0" y2="225.6" stroke="#2a6c9e" stroke-width="3"/><circle cx="208.0" cy="241.8" r="3.2" fill="#2a6c9e"/><circle cx="302.0" cy="225.6" r="4" fill="#2a6c9e"/><text x="310.0" y="227.6" class="val" text-anchor="start" fill="#2a6c9e">4.0</text><text x="200.0" y="235.8" class="vals" text-anchor="end" fill="#2a6c9e">2.4</text><text x="200.0" y="256.8" class="vals" text-anchor="end" fill="#b8321f">2.1</text></svg></div>
+      <div class="chart" data-chart="slopes" data-label="No-heat complaints per 100 apartments, 2022 and 2025, by rent stabilization"><div class="chart w"><svg viewBox="0 0 680 300" role="img" aria-label="In rent-stabilized buildings that cut fuel, no-heat complaints per 100 apartments rose from 11.0 to 19.9; in steady stabilized buildings they stayed at 10.6."><text x="40.0" y="16.0" class="lab" text-anchor="start" fill="#1d1a17">Rent-stabilized</text><line x1="40.0" x2="40.0" y1="40" y2="270" stroke="rgba(29,26,23,.14)"/><line x1="250.0" x2="250.0" y1="40" y2="270" stroke="rgba(29,26,23,.14)"/><text x="40.0" y="290.0" class="ax" text-anchor="middle">2022</text><text x="250.0" y="290.0" class="ax" text-anchor="middle">2025</text><line x1="40.0" y1="158.0" x2="250.0" y2="159.0" stroke="#b8321f" stroke-width="2"/><circle cx="40.0" cy="158.0" r="3.2" fill="#b8321f"/><circle cx="250.0" cy="159.0" r="4" fill="#b8321f"/><text x="258.0" y="165.0" class="val" text-anchor="start" fill="#b8321f">10.6</text><line x1="40.0" y1="155.0" x2="250.0" y2="65.2" stroke="#2a6c9e" stroke-width="3"/><circle cx="40.0" cy="155.0" r="3.2" fill="#2a6c9e"/><circle cx="250.0" cy="65.2" r="4" fill="#2a6c9e"/><text x="258.0" y="71.2" class="val" text-anchor="start" fill="#2a6c9e">19.9</text><text x="32.0" y="149.0" class="vals" text-anchor="end" fill="#2a6c9e">11.0</text><text x="32.0" y="170.0" class="vals" text-anchor="end" fill="#b8321f">10.7</text><text x="380.0" y="16.0" class="lab" text-anchor="start" fill="#1d1a17">Other buildings</text><line x1="380.0" x2="380.0" y1="40" y2="270" stroke="rgba(29,26,23,.14)"/><line x1="590.0" x2="590.0" y1="40" y2="270" stroke="rgba(29,26,23,.14)"/><text x="380.0" y="290.0" class="ax" text-anchor="middle">2022</text><text x="590.0" y="290.0" class="ax" text-anchor="middle">2025</text><line x1="380.0" y1="244.8" x2="590.0" y2="240.8" stroke="#b8321f" stroke-width="2"/><circle cx="380.0" cy="244.8" r="3.2" fill="#b8321f"/><circle cx="590.0" cy="240.8" r="4" fill="#b8321f"/><text x="598.0" y="258.8" class="val" text-anchor="start" fill="#b8321f">2.5</text><line x1="380.0" y1="241.8" x2="590.0" y2="225.6" stroke="#2a6c9e" stroke-width="3"/><circle cx="380.0" cy="241.8" r="3.2" fill="#2a6c9e"/><circle cx="590.0" cy="225.6" r="4" fill="#2a6c9e"/><text x="598.0" y="227.6" class="val" text-anchor="start" fill="#2a6c9e">4.0</text><text x="372.0" y="235.8" class="vals" text-anchor="end" fill="#2a6c9e">2.4</text><text x="372.0" y="256.8" class="vals" text-anchor="end" fill="#b8321f">2.1</text></svg></div><div class="chart n"><svg viewBox="0 0 360 300" role="img" aria-label="In rent-stabilized buildings that cut fuel, no-heat complaints per 100 apartments rose from 11.0 to 19.9; in steady stabilized buildings they stayed at 10.6."><text x="28.0" y="16.0" class="lab" text-anchor="start" fill="#1d1a17">Rent-stabilized</text><line x1="28.0" x2="28.0" y1="40" y2="270" stroke="rgba(29,26,23,.14)"/><line x1="122.0" x2="122.0" y1="40" y2="270" stroke="rgba(29,26,23,.14)"/><text x="28.0" y="290.0" class="ax" text-anchor="middle">2022</text><text x="122.0" y="290.0" class="ax" text-anchor="middle">2025</text><line x1="28.0" y1="158.0" x2="122.0" y2="159.0" stroke="#b8321f" stroke-width="2"/><circle cx="28.0" cy="158.0" r="3.2" fill="#b8321f"/><circle cx="122.0" cy="159.0" r="4" fill="#b8321f"/><text x="130.0" y="165.0" class="val" text-anchor="start" fill="#b8321f">10.6</text><line x1="28.0" y1="155.0" x2="122.0" y2="65.2" stroke="#2a6c9e" stroke-width="3"/><circle cx="28.0" cy="155.0" r="3.2" fill="#2a6c9e"/><circle cx="122.0" cy="65.2" r="4" fill="#2a6c9e"/><text x="130.0" y="71.2" class="val" text-anchor="start" fill="#2a6c9e">19.9</text><text x="20.0" y="149.0" class="vals" text-anchor="end" fill="#2a6c9e">11.0</text><text x="20.0" y="170.0" class="vals" text-anchor="end" fill="#b8321f">10.7</text><text x="208.0" y="16.0" class="lab" text-anchor="start" fill="#1d1a17">Other buildings</text><line x1="208.0" x2="208.0" y1="40" y2="270" stroke="rgba(29,26,23,.14)"/><line x1="302.0" x2="302.0" y1="40" y2="270" stroke="rgba(29,26,23,.14)"/><text x="208.0" y="290.0" class="ax" text-anchor="middle">2022</text><text x="302.0" y="290.0" class="ax" text-anchor="middle">2025</text><line x1="208.0" y1="244.8" x2="302.0" y2="240.8" stroke="#b8321f" stroke-width="2"/><circle cx="208.0" cy="244.8" r="3.2" fill="#b8321f"/><circle cx="302.0" cy="240.8" r="4" fill="#b8321f"/><text x="310.0" y="258.8" class="val" text-anchor="start" fill="#b8321f">2.5</text><line x1="208.0" y1="241.8" x2="302.0" y2="225.6" stroke="#2a6c9e" stroke-width="3"/><circle cx="208.0" cy="241.8" r="3.2" fill="#2a6c9e"/><circle cx="302.0" cy="225.6" r="4" fill="#2a6c9e"/><text x="310.0" y="227.6" class="val" text-anchor="start" fill="#2a6c9e">4.0</text><text x="200.0" y="235.8" class="vals" text-anchor="end" fill="#2a6c9e">2.4</text><text x="200.0" y="256.8" class="vals" text-anchor="end" fill="#b8321f">2.1</text></svg></div></div>
       <p class="src">Rent-stabilized: more than 35% of units stabilized on 2024 Department of Finance tax bills, via JustFix</p>
     </figure>
   </div>
@@ -177,9 +267,10 @@ footer a{text-decoration:none}
     <p>A building's boiler should burn more when it gets colder. The city also publishes monthly energy use, and in a sample of about 300 of these buildings, that's no longer true for the ones that cut.</p>
     <p>December 2025 was the coldest December in 25 years at LaGuardia Airport. The steady buildings burned 28% more fuel that month than they had in December 2023. The buildings that cut burned 4% more.</p>
     <figure>
-      <p class="ft">Fuel burned in December, compared with December 2023</p>
-      <p class="fs">Gas, oil and steam. Sample of 155 buildings that cut and 157 that held steady. December 2023 = 100.</p>
-      <div class="chart w"><svg viewBox="0 0 680 300" role="img" aria-label="December fuel use: steady buildings burned 28 percent more in the cold December of 2025 than in 2023; buildings that cut burned 4 percent more."><line x1="40" x2="540" y1="205.5" y2="205.5" stroke="rgba(29,26,23,.14)"/><text x="32.0" y="209.5" class="ax" text-anchor="end">100</text><line x1="40" x2="540" y1="147.0" y2="147.0" stroke="rgba(29,26,23,.14)"/><text x="32.0" y="151.0" class="ax" text-anchor="end">110</text><line x1="40" x2="540" y1="88.5" y2="88.5" stroke="rgba(29,26,23,.14)"/><text x="32.0" y="92.5" class="ax" text-anchor="end">120</text><line x1="40" x2="540" y1="30.0" y2="30.0" stroke="rgba(29,26,23,.14)"/><text x="32.0" y="34.0" class="ax" text-anchor="end">130</text><text x="40.0" y="290.0" class="ax" text-anchor="middle">Dec 2023</text><text x="285.0" y="290.0" class="ax" text-anchor="middle">Dec 2024</text><text x="530.0" y="290.0" class="ax" text-anchor="middle">Dec 2025</text><path d="M40.0,205.5 L285.0,127.8 L530.0,39.8" fill="none" stroke="#b8321f" stroke-width="2"/><circle cx="40.0" cy="205.5" r="3.2" fill="#b8321f"/><circle cx="285.0" cy="127.8" r="3.2" fill="#b8321f"/><circle cx="530.0" cy="39.8" r="3.2" fill="#b8321f"/><text x="540.0" y="44.8" class="lab" text-anchor="start" fill="#b8321f">Steady +28%</text><path d="M40.0,205.5 L285.0,179.4 L530.0,179.4" fill="none" stroke="#2a6c9e" stroke-width="3"/><circle cx="40.0" cy="205.5" r="3.2" fill="#2a6c9e"/><circle cx="285.0" cy="179.4" r="3.2" fill="#2a6c9e"/><circle cx="530.0" cy="179.4" r="3.2" fill="#2a6c9e"/><text x="540.0" y="184.4" class="lab" text-anchor="start" fill="#2a6c9e">Cut fuel +4%</text><text x="530.0" y="24.2" class="note" text-anchor="end" fill="#6d655c">Coldest December in 25 years at LaGuardia</text></svg></div><div class="chart n"><svg viewBox="0 0 360 300" role="img" aria-label="December fuel use: steady buildings burned 28 percent more in the cold December of 2025 than in 2023; buildings that cut burned 4 percent more."><line x1="30" x2="274" y1="205.5" y2="205.5" stroke="rgba(29,26,23,.14)"/><text x="22.0" y="209.5" class="ax" text-anchor="end">100</text><line x1="30" x2="274" y1="147.0" y2="147.0" stroke="rgba(29,26,23,.14)"/><text x="22.0" y="151.0" class="ax" text-anchor="end">110</text><line x1="30" x2="274" y1="88.5" y2="88.5" stroke="rgba(29,26,23,.14)"/><text x="22.0" y="92.5" class="ax" text-anchor="end">120</text><line x1="30" x2="274" y1="30.0" y2="30.0" stroke="rgba(29,26,23,.14)"/><text x="22.0" y="34.0" class="ax" text-anchor="end">130</text><text x="30.0" y="290.0" class="ax" text-anchor="middle">Dec ’23</text><text x="147.0" y="290.0" class="ax" text-anchor="middle">Dec ’24</text><text x="264.0" y="290.0" class="ax" text-anchor="middle">Dec ’25</text><path d="M30.0,205.5 L147.0,127.8 L264.0,39.8" fill="none" stroke="#b8321f" stroke-width="2"/><circle cx="30.0" cy="205.5" r="3.2" fill="#b8321f"/><circle cx="147.0" cy="127.8" r="3.2" fill="#b8321f"/><circle cx="264.0" cy="39.8" r="3.2" fill="#b8321f"/><text x="274.0" y="44.8" class="lab" text-anchor="start" fill="#b8321f">Steady +28%</text><path d="M30.0,205.5 L147.0,179.4 L264.0,179.4" fill="none" stroke="#2a6c9e" stroke-width="3"/><circle cx="30.0" cy="205.5" r="3.2" fill="#2a6c9e"/><circle cx="147.0" cy="179.4" r="3.2" fill="#2a6c9e"/><circle cx="264.0" cy="179.4" r="3.2" fill="#2a6c9e"/><text x="274.0" y="184.4" class="lab" text-anchor="start" fill="#2a6c9e">Cut +4%</text><text x="264.0" y="24.2" class="note" text-anchor="end" fill="#6d655c">Coldest Dec. in 25 yrs</text></svg></div>
+      <p class="ft">Fuel burned, compared with the same month in 2023</p>
+      <p class="fs">Gas, oil and steam. Sample of 155 buildings that cut and 157 that held steady. 2023 = 100. Pick a month.</p>
+      <div class="chips" role="group" aria-label="Month"><button type="button" data-m="January" aria-pressed="false">January</button><button type="button" data-m="November" aria-pressed="false">November</button><button type="button" data-m="December" aria-pressed="true">December</button><button type="button" data-m="July" aria-pressed="false">July</button></div>
+      <div class="chart" data-chart="fuel" data-label="Fuel burned by month compared with 2023"><div class="chart w"><svg viewBox="0 0 680 300" role="img" aria-label="December fuel use: steady buildings burned 28 percent more in the cold December of 2025 than in 2023; buildings that cut burned 4 percent more."><line x1="40" x2="540" y1="205.5" y2="205.5" stroke="rgba(29,26,23,.14)"/><text x="32.0" y="209.5" class="ax" text-anchor="end">100</text><line x1="40" x2="540" y1="147.0" y2="147.0" stroke="rgba(29,26,23,.14)"/><text x="32.0" y="151.0" class="ax" text-anchor="end">110</text><line x1="40" x2="540" y1="88.5" y2="88.5" stroke="rgba(29,26,23,.14)"/><text x="32.0" y="92.5" class="ax" text-anchor="end">120</text><line x1="40" x2="540" y1="30.0" y2="30.0" stroke="rgba(29,26,23,.14)"/><text x="32.0" y="34.0" class="ax" text-anchor="end">130</text><text x="40.0" y="290.0" class="ax" text-anchor="middle">Dec 2023</text><text x="285.0" y="290.0" class="ax" text-anchor="middle">Dec 2024</text><text x="530.0" y="290.0" class="ax" text-anchor="middle">Dec 2025</text><path d="M40.0,205.5 L285.0,127.8 L530.0,39.8" fill="none" stroke="#b8321f" stroke-width="2"/><circle cx="40.0" cy="205.5" r="3.2" fill="#b8321f"/><circle cx="285.0" cy="127.8" r="3.2" fill="#b8321f"/><circle cx="530.0" cy="39.8" r="3.2" fill="#b8321f"/><text x="540.0" y="44.8" class="lab" text-anchor="start" fill="#b8321f">Steady +28%</text><path d="M40.0,205.5 L285.0,179.4 L530.0,179.4" fill="none" stroke="#2a6c9e" stroke-width="3"/><circle cx="40.0" cy="205.5" r="3.2" fill="#2a6c9e"/><circle cx="285.0" cy="179.4" r="3.2" fill="#2a6c9e"/><circle cx="530.0" cy="179.4" r="3.2" fill="#2a6c9e"/><text x="540.0" y="184.4" class="lab" text-anchor="start" fill="#2a6c9e">Cut fuel +4%</text><text x="530.0" y="24.2" class="note" text-anchor="end" fill="#6d655c">Coldest December in 25 years at LaGuardia</text></svg></div><div class="chart n"><svg viewBox="0 0 360 300" role="img" aria-label="December fuel use: steady buildings burned 28 percent more in the cold December of 2025 than in 2023; buildings that cut burned 4 percent more."><line x1="30" x2="274" y1="205.5" y2="205.5" stroke="rgba(29,26,23,.14)"/><text x="22.0" y="209.5" class="ax" text-anchor="end">100</text><line x1="30" x2="274" y1="147.0" y2="147.0" stroke="rgba(29,26,23,.14)"/><text x="22.0" y="151.0" class="ax" text-anchor="end">110</text><line x1="30" x2="274" y1="88.5" y2="88.5" stroke="rgba(29,26,23,.14)"/><text x="22.0" y="92.5" class="ax" text-anchor="end">120</text><line x1="30" x2="274" y1="30.0" y2="30.0" stroke="rgba(29,26,23,.14)"/><text x="22.0" y="34.0" class="ax" text-anchor="end">130</text><text x="30.0" y="290.0" class="ax" text-anchor="middle">Dec ’23</text><text x="147.0" y="290.0" class="ax" text-anchor="middle">Dec ’24</text><text x="264.0" y="290.0" class="ax" text-anchor="middle">Dec ’25</text><path d="M30.0,205.5 L147.0,127.8 L264.0,39.8" fill="none" stroke="#b8321f" stroke-width="2"/><circle cx="30.0" cy="205.5" r="3.2" fill="#b8321f"/><circle cx="147.0" cy="127.8" r="3.2" fill="#b8321f"/><circle cx="264.0" cy="39.8" r="3.2" fill="#b8321f"/><text x="274.0" y="44.8" class="lab" text-anchor="start" fill="#b8321f">Steady +28%</text><path d="M30.0,205.5 L147.0,179.4 L264.0,179.4" fill="none" stroke="#2a6c9e" stroke-width="3"/><circle cx="30.0" cy="205.5" r="3.2" fill="#2a6c9e"/><circle cx="147.0" cy="179.4" r="3.2" fill="#2a6c9e"/><circle cx="264.0" cy="179.4" r="3.2" fill="#2a6c9e"/><text x="274.0" y="184.4" class="lab" text-anchor="start" fill="#2a6c9e">Cut +4%</text><text x="264.0" y="24.2" class="note" text-anchor="end" fill="#6d655c">Coldest Dec. in 25 yrs</text></svg></div></div>
       <p class="src">NYC energy benchmarking, monthly data (Local Law 84) · Weather: Northeast Regional Climate Center</p>
     </figure>
     <p>In summer, when the fuel goes mostly to hot water, use at the cut buildings fell about 40% between 2023 and 2025. At the steady buildings it barely changed.</p>
@@ -194,7 +285,7 @@ footer a{text-decoration:none}
     <figure>
       <p class="ft">For every 100 no-heat complaints at steady buildings</p>
       <p class="fs">How many the buildings that cut had, per apartment, by heating season</p>
-      <div class="chart w"><svg viewBox="0 0 680 270" role="img" aria-label="For every 100 no-heat complaints per apartment in steady buildings, buildings that cut fuel had 116 in fall 2023 and 197 in fall 2025."><line x1="16" x2="664" y1="194.5" y2="194.5" stroke="#b8321f" stroke-dasharray="3 4"/><text x="16.0" y="212.5" class="note" text-anchor="start" fill="#b8321f">Steady buildings = 100</text><path d="M46.0,169.7 L193.0,132.5 L340.0,87.6 L487.0,69.0 L634.0,44.1" fill="none" stroke="#2a6c9e" stroke-width="3"/><circle cx="46.0" cy="169.7" r="4" fill="#2a6c9e"/><text x="46.0" y="157.7" class="val" text-anchor="middle" fill="#2a6c9e">116</text><text x="46.0" y="244.0" class="ax" text-anchor="middle">Fall</text><text x="46.0" y="260.0" class="ax" text-anchor="middle">2023</text><circle cx="193.0" cy="132.5" r="4" fill="#2a6c9e"/><text x="193.0" y="120.5" class="val" text-anchor="middle" fill="#2a6c9e">140</text><text x="193.0" y="244.0" class="ax" text-anchor="middle">Winter</text><text x="193.0" y="260.0" class="ax" text-anchor="middle">2024</text><circle cx="340.0" cy="87.6" r="4" fill="#2a6c9e"/><text x="340.0" y="75.6" class="val" text-anchor="middle" fill="#2a6c9e">169</text><text x="340.0" y="244.0" class="ax" text-anchor="middle">Fall</text><text x="340.0" y="260.0" class="ax" text-anchor="middle">2024</text><circle cx="487.0" cy="69.0" r="4" fill="#2a6c9e"/><text x="487.0" y="57.0" class="val" text-anchor="middle" fill="#2a6c9e">181</text><text x="487.0" y="244.0" class="ax" text-anchor="middle">Winter</text><text x="487.0" y="260.0" class="ax" text-anchor="middle">2025</text><circle cx="634.0" cy="44.1" r="4" fill="#2a6c9e"/><text x="634.0" y="32.1" class="val" text-anchor="middle" fill="#2a6c9e">197</text><text x="634.0" y="244.0" class="ax" text-anchor="middle">Fall</text><text x="634.0" y="260.0" class="ax" text-anchor="middle">2025</text></svg></div><div class="chart n"><svg viewBox="0 0 360 270" role="img" aria-label="For every 100 no-heat complaints per apartment in steady buildings, buildings that cut fuel had 116 in fall 2023 and 197 in fall 2025."><line x1="16" x2="344" y1="194.5" y2="194.5" stroke="#b8321f" stroke-dasharray="3 4"/><text x="16.0" y="212.5" class="note" text-anchor="start" fill="#b8321f">Steady buildings = 100</text><path d="M46.0,169.7 L113.0,132.5 L180.0,87.6 L247.0,69.0 L314.0,44.1" fill="none" stroke="#2a6c9e" stroke-width="3"/><circle cx="46.0" cy="169.7" r="4" fill="#2a6c9e"/><text x="46.0" y="157.7" class="val" text-anchor="middle" fill="#2a6c9e">116</text><text x="46.0" y="244.0" class="ax" text-anchor="middle">Fall</text><text x="46.0" y="260.0" class="ax" text-anchor="middle">2023</text><circle cx="113.0" cy="132.5" r="4" fill="#2a6c9e"/><text x="113.0" y="120.5" class="val" text-anchor="middle" fill="#2a6c9e">140</text><text x="113.0" y="244.0" class="ax" text-anchor="middle">Winter</text><text x="113.0" y="260.0" class="ax" text-anchor="middle">2024</text><circle cx="180.0" cy="87.6" r="4" fill="#2a6c9e"/><text x="180.0" y="75.6" class="val" text-anchor="middle" fill="#2a6c9e">169</text><text x="180.0" y="244.0" class="ax" text-anchor="middle">Fall</text><text x="180.0" y="260.0" class="ax" text-anchor="middle">2024</text><circle cx="247.0" cy="69.0" r="4" fill="#2a6c9e"/><text x="247.0" y="57.0" class="val" text-anchor="middle" fill="#2a6c9e">181</text><text x="247.0" y="244.0" class="ax" text-anchor="middle">Winter</text><text x="247.0" y="260.0" class="ax" text-anchor="middle">2025</text><circle cx="314.0" cy="44.1" r="4" fill="#2a6c9e"/><text x="314.0" y="32.1" class="val" text-anchor="middle" fill="#2a6c9e">197</text><text x="314.0" y="244.0" class="ax" text-anchor="middle">Fall</text><text x="314.0" y="260.0" class="ax" text-anchor="middle">2025</text></svg></div>
+      <div class="chart" data-chart="gap" data-label="Complaints at cut buildings per 100 at steady buildings, by season"><div class="chart w"><svg viewBox="0 0 680 270" role="img" aria-label="For every 100 no-heat complaints per apartment in steady buildings, buildings that cut fuel had 116 in fall 2023 and 197 in fall 2025."><line x1="16" x2="664" y1="194.5" y2="194.5" stroke="#b8321f" stroke-dasharray="3 4"/><text x="16.0" y="212.5" class="note" text-anchor="start" fill="#b8321f">Steady buildings = 100</text><path d="M46.0,169.7 L193.0,132.5 L340.0,87.6 L487.0,69.0 L634.0,44.1" fill="none" stroke="#2a6c9e" stroke-width="3"/><circle cx="46.0" cy="169.7" r="4" fill="#2a6c9e"/><text x="46.0" y="157.7" class="val" text-anchor="middle" fill="#2a6c9e">116</text><text x="46.0" y="244.0" class="ax" text-anchor="middle">Fall</text><text x="46.0" y="260.0" class="ax" text-anchor="middle">2023</text><circle cx="193.0" cy="132.5" r="4" fill="#2a6c9e"/><text x="193.0" y="120.5" class="val" text-anchor="middle" fill="#2a6c9e">140</text><text x="193.0" y="244.0" class="ax" text-anchor="middle">Winter</text><text x="193.0" y="260.0" class="ax" text-anchor="middle">2024</text><circle cx="340.0" cy="87.6" r="4" fill="#2a6c9e"/><text x="340.0" y="75.6" class="val" text-anchor="middle" fill="#2a6c9e">169</text><text x="340.0" y="244.0" class="ax" text-anchor="middle">Fall</text><text x="340.0" y="260.0" class="ax" text-anchor="middle">2024</text><circle cx="487.0" cy="69.0" r="4" fill="#2a6c9e"/><text x="487.0" y="57.0" class="val" text-anchor="middle" fill="#2a6c9e">181</text><text x="487.0" y="244.0" class="ax" text-anchor="middle">Winter</text><text x="487.0" y="260.0" class="ax" text-anchor="middle">2025</text><circle cx="634.0" cy="44.1" r="4" fill="#2a6c9e"/><text x="634.0" y="32.1" class="val" text-anchor="middle" fill="#2a6c9e">197</text><text x="634.0" y="244.0" class="ax" text-anchor="middle">Fall</text><text x="634.0" y="260.0" class="ax" text-anchor="middle">2025</text></svg></div><div class="chart n"><svg viewBox="0 0 360 270" role="img" aria-label="For every 100 no-heat complaints per apartment in steady buildings, buildings that cut fuel had 116 in fall 2023 and 197 in fall 2025."><line x1="16" x2="344" y1="194.5" y2="194.5" stroke="#b8321f" stroke-dasharray="3 4"/><text x="16.0" y="212.5" class="note" text-anchor="start" fill="#b8321f">Steady buildings = 100</text><path d="M46.0,169.7 L113.0,132.5 L180.0,87.6 L247.0,69.0 L314.0,44.1" fill="none" stroke="#2a6c9e" stroke-width="3"/><circle cx="46.0" cy="169.7" r="4" fill="#2a6c9e"/><text x="46.0" y="157.7" class="val" text-anchor="middle" fill="#2a6c9e">116</text><text x="46.0" y="244.0" class="ax" text-anchor="middle">Fall</text><text x="46.0" y="260.0" class="ax" text-anchor="middle">2023</text><circle cx="113.0" cy="132.5" r="4" fill="#2a6c9e"/><text x="113.0" y="120.5" class="val" text-anchor="middle" fill="#2a6c9e">140</text><text x="113.0" y="244.0" class="ax" text-anchor="middle">Winter</text><text x="113.0" y="260.0" class="ax" text-anchor="middle">2024</text><circle cx="180.0" cy="87.6" r="4" fill="#2a6c9e"/><text x="180.0" y="75.6" class="val" text-anchor="middle" fill="#2a6c9e">169</text><text x="180.0" y="244.0" class="ax" text-anchor="middle">Fall</text><text x="180.0" y="260.0" class="ax" text-anchor="middle">2024</text><circle cx="247.0" cy="69.0" r="4" fill="#2a6c9e"/><text x="247.0" y="57.0" class="val" text-anchor="middle" fill="#2a6c9e">181</text><text x="247.0" y="244.0" class="ax" text-anchor="middle">Winter</text><text x="247.0" y="260.0" class="ax" text-anchor="middle">2025</text><circle cx="314.0" cy="44.1" r="4" fill="#2a6c9e"/><text x="314.0" y="32.1" class="val" text-anchor="middle" fill="#2a6c9e">197</text><text x="314.0" y="244.0" class="ax" text-anchor="middle">Fall</text><text x="314.0" y="260.0" class="ax" text-anchor="middle">2025</text></svg></div></div>
       <p class="src">Fall: Oct.–Dec. Winter: Jan.–Apr.</p>
     </figure>
   </div>
@@ -212,7 +303,7 @@ footer a{text-decoration:none}
     <figure>
       <p class="ft">2025 no-heat complaints per 100 apartments, by earlier history</p>
       <p class="fs"><span class="cold">Cut energy use</span> and <span class="warm">held steady</span>, grouped by complaints in 2022–23. Log scale.</p>
-      <div class="chart w"><svg viewBox="0 0 680 256" role="img" aria-label="Matched on their earlier complaint history, buildings that cut fuel had 1.6 to 3.4 times the 2025 no-heat complaints of steady buildings."><line x1="250.8" x2="250.8" y1="26" y2="250" stroke="rgba(29,26,23,.14)"/><text x="250.8" y="16.0" class="ax" text-anchor="middle">1</text><line x1="347.2" x2="347.2" y1="26" y2="250" stroke="rgba(29,26,23,.14)"/><text x="347.2" y="16.0" class="ax" text-anchor="middle">3</text><line x1="452.8" x2="452.8" y1="26" y2="250" stroke="rgba(29,26,23,.14)"/><text x="452.8" y="16.0" class="ax" text-anchor="middle">10</text><line x1="549.2" x2="549.2" y1="26" y2="250" stroke="rgba(29,26,23,.14)"/><text x="549.2" y="16.0" class="ax" text-anchor="middle">30</text><text x="0.0" y="48.0" class="lab" text-anchor="start" fill="#1d1a17">0 complaints</text><text x="0.0" y="66.0" class="ax" text-anchor="start">in 2022–23</text><line x1="219.5" x2="327.6" y1="52" y2="52" stroke="rgba(29,26,23,.25)" stroke-width="2"/><circle cx="219.5" cy="52" r="5" fill="#b8321f"/><circle cx="327.6" cy="52" r="6" fill="#2a6c9e"/><text x="339.6" y="57.0" class="val" text-anchor="start" fill="#2a6c9e">3.4×</text><text x="0.0" y="102.0" class="lab" text-anchor="start" fill="#1d1a17">1–5 complaints</text><text x="0.0" y="120.0" class="ax" text-anchor="start">in 2022–23</text><line x1="370.2" x2="438.6" y1="106" y2="106" stroke="rgba(29,26,23,.25)" stroke-width="2"/><circle cx="370.2" cy="106" r="5" fill="#b8321f"/><circle cx="438.6" cy="106" r="6" fill="#2a6c9e"/><text x="450.6" y="111.0" class="val" text-anchor="start" fill="#2a6c9e">2.2×</text><text x="0.0" y="156.0" class="lab" text-anchor="start" fill="#1d1a17">6–20 complaints</text><text x="0.0" y="174.0" class="ax" text-anchor="start">in 2022–23</text><line x1="442.6" x2="492.4" y1="160" y2="160" stroke="rgba(29,26,23,.25)" stroke-width="2"/><circle cx="442.6" cy="160" r="5" fill="#b8321f"/><circle cx="492.4" cy="160" r="6" fill="#2a6c9e"/><text x="504.4" y="165.0" class="val" text-anchor="start" fill="#2a6c9e">1.8×</text><text x="0.0" y="210.0" class="lab" text-anchor="start" fill="#1d1a17">21+ complaints</text><text x="0.0" y="228.0" class="ax" text-anchor="start">in 2022–23</text><line x1="545.3" x2="588.9" y1="214" y2="214" stroke="rgba(29,26,23,.25)" stroke-width="2"/><circle cx="545.3" cy="214" r="5" fill="#b8321f"/><circle cx="588.9" cy="214" r="6" fill="#2a6c9e"/><text x="600.9" y="219.0" class="val" text-anchor="start" fill="#2a6c9e">1.6×</text></svg></div><div class="chart n"><svg viewBox="0 0 360 256" role="img" aria-label="Matched on their earlier complaint history, buildings that cut fuel had 1.6 to 3.4 times the 2025 no-heat complaints of steady buildings."><line x1="146.7" x2="146.7" y1="26" y2="250" stroke="rgba(29,26,23,.14)"/><text x="146.7" y="16.0" class="ax" text-anchor="middle">1</text><line x1="192.1" x2="192.1" y1="26" y2="250" stroke="rgba(29,26,23,.14)"/><text x="192.1" y="16.0" class="ax" text-anchor="middle">3</text><line x1="241.9" x2="241.9" y1="26" y2="250" stroke="rgba(29,26,23,.14)"/><text x="241.9" y="16.0" class="ax" text-anchor="middle">10</text><line x1="287.3" x2="287.3" y1="26" y2="250" stroke="rgba(29,26,23,.14)"/><text x="287.3" y="16.0" class="ax" text-anchor="middle">30</text><text x="0.0" y="48.0" class="lab" text-anchor="start" fill="#1d1a17">0</text><line x1="131.9" x2="182.9" y1="52" y2="52" stroke="rgba(29,26,23,.25)" stroke-width="2"/><circle cx="131.9" cy="52" r="5" fill="#b8321f"/><circle cx="182.9" cy="52" r="6" fill="#2a6c9e"/><text x="194.9" y="57.0" class="val" text-anchor="start" fill="#2a6c9e">3.4×</text><text x="0.0" y="102.0" class="lab" text-anchor="start" fill="#1d1a17">1–5</text><line x1="203.0" x2="235.2" y1="106" y2="106" stroke="rgba(29,26,23,.25)" stroke-width="2"/><circle cx="203.0" cy="106" r="5" fill="#b8321f"/><circle cx="235.2" cy="106" r="6" fill="#2a6c9e"/><text x="247.2" y="111.0" class="val" text-anchor="start" fill="#2a6c9e">2.2×</text><text x="0.0" y="156.0" class="lab" text-anchor="start" fill="#1d1a17">6–20</text><line x1="237.1" x2="260.6" y1="160" y2="160" stroke="rgba(29,26,23,.25)" stroke-width="2"/><circle cx="237.1" cy="160" r="5" fill="#b8321f"/><circle cx="260.6" cy="160" r="6" fill="#2a6c9e"/><text x="272.6" y="165.0" class="val" text-anchor="start" fill="#2a6c9e">1.8×</text><text x="0.0" y="210.0" class="lab" text-anchor="start" fill="#1d1a17">21+</text><line x1="285.5" x2="306.1" y1="214" y2="214" stroke="rgba(29,26,23,.25)" stroke-width="2"/><circle cx="285.5" cy="214" r="5" fill="#b8321f"/><circle cx="306.1" cy="214" r="6" fill="#2a6c9e"/><text x="318.1" y="219.0" class="val" text-anchor="start" fill="#2a6c9e">1.6×</text></svg></div>
+      <div class="chart" data-chart="matched" data-label="2025 complaints by earlier complaint history"><div class="chart w"><svg viewBox="0 0 680 256" role="img" aria-label="Matched on their earlier complaint history, buildings that cut fuel had 1.6 to 3.4 times the 2025 no-heat complaints of steady buildings."><line x1="250.8" x2="250.8" y1="26" y2="250" stroke="rgba(29,26,23,.14)"/><text x="250.8" y="16.0" class="ax" text-anchor="middle">1</text><line x1="347.2" x2="347.2" y1="26" y2="250" stroke="rgba(29,26,23,.14)"/><text x="347.2" y="16.0" class="ax" text-anchor="middle">3</text><line x1="452.8" x2="452.8" y1="26" y2="250" stroke="rgba(29,26,23,.14)"/><text x="452.8" y="16.0" class="ax" text-anchor="middle">10</text><line x1="549.2" x2="549.2" y1="26" y2="250" stroke="rgba(29,26,23,.14)"/><text x="549.2" y="16.0" class="ax" text-anchor="middle">30</text><text x="0.0" y="48.0" class="lab" text-anchor="start" fill="#1d1a17">0 complaints</text><text x="0.0" y="66.0" class="ax" text-anchor="start">in 2022–23</text><line x1="219.5" x2="327.6" y1="52" y2="52" stroke="rgba(29,26,23,.25)" stroke-width="2"/><circle cx="219.5" cy="52" r="5" fill="#b8321f"/><circle cx="327.6" cy="52" r="6" fill="#2a6c9e"/><text x="339.6" y="57.0" class="val" text-anchor="start" fill="#2a6c9e">3.4×</text><text x="0.0" y="102.0" class="lab" text-anchor="start" fill="#1d1a17">1–5 complaints</text><text x="0.0" y="120.0" class="ax" text-anchor="start">in 2022–23</text><line x1="370.2" x2="438.6" y1="106" y2="106" stroke="rgba(29,26,23,.25)" stroke-width="2"/><circle cx="370.2" cy="106" r="5" fill="#b8321f"/><circle cx="438.6" cy="106" r="6" fill="#2a6c9e"/><text x="450.6" y="111.0" class="val" text-anchor="start" fill="#2a6c9e">2.2×</text><text x="0.0" y="156.0" class="lab" text-anchor="start" fill="#1d1a17">6–20 complaints</text><text x="0.0" y="174.0" class="ax" text-anchor="start">in 2022–23</text><line x1="442.6" x2="492.4" y1="160" y2="160" stroke="rgba(29,26,23,.25)" stroke-width="2"/><circle cx="442.6" cy="160" r="5" fill="#b8321f"/><circle cx="492.4" cy="160" r="6" fill="#2a6c9e"/><text x="504.4" y="165.0" class="val" text-anchor="start" fill="#2a6c9e">1.8×</text><text x="0.0" y="210.0" class="lab" text-anchor="start" fill="#1d1a17">21+ complaints</text><text x="0.0" y="228.0" class="ax" text-anchor="start">in 2022–23</text><line x1="545.3" x2="588.9" y1="214" y2="214" stroke="rgba(29,26,23,.25)" stroke-width="2"/><circle cx="545.3" cy="214" r="5" fill="#b8321f"/><circle cx="588.9" cy="214" r="6" fill="#2a6c9e"/><text x="600.9" y="219.0" class="val" text-anchor="start" fill="#2a6c9e">1.6×</text></svg></div><div class="chart n"><svg viewBox="0 0 360 256" role="img" aria-label="Matched on their earlier complaint history, buildings that cut fuel had 1.6 to 3.4 times the 2025 no-heat complaints of steady buildings."><line x1="146.7" x2="146.7" y1="26" y2="250" stroke="rgba(29,26,23,.14)"/><text x="146.7" y="16.0" class="ax" text-anchor="middle">1</text><line x1="192.1" x2="192.1" y1="26" y2="250" stroke="rgba(29,26,23,.14)"/><text x="192.1" y="16.0" class="ax" text-anchor="middle">3</text><line x1="241.9" x2="241.9" y1="26" y2="250" stroke="rgba(29,26,23,.14)"/><text x="241.9" y="16.0" class="ax" text-anchor="middle">10</text><line x1="287.3" x2="287.3" y1="26" y2="250" stroke="rgba(29,26,23,.14)"/><text x="287.3" y="16.0" class="ax" text-anchor="middle">30</text><text x="0.0" y="48.0" class="lab" text-anchor="start" fill="#1d1a17">0</text><line x1="131.9" x2="182.9" y1="52" y2="52" stroke="rgba(29,26,23,.25)" stroke-width="2"/><circle cx="131.9" cy="52" r="5" fill="#b8321f"/><circle cx="182.9" cy="52" r="6" fill="#2a6c9e"/><text x="194.9" y="57.0" class="val" text-anchor="start" fill="#2a6c9e">3.4×</text><text x="0.0" y="102.0" class="lab" text-anchor="start" fill="#1d1a17">1–5</text><line x1="203.0" x2="235.2" y1="106" y2="106" stroke="rgba(29,26,23,.25)" stroke-width="2"/><circle cx="203.0" cy="106" r="5" fill="#b8321f"/><circle cx="235.2" cy="106" r="6" fill="#2a6c9e"/><text x="247.2" y="111.0" class="val" text-anchor="start" fill="#2a6c9e">2.2×</text><text x="0.0" y="156.0" class="lab" text-anchor="start" fill="#1d1a17">6–20</text><line x1="237.1" x2="260.6" y1="160" y2="160" stroke="rgba(29,26,23,.25)" stroke-width="2"/><circle cx="237.1" cy="160" r="5" fill="#b8321f"/><circle cx="260.6" cy="160" r="6" fill="#2a6c9e"/><text x="272.6" y="165.0" class="val" text-anchor="start" fill="#2a6c9e">1.8×</text><text x="0.0" y="210.0" class="lab" text-anchor="start" fill="#1d1a17">21+</text><line x1="285.5" x2="306.1" y1="214" y2="214" stroke="rgba(29,26,23,.25)" stroke-width="2"/><circle cx="285.5" cy="214" r="5" fill="#b8321f"/><circle cx="306.1" cy="214" r="6" fill="#2a6c9e"/><text x="318.1" y="219.0" class="val" text-anchor="start" fill="#2a6c9e">1.6×</text></svg></div></div>
     </figure>
   </div>
 </section>
@@ -231,7 +322,7 @@ footer a{text-decoration:none}
   <div class="body">
     <h2>Six of the buildings</h2>
     <figure>
-    <table>
+    <table id="six">
     <thead><tr><th>Building</th><th class="hide">Apts.</th><th>Energy use<br>2022–24</th><th>No-heat complaints<br>2022 → 2025</th><th>Heat violations<br>2022 → 2025</th></tr></thead>
     <tbody>
     <tr><td>1270 E. 18th St.<small>Brooklyn</small></td><td class="hide">65</td><td class="cut">−45%</td><td>5<span class="ar">→</span><span class="to">102</span></td><td>0<span class="ar">→</span><span class="to">4</span></td></tr>
@@ -270,5 +361,533 @@ footer a{text-decoration:none}
 </section>
 
 <footer><a href="/" aria-label="Pier home"><svg class="logo" viewBox="0 0 103.91 32" role="img" aria-label="Pier"><path d="M3 7h26v3.6h-26ZM6 10.6h3.6v8.4h-3.6ZM14.2 10.6h3.6v8.4h-3.6ZM22.4 10.6h3.6v8.4h-3.6ZM45.24 4.97h3.56v22.07h-3.56ZM48.81 4.97h11v3.56h-11ZM56.24 8.53h3.56v6.11h-3.56ZM48.81 14.64h11v3.56h-11ZM64.05 4.97h3.56v22.07h-3.56ZM71.86 4.97h3.56v22.07h-3.56ZM75.42 4.97h9.68v3.56h-9.68ZM75.42 14.22h7.29v3.56h-7.29ZM75.42 23.47h9.68v3.56h-9.68ZM89.35 4.97h3.56v22.07h-3.56ZM92.91 4.97h11v3.56h-11ZM100.35 8.53h3.56v6.11h-3.56ZM92.91 14.64h11v3.56h-11ZM95.46 18.21H99.56L103.91 27.03H99.81Z" fill="#1d1a17"/><path d="M6 21.4h3.6v2.6h-3.6ZM14.2 21.4h3.6v4.6h-3.6ZM22.4 21.4h3.6v6.6h-3.6Z" fill="#1d1a17" opacity=".5"/><path d="M1.5 19h29v2.4h-29Z" fill="#2a6c9e"/></svg></a><a href="/stories" data-reload>All stories</a></footer>
+<script>(() => {
+"use strict";
+const SLUG = "/s/less-fuel-colder-apartments/";
+const WARM = "#b8321f", COLD = "#2a6c9e", INK = "#1d1a17", MUTE = "#6d655c";
+const RULE = "rgba(29,26,23,.14)";
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const NS = "http://www.w3.org/2000/svg";
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+
+/** Runs fn(t) for t from 0 to 1 over ms, eased; resolves when done. */
+function tween(ms, fn, e = ease) {
+  if (still) { fn(1); return Promise.resolve(); }
+  return new Promise((done) => {
+    const t0 = performance.now();
+    const step = (now) => {
+      const t = clamp((now - t0) / ms, 0, 1);
+      fn(e(t));
+      if (t < 1) requestAnimationFrame(step); else done();
+    };
+    requestAnimationFrame(step);
+  });
+}
+
+/** Calls fn once, the first time el is a third of the way into view. */
+function onEnter(el, fn) {
+  const io = new IntersectionObserver((es) => {
+    for (const e of es) if (e.isIntersecting) { io.disconnect(); fn(); }
+  }, { rootMargin: "0px 0px -30% 0px" });
+  io.observe(el);
+}
+
+function el(tag, attrs, parent, text) {
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (text != null) n.textContent = text;
+  if (parent) parent.appendChild(n);
+  return n;
+}
+
+const fmt1 = (v) => v.toFixed(1);
+
+/* ---------- the page cools as you read ---------- */
+const root = document.documentElement;
+let cooling = 0;
+function cool() {
+  const max = document.body.scrollHeight - innerHeight;
+  const p = clamp(scrollY / Math.max(1, max), 0, 1);
+  if (Math.abs(p - cooling) > 0.002) { cooling = p; root.style.setProperty("--cool", (p * 100).toFixed(1) + "%"); }
+}
+
+/* ---------- hero: the dial, 2022 to 2025 ---------- */
+const CUT = [6.9, 6.1, 8.7, 12.1], STEADY = [6.2, 5.6, 5.6, 6.4], YEARS = [2022, 2023, 2024, 2025];
+const dial = $("#dial");
+const dialNum = $("#dial-num"), dialSteady = $("#dial-steady"), dialYears = $$("#dial-years span");
+function heroAt(p) {
+  const f = clamp(p, 0, 1) * 3;
+  const i = Math.min(2, Math.floor(f)), t = f - i;
+  const v = lerp(CUT[i], CUT[i + 1], ease(t));
+  const s = lerp(STEADY[i], STEADY[i + 1], ease(t));
+  dialNum.textContent = fmt1(v);
+  dialSteady.textContent = fmt1(s);
+  // colour follows the number: warm at the start, cold at the top of the rise
+  const k = clamp((v - 6.1) / (12.1 - 6.1), 0, 1);
+  dialNum.style.color = k > 0.45 ? COLD : WARM;
+  const near = Math.round(f);
+  dialYears.forEach((y, j) => y.classList.toggle("on", j === near));
+  dial.style.setProperty("--p", p.toFixed(3));
+}
+function hero() {
+  const r = dial.getBoundingClientRect();
+  const span = r.height - innerHeight;
+  heroAt(clamp(-r.top / Math.max(1, span), 0, 1));
+}
+
+/* ---------- the map ---------- */
+const stage = $("#map-stage"), canvas = $("#map"), tip = $("#tip");
+const ctx = canvas.getContext("2d");
+let B = null, LAND = null, W = 0, H = 0, DPR = 1;
+const K = Math.cos(40.7 * Math.PI / 180);
+// camera: centre (lon, lat) and pixels per degree of latitude
+const cam = { lon: -73.93, lat: 40.705, s: 1 };
+const look = { mix: 0, size: 0, hi: 0 }; // 0 = all ink, 1 = cut blue / steady warm; size 0..1; highlight 0..1
+const HI = ["3067370023", "3050530018"]; // 1270 E. 18th St. and 160 Parkside Ave.
+let hiIdx = [], hover = -1, exploring = false;
+
+function fitCity() {
+  const narrow = W < 760;
+  const latSpan = 0.37, lonSpan = 0.37 * K;
+  const usableW = narrow ? W : W * 0.62;
+  const s = Math.min(H * 0.92 / latSpan, usableW / lonSpan * 0.95);
+  return { lon: narrow ? -73.94 : -73.94 - (W * 0.19) / (s * K), lat: narrow ? 40.70 : 40.725, s };
+}
+function brooklyn() {
+  const narrow = W < 760;
+  const s = Math.min(W, H) / 0.085 * (narrow ? 0.9 : 1);
+  return { lon: narrow ? -73.957 : -73.957 - (W * 0.16) / (s * K), lat: 40.638, s };
+}
+const px = (lon, lat) => [W / 2 + (lon - cam.lon) * K * cam.s, H / 2 - (lat - cam.lat) * cam.s];
+
+function size() {
+  DPR = Math.min(2, devicePixelRatio || 1);
+  W = stage.clientWidth; H = stage.clientHeight;
+  canvas.width = W * DPR; canvas.height = H * DPR;
+  canvas.style.width = W + "px"; canvas.style.height = H + "px";
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+
+let dirty = true;
+function draw() {
+  if (!B) return;
+  ctx.clearRect(0, 0, W, H);
+  // land
+  ctx.fillStyle = "rgba(29,26,23,.055)";
+  ctx.strokeStyle = "rgba(29,26,23,.10)";
+  ctx.lineWidth = 1;
+  for (const ring of LAND) {
+    ctx.beginPath();
+    for (let i = 0; i < ring.length; i++) {
+      const [x, y] = px(ring[i][0], ring[i][1]);
+      if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  const zoom = cam.s / fitCity().s;
+  const base = clamp(1.3 * Math.sqrt(zoom), 1.3, 4.2);
+  const n = B.b.length;
+  // steady first, cut on top
+  for (const pass of [0, 1]) {
+    for (let i = 0; i < n; i++) {
+      if (B.k[i] !== pass) continue;
+      const [x, y] = px(B.lon[i], B.lat[i]);
+      if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
+      const cut = B.k[i] === 1;
+      const r = base + look.size * Math.sqrt(B.z[i]) * 0.55 * Math.sqrt(zoom) * (cut ? 1 : 0.9);
+      let a;
+      if (cut) a = lerp(0.42, 0.85, look.mix);
+      else a = lerp(0.42, look.size ? 0.28 : 0.4, look.mix);
+      const col = cut ? mix("#1d1a17", COLD, look.mix) : mix("#1d1a17", WARM, look.mix);
+      const dim = look.hi && !hiIdx.includes(i) ? 1 - look.hi * 0.55 : 1;
+      ctx.globalAlpha = a * dim;
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
+      if (cut && look.size > 0.5 && r > 4) {
+        ctx.globalAlpha = 0.9 * dim; ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 0.8; ctx.stroke();
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+  // labels for the two highlighted buildings
+  if (look.hi > 0.01) {
+    ctx.globalAlpha = look.hi;
+    const labels = ["1270 E. 18th St.", "160 Parkside Ave."];
+    hiIdx.forEach((i, j) => {
+      const [x, y] = px(B.lon[i], B.lat[i]);
+      const r = base + Math.sqrt(B.z[i]) * 0.55 * Math.sqrt(zoom);
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(x, y, r + 4, 0, 6.2832); ctx.stroke();
+      ctx.font = "800 17px Shoulders, sans-serif"; ctx.fillStyle = INK; ctx.textAlign = "left";
+      ctx.lineWidth = 4; ctx.strokeStyle = "rgba(240,236,229,.9)"; ctx.lineJoin = "round";
+      ctx.strokeText(labels[j].toUpperCase(), x + r + 10, y - 2); ctx.fillText(labels[j].toUpperCase(), x + r + 10, y - 2);
+      ctx.font = "400 13px Inst, sans-serif"; ctx.fillStyle = MUTE;
+      const sub = `${B.a[i]} → ${B.z[i]} heat and hot water complaints, 2023 → 2025`;
+      ctx.strokeText(sub, x + r + 10, y + 15); ctx.fillText(sub, x + r + 10, y + 15);
+    });
+    ctx.globalAlpha = 1;
+  }
+  if (hover >= 0) {
+    const [x, y] = px(B.lon[hover], B.lat[hover]);
+    const r = base + look.size * Math.sqrt(B.z[hover]) * 0.55 * Math.sqrt(zoom);
+    ctx.strokeStyle = INK; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x, y, r + 3, 0, 6.2832); ctx.stroke();
+  }
+}
+function frame() { if (dirty) { dirty = false; draw(); } requestAnimationFrame(frame); }
+const hexes = {};
+function mix(a, b, t) {
+  const pa = hexes[a] || (hexes[a] = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16)));
+  const pb = hexes[b] || (hexes[b] = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16)));
+  return `rgb(${pa.map((v, i) => Math.round(lerp(v, pb[i], t))).join(",")})`;
+}
+
+let camTween = 0;
+function goCam(to, ms = 1400) {
+  const from = { ...cam }, id = ++camTween;
+  return tween(ms, (t) => {
+    if (id !== camTween) return;
+    // zoom in log space so the move feels even
+    cam.s = Math.exp(lerp(Math.log(from.s), Math.log(to.s), t));
+    cam.lon = lerp(from.lon, to.lon, t); cam.lat = lerp(from.lat, to.lat, t);
+    dirty = true;
+  });
+}
+const lookTweens = {};
+function goLook(key, to, ms = 900) {
+  const from = look[key], id = (lookTweens[key] = (lookTweens[key] || 0) + 1);
+  return tween(ms, (t) => { if (lookTweens[key] !== id) return; look[key] = lerp(from, to, t); dirty = true; });
+}
+
+const STEPS = {
+  all() { goLook("mix", 0); goLook("size", 0); goLook("hi", 0); goCam(fitCity()); exploring = false; },
+  cut() { goLook("mix", 1); goLook("size", 0); goLook("hi", 0); goCam(fitCity()); exploring = false; },
+  size() { goLook("mix", 1); goLook("size", 1); goLook("hi", 0); goCam(fitCity()); exploring = false; },
+  zoom() { goLook("mix", 1); goLook("size", 1); goCam(brooklyn(), 1600).then(() => goLook("hi", 1, 600)); exploring = false; },
+  explore() { goLook("mix", 1); goLook("size", 1); goLook("hi", 0); goCam(fitCity()); exploring = true; },
+};
+let current = "";
+function setStep(name) {
+  if (name === current) return;
+  current = name;
+  $$(".step").forEach((s) => s.classList.toggle("on", s.dataset.step === name));
+  stage.classList.toggle("exploring", name === "explore");
+  STEPS[name]();
+}
+
+const BORO = { 1: "Manhattan", 2: "Bronx", 3: "Brooklyn", 4: "Queens", 5: "Staten Island" };
+function pick(mx, my) {
+  if (!B) return -1;
+  const zoom = cam.s / fitCity().s;
+  const base = clamp(1.3 * Math.sqrt(zoom), 1.3, 4.2);
+  let best = -1, bd = 1e9;
+  for (let i = 0; i < B.b.length; i++) {
+    const [x, y] = px(B.lon[i], B.lat[i]);
+    const r = base + look.size * Math.sqrt(B.z[i]) * 0.55 * Math.sqrt(zoom);
+    const d = Math.hypot(x - mx, y - my) - r;
+    if (d < bd) { bd = d; best = i; }
+  }
+  return bd < 8 ? best : -1;
+}
+function showTip(i, mx, my) {
+  if (i < 0) { tip.hidden = true; return; }
+  const cut = B.k[i] === 1;
+  tip.innerHTML =
+    `<b>${BORO[B.b[i][0]]} · ${B.u[i]} apartments</b>` +
+    `<span class="row"><i class="${cut ? "cold" : "warm"}">${B.e[i] > 0 ? "+" : ""}${B.e[i]}%</i> energy use, 2022–24</span>` +
+    `<span class="row"><i>${B.a[i]} → ${B.z[i]}</i> heat and hot water complaints, 2023 → 2025</span>` +
+    `<a href="/b/${B.b[i]}" data-reload>See this building on Pier →</a>`;
+  tip.hidden = false;
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  let x = mx + 16, y = my + 16;
+  if (x + tw > W - 8) x = mx - tw - 16;
+  if (y + th > H - 8) y = my - th - 16;
+  tip.style.transform = `translate(${Math.max(8, x)}px, ${Math.max(8, y)}px)`;
+}
+function initMap() {
+  size();
+  Object.assign(cam, fitCity());
+  Promise.all([fetch(SLUG + "buildings.json").then((r) => r.json()), fetch(SLUG + "land.json").then((r) => r.json())]).then(([b, land]) => {
+    B = b; LAND = land;
+    hiIdx = HI.map((x) => B.b.indexOf(x)).filter((i) => i >= 0);
+    // dots arrive from the centre out
+    if (!still) { look.mix = 0; }
+    dirty = true;
+  });
+  addEventListener("resize", () => { size(); if (current === "zoom") Object.assign(cam, brooklyn()); else Object.assign(cam, fitCity()); dirty = true; });
+  canvas.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse") return;
+    const r = canvas.getBoundingClientRect();
+    const i = pick(e.clientX - r.left, e.clientY - r.top);
+    if (i !== hover) { hover = i; dirty = true; }
+    showTip(i, e.clientX - r.left, e.clientY - r.top);
+    canvas.style.cursor = i >= 0 ? "pointer" : "";
+  });
+  canvas.addEventListener("pointerleave", () => { hover = -1; tip.hidden = true; dirty = true; });
+  canvas.addEventListener("click", (e) => {
+    const r = canvas.getBoundingClientRect();
+    const i = pick(e.clientX - r.left, e.clientY - r.top);
+    hover = i; dirty = true;
+    showTip(i, e.clientX - r.left, e.clientY - r.top);
+  });
+  const io = new IntersectionObserver((es) => {
+    for (const e of es) if (e.isIntersecting) setStep(e.target.dataset.step);
+  }, { rootMargin: "-45% 0px -45% 0px" });
+  $$(".step").forEach((s) => io.observe(s));
+  requestAnimationFrame(frame);
+}
+
+/* ---------- charts ---------- */
+function frameChart(box, h) {
+  const w = Math.max(280, Math.round(box.clientWidth));
+  box.textContent = "";
+  const svg = el("svg", { viewBox: `0 0 ${w} ${h}`, width: w, height: h, role: "img", "aria-label": box.dataset.label || "" }, box);
+  return { svg, w, h, narrow: w < 500 };
+}
+const pathD = (pts) => pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
+function drawOn(path, ms, delay = 0) {
+  const len = path.getTotalLength();
+  path.style.strokeDasharray = len; path.style.strokeDashoffset = len;
+  return new Promise((r) => setTimeout(r, still ? 0 : delay)).then(() => tween(ms, (t) => { path.style.strokeDashoffset = len * (1 - t); }, easeOut)).then(() => { path.style.strokeDasharray = "none"; });
+}
+function fadeIn(nodes, delay = 0, ms = 400) {
+  nodes.forEach((n) => (n.style.opacity = still ? 1 : 0));
+  return new Promise((r) => setTimeout(r, still ? 0 : delay)).then(() => tween(ms, (t) => nodes.forEach((n) => (n.style.opacity = t))));
+}
+
+/* complaints by year, with a scrubber */
+function lines(box, animate) {
+  const { svg, w, h, narrow } = frameChart(box, narrow0(box) ? 300 : 340);
+  const L = narrow0(box) ? 28 : 34, R = narrow0(box) ? 70 : 104, T = 30, Bm = 34;
+  const yrs = [2022, 2023, 2024, 2025, 2026];
+  const cut = [6.9, 6.1, 8.7, 12.1, 9.4], st = [6.2, 5.6, 5.6, 6.4, 6.3];
+  const x = (i) => L + (w - L - R) * i / 4, y = (v) => T + (h - T - Bm) * (1 - v / 14);
+  for (const v of [0, 4, 8, 12]) {
+    el("line", { x1: L, x2: w - R + 10, y1: y(v), y2: y(v), stroke: RULE }, svg);
+    el("text", { x: L - 8, y: y(v) + 4, "text-anchor": "end", class: "ax" }, svg, v);
+  }
+  yrs.forEach((yr, i) => el("text", { x: x(i), y: h - 10, "text-anchor": "middle", class: "ax" }, svg, narrow ? "’" + String(yr).slice(2) + (i === 4 ? "*" : "") : yr + (i === 4 ? "*" : "")));
+  const series = [[st, WARM, 2, "Steady"], [cut, COLD, 3.2, "Cut"]];
+  const drawn = [];
+  for (const [vals, col, sw, name] of series) {
+    const solid = el("path", { d: pathD(vals.slice(0, 4).map((v, i) => [x(i), y(v)])), fill: "none", stroke: col, "stroke-width": sw, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+    const dash = el("path", { d: pathD([[x(3), y(vals[3])], [x(4), y(vals[4])]]), fill: "none", stroke: col, "stroke-width": sw, "stroke-dasharray": "1 6", "stroke-linecap": "round", opacity: 0 }, svg);
+    const dots = vals.map((v, i) => el("circle", { cx: x(i), cy: y(v), r: i === 3 ? 5 : 3.2, fill: i < 4 ? col : "#f1ede6", stroke: col, "stroke-width": 1.6 }, svg));
+    const lab = el("text", { x: x(4) + 12, y: y(vals[4]) + (name === "Cut" ? 0 : 6), class: "lab", fill: col }, svg, name === "Cut" ? (narrow ? "Cut" : "Cut fuel") : "Steady");
+    drawn.push({ solid, dash, dots, lab, vals, col });
+  }
+  // scrubber
+  const g = el("g", { opacity: 0 }, svg);
+  const rule = el("line", { y1: T - 10, y2: h - Bm, stroke: INK, "stroke-width": 1 }, g);
+  const tc = el("text", { class: "val", "text-anchor": "middle", fill: COLD }, g);
+  const ts = el("text", { class: "val", "text-anchor": "middle", fill: WARM }, g);
+  const yl = el("text", { class: "lab", "text-anchor": "middle", fill: INK, y: T - 14 }, g);
+  const setScrub = (i) => {
+    g.setAttribute("opacity", 1);
+    rule.setAttribute("x1", x(i)); rule.setAttribute("x2", x(i));
+    const a = cut[i], b = st[i];
+    tc.setAttribute("x", x(i)); tc.setAttribute("y", y(a) - 12); tc.textContent = fmt1(a);
+    ts.setAttribute("x", x(i)); ts.setAttribute("y", y(b) + 24); ts.textContent = fmt1(b);
+    yl.setAttribute("x", x(i)); yl.textContent = i === 4 ? "2026 (to Dec. 8)" : yrs[i];
+    drawn.forEach((d) => d.lab.setAttribute("opacity", i === 4 ? 0 : 1));
+  };
+  const hit = el("rect", { x: L, y: 0, width: w - L - R + 20, height: h, fill: "transparent" }, svg);
+  const move = (e) => {
+    const r = svg.getBoundingClientRect();
+    const mx = (e.clientX - r.left) * (w / r.width);
+    setScrub(clamp(Math.round((mx - L) / ((w - L - R) / 4)), 0, 4));
+  };
+  hit.addEventListener("pointermove", move);
+  hit.addEventListener("pointerdown", move);
+  hit.addEventListener("pointerleave", () => { g.setAttribute("opacity", 0); drawn.forEach((d) => d.lab.setAttribute("opacity", 1)); });
+  if (!animate) { drawn.forEach((d) => d.dash.setAttribute("opacity", 1)); return; }
+  drawn.forEach((d) => { d.dots.forEach((c) => (c.style.opacity = 0)); d.lab.style.opacity = 0; });
+  drawn.forEach((d, k) => {
+    drawOn(d.solid, 1500, k * 250);
+    d.dots.slice(0, 4).forEach((c, i) => fadeIn([c], k * 250 + i * 370, 250));
+    fadeIn([d.dash, d.dots[4], d.lab], k * 250 + 1500, 500).then(() => d.dash.setAttribute("opacity", 1));
+  });
+}
+const narrow0 = (box) => box.clientWidth < 500;
+
+/* stabilized vs other, slopes that grow */
+function slopes(box, animate) {
+  const narrow = narrow0(box);
+  const { svg, w, h } = frameChart(box, 300);
+  const panels = [["Rent-stabilized", [11.0, 19.9], [10.7, 10.6]], ["Other buildings", [2.4, 4.0], [2.1, 2.5]]];
+  const pw = w / 2, y = (v) => 50 + (h - 50 - 34) * (1 - v / 22);
+  panels.forEach(([name, c, f], k) => {
+    const x0 = pw * k + (narrow ? 30 : 44), x1 = pw * k + pw - (narrow ? 54 : 84);
+    el("text", { x: x0, y: 18, class: "lab", fill: INK }, svg, name);
+    el("line", { x1: x0, x2: x0, y1: 40, y2: h - 30, stroke: RULE }, svg);
+    el("line", { x1: x1, x2: x1, y1: 40, y2: h - 30, stroke: RULE }, svg);
+    el("text", { x: x0, y: h - 10, "text-anchor": "middle", class: "ax" }, svg, "2022");
+    el("text", { x: x1, y: h - 10, "text-anchor": "middle", class: "ax" }, svg, "2025");
+    const close = Math.abs(y(c[1]) - y(f[1])) < 20;
+    for (const [[a, b], col, sw, cutLine] of [[f, WARM, 2, false], [c, COLD, 3.2, true]]) {
+      const line = el("line", { x1: x0, y1: y(a), x2: x0, y2: y(a), stroke: col, "stroke-width": sw, "stroke-linecap": "round" }, svg);
+      el("circle", { cx: x0, cy: y(a), r: 3.4, fill: col }, svg);
+      const end = el("circle", { cx: x0, cy: y(a), r: 4.6, fill: col }, svg);
+      const dy = close ? (cutLine ? -6 : 12) : 0;
+      const v = el("text", { x: x1 + 9, y: y(b) + 6 + dy, class: "val", fill: col, opacity: animate ? 0 : 1 }, svg, fmt1(b));
+      el("text", { x: x0 - 9, y: y(a) + (cutLine === (a > f[0] || c[0] > f[0]) ? -4 : 13), "text-anchor": "end", class: "vals", fill: col }, svg, fmt1(a));
+      const go = (t) => {
+        const xx = lerp(x0, x1, t), yy = lerp(y(a), y(b), t);
+        line.setAttribute("x2", xx); line.setAttribute("y2", yy);
+        end.setAttribute("cx", xx); end.setAttribute("cy", yy);
+      };
+      if (!animate) go(1);
+      else setTimeout(() => tween(1300, go).then(() => fadeIn([v], 0, 300)), still ? 0 : k * 300 + (cutLine ? 200 : 0));
+    }
+  });
+}
+
+/* fuel by month: chips switch the month and the lines move */
+const FUEL = {
+  January: { cut: [130, 136, 130], st: [121, 135, 150], note: "January 2025 and 2026 were colder than January 2024" },
+  November: { cut: [92, 73, 76], st: [89, 80, 98] },
+  December: { cut: [112, 117, 117], st: [113, 128, 145], note: "Coldest December in 25 years at LaGuardia" },
+  July: { cut: [32, 24, 21], st: [28, 26, 27], note: "Summer fuel goes mostly to hot water" },
+};
+function fuel(box, animate) {
+  const narrow = narrow0(box);
+  const { svg, w, h } = frameChart(box, 300);
+  const L = narrow ? 32 : 40, R = narrow ? 92 : 140;
+  const x = (i) => L + (w - L - R) * i / 2, y = (v) => 30 + (h - 30 - 36) * (1 - (v - 50) / 100);
+  for (const v of [50, 75, 100, 125, 150]) {
+    el("line", { x1: L, x2: w - R + 10, y1: y(v), y2: y(v), stroke: v === 100 ? "rgba(29,26,23,.35)" : RULE }, svg);
+    el("text", { x: L - 8, y: y(v) + 4, "text-anchor": "end", class: "ax" }, svg, v);
+  }
+  ["2023", "2024", "2025"].forEach((l, i) => el("text", { x: x(i), y: h - 10, "text-anchor": "middle", class: "ax" }, svg, l));
+  const note = el("text", { x: L + 2, y: 16, class: "note", fill: MUTE }, svg, "");
+  const mk = (col, sw) => ({
+    path: el("path", { fill: "none", stroke: col, "stroke-width": sw, "stroke-linejoin": "round" }, svg),
+    dots: [0, 1, 2].map(() => el("circle", { r: 3.6, fill: col }, svg)),
+    lab: el("text", { class: "lab", fill: col }, svg),
+    vals: [100, 100, 100], col,
+  });
+  const S = { st: mk(WARM, 2), cut: mk(COLD, 3.2) };
+  const put = (s, vals, name) => {
+    s.path.setAttribute("d", pathD(vals.map((v, i) => [x(i), y(v)])));
+    s.dots.forEach((d, i) => { d.setAttribute("cx", x(i)); d.setAttribute("cy", y(vals[i])); });
+    const pct = Math.round(vals[2] - 100);
+    s.lab.setAttribute("x", x(2) + 12); s.lab.setAttribute("y", y(vals[2]) + 6);
+    s.lab.textContent = `${name} ${pct > 0 ? "+" : ""}${pct}%`;
+  };
+  let month = box.dataset.month || "December";
+  const show = (m, ms) => {
+    const d = FUEL[m];
+    const toCut = d.cut.map((v) => (v / d.cut[0]) * 100), toSt = d.st.map((v) => (v / d.st[0]) * 100);
+    const fc = S.cut.vals.slice(), fs = S.st.vals.slice();
+    note.textContent = d.note ? d.note.toUpperCase() : "";
+    return tween(ms, (t) => {
+      S.cut.vals = fc.map((v, i) => lerp(v, toCut[i], t));
+      S.st.vals = fs.map((v, i) => lerp(v, toSt[i], t));
+      put(S.st, S.st.vals, "Steady"); put(S.cut, S.cut.vals, narrow ? "Cut" : "Cut fuel");
+      // keep the two end labels apart
+      const a = +S.cut.lab.getAttribute("y"), b = +S.st.lab.getAttribute("y");
+      if (Math.abs(a - b) < 18) { const m2 = (a + b) / 2; S.cut.lab.setAttribute("y", m2 + (a >= b ? 9 : -9)); S.st.lab.setAttribute("y", m2 + (a >= b ? -9 : 9)); }
+    });
+  };
+  put(S.st, [100, 100, 100], "Steady"); put(S.cut, [100, 100, 100], "Cut fuel");
+  const chips = $$(".chips button", box.closest("figure"));
+  chips.forEach((c) => {
+    c.onclick = () => {
+      month = c.dataset.m; box.dataset.month = month;
+      chips.forEach((o) => o.setAttribute("aria-pressed", o === c));
+      show(month, 700);
+    };
+  });
+  show(month, animate ? 1300 : 0);
+}
+
+/* the gap by season */
+function gap(box, animate) {
+  const narrow = narrow0(box);
+  const { svg, w, h } = frameChart(box, 280);
+  const v = [116, 140, 169, 181, 197];
+  const labs = [["Fall", "2023"], ["Winter", "2024"], ["Fall", "2024"], ["Winter", "2025"], ["Fall", "2025"]];
+  const x = (i) => 40 + (w - 80) * i / 4, y = (s) => 34 + (h - 34 - 66) * (1 - (s - 90) / 120);
+  const base = el("line", { x1: 10, x2: w - 10, y1: y(100), y2: y(100), stroke: WARM, "stroke-dasharray": "2 5", "stroke-width": 1.6 }, svg);
+  el("text", { x: 10, y: y(100) + 20, class: "note", fill: WARM }, svg, "STEADY BUILDINGS = 100");
+  // the area between the line and 100, a thin wash of cold
+  const area = el("path", { d: pathD([[x(0), y(100)], ...v.map((s, i) => [x(i), y(s)]), [x(4), y(100)]]) + "Z", fill: COLD, opacity: 0.08 }, svg);
+  const p = el("path", { d: pathD(v.map((s, i) => [x(i), y(s)])), fill: "none", stroke: COLD, "stroke-width": 3.2, "stroke-linecap": "round", "stroke-linejoin": "round" }, svg);
+  const dots = v.map((s, i) => el("circle", { cx: x(i), cy: y(s), r: 4.6, fill: COLD }, svg));
+  const vals = v.map((s, i) => el("text", { x: x(i), y: y(s) - 14, "text-anchor": "middle", class: "val", fill: COLD }, svg, s));
+  labs.forEach(([a, b], i) => { el("text", { x: x(i), y: h - 28, "text-anchor": "middle", class: "ax" }, svg, a); el("text", { x: x(i), y: h - 12, "text-anchor": "middle", class: "ax" }, svg, b); });
+  if (!animate) return;
+  area.style.opacity = 0;
+  drawOn(p, 1800);
+  dots.forEach((d, i) => fadeIn([d, vals[i]], 200 + i * 400, 300));
+  fadeIn([area], 1600, 600).then(() => (area.style.opacity = ""));
+  void base;
+}
+
+/* matched on history: steady dot, then the cut dot slides out to where it ended */
+function matched(box, animate) {
+  const narrow = narrow0(box);
+  const rows = [["0", 2.4, 0.7, "3.4×"], ["1–5", 8.5, 3.9, "2.2×"], ["6–20", 15.7, 8.9, "1.8×"], ["21+", 47.2, 28.7, "1.6×"]];
+  const { svg, w, h } = frameChart(box, 44 + rows.length * 56);
+  const L = narrow ? 92 : 170, R = narrow ? 50 : 70;
+  const x = (v) => L + (w - L - R) * Math.log10(v / 0.5) / Math.log10(60 / 0.5);
+  for (const t of [1, 3, 10, 30]) {
+    el("line", { x1: x(t), x2: x(t), y1: 28, y2: h - 6, stroke: RULE }, svg);
+    el("text", { x: x(t), y: 16, "text-anchor": "middle", class: "ax" }, svg, t);
+  }
+  rows.forEach(([b, c, f, r], i) => {
+    const yy = 54 + i * 56;
+    el("text", { x: 0, y: yy - 2, class: "lab", fill: INK }, svg, narrow ? `${b}` : `${b} complaints`);
+    el("text", { x: 0, y: yy + 16, class: "ax" }, svg, "in 2022–23");
+    const link = el("line", { x1: x(f), x2: x(f), y1: yy, y2: yy, stroke: "rgba(29,26,23,.3)", "stroke-width": 2 }, svg);
+    el("circle", { cx: x(f), cy: yy, r: 5.5, fill: WARM }, svg);
+    const cd = el("circle", { cx: x(f), cy: yy, r: 6.5, fill: COLD }, svg);
+    const lab = el("text", { x: x(c) + 13, y: yy + 6, class: "val", fill: COLD, opacity: animate ? 0 : 1 }, svg, r);
+    const go = (t) => { const xx = lerp(x(f), x(c), t); cd.setAttribute("cx", xx); link.setAttribute("x2", xx); };
+    if (!animate) go(1); else setTimeout(() => tween(1000, go).then(() => fadeIn([lab], 0, 300)), still ? 0 : 300 + i * 220);
+  });
+}
+
+/* table: count the numbers up as the rows come in */
+function table() {
+  const rows = $$("#six tbody tr");
+  rows.forEach((r) => (r.style.opacity = still ? 1 : 0));
+  rows.forEach((r, i) => setTimeout(() => {
+    tween(450, (t) => { r.style.opacity = t; r.style.transform = `translateY(${(1 - t) * 10}px)`; });
+    $$(".to", r).forEach((n) => { const end = +n.textContent; tween(900, (t) => (n.textContent = Math.round(end * t))); });
+  }, still ? 0 : i * 120));
+}
+
+/* ---------- wire up ---------- */
+const CHARTS = { lines, slopes, fuel, gap, matched };
+const done = new Set();
+function renderAll(anim) {
+  $$("[data-chart]").forEach((box) => CHARTS[box.dataset.chart](box, anim && !done.has(box)));
+}
+function init() {
+  root.classList.add("js");
+  $$("[data-chart]").forEach((box) => {
+    CHARTS[box.dataset.chart](box, false);
+    onEnter(box, () => { done.add(box); CHARTS[box.dataset.chart](box, true); });
+  });
+  onEnter($("#six"), table);
+  let rw = innerWidth;
+  addEventListener("resize", () => { if (innerWidth !== rw) { rw = innerWidth; renderAll(false); } });
+  initMap();
+  addEventListener("scroll", () => { cool(); hero(); }, { passive: true });
+  cool(); hero();
+  // the dial counts up once on arrival
+  if (!still && scrollY < 10) {
+    tween(1400, (t) => { dialNum.textContent = fmt1(6.9 * t); dialSteady.textContent = fmt1(6.2 * t); }, easeOut).then(hero);
+  }
+}
+if (document.readyState === "loading") addEventListener("DOMContentLoaded", init); else init();
+})();
+</script>
 </body>
 </html>
