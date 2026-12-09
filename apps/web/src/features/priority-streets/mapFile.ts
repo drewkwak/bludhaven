@@ -5,8 +5,8 @@
 interface MapFile {
   origin: [number, number];
   scale: number;
-  /** Board key, street, then each line as x0, y0, x1, y1, … */
-  lines: [string, string, number[][]][];
+  /** Board key, street, the stretch's from and to streets (blank at the district line), then each line as x0, y0, x1, y1, … */
+  lines: [string, string, string, string, number[][]][];
   /** Board key, the corner's streets, 1 when matched surely, x, y. */
   corners: [string, string, 0 | 1, number, number][];
 }
@@ -14,7 +14,7 @@ interface MapFile {
 export const isFile = (x: unknown): x is MapFile =>
   typeof x === "object" && x !== null && "lines" in x && "corners" in x && "origin" in x && "scale" in x;
 
-/** The file as GeoJSON: lines with their street (`s`) and board (`b`), points with their name (`n`) and surety (`k`). */
+/** The file as GeoJSON: lines with their street (`s`), its ends (`f`, `t`) and board (`b`), points with their name (`n`) and surety (`k`). */
 export function toGeoJSON(f: MapFile) {
   const [x0, y0] = f.origin;
   const at = (x: number, y: number) => [x0 + x / f.scale, y0 + y / f.scale];
@@ -23,9 +23,9 @@ export function toGeoJSON(f: MapFile) {
   return {
     type: "FeatureCollection" as const,
     features: [
-      ...f.lines.map(([b, s, lines]) => ({
+      ...f.lines.map(([b, s, from, to, lines]) => ({
         type: "Feature" as const,
-        properties: { b, s },
+        properties: { b, s, f: from, t: to },
         geometry: { type: "MultiLineString" as const, coordinates: lines.map(pairs) },
       })),
       ...f.corners.map(([b, n, k, x, y]) => ({

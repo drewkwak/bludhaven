@@ -112,6 +112,8 @@ export interface MapOptions {
   onCamera?: (c: { i: number; x: number; y: number; streets?: string[] } | null) => void;
   /** A click on a street cleaning curb (setCurbs): its feature id; null when a click misses. */
   onCurb?: (c: { i: number; x: number; y: number } | null) => void;
+  /** The priority street or corner under the pointer (setPriority): its name, a street's ends, and 0 for an unsure corner; null off them. */
+  onPriority?: (p: { name: string; from?: string; to?: string; sure?: boolean; x: number; y: number } | null) => void;
   /** A click on a public restroom (setRestrooms): its feature id; null when a click misses. */
   onRestroom?: (c: { i: number; x: number; y: number } | null) => void;
   /** A click on a place pin (setPins): its feature id; null when a click misses. */
@@ -527,7 +529,7 @@ export class RentMap {
       const id = f ? String(f.id ?? f.properties.geo_id) : null;
       const cell = this.overAreas ? m.queryRenderedFeatures(e.point, { layers: [this.hexOn ? "hx" : "dt"] })[0] : undefined;
       // Anything a click opens shows the hand: a pin or camera, or an area (its dossier).
-      m.getCanvas().style.cursor = dev || cam || (id && !this.camOnly && !this.pinsOnly && !this.curbsOn) ? "pointer" : "";
+      m.getCanvas().style.cursor = dev || cam || this.prioAt(e.point) || (id && !this.camOnly && !this.pinsOnly && !this.curbsOn) ? "pointer" : "";
       // Over a hexagon, the hexagon is outlined instead of the tract it falls in.
       const hexCell = this.hexOn && cell ? cell.id : undefined;
       if (m.getLayer("hx-hov")) m.setFilter("hx-hov", ["==", ["id"], hexCell ?? -1]);
@@ -537,6 +539,8 @@ export class RentMap {
         if (outline) m.setFeatureState({ source: this.active, sourceLayer: "geo", id: outline }, { hov: true });
         this.hovered = outline;
       }
+      const prio = this.prioAt(e.point);
+      this.o.onPriority?.(prio ? { ...prio, x: e.point.x, y: e.point.y } : null);
       if (dev) this.o.onHover?.({ id: `nycha:${String(dev.properties.geo_id)}`, name: String(dev.properties.name ?? ""), x: e.point.x, y: e.point.y });
       else this.o.onHover?.(id ? { id, name: String(f!.properties.name ?? ""), x: e.point.x, y: e.point.y, ...(this.overAreas ? { cell: cell ? Number(cell.properties.v) : 0 } : {}) } : null);
       const c = e.lngLat;
@@ -583,6 +587,9 @@ export class RentMap {
       this.o.onPin?.(pin ? { i: Number(pin.id), x: e.point.x, y: e.point.y } : null);
       const sta = pin ? undefined : this.camAt(e.point, touch, "sub-st");
       this.o.onStation?.(sta ? { i: Number(sta.id), x: e.point.x, y: e.point.y } : null);
+      const prio = pin || sta ? undefined : this.prioAt(e.point, touch);
+      this.o.onPriority?.(prio ? { ...prio, x: e.point.x, y: e.point.y } : null);
+      if (prio) return;
       const curbHit = pin || sta ? undefined : this.curbAt(e.point, touch);
       this.o.onCurb?.(curbHit !== undefined ? { i: curbHit, x: e.point.x, y: e.point.y } : null);
       if (sta || curbHit !== undefined) return;
@@ -668,9 +675,24 @@ export class RentMap {
    * and its intersections as dots, in the curbs' "move now" tone, cased dark. A corner the tracing
    * could not pin down (`k` 0) is drawn hollow. null removes them.
    */
+  private prioOn = false;
+
+  /** The priority street or corner at a point, a corner first, within a finger's reach on touch. */
+  private prioAt(pt: maplibregl.Point, touch = false): { name: string; from?: string; to?: string; sure?: boolean } | undefined {
+    if (!this.prioOn) return undefined;
+    const r = touch ? 14 : 5;
+    const box: [maplibregl.PointLike, maplibregl.PointLike] = [[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]];
+    const dot = this.map.queryRenderedFeatures(box, { layers: ["prio-p"] })[0];
+    if (dot) return { name: String(dot.properties.n ?? ""), sure: dot.properties.k === 1 };
+    const line = this.map.queryRenderedFeatures(box, { layers: ["prio-l"] })[0];
+    if (!line) return undefined;
+    return { name: String(line.properties.s ?? ""), from: String(line.properties.f ?? ""), to: String(line.properties.t ?? "") };
+  }
+
   setPriority(fc: object | null) {
     if (!this.booted || (fc && !isGeoJSON(fc))) return;
     const m = this.map;
+    this.prioOn = !!fc;
     const red = CURB.tone[0] ?? CURB.casing;
     const sure: maplibregl.ExpressionSpecification = ["==", ["get", "k"], 1];
     const src = m.getSource<maplibregl.GeoJSONSource>("prio");
@@ -687,8 +709,24 @@ export class RentMap {
         paint: { "circle-color": ["case", sure, red, CURB.casing],
           "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 3, 14, 6, 17, 9],
           "circle-stroke-color": ["case", sure, CURB.casing, red], "circle-stroke-width": 2 } });
+      // One street or corner lit from the list beside the map (lightPriority).
+      const none: maplibregl.FilterSpecification = ["==", ["get", "b"], ""];
+      m.addLayer({ id: "prio-hi", type: "line", source: "prio", filter: none, layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": CURB.picked, "line-width": ["interpolate", ["linear"], ["zoom"], 10, 4, 14, 8, 17, 14] } });
+      m.addLayer({ id: "prio-hi-p", type: "circle", source: "prio", filter: none,
+        paint: { "circle-color": red, "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 6, 14, 10, 17, 14],
+          "circle-stroke-color": CURB.picked, "circle-stroke-width": 3 } });
     }
-    for (const id of ["prio-case", "prio-l", "prio-p"]) if (m.getLayer(id)) m.setLayoutProperty(id, "visibility", fc ? "visible" : "none");
+    for (const id of ["prio-case", "prio-l", "prio-p", "prio-hi", "prio-hi-p"]) if (m.getLayer(id)) m.setLayoutProperty(id, "visibility", fc ? "visible" : "none");
+  }
+
+  /** Lights the priority street (`s`) or corner (`n`) of that name in one board; null lights none. */
+  lightPriority(board: string, name: string | null) {
+    const m = this.map;
+    if (!m.getLayer("prio-hi")) return;
+    const inBoard: maplibregl.ExpressionSpecification = ["==", ["get", "b"], name === null ? "" : board];
+    m.setFilter("prio-hi", ["all", ["!=", ["geometry-type"], "Point"], inBoard, ["==", ["get", "s"], name ?? ""]]);
+    m.setFilter("prio-hi-p", ["all", ["==", ["geometry-type"], "Point"], inBoard, ["==", ["get", "n"], name ?? ""]]);
   }
 
   /** The curb nearest a point, within a finger's reach. */

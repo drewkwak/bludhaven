@@ -83,6 +83,8 @@ export interface StageApi {
   fitBox: (b: [number, number, number, number]) => void;
   /** Fly to an address and return the area under it. */
   areaAt: (lon: number, lat: number) => Promise<string | null>;
+  /** Lights one priority street or corner (by its name, in a board), as a row beside the map is hovered. */
+  lightPriority: (board: string, name: string | null) => void;
 }
 
 type MapInst = InstanceType<Awaited<ReturnType<typeof import("@bludhaven/map").loadRentMap>>>;
@@ -171,6 +173,8 @@ export const Stage = forwardRef<StageApi, {
   const firstSrc = useRef(poster?.src);
   const pendingFly = useRef<{ center: [number, number]; zoom: number } | null>(null);
   const [hover, setHover] = useState<{ id: string; name: string; x: number; y: number; cell?: number } | null>(null);
+  // The priority street or corner under the pointer (or tapped): its name and a street's ends.
+  const [prioTip, setPrioTip] = useState<{ name: string; from?: string; to?: string; sure?: boolean; x: number; y: number } | null>(null);
   // The camera card: a clicked pin's index in the set, where it was clicked.
   const [sta, setSta] = useState<MapStation | null>(null);
   // The overlays' keys stack here (features/shell/KeyDock), instead of each covering the last.
@@ -206,6 +210,7 @@ export const Stage = forwardRef<StageApi, {
       setWant(true);
     },
     areaAt: async (lon, lat) => (mapRef.current ? mapRef.current.areaAt(lon, lat) : null),
+    lightPriority: (board, name) => mapRef.current?.lightPriority(board, name),
   }), []);
   const pendingBox = useRef<[number, number, number, number] | null>(null);
 
@@ -271,6 +276,7 @@ export const Stage = forwardRef<StageApi, {
           : { center: LANDING.center, zoom: phone ? LANDING.phoneZoom : LANDING.zoom },
         reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
         onHover: setHover,
+        onPriority: setPrioTip,
         onCamera: setCam,
         onCurb: (c) => pickCurbAt(c ? c.i : null),
         onPin: setPin,
@@ -683,6 +689,19 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
         <Suspense fallback={null}>
           <Table r={r} fr={fr} places={places} inside={eventFrame ? withinAt(eventFrame.level, inside, places) : inside} ev={eventFrame} selected={selected} onSelect={(id) => onSelect(id)} onHover={onListHover} />
         </Suspense>
+      ) : null}
+      {prioTip && prioOn ? (
+        <div {...stylex.props(s.tip)} style={{ left: prioTip.x, top: prioTip.y }} role="presentation">
+          <div {...stylex.props(s.tipA)}>
+            {prioTip.sure === false ? "≈ " : ""}
+            {prioTip.name}
+          </div>
+          <div {...stylex.props(s.tipB)}>
+            {prioTip.from === undefined
+              ? m.ps_tip_corner()
+              : `${m.ps_tip_corridor()} · ${m.ps_span({ from: prioTip.from || m.ps_edge(), to: (prioTip.to ?? "") || m.ps_edge() })}`}
+          </div>
+        </div>
       ) : null}
       {hover && hover.id.startsWith("nycha:") ? (
         <div {...stylex.props(s.tip)} style={{ left: hover.x, top: hover.y }} role="presentation">

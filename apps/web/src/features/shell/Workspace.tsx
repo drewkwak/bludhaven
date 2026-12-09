@@ -1298,7 +1298,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         {solo === "priority" && !search.query && !sel ? (
           // The Streets Plan's priority streets asked about alone: the board named, or every board to pick.
           <Suspense fallback={null}>
-            <PriorityPanel q={search.q} onGo={(lon, lat, zoom) => { lowerSheet(); stage.current?.fly([lon, lat], zoom, "place"); }} onBoard={(q) => nav({ q })} />
+            <PriorityPanel q={search.q} onGo={(lon, lat, zoom) => { lowerSheet(); stage.current?.fly([lon, lat], zoom, "place"); }} onBoard={(q) => nav({ q })} onLight={(b, n) => stage.current?.lightPriority(b, n)} />
           </Suspense>
         ) : null}
         {solo === "restrooms" && !search.query && !sel ? (
