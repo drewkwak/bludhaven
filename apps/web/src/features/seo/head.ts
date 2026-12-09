@@ -2,7 +2,7 @@
 // cards, robots, and schema.org JSON-LD. Pure functions, so routes, tests and the sitemap agree.
 
 import { BRAND_NAME } from "@bludhaven/ui/brand";
-import { alternates, isIndexed, localPath, ogLocale } from "../../lib/i18n";
+import { alternates, getLocale, isIndexed, localPath, ogLocale } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
 
 export interface Site {
@@ -93,6 +93,11 @@ export interface PageSeo {
   ld?: string;
   /** A page that should not be indexed even in production (a missing lot, a filtered list). */
   noindex?: boolean;
+  /**
+   * A page indexed in English only. Its other languages stay open to readers but are noindex, and no
+   * copy lists the others (hreflang), so a search engine sees one page, not a translated twin.
+   */
+  englishOnly?: boolean;
 }
 
 export const DEFAULT_IMAGE = "/og/default.png";
@@ -117,7 +122,7 @@ export function seoHead(site: Site | undefined, p: PageSeo) {
   const url = abs(site, localPath(p.path));
   const image = `${abs(site, p.image ?? DEFAULT_IMAGE)}?v=${OG_VERSION}`;
   const alt = p.imageAlt ?? p.title;
-  const index = !!site?.index && !p.noindex && isIndexed();
+  const index = !!site?.index && !p.noindex && isIndexed() && !(p.englishOnly && getLocale() !== "en");
   const meta: Meta[] = [
     { title },
     { name: "description", content: description },
@@ -141,7 +146,7 @@ export function seoHead(site: Site | undefined, p: PageSeo) {
   ];
   return {
     meta,
-    links: [{ rel: "canonical", href: url }, ...alternates(p.path, (x) => abs(site, x))],
+    links: [{ rel: "canonical", href: url }, ...(p.englishOnly ? [] : alternates(p.path, (x) => abs(site, x)))],
     ...(p.ld ? { scripts: [{ type: "application/ld+json", children: p.ld }] } : {}),
   };
 }
