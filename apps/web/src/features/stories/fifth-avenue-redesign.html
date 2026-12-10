@@ -55,9 +55,8 @@ b,strong{font-weight:600;font-family:var(--sans);font-size:.96em}
 .lock{display:flex!important;align-items:center;gap:12px;text-decoration:none}
 .lock .an{padding-left:12px;border-left:1.5px solid rgba(241,239,233,.55);font:700 14px/24px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--ink)}
 .logo{height:24px;width:auto;display:block}
-.future{position:absolute;inset:0;clip-path:inset(0 100% 0 0)}
+.future{position:absolute;inset:0;--p:-12%;-webkit-mask-image:linear-gradient(90deg,#000 calc(var(--p) - 12%),transparent calc(var(--p) + 12%));mask-image:linear-gradient(90deg,#000 calc(var(--p) - 12%),transparent calc(var(--p) + 12%))}
 .future img{width:100%;height:100%;display:block}
-.sweep{position:absolute;top:0;bottom:0;left:0;width:2px;background:var(--paint);box-shadow:0 0 18px rgba(244,197,66,.8);opacity:0}
 .when{position:absolute;z-index:3;right:clamp(20px,3vw,44px);top:clamp(16px,2.2vw,30px);display:flex;gap:18px}
 .when button{font:700 12.5px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:rgba(241,239,233,.6);background:none;border:0;padding:6px 0 5px;border-bottom:2px solid transparent;cursor:pointer;text-shadow:0 1px 3px rgba(0,0,0,.8);transition:color .3s,border-color .3s}
 .when button[aria-pressed="true"]{color:var(--paint);border-bottom-color:var(--paint)}
@@ -181,9 +180,8 @@ footer a{text-decoration:none;color:var(--ink2)}
     </picture>
     <picture class="future" id="future">
       <source media="(max-width:760px)" srcset="/s/fifth-avenue-redesign/aerial-hero-plan-narrow.jpg" width="780" height="990">
-      <img src="/s/fifth-avenue-redesign/aerial-hero-plan.jpg" width="1900" height="990" alt="">
+      <img src="/s/fifth-avenue-redesign/aerial-hero-plan.jpg" width="1900" height="990" alt="Illustration of the same blocks under the plan: a planted bike lane, one car lane, two bus lanes and wider sidewalks with trees">
     </picture>
-    <i class="sweep" id="sweep"></i>
   </div>
   <div class="when" id="when" role="group" aria-label="Show Fifth Avenue">
     <button type="button" data-w="0" aria-pressed="true">Today</button>
@@ -195,7 +193,7 @@ footer a{text-decoration:none;color:var(--ink2)}
   </div>
   <button class="skip" id="skip" type="button">Skip</button>
 </header>
-<p class="credit">Fifth Avenue at 50th and 51st Streets. Aerial: NYC OTI orthophotos, 2024</p>
+<p class="credit">Fifth Avenue at 50th and 51st Streets. Aerial: NYC OTI orthophotos, 2024. The plan view is an AI-generated illustration made from that photo, not a city rendering.</p>
 
 <div class="dekrow">
   <p class="dek">The city released its $419 million plan for the 20 blocks from Bryant Park to Central Park on Thursday. Buses keep their lanes, cyclists get one, sidewalks get wider. On this stretch last December, walking was faster than the bus.</p>
@@ -365,20 +363,18 @@ else {
 
 
 /* opener: today's street, then the plan sweeps in along the avenue */
-const fut = document.getElementById("future"), sweep = document.getElementById("sweep");
+const fut = document.getElementById("future");
 const whenBtns = [...document.querySelectorAll("#when [data-w]")];
 let wState = 0, wRaf = 0;
 function showWhen(to) {
   cancelAnimationFrame(wRaf);
   whenBtns.forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.w === to)));
   const from = wState; wState = to;
-  const t0 = performance.now(), dur = reduce ? 0 : 2400;
+  const t0 = performance.now(), dur = reduce ? 0 : 3600;
   const step = (now) => {
     const t = dur ? Math.min(1, (now - t0) / dur) : 1, e = ease(t);
     const v = from + (to - from) * e; // share of the plan shown, 0..1
-    fut.style.clipPath = `inset(0 ${(100 - v * 100).toFixed(2)}% 0 0)`;
-    sweep.style.left = (v * 100).toFixed(2) + "%";
-    sweep.style.opacity = t < 1 && v > 0.005 && v < 0.995 ? 1 : 0;
+    fut.style.setProperty("--p", (-12 + v * 124).toFixed(2) + "%"); // soft edge, fully off at 0 and fully on at 1
     if (t < 1) wRaf = requestAnimationFrame(step);
   };
   wRaf = requestAnimationFrame(step);
