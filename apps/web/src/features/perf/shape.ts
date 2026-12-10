@@ -40,6 +40,7 @@ export const isRobot = (ua: string) => /Chrome-Lighthouse|HeadlessChrome|PTST|Go
 
 const KNOWN = new Set([
   "/", "/places", "/catalog", "/compare", "/stories", "/privacy", "/park", "/restaurant-grades", "/rent-stabilized", "/building-violations",
+  "/priority-streets",
   "/benefits", "/donate", "/suggest",
 ]);
 

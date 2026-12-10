@@ -657,6 +657,10 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
   if (donateAsked(text)) return { rule: "donate", do: "page", track: { kind: "parse", text }, href: "/donate" };
   // "Stories", "latest stories", "pier articles", "reportajes": the list of stories.
   if (storiesAsked(text)) return { rule: "stories", do: "page", track: { kind: "parse", text }, href: "/stories" };
+  // "Streets Plan priority corridors", "priority intersections in brooklyn cb 3": the Streets Plan's
+  // priority streets, at the board's page when one is named.
+  const { priorityAsked, priorityHref } = await import("../priority-streets/asked");
+  if (priorityAsked(text)) return { rule: "priority", do: "page", track: { kind: "parse", text }, href: priorityHref(text) };
   if (gradesAsked(text)) {
     const code = codeIn(text);
     return { rule: "grades", do: "page", track: { kind: "parse", text }, href: `/restaurant-grades${code ? `#${code}` : ""}` };
