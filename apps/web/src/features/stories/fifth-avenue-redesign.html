@@ -280,6 +280,7 @@ const D = {
   miles: 1.487, walk: 3.0
 };
 const NS = "http://www.w3.org/2000/svg";
+const ord = (n) => n + ([11, 12, 13].includes(n % 100) ? "th" : ({ 1: "st", 2: "nd", 3: "rd" })[n % 10] || "th");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const el = (tag, attrs, parent, text) => {
   const n = document.createElementNS(NS, tag);
@@ -403,7 +404,7 @@ function raceFrame(pBus, pWalk) {
   STREETS.forEach((st) => {
     if (w < 520 && (st === 65 || st === 57)) return;
     el("line", { x1: X(st), x2: X(st), y1: 80, y2: 88, stroke: C.ink3 }, svg);
-    el("text", { x: X(st), y: 104, "text-anchor": st === 72 ? "start" : st === 42 ? "end" : "middle" }, svg, st + "th St");
+    el("text", { x: X(st), y: 104, "text-anchor": st === 72 ? "start" : st === 42 ? "end" : "middle" }, svg, ord(st) + " St");
   });
   el("rect", { x: X(60), y: 28, width: X(42) - X(60), height: 3, fill: C.paint }, svg);
   el("text", { x: X(60), y: 22, "font-size": 12.5, fill: C.paint }, svg, "Redesign, 60th St and south");
@@ -484,8 +485,8 @@ drawHours();
 const rib = document.getElementById("rib");
 D.rib.slice().reverse().forEach(([st, p, b, all, k]) => {
   const row = document.createElement("div"); row.className = "row";
-  row.title = `${st}th St: ${p} pedestrians, ${b} cyclists, ${all - p - b} in vehicles injured` + (k ? `; ${k} killed` : "");
-  const s = document.createElement("span"); s.className = "st"; s.textContent = st + "th St";
+  row.title = `${ord(st)} St: ${p} pedestrians, ${b} cyclists, ${all - p - b} people in vehicles injured` + (k ? `; ${k} killed` : "");
+  const s = document.createElement("span"); s.className = "st"; s.textContent = ord(st) + " St";
   const dots = document.createElement("span"); dots.className = "dots";
   for (let i = 0; i < k; i++) { const x = document.createElement("span"); x.className = "x"; x.textContent = "✕"; dots.appendChild(x); }
   const add = (n, c) => { for (let i = 0; i < n; i++) { const d = document.createElement("span"); d.className = "d " + c; dots.appendChild(d); } };
