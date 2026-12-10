@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;background:#000;overflow:hidden}
+#out{position:absolute;left:0;top:0;overflow:hidden;background:#222}
+#rot{position:absolute;left:0;top:0;transform-origin:0 0}
+#rot img{position:absolute;width:256px;height:256px;display:block}
+</style></head><body><div id="out"><div id="rot"></div></div>
+<script>
+const q=new URLSearchParams(location.search);
+const lat=+q.get('lat'), lon=+q.get('lon'), z=+(q.get('z')||20), ang=+(q.get('a')||0), W=+(q.get('w')||1900), H=+(q.get('h')||400), sc=+(q.get('s')||1);
+const n=2**z, px=(lon+180)/360*n*256, s=Math.sin(lat*Math.PI/180), py=(0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*n*256;
+const R=Math.ceil(Math.hypot(W,H)/2/sc)+256;
+const rot=document.getElementById('rot'), out=document.getElementById('out');
+out.style.width=W+'px'; out.style.height=H+'px';
+for(let tx=Math.floor((px-R)/256);tx<=Math.floor((px+R)/256);tx++)for(let ty=Math.floor((py-R)/256);ty<=Math.floor((py+R)/256);ty++){
+  const i=new Image(); i.src=`https://tiles.arcgis.com/tiles/yG5s3afENB5iO9fj/arcgis/rest/services/NYC_Orthos_2024/MapServer/tile/${z}/${ty}/${tx}`;
+  i.style.left=(tx*256-px)+'px'; i.style.top=(ty*256-py)+'px'; rot.appendChild(i);
+}
+rot.style.transform=`translate(${W/2}px,${H/2}px) rotate(${ang}deg) scale(${sc})`;
+</script></body></html>
