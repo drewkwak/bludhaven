@@ -7,21 +7,21 @@
 <link rel="canonical" href="__ORIGIN__/s/fifth-avenue-redesign">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Pier">
-<meta property="og:title" content="Last December, walking down Fifth Avenue beat the bus. Now cars are losing two of their three lanes">
+<meta property="og:title" content="Mamdani’s Fifth Avenue plan takes two lanes from cars. Here’s what it means">
 <meta property="og:description" content="The city's new plan for Fifth Avenue, 40th to 60th Street: what changes lane by lane, and what bus, crash and ticket records say it could fix.">
 <meta property="og:url" content="__ORIGIN__/s/fifth-avenue-redesign">
-<meta property="og:image" content="__ORIGIN__/s/fifth-avenue-redesign/og.jpg?v=2">
+<meta property="og:image" content="__ORIGIN__/s/fifth-avenue-redesign/og.jpg?v=3">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Fifth Avenue looking north from 51st Street: three lanes of cars, an express bus and a narrow sidewalk, with the headline">
+<meta property="og:image:alt" content="Fifth Avenue from above at 51st Street, with the headline">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Last December, walking down Fifth Avenue beat the bus. Now cars are losing two of their three lanes">
+<meta name="twitter:title" content="Mamdani’s Fifth Avenue plan takes two lanes from cars. Here’s what it means">
 <meta name="twitter:description" content="The city's new plan for Fifth Avenue, 40th to 60th Street: what changes lane by lane, and what bus, crash and ticket records say it could fix.">
-<meta name="twitter:image" content="__ORIGIN__/s/fifth-avenue-redesign/og.jpg?v=2">
+<meta name="twitter:image" content="__ORIGIN__/s/fifth-avenue-redesign/og.jpg?v=3">
 <meta name="theme-color" content="#17181a">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="preload" as="image" href="/s/fifth-avenue-redesign/fifth-51st.jpg">
-<title>Last December, walking down Fifth Avenue beat the bus. Now cars are losing two of their three lanes</title>
+<link rel="preload" as="image" href="/s/fifth-avenue-redesign/aerial-hero.jpg" media="(min-width: 761px)">
+<title>Mamdani’s Fifth Avenue plan takes two lanes from cars. Here’s what it means</title>
 <style>
 @font-face{font-family:Over;src:url(/s/fifth-avenue-redesign/fonts/overpass-latin-wght-normal.woff2) format('woff2');font-weight:100 900;font-display:swap}
 @font-face{font-family:Lit;src:url(/s/fifth-avenue-redesign/fonts/literata-latin-opsz-normal.woff2) format('woff2');font-weight:400;font-display:swap}
@@ -46,18 +46,14 @@ b,strong{font-weight:600;font-family:var(--sans);font-size:.96em}
 
 /* opener: the street itself, full bleed, with the lanes named in place */
 .open{position:relative;height:100svh;min-height:560px;max-height:1100px;overflow:hidden;background:#0d0e0f}
-.frame{position:absolute;left:50%;top:50%;width:max(100%,calc(100svh * 4 / 3));aspect-ratio:4/3;transform:translate(-50%,-50%) scale(1.06);animation:drift 22s ease-out forwards}
+.frame{position:absolute;left:50%;top:0;width:max(100%,calc(100svh * 1900 / 990));aspect-ratio:1900/990;transform:translateX(-50%) scale(1.08);transform-origin:50% 40%;animation:drift 26s ease-out forwards}
 .frame img{display:block;width:100%;height:100%}
-@keyframes drift{to{transform:translate(-50%,-50%) scale(1)}}
-.open::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,14,15,.6) 0%,rgba(13,14,15,.1) 30%,rgba(13,14,15,.05) 48%,rgba(13,14,15,.82) 74%,rgba(13,14,15,.95) 100%);pointer-events:none}
-.tagp{position:absolute;z-index:2;transform:translate(-50%,-100%);font:600 13px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;opacity:0;transition:opacity .7s ease,transform .7s ease}
-.tagp span{display:inline-block;padding:6px 9px 5px;border-radius:3px;color:#111}
-.tagp::after{content:"";display:block;width:2px;height:26px;margin:0 auto;background:currentColor}
-.tagp.on{opacity:1;transform:translate(-50%,-112%)}
-.t-bus{color:var(--bus)} .t-bus span{background:var(--bus);color:#fff}
-.t-car{color:var(--car)} .t-car span{background:#e6e4df}
-.t-walk{color:var(--walk)} .t-walk span{background:var(--walk)}
-.t-m{display:none}
+.pin{position:absolute;z-index:2;font:600 13px/1 var(--sans);letter-spacing:.04em;color:rgba(255,255,255,.88);text-shadow:0 1px 3px rgba(0,0,0,.9);white-space:nowrap;opacity:0;transition:opacity 1.2s ease}
+.pin::before{content:"";display:inline-block;width:5px;height:5px;margin:0 7px 2px 0;border-radius:50%;background:currentColor}
+.pin.on{opacity:1}
+.p1{left:14%;top:27%} .p2{left:14%;top:50%;color:#ffc2b5} .p3{left:21%;top:62%}
+@keyframes drift{to{transform:translateX(-50%) scale(1)}}
+.open::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,14,15,.55) 0%,rgba(13,14,15,0) 22%,rgba(13,14,15,0) 50%,rgba(13,14,15,.86) 76%,rgba(13,14,15,.97) 100%);pointer-events:none}
 .mast{position:absolute;z-index:3;left:clamp(20px,3vw,44px);top:clamp(16px,2.2vw,30px)}
 .mast a{display:block}
 .lock{display:flex!important;align-items:center;gap:12px;text-decoration:none}
@@ -158,47 +154,44 @@ footer a{text-decoration:none;color:var(--ink2)}
   body{font-size:17px}
   .dek{font-size:21px}
   h2{font-size:25px}
-  .tagp{font-size:11px}
-  .tagp::after{height:16px}
   .lab{font-size:10.5px}
   .l-today span{left:8px} .l-plan span{right:8px}
   .clock{gap:20px}
   .clock b{font-size:25px}
   .seg button{padding:9px 11px 8px;font-size:13.5px}
   .hd{bottom:64px}
-  .frame{transform:translate(-78%,-50%) scale(1.06);animation-name:drift-m}
-  @keyframes drift-m{to{transform:translate(-78%,-50%) scale(1)}}
-  .t-bus,.t-car{display:none}
-  .t-car.t-m{display:block}
+  .frame{width:max(100%,calc(100svh * 780 / 990));aspect-ratio:780/990}
+  .pin{display:none}
 }
 @media (prefers-reduced-motion:reduce){
-  .frame{animation:none;transform:translate(-50%,-50%)}
+  .frame{animation:none;transform:translateX(-50%)}
   .hd h1 .w{opacity:1;transition:none}
-  .tagp{transition:none}
+  .pin{transition:none}
 }
-@media (prefers-reduced-motion:reduce) and (max-width:760px){.frame{transform:translate(-78%,-50%)}}
 </style>
 </head>
 <body>
 <header class="open" id="open">
   <div class="mast"><a href="/" aria-label="Pier analysis, Pier home" class="lock"><svg class="logo" viewBox="0 0 103.91 32" role="img" aria-label="Pier"><path d="M3 7h26v3.6h-26ZM6 10.6h3.6v8.4h-3.6ZM14.2 10.6h3.6v8.4h-3.6ZM22.4 10.6h3.6v8.4h-3.6ZM45.24 4.97h3.56v22.07h-3.56ZM48.81 4.97h11v3.56h-11ZM56.24 8.53h3.56v6.11h-3.56ZM48.81 14.64h11v3.56h-11ZM64.05 4.97h3.56v22.07h-3.56ZM71.86 4.97h3.56v22.07h-3.56ZM75.42 4.97h9.68v3.56h-9.68ZM75.42 14.22h7.29v3.56h-7.29ZM75.42 23.47h9.68v3.56h-9.68ZM89.35 4.97h3.56v22.07h-3.56ZM92.91 4.97h11v3.56h-11ZM100.35 8.53h3.56v6.11h-3.56ZM92.91 14.64h11v3.56h-11ZM95.46 18.21H99.56L103.91 27.03H99.81Z" fill="#f1efe9"/><path d="M6 21.4h3.6v2.6h-3.6ZM14.2 21.4h3.6v4.6h-3.6ZM22.4 21.4h3.6v6.6h-3.6Z" fill="#f1efe9" opacity=".5"/><path d="M1.5 19h29v2.4h-29Z" fill="#a9dcff"/></svg><span class="an">Analysis</span></a></div>
   <div class="frame">
-    <img src="/s/fifth-avenue-redesign/fifth-51st.jpg" width="1267" height="950" alt="Fifth Avenue looking north from 51st Street: an express bus in the left lane, cars and taxis filling three lanes, and people on a narrow sidewalk at right">
-    <div class="tagp t-bus" style="left:16%;top:47%"><span>Bus</span></div>
-    <div class="tagp t-car" style="left:46%;top:57%"><span>Car lanes ×3</span></div>
-    <div class="tagp t-car t-m" style="left:70%;top:59%"><span>3 car lanes</span></div>
-    <div class="tagp t-walk" style="left:88%;top:58%"><span>15 ft to walk</span></div>
+    <picture>
+      <source media="(max-width:760px)" srcset="/s/fifth-avenue-redesign/aerial-hero-narrow.jpg" width="780" height="990">
+      <img src="/s/fifth-avenue-redesign/aerial-hero.jpg" width="1900" height="990" alt="Fifth Avenue from above at 50th and 51st Streets: St. Patrick’s Cathedral, traffic in three car lanes, two red bus lanes and the crowded sidewalk outside Rockefeller Center">
+    </picture>
+    <span class="pin p1">St. Patrick’s Cathedral</span>
+    <span class="pin p2">Bus lanes</span>
+    <span class="pin p3">Rockefeller Center</span>
   </div>
   <div class="hd">
     <p class="kick">Fifth Avenue redesign</p>
-    <h1 id="h1">Last December, walking down Fifth Avenue <em>beat the bus.</em> Now cars are losing two of their three lanes</h1>
+    <h1 id="h1">Mamdani’s Fifth Avenue plan <em>takes two lanes from cars.</em> Here’s what it means</h1>
   </div>
   <button class="skip" id="skip" type="button">Skip</button>
 </header>
-<p class="credit">Fifth Avenue at 51st Street. Photo: Dough4872, <a href="https://commons.wikimedia.org/wiki/File:Fifth_Avenue_looking_north_from_51st_Street_Manhattan.jpeg">CC BY-SA 4.0</a></p>
+<p class="credit">Fifth Avenue at 50th and 51st Streets. Aerial: NYC OTI orthophotos, 2024</p>
 
 <div class="dekrow">
-  <p class="dek">On Thursday the city released its $419 million plan for the 20 blocks from Bryant Park to Central Park. Here’s what changes, and what bus, crash and parking-ticket records say about the street today.</p>
+  <p class="dek">The city released its $419 million plan for the 20 blocks from Bryant Park to Central Park on Thursday. Buses keep their lanes, cyclists get one, sidewalks get wider. On this stretch last December, walking was faster than the bus.</p>
   <p class="by">Pier · Dec. 10, 2026 · MTA bus speeds, 2025–2026 · NYPD crash records, 2021–2026 · Parking tickets, FY2026</p>
 </div>
 
@@ -352,7 +345,7 @@ const words = [];
     } else wrap(c);
   }
 })(h1);
-const tags = [...document.querySelectorAll(".tagp")];
+const tags = [...document.querySelectorAll(".pin")];
 let timers = [];
 const showAll = () => { timers.forEach(clearTimeout); words.forEach((w) => w.classList.add("on")); tags.forEach((t) => t.classList.add("on")); document.getElementById("skip").hidden = true; };
 if (reduce) showAll();
