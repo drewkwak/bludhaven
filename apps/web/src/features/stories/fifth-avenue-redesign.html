@@ -55,6 +55,12 @@ b,strong{font-weight:600;font-family:var(--sans);font-size:.96em}
 .lock{display:flex!important;align-items:center;gap:12px;text-decoration:none}
 .lock .an{padding-left:12px;border-left:1.5px solid rgba(241,239,233,.55);font:700 14px/24px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--ink)}
 .logo{height:24px;width:auto;display:block}
+.future{position:absolute;inset:0;clip-path:inset(0 100% 0 0)}
+.future img{width:100%;height:100%;display:block}
+.sweep{position:absolute;top:0;bottom:0;left:0;width:2px;background:var(--paint);box-shadow:0 0 18px rgba(244,197,66,.8);opacity:0}
+.when{position:absolute;z-index:3;right:clamp(20px,3vw,44px);top:clamp(16px,2.2vw,30px);display:flex;gap:18px}
+.when button{font:700 12.5px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:rgba(241,239,233,.6);background:none;border:0;padding:6px 0 5px;border-bottom:2px solid transparent;cursor:pointer;text-shadow:0 1px 3px rgba(0,0,0,.8);transition:color .3s,border-color .3s}
+.when button[aria-pressed="true"]{color:var(--paint);border-bottom-color:var(--paint)}
 .hd{position:absolute;z-index:3;left:clamp(20px,4vw,64px);right:clamp(20px,4vw,64px);bottom:clamp(54px,8vh,96px);margin:0}
 .kick{margin:0 0 12px;font:700 13px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--paint)}
 .hd h1{margin:0;font:800 clamp(32px,4.4vw,64px)/1.04 var(--sans);letter-spacing:-.02em;max-width:15em;text-wrap:balance}
@@ -156,6 +162,7 @@ footer a{text-decoration:none;color:var(--ink2)}
   .clock b{font-size:25px}
   .seg button{padding:9px 11px 8px;font-size:13.5px}
   .hd{bottom:64px}
+  .when{top:54px;left:20px;right:auto}
   .frame{width:max(100%,calc(100svh * 780 / 990));aspect-ratio:780/990}
 }
 @media (prefers-reduced-motion:reduce){
@@ -172,6 +179,15 @@ footer a{text-decoration:none;color:var(--ink2)}
       <source media="(max-width:760px)" srcset="/s/fifth-avenue-redesign/aerial-hero-narrow.jpg" width="780" height="990">
       <img src="/s/fifth-avenue-redesign/aerial-hero.jpg" width="1900" height="990" alt="Fifth Avenue from above at 50th and 51st Streets: St. Patrick’s Cathedral, traffic in three car lanes, two red bus lanes and the crowded sidewalk outside Rockefeller Center">
     </picture>
+    <picture class="future" id="future">
+      <source media="(max-width:760px)" srcset="/s/fifth-avenue-redesign/aerial-hero-plan-narrow.jpg" width="780" height="990">
+      <img src="/s/fifth-avenue-redesign/aerial-hero-plan.jpg" width="1900" height="990" alt="">
+    </picture>
+    <i class="sweep" id="sweep"></i>
+  </div>
+  <div class="when" id="when" role="group" aria-label="Show Fifth Avenue">
+    <button type="button" data-w="0" aria-pressed="true">Today</button>
+    <button type="button" data-w="1" aria-pressed="false">The plan, 2032</button>
   </div>
   <div class="hd">
     <p class="kick">Fifth Avenue redesign</p>
@@ -344,8 +360,31 @@ else {
   tags.forEach((t, i) => timers.push(setTimeout(() => t.classList.add("on"), 500 + i * 650)));
   words.forEach((w, i) => timers.push(setTimeout(() => w.classList.add("on"), 2300 + i * 110)));
   timers.push(setTimeout(() => { document.getElementById("skip").hidden = true; }, 2300 + words.length * 110 + 400));
-  document.getElementById("open").addEventListener("click", (e) => { if (!e.target.closest("a")) showAll(); });
+  document.getElementById("open").addEventListener("click", (e) => { if (!e.target.closest("a, button")) showAll(); });
 }
+
+
+/* opener: today's street, then the plan sweeps in along the avenue */
+const fut = document.getElementById("future"), sweep = document.getElementById("sweep");
+const whenBtns = [...document.querySelectorAll("#when [data-w]")];
+let wState = 0, wRaf = 0;
+function showWhen(to) {
+  cancelAnimationFrame(wRaf);
+  whenBtns.forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.w === to)));
+  const from = wState; wState = to;
+  const t0 = performance.now(), dur = reduce ? 0 : 2400;
+  const step = (now) => {
+    const t = dur ? Math.min(1, (now - t0) / dur) : 1, e = ease(t);
+    const v = from + (to - from) * e; // share of the plan shown, 0..1
+    fut.style.clipPath = `inset(0 ${(100 - v * 100).toFixed(2)}% 0 0)`;
+    sweep.style.left = (v * 100).toFixed(2) + "%";
+    sweep.style.opacity = t < 1 && v > 0.005 && v < 0.995 ? 1 : 0;
+    if (t < 1) wRaf = requestAnimationFrame(step);
+  };
+  wRaf = requestAnimationFrame(step);
+}
+whenBtns.forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); showWhen(+b.dataset.w); }));
+if (!reduce) setTimeout(() => { if (wState === 0) showWhen(1); }, 4200);
 
 /* 01 the race: the camera follows the leader on narrow screens and shows the whole avenue on wide ones */
 const RACES = [D.oct[9], D.oct[17], D.dec[17]];
