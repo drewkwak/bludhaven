@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="The city's new plan for Fifth Avenue, 40th to 60th Street: what changes lane by lane, and what bus, crash and ticket records say it could fix.">
+<link rel="canonical" href="__ORIGIN__/s/fifth-avenue-redesign">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pier">
+<meta property="og:title" content="Last December, walking down Fifth Avenue beat the bus. Here’s what the redesign changes">
+<meta property="og:description" content="The city's new plan for Fifth Avenue, 40th to 60th Street: what changes lane by lane, and what bus, crash and ticket records say it could fix.">
+<meta property="og:url" content="__ORIGIN__/s/fifth-avenue-redesign">
+<meta property="og:image" content="__ORIGIN__/s/fifth-avenue-redesign/og.jpg?v=1">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Fifth Avenue looking north from 51st Street: three lanes of cars, an express bus and a narrow sidewalk, with the headline">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Last December, walking down Fifth Avenue beat the bus. Here’s what the redesign changes">
+<meta name="twitter:description" content="The city's new plan for Fifth Avenue, 40th to 60th Street: what changes lane by lane, and what bus, crash and ticket records say it could fix.">
+<meta name="twitter:image" content="__ORIGIN__/s/fifth-avenue-redesign/og.jpg?v=1">
+<meta name="theme-color" content="#17181a">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" as="image" href="/s/fifth-avenue-redesign/fifth-51st.jpg">
+<title>Last December, walking down Fifth Avenue beat the bus. Here’s what the redesign changes</title>
+<style>
+@font-face{font-family:Over;src:url(/s/fifth-avenue-redesign/fonts/overpass-latin-wght-normal.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:Lit;src:url(/s/fifth-avenue-redesign/fonts/literata-latin-opsz-normal.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Lit;src:url(/s/fifth-avenue-redesign/fonts/literata-latin-opsz-italic.woff2) format('woff2');font-weight:400;font-style:italic;font-display:swap}
+:root{
+  color-scheme:dark;
+  /* asphalt, street paint and sidewalk concrete */
+  --asphalt:#17181a; --asphalt2:#1f2023; --lane:#3a3c41; --rule:#2e3034;
+  --ink:#f1efe9; --ink2:#cbc7be; --ink3:#918d86;
+  --walk:#d9d3c5; --bus:#e0563f; --bike:#3fb57f; --car:#6c6f77; --paint:#f4c542;
+  --sans:Over,ui-sans-serif,system-ui,sans-serif; --serif:Lit,Georgia,serif;
+  --col:660px;
+}
+*{box-sizing:border-box}
+html{background:var(--asphalt);color:var(--ink);-webkit-text-size-adjust:100%}
+body{margin:0;font:18px/1.65 var(--serif)}
+a{color:inherit;text-decoration-color:var(--ink3);text-underline-offset:3px}
+a:hover{text-decoration-color:var(--paint)}
+b,strong{font-weight:600;font-family:var(--sans);font-size:.96em}
+.n{font-family:var(--sans);font-weight:700;font-variant-numeric:tabular-nums}
+.bus{color:var(--bus)} .bike{color:var(--bike)} .walk{color:var(--walk)} .pt{color:var(--paint)}
+
+/* opener: the street itself, full bleed, with the lanes named in place */
+.open{position:relative;height:100svh;min-height:560px;max-height:1100px;overflow:hidden;background:#0d0e0f}
+.frame{position:absolute;left:50%;top:50%;width:max(100%,calc(100svh * 4 / 3));aspect-ratio:4/3;transform:translate(-50%,-50%) scale(1.06);animation:drift 22s ease-out forwards}
+.frame img{display:block;width:100%;height:100%}
+@keyframes drift{to{transform:translate(-50%,-50%) scale(1)}}
+.open::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,14,15,.6) 0%,rgba(13,14,15,.1) 30%,rgba(13,14,15,.05) 48%,rgba(13,14,15,.82) 74%,rgba(13,14,15,.95) 100%);pointer-events:none}
+.tagp{position:absolute;z-index:2;transform:translate(-50%,-100%);font:600 13px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;opacity:0;transition:opacity .7s ease,transform .7s ease}
+.tagp span{display:inline-block;padding:6px 9px 5px;border-radius:3px;color:#111}
+.tagp::after{content:"";display:block;width:2px;height:26px;margin:0 auto;background:currentColor}
+.tagp.on{opacity:1;transform:translate(-50%,-112%)}
+.t-bus{color:var(--bus)} .t-bus span{background:var(--bus);color:#fff}
+.t-car{color:var(--car)} .t-car span{background:#e6e4df}
+.t-walk{color:var(--walk)} .t-walk span{background:var(--walk)}
+.t-m{display:none}
+.mast{position:absolute;z-index:3;left:clamp(20px,3vw,44px);top:clamp(16px,2.2vw,30px)}
+.mast a{display:block}
+.logo{height:24px;width:auto;display:block}
+.hd{position:absolute;z-index:3;left:clamp(20px,4vw,64px);right:clamp(20px,4vw,64px);bottom:clamp(54px,8vh,96px);margin:0}
+.kick{margin:0 0 12px;font:700 13px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--paint)}
+.hd h1{margin:0;font:800 clamp(32px,4.4vw,64px)/1.04 var(--sans);letter-spacing:-.02em;max-width:15em;text-wrap:balance}
+.hd h1 .w{opacity:0;transition:opacity .5s ease}
+.hd h1 .w.on{opacity:1}
+.hd h1 em{font-style:normal;color:var(--paint)}
+.skip{position:absolute;z-index:3;right:clamp(20px,3vw,44px);bottom:18px;font:500 12px var(--sans);color:var(--ink3);background:none;border:0;padding:6px 0;cursor:pointer}
+.credit{margin:0;padding:8px clamp(20px,3vw,44px) 0;font:400 12px var(--sans);color:var(--ink3);text-align:right}
+.credit a{text-decoration:none}
+
+.dekrow{max-width:var(--col);margin:34px auto 0;padding:0 22px}
+.dek{margin:0;font:400 25px/1.4 var(--serif)}
+.by{margin:18px 0 0;font:500 13px/1.5 var(--sans);color:var(--ink3);letter-spacing:.01em}
+article{max-width:var(--col);margin:0 auto;padding:36px 22px 30px}
+article p{margin:0 0 1.1em}
+h2{margin:60px 0 14px;font:800 30px/1.12 var(--sans);letter-spacing:-.015em}
+h2 .no{display:block;margin:0 0 10px;font:700 13px/1 var(--sans);letter-spacing:.14em;color:var(--paint);text-transform:uppercase}
+
+/* figures */
+figure{margin:30px 0 40px}
+.wide{width:min(1040px,calc(100vw - 28px));margin-left:50%;transform:translateX(-50%)}
+.ft{margin:0 0 4px;font:700 18px/1.3 var(--sans)}
+.fs{margin:0 0 14px;font:400 14.5px/1.45 var(--sans);color:var(--ink3)}
+.src{margin:10px 0 0;font:400 12.5px/1.45 var(--sans);color:var(--ink3)}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font-family:var(--sans);fill:var(--ink3);font-size:13px}
+.k{display:inline-block;width:11px;height:11px;border-radius:2px;vertical-align:-1px;margin:0 5px 0 0}
+
+/* segmented control, one line */
+.seg{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:var(--asphalt2);border:1px solid var(--rule);margin:0 0 16px}
+.seg button{white-space:nowrap;font:600 14px/1 var(--sans);color:var(--ink2);background:none;border:0;border-radius:999px;padding:9px 14px 8px;cursor:pointer;transition:background .25s,color .25s}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#111}
+.seg button:focus-visible{outline:2px solid var(--paint);outline-offset:2px}
+
+/* the street section */
+#section .lbl{font-weight:700;fill:#111;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+#section .lbl.lt{fill:#fff}
+#section .dim{font-size:12.5px;fill:var(--ink2)}
+.sum{display:grid;grid-template-columns:auto 1fr 1fr;gap:0;margin:18px 0 0;font:500 15px/1.35 var(--sans)}
+.sum div{padding:9px 12px 8px 0;border-top:1px solid var(--rule)}
+.sum .h{color:var(--ink3);font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;border-top:0}
+.sum .r{color:var(--ink3)}
+.sum .chg{color:var(--paint)}
+
+/* the race */
+.race{position:relative}
+.clock{display:flex;gap:28px;margin:10px 0 0;font:500 15px/1.3 var(--sans);color:var(--ink2);flex-wrap:wrap}
+.clock b{font-size:22px;font-variant-numeric:tabular-nums;display:block;color:var(--ink)}
+.clock .c-bus b{color:var(--bus)} .clock .c-walk b{color:var(--walk)}
+.verdict{margin:8px 0 0;min-height:1.4em;font:700 16px/1.4 var(--sans);color:var(--paint)}
+.replay{font:600 13px var(--sans);color:var(--ink2);background:none;border:1px solid var(--rule);border-radius:999px;padding:7px 13px 6px;cursor:pointer;margin-left:auto;align-self:center}
+
+/* the crash ribbon */
+.rib{font:500 13px/1 var(--sans)}
+.rib .row{display:grid;grid-template-columns:62px 1fr 44px;align-items:center;gap:10px;padding:5px 8px;border-radius:6px}
+.rib .row:hover{background:var(--asphalt2)}
+.rib .st{color:var(--ink2);text-align:right;font-variant-numeric:tabular-nums}
+.rib .dots{display:flex;flex-wrap:wrap;gap:3px;min-height:12px;border-left:3px solid var(--lane);padding-left:10px}
+.rib .d{width:9px;height:9px;border-radius:50%}
+.rib .d.p{background:var(--walk)} .rib .d.b{background:var(--bike)} .rib .d.o{background:var(--car)}
+.rib .x{font:800 13px/1 var(--sans);color:var(--bus);width:10px;text-align:center}
+.rib .tot{color:var(--ink3);font-variant-numeric:tabular-nums}
+.rib .pk{padding:3px 8px 8px;color:var(--ink3)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin:0 0 12px;font:500 13.5px var(--sans);color:var(--ink2)}
+.legend .d{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+
+.tip{position:absolute;pointer-events:none;background:#0d0e0f;border:1px solid var(--rule);border-radius:8px;padding:8px 10px 7px;font:500 13px/1.4 var(--sans);color:var(--ink);white-space:nowrap;opacity:0;transition:opacity .12s;z-index:5}
+.tip b{font-size:13px}
+
+.note{margin:44px 0 0;padding:20px 0 0;border-top:1px solid var(--rule);font:400 14.5px/1.55 var(--sans);color:var(--ink2)}
+.note h3{margin:0 0 8px;font:700 13px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--ink3)}
+.note p{margin:0 0 .8em}
+footer{max-width:var(--col);margin:0 auto;padding:30px 22px 60px;display:flex;align-items:center;justify-content:space-between;font:500 14px var(--sans)}
+footer a{text-decoration:none;color:var(--ink2)}
+
+@media (max-width:760px){
+  body{font-size:17px}
+  .dek{font-size:21px}
+  h2{font-size:25px}
+  .tagp{font-size:11px}
+  .tagp::after{height:16px}
+  .sum{font-size:14px}
+  .seg button{padding:9px 11px 8px;font-size:13.5px}
+  .hd{bottom:64px}
+  .frame{transform:translate(-78%,-50%) scale(1.06);animation-name:drift-m}
+  @keyframes drift-m{to{transform:translate(-78%,-50%) scale(1)}}
+  .t-bus,.t-car{display:none}
+  .t-car.t-m{display:block}
+}
+@media (prefers-reduced-motion:reduce){
+  .frame{animation:none;transform:translate(-50%,-50%)}
+  .hd h1 .w{opacity:1;transition:none}
+  .tagp{transition:none}
+}
+@media (prefers-reduced-motion:reduce) and (max-width:760px){.frame{transform:translate(-78%,-50%)}}
+</style>
+</head>
+<body>
+<header class="open" id="open">
+  <div class="mast"><a href="/" aria-label="Pier home"><svg class="logo" viewBox="0 0 103.91 32" role="img" aria-label="Pier"><path d="M3 7h26v3.6h-26ZM6 10.6h3.6v8.4h-3.6ZM14.2 10.6h3.6v8.4h-3.6ZM22.4 10.6h3.6v8.4h-3.6ZM45.24 4.97h3.56v22.07h-3.56ZM48.81 4.97h11v3.56h-11ZM56.24 8.53h3.56v6.11h-3.56ZM48.81 14.64h11v3.56h-11ZM64.05 4.97h3.56v22.07h-3.56ZM71.86 4.97h3.56v22.07h-3.56ZM75.42 4.97h9.68v3.56h-9.68ZM75.42 14.22h7.29v3.56h-7.29ZM75.42 23.47h9.68v3.56h-9.68ZM89.35 4.97h3.56v22.07h-3.56ZM92.91 4.97h11v3.56h-11ZM100.35 8.53h3.56v6.11h-3.56ZM92.91 14.64h11v3.56h-11ZM95.46 18.21H99.56L103.91 27.03H99.81Z" fill="#f1efe9"/><path d="M6 21.4h3.6v2.6h-3.6ZM14.2 21.4h3.6v4.6h-3.6ZM22.4 21.4h3.6v6.6h-3.6Z" fill="#f1efe9" opacity=".5"/><path d="M1.5 19h29v2.4h-29Z" fill="#a9dcff"/></svg></a></div>
+  <div class="frame">
+    <img src="/s/fifth-avenue-redesign/fifth-51st.jpg" width="1267" height="950" alt="Fifth Avenue looking north from 51st Street: an express bus in the left lane, cars and taxis filling three lanes, and people on a narrow sidewalk at right">
+    <div class="tagp t-bus" style="left:16%;top:47%"><span>Bus</span></div>
+    <div class="tagp t-car" style="left:46%;top:57%"><span>Car lanes ×3</span></div>
+    <div class="tagp t-car t-m" style="left:70%;top:59%"><span>3 car lanes</span></div>
+    <div class="tagp t-walk" style="left:88%;top:58%"><span>15 ft to walk</span></div>
+  </div>
+  <div class="hd">
+    <p class="kick">Pier analysis · Fifth Avenue</p>
+    <h1 id="h1">Last December, walking down Fifth Avenue <em>beat the bus.</em> Here’s what the redesign changes</h1>
+  </div>
+  <button class="skip" id="skip" type="button">Skip</button>
+</header>
+<p class="credit">Fifth Avenue at 51st Street. Photo: Dough4872, <a href="https://commons.wikimedia.org/wiki/File:Fifth_Avenue_looking_north_from_51st_Street_Manhattan.jpeg">CC BY-SA 4.0</a></p>
+
+<div class="dekrow">
+  <p class="dek">On Thursday the city released its plan for the 20 blocks from Bryant Park to Central Park. Cars lose two of their three lanes. Here’s what changes, and what bus, crash and parking-ticket records say about the street today.</p>
+  <p class="by">Pier · Dec. 10, 2026 · MTA bus speeds, 2025–2026 · NYPD crash records, 2021–2026 · Parking tickets, FY2026</p>
+</div>
+
+<article>
+<p>Mayor Zohran Mamdani’s plan covers Fifth Avenue from 40th to 60th Street. Today the avenue has five lanes: two for buses and three for cars. Under the plan, buses keep both of their lanes, cars get one, and a new bike lane runs south at sidewalk level. The space left over goes to people on foot. Clear walking room on each sidewalk grows from 15 feet to 21.8 feet.</p>
+<p>The city says the work will cost $419 million, including utility upgrades under the street. Design is due by summer 2028, and construction is set to finish by summer 2032. Thursday’s announcement revised an existing plan. Work hasn’t started.</p>
+
+<h2><span class="no">01 · The street</span>What changes, lane by lane</h2>
+<p>Here is the same stretch of avenue before and after. People on foot are more than two-thirds of the people using Fifth Avenue, but they get less than half of its width, according to the city’s design team. The plan flips that.</p>
+
+<figure class="wide" id="fig-section">
+  <p class="ft">Fifth Avenue between 40th and 60th Street, building to building</p>
+  <div class="seg" role="group" aria-label="Show the street">
+    <button type="button" data-s="0" aria-pressed="true">Today</button>
+    <button type="button" data-s="1" aria-pressed="false">The plan</button>
+  </div>
+  <div id="section" role="img" aria-label="Cross-section of Fifth Avenue. Today: a 15-foot sidewalk, a bus lane, three car lanes, a bus lane and a 15-foot sidewalk. The plan: a 21.8-foot sidewalk, a raised bike lane, a bus lane, one car lane, a bus lane and a 21.8-foot sidewalk."></div>
+  <div class="sum">
+    <div class="h"></div><div class="h">Today</div><div class="h">The plan</div>
+    <div class="r">Walking room, each side</div><div>15 ft</div><div class="chg">21.8 ft</div>
+    <div class="r">Bus lanes</div><div>2</div><div>2</div>
+    <div class="r">Car lanes</div><div>3</div><div class="chg">1</div>
+    <div class="r">Bike lane</div><div>None</div><div class="chg">1, southbound, at sidewalk level</div>
+    <div class="r">New trees</div><div>—</div><div class="chg">Hundreds, plus seating</div>
+  </div>
+  <p class="src">Walking widths and lane counts from the city’s Dec. 10 announcement and reporting by Hell Gate and Streetsblog. Lane widths are drawn to scale only roughly; the city hasn’t published them, and which side the bike lane runs on isn’t stated yet.</p>
+</figure>
+
+<p>This is close to a plan Mayor Eric Adams proposed in 2022. In 2024 his administration revised that plan, cut one of the two bus lanes and dropped the bike lane, and the Fifth Avenue Association, the avenue’s business group, backed the revision. The new plan puts both back. Between Seventh and Second Avenues there is no protected southbound bike lane today, the city says.</p>
+
+<h2><span class="no">02 · The bus</span>At rush hour in December, the bus loses to walkers</h2>
+<p>Routes on Fifth Avenue carry about 121,000 bus riders a day. The MTA publishes how fast its buses move between timed stops, hour by hour. On the M1, M2, M3 and M4, one of those timed stretches runs from 72nd Street to 42nd Street, a mile and a half straight down Fifth.</p>
+<p>Last December, between 4 and 6 p.m., buses covered that stretch at an average of <span class="n bus">2.7 to 2.8 mph</span>. A typical adult walks at about 3 mph. Pick a time to see the race.</p>
+
+<figure class="wide race" id="fig-race">
+  <p class="ft">Fifth Avenue, 72nd Street to 42nd Street: the bus vs. someone walking</p>
+  <div class="seg" role="group" aria-label="Pick a time">
+    <button type="button" data-r="0" aria-pressed="false">Oct. 9 a.m.</button>
+    <button type="button" data-r="1" aria-pressed="false">Oct. 5 p.m.</button>
+    <button type="button" data-r="2" aria-pressed="true">Dec. 5 p.m.</button>
+  </div>
+  <div id="race"></div>
+  <div class="clock"><div class="c-bus">M1–M4 bus<b id="tb">0 min</b></div><div class="c-walk">On foot, 3 mph<b id="tw">0 min</b></div><button class="replay" id="replay" type="button">Replay</button></div>
+  <p class="verdict" id="verdict"></p>
+  <p class="src">MTA Bus Route Segment Speeds (data.ny.gov kufs-yh3x), M1–M4, timed stops 5 Av/E 72 St to 5 Av/W 41–42 St, weighted by trips. Time includes stops to board and drop off riders. The race is sped up; the minutes shown are real.</p>
+</figure>
+
+<p>December is the slowest month in the MTA’s data, which starts in January 2025. During the day, from 7 a.m. to 7 p.m., these buses averaged <span class="n">4.5 to 5.1 mph</span> in other months and <span class="n bus">3.8 mph</span> in December, about 17 percent slower than November. Holiday crowds, the Rockefeller Center tree and the window displays all land on these blocks.</p>
+
+<figure class="wide" id="fig-hours">
+  <p class="ft">Bus speed by hour in miles per hour, Fifth Avenue from 72nd to 42nd Street</p>
+  <p class="fs"><span class="k" style="background:var(--car)"></span>October 2025 &nbsp; <span class="k" style="background:var(--bus)"></span>December 2025 &nbsp; <span class="k" style="background:var(--walk)"></span>Walking pace, 3 mph</p>
+  <div id="hours" style="position:relative"></div>
+  <p class="src">MTA Bus Route Segment Speeds, M1–M4, all days. Hover or tap for the hour.</p>
+</figure>
+
+<p>The plan doesn’t add a bus lane. Both lanes already exist. What it changes is everything around them. With one car lane instead of three, fewer drivers cut across the bus lanes to turn or pull over. The curb is part of the problem too. In the 2026 fiscal year, drivers on Fifth Avenue between 40th and 60th Street got <span class="n">4,413</span> tickets for stopping in no-standing zones, <span class="n">506</span> for blocking bus stops and <span class="n">150</span> for double-parking.</p>
+<p>The redesign can’t clear holiday crowds off the avenue. What it can do is give buses fewer cars to get stuck behind.</p>
+
+<h2><span class="no">03 · The danger</span>Three people killed on 20 blocks in one year</h2>
+<p>In 2025, NYPD crash records list three people killed on this stretch. In January a bus hit and killed a pedestrian at 51st Street. In February a cyclist was killed at 51st Street. In September a pedestrian was killed at 40th Street. Before 2025, the last death recorded on these blocks was a cyclist in 2020.</p>
+<p>Since 2021, crashes on these 20 blocks have injured <span class="n walk">101 pedestrians</span> and <span class="n bike">54 cyclists</span>. The number of pedestrians hurt each year has gone up, from 8 in 2021 to 22 so far in 2026. Each dot below is one person injured at a corner on Fifth Avenue. The blocks run the way traffic does, from 60th Street south.</p>
+
+<figure id="fig-rib">
+  <p class="ft">People injured at each corner on Fifth Avenue, Jan. 2021 to Nov. 2026</p>
+  <div class="legend"><span><i class="d" style="background:var(--walk)"></i>Pedestrian</span><span><i class="d" style="background:var(--bike)"></i>Cyclist</span><span><i class="d" style="background:var(--car)"></i>In a vehicle</span><span><b class="pt" style="color:var(--bus)">✕</b> Killed</span></div>
+  <div class="rib" id="rib" aria-label="Dot chart of people injured at each cross street on Fifth Avenue from 60th to 40th Street"></div>
+  <p class="src">NYPD Motor Vehicle Collisions (h9gi-nx95), crashes located within about 15 meters of Fifth Avenue’s centerline, matched to the nearest cross street. The September 2025 death at 40th Street was reported as a hit-and-run.</p>
+</figure>
+
+<p>Cyclists ride this stretch with no lane at all. The plan gives them a lane raised to the height of the sidewalk, with a curb 6 to 7 inches above the street between them and traffic.</p>
+
+<h2><span class="no">04 · The sidewalk</span>6,600 people an hour on 15 feet</h2>
+<p>The city counts about <span class="n">6,600 people an hour</span> walking each block of these sidewalks. On 15 feet of clear space, that works out to about 7 people passing each foot of sidewalk width every minute. At 21.8 feet, it falls to about 5, so each person gets roughly 45 percent more room. On the busiest holiday weekends, the crowd spills into the street. The city closes part of Fifth Avenue to cars for its Holiday Open Streets, but only for six hours this year.</p>
+
+<h2><span class="no">05 · What it could do</span>What the plan could fix, and what it can’t</h2>
+<p><b>Room to walk.</b> About 45 percent more sidewalk width per person, on blocks where pedestrians are the majority of people using the street.</p>
+<p><b>Buses.</b> Both lanes stay, with two fewer car lanes beside them. Whether buses actually speed up depends on keeping those lanes clear. In December the buses moved slower than walking pace for two hours a day, and the redesign won’t change that by itself.</p>
+<p><b>Cyclists.</b> The first protected southbound lane in this part of Midtown, on blocks where 54 cyclists have been hurt since 2021.</p>
+<p><b>Timing.</b> None of it is scheduled to be finished before 2032. Advocates have asked the city to paint the same layout now, with plastic posts, while the permanent version is built.</p>
+
+<section class="note">
+  <h3>How we did this</h3>
+  <p>Bus speeds come from the MTA’s Bus Route Segment Speeds data on data.ny.gov (kufs-yh3x), for the M1, M2, M3 and M4 between the timed stops at 72nd Street and 41st or 42nd Street on Fifth Avenue. We averaged speed over trips, January 2025 to October 2026. The segment starts 12 blocks north of the redesign, at 72nd Street, and its times include boarding stops. Walking pace is a typical 3 mph.</p>
+  <p>Crashes come from NYPD’s Motor Vehicle Collisions (h9gi-nx95), located within about 15 meters of Fifth Avenue between 40th and 60th Streets, January 2021 to November 2026. Deaths were checked against each crash record. Parking tickets come from the city’s FY2026 parking violations (9mwx-gamw), for addresses 425 to 781 Fifth Avenue.</p>
+  <p>Plan details come from the city’s Dec. 10 announcement as reported by <a href="https://hellgatenyc.com/mamdani-fifth-avenue-bike-lane-redesign/">Hell Gate</a> and <a href="https://nyc.streetsblog.org/2026/12/10/mamdanis-fifth-avenue-redesign-will-prioritize-pedestrians-cyclists-and-bus-riders">Streetsblog</a>. Pedestrian counts come from the <a href="https://futureoffifth.com/sites/default/files/2025-07/Future-of-Fifth-Schematic-Design-Presentation.pdf">Future of Fifth design presentation</a>. This is a Pier analysis of public records, not a city report.</p>
+</section>
+</article>
+
+<footer><a href="/" aria-label="Pier home"><svg class="logo" viewBox="0 0 103.91 32" role="img" aria-label="Pier"><path d="M3 7h26v3.6h-26ZM6 10.6h3.6v8.4h-3.6ZM14.2 10.6h3.6v8.4h-3.6ZM22.4 10.6h3.6v8.4h-3.6ZM45.24 4.97h3.56v22.07h-3.56ZM48.81 4.97h11v3.56h-11ZM56.24 8.53h3.56v6.11h-3.56ZM48.81 14.64h11v3.56h-11ZM64.05 4.97h3.56v22.07h-3.56ZM71.86 4.97h3.56v22.07h-3.56ZM75.42 4.97h9.68v3.56h-9.68ZM75.42 14.22h7.29v3.56h-7.29ZM75.42 23.47h9.68v3.56h-9.68ZM89.35 4.97h3.56v22.07h-3.56ZM92.91 4.97h11v3.56h-11ZM100.35 8.53h3.56v6.11h-3.56ZM92.91 14.64h11v3.56h-11ZM95.46 18.21H99.56L103.91 27.03H99.81Z" fill="#f1efe9"/><path d="M6 21.4h3.6v2.6h-3.6ZM14.2 21.4h3.6v4.6h-3.6ZM22.4 21.4h3.6v6.6h-3.6Z" fill="#f1efe9" opacity=".5"/><path d="M1.5 19h29v2.4h-29Z" fill="#a9dcff"/></svg></a><a href="/stories" data-reload>All stories</a></footer>
+
+<script>
+(() => {
+const D = {
+  // M1-M4, 5 Av/E 72 St -> 5 Av/W 41-42 St, mph by hour of day (0-23)
+  oct: [10.86,13.14,12.24,13.71,12.25,10.90,8.32,6.89,5.66,5.24,4.63,4.28,4.22,4.09,4.16,4.04,3.86,3.97,4.66,5.76,6.48,7.09,6.83,8.17],
+  dec: [10.37,11.10,12.90,11.43,12.02,11.32,8.43,6.87,5.56,5.12,4.39,4.02,3.85,3.69,3.56,3.24,2.81,2.69,3.11,3.81,4.48,5.30,5.76,7.68],
+  // cross street, pedestrians, cyclists, all injured, killed
+  rib: [[40,4,6,17,1],[41,3,0,3,0],[42,11,4,41,0],[43,5,2,12,0],[44,2,1,11,0],[45,10,4,15,0],[46,4,2,14,0],[47,3,0,9,0],[48,6,2,20,0],[49,1,2,8,0],[50,6,4,14,0],[51,7,5,21,2],[52,3,4,11,0],[53,4,6,14,0],[54,1,2,7,0],[55,9,1,20,0],[56,2,1,4,0],[57,4,4,17,0],[58,4,2,13,0],[59,5,2,15,0],[60,7,0,9,0]],
+  miles: 1.487, walk: 3.0
+};
+const NS = "http://www.w3.org/2000/svg";
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const el = (tag, attrs, parent, text) => {
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (tag === "text" && attrs.fill) n.style.fill = attrs.fill; // the stylesheet colours text otherwise
+  if (text != null) n.textContent = text;
+  if (parent) parent.appendChild(n);
+  return n;
+};
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const C = { bus: css("--bus"), bike: css("--bike"), walk: css("--walk"), car: css("--car"), lane: css("--lane"), rule: css("--rule"), ink: css("--ink"), ink3: css("--ink3"), paint: css("--paint"), asphalt: css("--asphalt") };
+const ease = (t) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const onView = (node, fn) => {
+  const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); fn(); } }, { threshold: .35 });
+  io.observe(node);
+};
+
+/* opener: words appear in place (layout fixed from the start), lane tags follow; click or Skip shows all */
+const h1 = document.getElementById("h1");
+const words = [];
+(function wrap(node) {
+  for (const c of [...node.childNodes]) {
+    if (c.nodeType === 3) {
+      const frag = document.createDocumentFragment();
+      c.textContent.split(/(\s+)/).forEach((t) => {
+        if (!t) return;
+        if (/^\s+$/.test(t)) { frag.appendChild(document.createTextNode(t)); return; }
+        const s = document.createElement("span"); s.className = "w"; s.textContent = t; frag.appendChild(s); words.push(s);
+      });
+      node.replaceChild(frag, c);
+    } else wrap(c);
+  }
+})(h1);
+const tags = [...document.querySelectorAll(".tagp")];
+let timers = [];
+const showAll = () => { timers.forEach(clearTimeout); words.forEach((w) => w.classList.add("on")); tags.forEach((t) => t.classList.add("on")); document.getElementById("skip").hidden = true; };
+if (reduce) showAll();
+else {
+  tags.forEach((t, i) => timers.push(setTimeout(() => t.classList.add("on"), 500 + i * 650)));
+  words.forEach((w, i) => timers.push(setTimeout(() => w.classList.add("on"), 2300 + i * 110)));
+  timers.push(setTimeout(() => { document.getElementById("skip").hidden = true; }, 2300 + words.length * 110 + 400));
+  document.getElementById("open").addEventListener("click", (e) => { if (!e.target.closest("a")) showAll(); });
+}
+
+/* 01 the street section: one set of bands whose widths move between today and the plan */
+const BANDS = [
+  { k: "walk", c: C.walk, label: "Sidewalk" },
+  { k: "bike", c: C.bike, label: "Bike", lt: true },
+  { k: "bus", c: C.bus, label: "Bus", lt: true },
+  { k: "car", c: C.car, label: "Car", lt: true },
+  { k: "car", c: C.car, label: "Car", lt: true },
+  { k: "car", c: C.car, label: "Car", lt: true },
+  { k: "bus", c: C.bus, label: "Bus", lt: true },
+  { k: "walk", c: C.walk, label: "Sidewalk" },
+];
+const STATES = [
+  [15, 0, 14, 14, 14, 14, 14, 15],
+  [21.8, 6.5, 16.6, 16.7, 0, 0, 16.6, 21.8],
+];
+const DIMS = [["15 ft", "15 ft"], ["21.8 ft", "21.8 ft"]];
+let secW = STATES[0].slice(), secState = 0;
+const secBox = document.getElementById("section");
+function drawSection() {
+  const w = Math.max(300, secBox.clientWidth), narrow = w < 560;
+  const h = narrow ? 150 : 178, road = 34, top = 18, bandH = h - top - road;
+  secBox.textContent = "";
+  const svg = el("svg", { viewBox: `0 0 ${w} ${h}`, width: w, height: h, "aria-hidden": "true" }, secBox);
+  const k = w / 100;
+  let x = 0;
+  secW.forEach((bw, i) => {
+    const b = BANDS[i], px = bw * k;
+    if (px < .5) { x += px; return; }
+    const raised = b.k === "walk" || b.k === "bike";
+    const y = raised ? top : top + 10;
+    el("rect", { x: x + .5, y, width: Math.max(0, px - 1), height: bandH - (raised ? 0 : 10), fill: b.c, rx: 2, opacity: b.k === "car" ? .9 : 1 }, svg);
+    if (b.k === "bus") el("text", { x: x + px / 2, y: y + (bandH - 10) / 2 + 26, "text-anchor": "middle", fill: "#fff", "font-size": 11, "font-weight": 800, opacity: .55, "letter-spacing": ".2em" }, svg, "ONLY");
+    if (px > (narrow ? 34 : 42)) {
+      const t = el("text", { x: x + px / 2, y: y + (bandH - (raised ? 0 : 10)) / 2 + 4, "text-anchor": "middle", class: "lbl" + (b.lt ? " lt" : "") }, svg, narrow && b.label === "Sidewalk" ? "Walk" : b.label);
+      t.style.fontSize = narrow ? "11px" : "13px";
+    }
+    x += px;
+  });
+  // curb line and dimension notes under the sidewalks
+  el("line", { x1: 0, x2: w, y1: h - road + 4, y2: h - road + 4, stroke: C.rule }, svg);
+  const lw = secW[0] * k, rw = secW[7] * k;
+  [[lw / 2, DIMS[secState][0]], [w - rw / 2, DIMS[secState][1]]].forEach(([cx, s]) => el("text", { x: cx, y: h - 8, "text-anchor": "middle", class: "dim" }, svg, s + (narrow ? "" : " to walk")));
+  const roadL = (secW[0] + secW[1]) * k, roadR = w - secW[7] * k;
+  if (!narrow) el("text", { x: (roadL + roadR) / 2, y: h - 8, "text-anchor": "middle", class: "dim" }, svg, "All traffic runs south");
+}
+function toState(s) {
+  if (s === secState) return;
+  const from = secW.slice(), to = STATES[s], t0 = performance.now(), dur = reduce ? 0 : 1100;
+  secState = s;
+  document.querySelectorAll("#fig-section [data-s]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.s === s)));
+  const step = (now) => {
+    const t = dur ? Math.min(1, (now - t0) / dur) : 1, e = ease(t);
+    secW = from.map((f, i) => f + (to[i] - f) * e);
+    drawSection();
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+document.querySelectorAll("#fig-section [data-s]").forEach((b) => b.addEventListener("click", () => toState(+b.dataset.s)));
+drawSection();
+onView(secBox, () => setTimeout(() => toState(1), 900));
+
+/* 02 the race */
+const RACES = [{ mph: D.oct[9], label: "October, 9 a.m." }, { mph: D.oct[17], label: "October, 5 p.m." }, { mph: D.dec[17], label: "December, 5 p.m." }];
+const STREETS = [72, 65, 59, 57, 50, 42];
+let race = 2, raf = 0;
+const raceBox = document.getElementById("race");
+const verdict = document.getElementById("verdict");
+function raceFrame(pBus, pWalk) {
+  const w = Math.max(300, raceBox.clientWidth), h = 128, x0 = 14, x1 = w - 14;
+  raceBox.textContent = "";
+  const svg = el("svg", { viewBox: `0 0 ${w} ${h}`, width: w, height: h, "aria-hidden": "true" }, raceBox);
+  const X = (st) => x0 + (72 - st) / 30 * (x1 - x0);
+  el("rect", { x: x0, y: 34, width: x1 - x0, height: 26, fill: C.lane, rx: 3 }, svg);
+  el("rect", { x: x0, y: 64, width: x1 - x0, height: 12, fill: "#3b3a37", rx: 2 }, svg);
+  for (let st = 72; st >= 42; st--) el("line", { x1: X(st), x2: X(st), y1: 64, y2: 76, stroke: C.asphalt, "stroke-width": 1.5 }, svg);
+  STREETS.forEach((st) => {
+    if (w < 520 && (st === 65 || st === 57)) return;
+    el("line", { x1: X(st), x2: X(st), y1: 80, y2: 88, stroke: C.ink3 }, svg);
+    el("text", { x: X(st), y: 104, "text-anchor": st === 72 ? "start" : st === 42 ? "end" : "middle" }, svg, st + "th St");
+  });
+  el("rect", { x: X(60), y: 28, width: X(42) - X(60), height: 3, fill: C.paint }, svg);
+  el("text", { x: X(60), y: 22, "font-size": 12.5, fill: C.paint }, svg, "Redesign, 60th St and south");
+  const bx = x0 + pBus * (x1 - x0), wx = x0 + pWalk * (x1 - x0);
+  el("rect", { x: Math.max(x0, bx - 40), y: 38, width: 40, height: 18, rx: 4, fill: C.bus }, svg);
+  el("text", { x: Math.max(x0, bx - 40) + 20, y: 51.5, "text-anchor": "middle", fill: "#fff", "font-size": 11, "font-weight": 800 }, svg, "BUS");
+  el("circle", { cx: Math.max(x0 + 6, wx), cy: 70, r: 6.5, fill: C.walk, stroke: C.asphalt, "stroke-width": 2 }, svg);
+  el("text", { x: x0, y: 22, "font-size": 12.5 }, svg, "Start");
+}
+const fmt = (m) => m.toFixed(0) + " min";
+function runRace() {
+  cancelAnimationFrame(raf);
+  const busMin = D.miles / RACES[race].mph * 60, walkMin = D.miles / D.walk * 60;
+  const total = Math.max(busMin, walkMin);
+  const durMs = reduce ? 0 : total / 34 * 9000; // one real minute plays in about a quarter second, the same for every race
+  const tb = document.getElementById("tb"), tw = document.getElementById("tw");
+  const t0 = performance.now();
+  const step = (now) => {
+    const t = durMs ? Math.min(1, (now - t0) / durMs) : 1, m = t * total;
+    raceFrame(Math.min(1, m / busMin), Math.min(1, m / walkMin));
+    tb.textContent = fmt(Math.min(m, busMin)) + (m >= busMin ? " ✓" : "");
+    tw.textContent = fmt(Math.min(m, walkMin)) + (m >= walkMin ? " ✓" : "");
+    const gap = Math.round(Math.abs(busMin - walkMin));
+    verdict.textContent = t < 1 ? "" : busMin > walkMin ? `Walking wins by ${gap} minutes.` : `The bus wins by ${gap} minutes.`;
+    if (t < 1) raf = requestAnimationFrame(step);
+  };
+  raf = requestAnimationFrame(step);
+}
+document.querySelectorAll("#fig-race [data-r]").forEach((b) => b.addEventListener("click", () => {
+  race = +b.dataset.r;
+  document.querySelectorAll("#fig-race [data-r]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  runRace();
+}));
+document.getElementById("replay").addEventListener("click", runRace);
+raceFrame(0, 0);
+onView(raceBox, runRace);
+
+/* bus speed by hour */
+const hb = document.getElementById("hours");
+const tip = document.createElement("div"); tip.className = "tip";
+const hourLabel = (h) => h === 0 ? "12 a.m." : h === 12 ? "noon" : h < 12 ? h + " a.m." : (h - 12) + " p.m.";
+function drawHours() {
+  const w = Math.max(300, hb.clientWidth), h = w < 560 ? 220 : 260, m = { l: 30, r: 12, t: 12, b: 28 };
+  hb.textContent = ""; hb.appendChild(tip);
+  const svg = el("svg", { viewBox: `0 0 ${w} ${h}`, width: w, height: h }, hb);
+  const H0 = 6, H1 = 23, ymax = 9;
+  const X = (hr) => m.l + (hr - H0) / (H1 - H0) * (w - m.l - m.r);
+  const Y = (v) => m.t + (1 - v / ymax) * (h - m.t - m.b);
+  for (let v = 0; v <= ymax; v += 3) {
+    el("line", { x1: m.l, x2: w - m.r, y1: Y(v), y2: Y(v), stroke: C.rule }, svg);
+    el("text", { x: m.l - 6, y: Y(v) + 4, "text-anchor": "end" }, svg, String(v));
+  }
+  for (let hr = H0; hr <= H1; hr += w < 560 ? 4 : 2) el("text", { x: X(hr), y: h - 8, "text-anchor": "middle" }, svg, hourLabel(hr));
+  // 4-6 p.m. band
+  el("rect", { x: X(16), y: m.t, width: X(18) - X(16), height: h - m.t - m.b, fill: C.bus, opacity: .08 }, svg);
+  el("line", { x1: m.l, x2: w - m.r, y1: Y(D.walk), y2: Y(D.walk), stroke: C.walk, "stroke-dasharray": "5 5", "stroke-width": 1.5 }, svg);
+  el("text", { x: w - m.r, y: Y(D.walk) - 6, "text-anchor": "end", fill: C.walk, "font-size": 12 }, svg, "walking, 3 mph");
+  const line = (arr, color, wd) => el("path", { d: arr.slice(H0, H1 + 1).map((v, i) => (i ? "L" : "M") + X(H0 + i).toFixed(1) + " " + Y(v).toFixed(1)).join(""), fill: "none", stroke: color, "stroke-width": wd, "stroke-linejoin": "round" }, svg);
+  line(D.oct, C.car, 2.5);
+  line(D.dec, C.bus, 3);
+  const cur = el("line", { y1: m.t, y2: h - m.b, stroke: C.ink3, opacity: 0 }, svg);
+  const pick = (ev) => {
+    const r = svg.getBoundingClientRect(), px = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left;
+    const hr = Math.max(H0, Math.min(H1, Math.round(H0 + (px - m.l) / (w - m.l - m.r) * (H1 - H0))));
+    cur.setAttribute("x1", X(hr)); cur.setAttribute("x2", X(hr)); cur.setAttribute("opacity", 1);
+    tip.innerHTML = `<b>${hourLabel(hr)}</b><br><span style="color:${C.bus}">Dec. ${D.dec[hr].toFixed(1)} mph</span> · Oct. ${D.oct[hr].toFixed(1)} mph`;
+    tip.style.opacity = 1;
+    const tx = Math.min(w - 210, Math.max(0, X(hr) + 12));
+    tip.style.left = tx + "px"; tip.style.top = "4px";
+  };
+  svg.addEventListener("pointermove", pick);
+  svg.addEventListener("pointerdown", pick);
+  svg.addEventListener("pointerleave", () => { tip.style.opacity = 0; cur.setAttribute("opacity", 0); });
+}
+drawHours();
+
+/* 03 the crash ribbon, 60th St at the top: traffic runs south */
+const rib = document.getElementById("rib");
+D.rib.slice().reverse().forEach(([st, p, b, all, k]) => {
+  const row = document.createElement("div"); row.className = "row";
+  row.title = `${st}th St: ${p} pedestrians, ${b} cyclists, ${all - p - b} in vehicles injured` + (k ? `; ${k} killed` : "");
+  const s = document.createElement("span"); s.className = "st"; s.textContent = st + "th St";
+  const dots = document.createElement("span"); dots.className = "dots";
+  for (let i = 0; i < k; i++) { const x = document.createElement("span"); x.className = "x"; x.textContent = "✕"; dots.appendChild(x); }
+  const add = (n, c) => { for (let i = 0; i < n; i++) { const d = document.createElement("span"); d.className = "d " + c; dots.appendChild(d); } };
+  add(p, "p"); add(b, "b"); add(all - p - b, "o");
+  const tot = document.createElement("span"); tot.className = "tot"; tot.textContent = all;
+  row.append(s, dots, tot); rib.appendChild(row);
+});
+
+let rw = innerWidth;
+addEventListener("resize", () => { if (innerWidth === rw) return; rw = innerWidth; drawSection(); drawHours(); });
+})();
+</script>
+</body>
+</html>
