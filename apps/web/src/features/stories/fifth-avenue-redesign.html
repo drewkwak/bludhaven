@@ -48,10 +48,6 @@ b,strong{font-weight:600;font-family:var(--sans);font-size:.96em}
 .open{position:relative;height:100svh;min-height:560px;max-height:1100px;overflow:hidden;background:#0d0e0f}
 .frame{position:absolute;left:50%;top:0;width:max(100%,calc(100svh * 1900 / 990));aspect-ratio:1900/990;transform:translateX(-50%) scale(1.08);transform-origin:50% 40%;animation:drift 26s ease-out forwards}
 .frame img{display:block;width:100%;height:100%}
-.pin{position:absolute;z-index:2;font:600 13px/1 var(--sans);letter-spacing:.04em;color:rgba(255,255,255,.88);text-shadow:0 1px 3px rgba(0,0,0,.9);white-space:nowrap;opacity:0;transition:opacity 1.2s ease}
-.pin::before{content:"";display:inline-block;width:5px;height:5px;margin:0 7px 2px 0;border-radius:50%;background:currentColor}
-.pin.on{opacity:1}
-.p1{left:14%;top:27%} .p2{left:14%;top:50%;color:#ffc2b5} .p3{left:21%;top:62%}
 @keyframes drift{to{transform:translateX(-50%) scale(1)}}
 .open::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,14,15,.55) 0%,rgba(13,14,15,0) 22%,rgba(13,14,15,0) 50%,rgba(13,14,15,.86) 76%,rgba(13,14,15,.97) 100%);pointer-events:none}
 .mast{position:absolute;z-index:3;left:clamp(20px,3vw,44px);top:clamp(16px,2.2vw,30px)}
@@ -161,12 +157,10 @@ footer a{text-decoration:none;color:var(--ink2)}
   .seg button{padding:9px 11px 8px;font-size:13.5px}
   .hd{bottom:64px}
   .frame{width:max(100%,calc(100svh * 780 / 990));aspect-ratio:780/990}
-  .pin{display:none}
 }
 @media (prefers-reduced-motion:reduce){
   .frame{animation:none;transform:translateX(-50%)}
   .hd h1 .w{opacity:1;transition:none}
-  .pin{transition:none}
 }
 </style>
 </head>
@@ -178,9 +172,6 @@ footer a{text-decoration:none;color:var(--ink2)}
       <source media="(max-width:760px)" srcset="/s/fifth-avenue-redesign/aerial-hero-narrow.jpg" width="780" height="990">
       <img src="/s/fifth-avenue-redesign/aerial-hero.jpg" width="1900" height="990" alt="Fifth Avenue from above at 50th and 51st Streets: St. Patrick’s Cathedral, traffic in three car lanes, two red bus lanes and the crowded sidewalk outside Rockefeller Center">
     </picture>
-    <span class="pin p1">St. Patrick’s Cathedral</span>
-    <span class="pin p2">Bus lanes</span>
-    <span class="pin p3">Rockefeller Center</span>
   </div>
   <div class="hd">
     <p class="kick">Fifth Avenue redesign</p>
