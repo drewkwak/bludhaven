@@ -626,7 +626,7 @@ let MAP=null;const ready=fetch('/s/building-sales-and-construction/map.json').th
     el('circle',{cx:x(14),cy:y(S.sold[14]),r:3.5,fill:COL.s},svg);tx(svg,x(14)+8,y(S.sold[14])+4,S.sold[14].toFixed(0)+' two months after',{class:'vl'});}
   const all=()=>{dots();rs();spike()};all();let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(all,150)});
 })();
-$('#lk').onsubmit=e=>{e.preventDefault();const q=e.target.q.value.trim();if(q)location.href='/?q='+encodeURIComponent(q)};
+$('#lk').onsubmit=e=>{e.preventDefault();const q=e.target.q.value.trim();if(q)location.href='/?via=page#'+new URLSearchParams({ask:q})};
 </script>
 
 </body>

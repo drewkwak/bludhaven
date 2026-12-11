@@ -56,6 +56,12 @@ for (const { slug, file, min } of STORIES) {
       expect(html).not.toContain("workers.dev");
     });
 
+    // A story never ends a visit: each has a way into Pier about the reader's own place (a lookup
+    // box that opens a page through /go, the workspace hand-off, or a building or business page).
+    test("has a way into Pier", () => {
+      expect(/\/go\?|via=page#|["'`]\/b\/|["'`]\/biz\//.test(html)).toBe(true);
+    });
+
     test("every file it asks for is in the story's folder", async () => {
       const re = new RegExp(`/s/${slug}/([\\w./-]+\\.(?:jpg|woff2|json))`, "g");
       const paths = [...html.matchAll(re)].map((m) => m[1]!);

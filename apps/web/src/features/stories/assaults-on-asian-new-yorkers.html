@@ -434,7 +434,7 @@ const chart=(function(){
     dumbbell('#c-place',[['Home',521,1084],['Street',301,616],['Business',224,472],['Subway, bus',21,80],['Elsewhere',97,286]],1250);hate()};
   all();document.fonts&&document.fonts.ready.then(all);let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(all,150)});
 })();
-$('#lk').onsubmit=e=>{e.preventDefault();const q=e.target.q.value.trim();if(q)location.href='/?q='+encodeURIComponent(q)};
+$('#lk').onsubmit=e=>{e.preventDefault();const q=e.target.q.value.trim();if(q)location.href='/?via=page#'+new URLSearchParams({ask:q})};
 </script>
 </body>
 </html>

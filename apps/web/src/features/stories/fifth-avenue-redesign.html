@@ -150,6 +150,7 @@ svg text{font-family:var(--sans);fill:var(--ink3);font-size:13px}
 .note p{margin:0 0 .8em}
 footer{max-width:var(--col);margin:0 auto;padding:30px 22px 60px;display:flex;align-items:center;justify-content:space-between;font:500 14px var(--sans)}
 footer a{text-decoration:none;color:var(--ink2)}
+footer .fl{display:flex;gap:20px}
 
 @media (max-width:760px){
   body{font-size:17px}
@@ -168,6 +169,22 @@ footer a{text-decoration:none;color:var(--ink2)}
   .frame{animation:none;transform:translateX(-50%)}
   .hd h1 .w{opacity:1;transition:none}
 }
+
+/* your street: the reader's own address, opened on Pier (/go) */
+.yours{margin:48px 0 8px;padding:22px 20px 20px;background:var(--asphalt2);border-radius:14px;position:relative;overflow:hidden}
+.yours::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:repeating-linear-gradient(90deg,var(--paint) 0 26px,transparent 26px 44px)}
+.yours h3{margin:4px 0 6px;font:800 22px/1.2 var(--sans);letter-spacing:-.01em}
+.yours p{margin:0 0 14px;font:400 15.5px/1.5 var(--sans);color:var(--ink2)}
+.yours form{display:flex;gap:8px}
+.yours input{flex:1;min-width:0;font:500 17px/1 var(--sans);color:var(--ink);background:var(--asphalt);border:1.5px solid var(--lane);border-radius:10px;padding:13px 14px}
+.yours input::placeholder{color:var(--ink3)}
+.yours input:focus{outline:none;border-color:var(--paint)}
+.yours button{font:700 15px/1 var(--sans);color:#111;background:var(--paint);border:0;border-radius:10px;padding:0 18px;cursor:pointer}
+.yours button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.yours ul{list-style:none;margin:8px 0 0;padding:0}
+.yours li a,.yours li span{display:block;padding:12px 4px;border-top:1px solid var(--rule);font:500 16px/1.3 var(--sans);text-decoration:none}
+.yours li a:hover,.yours li a:focus{color:var(--paint);outline:none}
+.yours li span{color:var(--ink3)}
 </style>
 </head>
 <body>
@@ -287,6 +304,17 @@ footer a{text-decoration:none;color:var(--ink2)}
   <p class="src">NYPD Motor Vehicle Collisions (h9gi-nx95), crashes located within about 15 meters of Fifth Avenue’s centerline, matched to the nearest cross street. The September 2025 death at 40th Street was reported as a hit-and-run.</p>
 </figure>
 
+
+<section class="yours" id="your-street" aria-labelledby="yours-h">
+  <h3 id="yours-h">What about your street?</h3>
+  <p>Type your address to see the city’s records for your building and block: complaints, violations, crime and more.</p>
+  <form id="yours-f" action="/" role="search">
+    <input id="yours-q" type="text" inputmode="search" autocomplete="street-address" enterkeyhint="search" placeholder="Your address, like 350 5th Ave" aria-label="Your address" aria-controls="yours-l">
+    <button type="submit">Look up</button>
+  </form>
+  <ul id="yours-l" aria-live="polite"></ul>
+</section>
+
 <h2><span class="no">04 · The sidewalk</span>6,600 people an hour on 15 feet</h2>
 <p>The city counts about <span class="n">6,600 people an hour</span> walking each block of these sidewalks. On 15 feet of clear space, that is about 7 people passing each foot of sidewalk width every minute. At 21.8 feet, it falls to about 5, roughly 45 percent more room for each person. On the busiest holiday weekends the crowd spills into the street. The city closes part of Fifth Avenue to cars for its Holiday Open Streets, but only for six hours this year.</p>
 
@@ -303,7 +331,7 @@ footer a{text-decoration:none;color:var(--ink2)}
 </article>
 
 
-<footer><a href="/" aria-label="Pier home"><svg class="logo" viewBox="0 0 103.91 32" role="img" aria-label="Pier"><path d="M3 7h26v3.6h-26ZM6 10.6h3.6v8.4h-3.6ZM14.2 10.6h3.6v8.4h-3.6ZM22.4 10.6h3.6v8.4h-3.6ZM45.24 4.97h3.56v22.07h-3.56ZM48.81 4.97h11v3.56h-11ZM56.24 8.53h3.56v6.11h-3.56ZM48.81 14.64h11v3.56h-11ZM64.05 4.97h3.56v22.07h-3.56ZM71.86 4.97h3.56v22.07h-3.56ZM75.42 4.97h9.68v3.56h-9.68ZM75.42 14.22h7.29v3.56h-7.29ZM75.42 23.47h9.68v3.56h-9.68ZM89.35 4.97h3.56v22.07h-3.56ZM92.91 4.97h11v3.56h-11ZM100.35 8.53h3.56v6.11h-3.56ZM92.91 14.64h11v3.56h-11ZM95.46 18.21H99.56L103.91 27.03H99.81Z" fill="#f1efe9"/><path d="M6 21.4h3.6v2.6h-3.6ZM14.2 21.4h3.6v4.6h-3.6ZM22.4 21.4h3.6v6.6h-3.6Z" fill="#f1efe9" opacity=".5"/><path d="M1.5 19h29v2.4h-29Z" fill="#a9dcff"/></svg></a><a href="/stories" data-reload>All stories</a></footer>
+<footer><a href="/" aria-label="Pier home"><svg class="logo" viewBox="0 0 103.91 32" role="img" aria-label="Pier"><path d="M3 7h26v3.6h-26ZM6 10.6h3.6v8.4h-3.6ZM14.2 10.6h3.6v8.4h-3.6ZM22.4 10.6h3.6v8.4h-3.6ZM45.24 4.97h3.56v22.07h-3.56ZM48.81 4.97h11v3.56h-11ZM56.24 8.53h3.56v6.11h-3.56ZM48.81 14.64h11v3.56h-11ZM64.05 4.97h3.56v22.07h-3.56ZM71.86 4.97h3.56v22.07h-3.56ZM75.42 4.97h9.68v3.56h-9.68ZM75.42 14.22h7.29v3.56h-7.29ZM75.42 23.47h9.68v3.56h-9.68ZM89.35 4.97h3.56v22.07h-3.56ZM92.91 4.97h11v3.56h-11ZM100.35 8.53h3.56v6.11h-3.56ZM92.91 14.64h11v3.56h-11ZM95.46 18.21H99.56L103.91 27.03H99.81Z" fill="#f1efe9"/><path d="M6 21.4h3.6v2.6h-3.6ZM14.2 21.4h3.6v4.6h-3.6ZM22.4 21.4h3.6v6.6h-3.6Z" fill="#f1efe9" opacity=".5"/><path d="M1.5 19h29v2.4h-29Z" fill="#a9dcff"/></svg></a><span class="fl"><a href="#your-street">Look up your address</a><a href="/stories" data-reload>All stories</a></span></footer>
 
 <script>
 (() => {
@@ -527,6 +555,43 @@ D.rib.slice().reverse().forEach(([st, p, b, all, k]) => {
 
 let rw = innerWidth;
 addEventListener("resize", () => { if (innerWidth === rw) return; rw = innerWidth; drawHours(); raceDraw(lastB, lastW); });
+})();
+
+/* your street: suggestions from the address index while typing; a pick opens its page on Pier */
+(() => {
+ const f = document.getElementById("yours-f"), q = document.getElementById("yours-q"), l = document.getElementById("yours-l");
+ let seq = 0, t = 0;
+ const go = (d) => "/go?" + new URLSearchParams({ bin: d.bin || "", t: d.tract || "", a: d.label || "" });
+ const show = (rows, none) => {
+  l.textContent = "";
+  if (!rows.length) { if (none) { const li = document.createElement("li"), s = document.createElement("span"); s.textContent = none; li.appendChild(s); l.appendChild(li); } return; }
+  for (const d of rows.slice(0, 5)) { const li = document.createElement("li"), a = document.createElement("a"); a.href = go(d); a.textContent = d.label; li.appendChild(a); l.appendChild(li); }
+ };
+ const find = async (text, fuzzy) => {
+  const n = ++seq;
+  const r = await fetch("/api/v1/search?" + (fuzzy ? "fuzzy=1&" : "") + "q=" + encodeURIComponent(text)).then((x) => x.json()).catch(() => null);
+  return n === seq ? (r ? r.data || [] : null) : undefined;
+ };
+ q.addEventListener("input", () => {
+  clearTimeout(t);
+  const text = q.value.trim();
+  if (text.length < 4 || !/\d/.test(text)) { seq++; show([]); return; }
+  t = setTimeout(async () => { const rows = await find(text, false); if (rows) show(rows); }, 180);
+ });
+ f.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  clearTimeout(t);
+  const text = q.value.trim();
+  if (!text) { q.focus(); return; }
+  const rows = await find(text, true);
+  if (rows === undefined) return;
+  if (rows === null) { show([], "Search didn’t answer. Try again in a moment."); return; }
+  if (rows.length === 1) { location.href = go(rows[0]); return; }
+  // Not an address the index knows (a neighborhood, a cross street): Pier's own search takes it.
+  if (!rows.length) { location.href = "/?via=page#" + new URLSearchParams({ ask: text }); return; }
+  show(rows);
+  const first = l.querySelector("a"); if (first) first.focus();
+ });
 })();
 </script>
 </body>
