@@ -1,6 +1,7 @@
 // The latest visits on the visitors page: when each started, where it came from, on what, and its
 // pages in order. A visit is a random id kept in one browser tab (analytics/track.ts): no address,
-// no person, nothing that links it to another visit. Pages are kinds (a building page), never which.
+// no person, nothing that links it to another visit. Pages are kinds (a building page), never which,
+// except stories and businesses, which are named and linked.
 import { part } from "@bludhaven/ui";
 import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
@@ -149,7 +150,12 @@ const s = stylex.create({
   },
   step: { minWidth: 0 },
   sep: { color: color.fg3 },
-  link: { color: { default: color.fg2, ":hover": color.fg }, textDecoration: "none" },
+  link: {
+    color: color.fg,
+    textDecorationLine: "underline",
+    textDecorationColor: { default: color.rule2, ":hover": color.fg },
+    textUnderlineOffset: "3px",
+  },
   times: { color: color.fg3, fontVariantNumeric: "tabular-nums" },
   none: { margin: 0, fontSize: t.sm, color: color.fg3 },
   skel: { height: "160px", borderRadius: "8px", backgroundColor: color.raise, opacity: 0.6 },
