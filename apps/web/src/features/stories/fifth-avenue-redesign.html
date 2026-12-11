@@ -39,7 +39,7 @@
 html{background:var(--asphalt);color:var(--ink);-webkit-text-size-adjust:100%}
 body{margin:0;font:18px/1.65 var(--serif)}
 a{color:inherit;text-decoration-color:var(--ink3);text-underline-offset:3px}
-a:hover{text-decoration-color:var(--paint)}
+@media (hover:hover) and (pointer:fine){a:hover{text-decoration-color:var(--paint)}}
 b,strong{font-weight:600;font-family:var(--sans);font-size:.96em}
 .n{font-family:var(--sans);font-weight:700;font-variant-numeric:tabular-nums}
 .bus{color:var(--bus)} .bike{color:var(--bike)} .walk{color:var(--walk)} .pt{color:var(--paint)}
@@ -131,7 +131,7 @@ svg text{font-family:var(--sans);fill:var(--ink3);font-size:13px}
 /* the crash ribbon */
 .rib{font:500 13px/1 var(--sans)}
 .rib .row{display:grid;grid-template-columns:62px 1fr 44px;align-items:center;gap:10px;padding:5px 8px;border-radius:6px}
-.rib .row:hover{background:var(--asphalt2)}
+@media (hover:hover) and (pointer:fine){.rib .row:hover{background:var(--asphalt2)}}
 .rib .st{color:var(--ink2);text-align:right;font-variant-numeric:tabular-nums}
 .rib .dots{display:flex;flex-wrap:wrap;gap:3px;min-height:12px;border-left:3px solid var(--lane);padding-left:10px}
 .rib .d{width:9px;height:9px;border-radius:50%}
@@ -183,7 +183,8 @@ footer .fl{display:flex;gap:20px}
 .yours button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .yours ul{list-style:none;margin:8px 0 0;padding:0}
 .yours li a,.yours li span{display:block;padding:12px 4px;border-top:1px solid var(--rule);font:500 16px/1.3 var(--sans);text-decoration:none}
-.yours li a:hover,.yours li a:focus{color:var(--paint);outline:none}
+.yours li a:focus{color:var(--paint);outline:none}
+@media (hover:hover) and (pointer:fine){.yours li a:hover{color:var(--paint)}}
 .yours li span{color:var(--ink3)}
 </style>
 </head>

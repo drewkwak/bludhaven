@@ -41,7 +41,7 @@ html{color:var(--ink);-webkit-text-size-adjust:100%;background:#e2edf5}
 /* the page cools as it goes: warm at the top, frost at the end (JS sets --cool) */
 body{margin:0;font:1.1875rem/1.58 var(--sans);background:color-mix(in oklab,#f4e3cd,#e2edf5 var(--cool,0%))}
 a{color:inherit;text-decoration-color:rgba(29,26,23,.35);text-underline-offset:3px}
-a:hover{text-decoration-color:var(--cold)}
+@media (hover:hover) and (pointer:fine){a:hover{text-decoration-color:var(--cold)}}
 b,strong{font-weight:600}
 .warm{color:var(--warm)} .cold{color:var(--cold)}
 :focus-visible{outline:2px solid var(--cold);outline-offset:3px}
@@ -176,7 +176,7 @@ html.js .steps .step{visibility:hidden}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
 .chips{gap:0 18px}
 .chips button{font:800 1.0625rem var(--disp);letter-spacing:.05em;text-transform:uppercase;min-height:44px;padding:0;border:0;border-bottom:2px solid transparent;background:none;color:var(--mute);cursor:pointer;transition:color .15s,border-color .15s}
-.chips button:hover{color:var(--ink)}
+@media (hover:hover) and (pointer:fine){.chips button:hover{color:var(--ink)}}
 .chips button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--ink)}
 .card .chips{margin:12px 0 0}
 
@@ -187,7 +187,7 @@ html.js .steps .step{visibility:hidden}
 .look button[type=submit]{min-height:52px;padding:0 22px;border-radius:0;border:0;background:var(--ink);color:#f6efe6;font:600 1rem var(--sans);cursor:pointer}
 .hits{margin:6px 0 0;padding:0;list-style:none}
 .hits button{display:block;width:100%;min-height:44px;padding:8px 0;text-align:left;border:0;border-top:1px solid var(--rule);background:none;font:400 1.0625rem var(--sans);color:var(--ink);cursor:pointer}
-.hits button:hover{color:var(--cold)}
+@media (hover:hover) and (pointer:fine){.hits button:hover{color:var(--cold)}}
 .res{margin:18px 0 0}
 .res .big{display:flex;flex-wrap:wrap;gap:10px 40px;margin:12px 0 10px}
 .res .big div{font:900 4rem/.85 var(--disp)}
