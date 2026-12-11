@@ -47,6 +47,7 @@ import { busiestHref } from "./links";
 import { BetterNearby, HeadlineList, LifeOfBuilding, SunRow } from "./HomeReport";
 import { walkMinutes } from "../../lib/subway";
 import { GlanceTabs } from "./GlanceTabs";
+import { DonateCard, DonateNudge } from "../money/Ask";
 import { firstGroup, glanceGroups, type GroupKey } from "./glance";
 import { pickHeadlines, sunHeadline, withSun } from "./headlineSun";
 import { useMoney } from "../money/useMoney";
@@ -484,7 +485,11 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           <GlanceTabs groups={groups} panels={panels} first={firstGroup(pool)}
             // Before hydration the phone's slot is an empty box of the stage's size (CSS hides it on a wide
             // screen), so the street map is requested once, by the one stage that is mounted.
-            slot={phone === true ? <><PhoneStage>{stage}</PhoneStage>{sunPanel}</> : phone === null ? <PhoneStage>{null}</PhoneStage> : null} />
+            slot={<>
+              {phone === true ? <><PhoneStage>{stage}</PhoneStage>{sunPanel}</> : phone === null ? <PhoneStage>{null}</PhoneStage> : null}
+              <DonateCard />
+            </>} />
+          <DonateNudge path={`/b/${v.bbl}`} />
           {/* The other addresses and the lot number, after the report so the first screen is facts (audit, Nov 30). */}
           <p {...stylex.props(s.lotLine)}>
             {also.length ? <>{m.bld_also({ list: also.join(", ") })} · </> : null}

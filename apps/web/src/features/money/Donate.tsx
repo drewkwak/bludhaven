@@ -13,7 +13,8 @@ import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { getLocale, intlLocale, localHref } from "../../lib/i18n";
+import { intlLocale, localHref } from "../../lib/i18n";
+import { startCheckout } from "./checkout";
 import { m } from "../../paraglide/messages.js";
 import { Logo } from "../brand/Logo";
 import type { Money } from "./config";
@@ -169,20 +170,7 @@ function Amounts() {
     e.preventDefault();
     if (cents === undefined || state === "going") return;
     setState("going");
-    try {
-      const r = await fetch("/api/v1/donate", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ cents, every, lang: getLocale() }),
-      });
-      const x = (await r.json().catch(() => null)) as { url?: unknown } | null;
-      if (r.ok && typeof x?.url === "string" && x.url.startsWith("https://checkout.stripe.com/")) {
-        location.assign(localHref(x.url));
-        return;
-      }
-    } catch {
-      // Falls through to the failed note.
-    }
+    if (await startCheckout(cents, every)) return;
     setState("failed");
   }
 

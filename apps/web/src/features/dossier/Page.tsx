@@ -6,6 +6,7 @@ import { openPage } from "../../lib/instantLinks";
 import * as stylex from "@stylexjs/stylex";
 import { ThemeSwitch } from "../shell/ThemeSwitch";
 import { SuggestLink } from "../shell/SuggestLink";
+import { DonateLink } from "../money/DonateLink";
 import { Logo } from "../brand/Logo";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { EXAMPLES_ID, exampleRows, type ExampleRow } from "../../lib/examples";
@@ -153,6 +154,7 @@ export function TopBar({ trail, about: here }: { trail: Crumb[]; about?: string 
         {showEx ? <Suspense fallback={null}><Examples rows={rows} anchor={input.current!} active={exAt} onPick={pickRow} onHover={setEx}
           onRemove={forget} onClear={() => { setForgot((f) => [...f, ...recent]); clearRecent(); setEx(-1); }} pages={[]} onShown={noop} /></Suspense> : null}
         {/* Phones leave it out: there the search box needs the room (layout.e2e). */}
+        <DonateLink sx={s.wideOnly} />
         <SuggestLink sx={s.wideOnly} />
         <ThemeSwitch />
         <a href={localHref("/places")} {...stylex.props(s.search)}>{m.page_all_places()}</a>
