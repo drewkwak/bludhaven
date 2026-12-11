@@ -712,6 +712,7 @@ const NUDGE = `calc(${space.s1} + ${space.s0})`;
 const LINE = space.s8;
 const BOX = `calc(${LINE} + 2 * ${space.s1})`;
 const ABOVE = `calc((${layout.cmd} - ${BOX}) / 2)`;
+const WELL = `calc(${LINE} / 2 + ${space.s1})`;
 
 const s = stylex.create({
   cmd: {
@@ -741,8 +742,10 @@ const s = stylex.create({
     paddingInlineStart: { default: space.s3, [media.phone]: "16px" }, paddingInlineEnd: { default: space.s1, [media.phone]: "16px" },
     paddingTop: { default: space.s1, [media.phone]: 0 }, paddingBottom: { default: space.s1, [media.phone]: "4px" },
     minWidth: 0, gridColumn: { default: "auto", [media.phone]: "1 / -1" },
-    // A rounded well on wide screens; a phone keeps its own full-width row.
-    backgroundColor: { default: color.well, [media.phone]: "transparent" }, borderRadius: shape.radiusMd,
+    // A rounded well on wide screens; a phone keeps its own full-width row. Its corners are concentric
+    // with the Go capsule's: half the capsule's height plus the 4 px around it, drawn as round arcs
+    // (a squircle corner never runs parallel to the capsule's half circle).
+    backgroundColor: { default: color.well, [media.phone]: "transparent" }, borderRadius: WELL, cornerShape: "round",
     boxShadow: { default: `inset 0 0 0 1px ${color.edge}`, ":focus-within": `inset 0 0 0 1px ${color.edge2}`, [media.phone]: null },
     marginBlock: 0, marginTop: { default: ABOVE, [media.phone]: 0 } },
   form: { display: "flex", alignItems: "center", gap: "10px", minWidth: 0, position: "relative",
