@@ -1,7 +1,7 @@
-// The newest stories on the start screen, as picture cards. On a laptop they sit in a pane of their
-// own under the map ("stage"), so the map stays whole and the search column keeps its order; on a
-// phone, where the start screen has no map, the same cards make two columns under the Benefits door
-// ("guide"). Story pages are served by the Worker outside the router, so a card loads its page
+// The newest stories on the start screen. On a laptop they sit in a slim strip of their own under
+// the map ("stage"): one row, a small picture and the headline each, so the map keeps nearly all of
+// the column and nothing is drawn over it. On a phone, where the start screen has no map, they are
+// picture cards in two columns under the Benefits door ("guide"). Story pages are served by the Worker outside the router, so a card loads its page
 // (data-reload).
 import * as stylex from "@stylexjs/stylex";
 import { useId } from "react";
@@ -17,8 +17,8 @@ import { cardDay, HOME_STORIES, shownStories } from "./list";
 
 // The pane's width decides how many cards fit beside one another, so each card keeps a readable
 // headline; the rest wait on /stories. The two ranges don't overlap, so neither depends on rule order.
-const FITS_3 = "@container (min-width: 36rem) and (max-width: 52rem)";
-const FITS_2 = "@container (max-width: 36rem)";
+const FITS_3 = "@container (min-width: 44rem) and (max-width: 62rem)";
+const FITS_2 = "@container (max-width: 44rem)";
 
 export function StoryShelf({ at }: { at: "stage" | "guide" }) {
   const id = useId();
@@ -26,41 +26,49 @@ export function StoryShelf({ at }: { at: "stage" | "guide" }) {
   const stories = shownStories().slice(0, HOME_STORIES);
   if (!stories.length) return null;
   const stage = at === "stage";
+  if (stage)
+    return (
+      <section aria-labelledby={`${id}-h`} {...stylex.props(s.strip)}>
+        <div {...stylex.props(s.stripHead)}>
+          <h2 id={`${id}-h`} {...stylex.props(s.label)}>{m.app_ex_page_stories()}</h2>
+          <a href={localHref("/stories")} {...stylex.props(s.all)}>
+            {m.side_guide_stories_all()}
+            <span aria-hidden="true">&nbsp;›</span>
+          </a>
+        </div>
+        <ul {...glide.on} {...stylex.props(s.list, s.listStage, glide.box)}>
+          {glide.layer}
+          {stories.map((st, i) => (
+            <li key={st.path} data-glide="" {...stylex.props(s.item, i === 2 && s.third, i >= 3 && s.fourth)}>
+              <a href={localHref(st.path)} data-reload="" {...stylex.props(s.row)}>
+                <img src={st.cover} alt="" width={640} height={360} loading="lazy" decoding="async" {...stylex.props(s.pic, s.picRow)} />
+                <span {...stylex.props(s.rowText)}>
+                  <span lang="en" {...stylex.props(s.rowTitle)}>{st.title}</span>
+                  <span {...stylex.props(s.meta, s.rowMeta)}>{st.place ?? m.stories_citywide()} · {cardDay(st, intlLocale())}</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
   return (
-    <section aria-labelledby={`${id}-h`} {...stylex.props(stage ? s.pane : s.inGuide)}>
+    <section aria-labelledby={`${id}-h`} {...stylex.props(s.inGuide)}>
       <div {...stylex.props(s.head)}>
-        <h2 id={`${id}-h`} {...stylex.props(s.label)}>
-          {m.side_guide_stories()}
-        </h2>
+        <h2 id={`${id}-h`} {...stylex.props(s.label)}>{m.side_guide_stories()}</h2>
         <a href={localHref("/stories")} {...stylex.props(s.all)}>
           {m.side_guide_stories_all()}
           <span aria-hidden="true">&nbsp;›</span>
         </a>
       </div>
-      <ul {...glide.on} {...stylex.props(s.list, stage ? s.listStage : s.listGuide, glide.box)}>
+      <ul {...glide.on} {...stylex.props(s.list, s.listGuide, glide.box)}>
         {glide.layer}
-        {stories.map((st, i) => (
-          <li
-            key={st.path}
-            data-glide=""
-            {...stylex.props(s.item, stage && i === 2 && s.third, stage && i >= 3 && s.fourth)}
-          >
+        {stories.map((st) => (
+          <li key={st.path} data-glide="" {...stylex.props(s.item)}>
             <a href={localHref(st.path)} data-reload="" {...stylex.props(s.card)}>
-              <img
-                src={st.cover}
-                alt=""
-                width={640}
-                height={360}
-                loading="lazy"
-                decoding="async"
-                {...stylex.props(s.pic, !stage && s.picGuide)}
-              />
-              <span lang="en" {...stylex.props(s.title)}>
-                {st.title}
-              </span>
-              <span {...stylex.props(s.meta)}>
-                {st.place ?? m.stories_citywide()} · {cardDay(st, intlLocale())}
-              </span>
+              <img src={st.cover} alt="" width={640} height={360} loading="lazy" decoding="async" {...stylex.props(s.pic, s.picGuide)} />
+              <span lang="en" {...stylex.props(s.title)}>{st.title}</span>
+              <span {...stylex.props(s.meta)}>{st.place ?? m.stories_citywide()} · {cardDay(st, intlLocale())}</span>
             </a>
           </li>
         ))}
@@ -70,11 +78,13 @@ export function StoryShelf({ at }: { at: "stage" | "guide" }) {
 }
 
 const s = stylex.create({
-  // A pane on the window like the map's, under it.
-  pane: {
+  // A slim pane on the window under the map: the label and the link, then one row of stories.
+  strip: {
     gridArea: "shelf",
     display: { default: "grid", [media.phone]: "none" },
-    gap: space.s3,
+    gridTemplateColumns: "auto minmax(0, 1fr)",
+    alignItems: "center",
+    columnGap: space.s3,
     minWidth: 0,
     containerType: "inline-size",
     backgroundColor: color.panel,
@@ -83,10 +93,10 @@ const s = stylex.create({
     borderColor: color.edge,
     borderRadius: shape.radiusLg,
     boxShadow: depth.pane,
-    paddingTop: space.s3,
-    paddingBottom: space.s4,
-    paddingInline: space.s4,
+    padding: space.s2,
+    paddingInlineStart: space.s4,
   },
+  stripHead: { display: "grid", gap: space.s1, alignContent: "center" },
   // In the guide's flow, on a phone only (a laptop has the pane under the map).
   inGuide: { display: { default: "none", [media.phone]: "grid" }, gap: space.s2, minWidth: 0 },
   head: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.s3 },
@@ -115,6 +125,7 @@ const s = stylex.create({
     position: "relative",
   },
   listStage: {
+    marginInline: 0,
     gridTemplateColumns: {
       default: "repeat(4, minmax(0, 1fr))",
       [FITS_3]: "repeat(3, minmax(0, 1fr))",
@@ -144,6 +155,31 @@ const s = stylex.create({
     borderRadius: shape.radius,
     backgroundColor: color.well,
     marginBottom: space.s1,
+  },
+  row: {
+    display: "grid",
+    gridTemplateColumns: "64px minmax(0, 1fr)",
+    alignItems: "center",
+    columnGap: space.s3,
+    padding: "6px",
+    color: "inherit",
+    textDecoration: "none",
+    borderRadius: shape.radiusMd,
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+  },
+  picRow: { aspectRatio: "4 / 3", borderRadius: shape.radiusSm, marginBottom: 0 },
+  rowMeta: { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
+  rowText: { display: "grid", gap: "2px", minWidth: 0 },
+  // Two lines at most, so the strip stays one picture tall.
+  rowTitle: {
+    fontSize: t.sm,
+    fontWeight: t.w500,
+    color: color.fg,
+    lineHeight: t.lhTight,
+    display: "-webkit-box",
+    WebkitBoxOrient: "vertical",
+    WebkitLineClamp: 2,
+    overflow: "hidden",
   },
   // Two columns on a phone are narrow: a taller crop keeps the picture readable.
   picGuide: { aspectRatio: "4 / 3" },
