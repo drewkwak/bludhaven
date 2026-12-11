@@ -55,6 +55,18 @@ export function decodeLayer(buf: Uint8Array, layerName: string, idKey = "geo_id"
     }
     const len = varint();
     const end = p + len;
+    // The layer's name first, skipping the rest unread: only the asked-for layer is decoded. (A
+    // tile has a handful of layers; decoding each in full to read its name cost most of a street
+    // map's drawing time.) The last name field wins, as when the layer is read in full.
+    const start = p;
+    let named = "";
+    while (p < end) {
+      const t = varint();
+      if (t >> 3 === 1 && (t & 7) === 2) named = str(varint());
+      else skip(t & 7);
+    }
+    if (named !== layerName) continue;
+    p = start;
     let name = "";
     let extent = 4096;
     const keys: string[] = [];
@@ -120,6 +132,51 @@ export function decodeLayer(buf: Uint8Array, layerName: string, idKey = "geo_id"
       features.push(got ? { id: String(id), rings: rings(geom), props: got } : { id: String(id), rings: rings(geom) });
     }
     return { name, extent, features };
+  }
+  return undefined;
+}
+
+/**
+ * A layer's extent without its features, as decodeLayer would give it (4096 when the layer names
+ * none), or undefined when the tile has no such layer.
+ */
+export function layerExtent(buf: Uint8Array, layerName: string): number | undefined {
+  let p = 0;
+  const varint = () => {
+    let r = 0, s = 0, b: number;
+    do {
+      b = buf[p++] ?? 0;
+      r += (b & 0x7f) * 2 ** s;
+      s += 7;
+    } while (b & 0x80);
+    return r;
+  };
+  const skip = (wire: number) => {
+    if (wire === 0) varint();
+    else if (wire === 1) p += 8;
+    else if (wire === 2) {
+      const n = varint();
+      p += n;
+    } else if (wire === 5) p += 4;
+  };
+  const text = new TextDecoder();
+  while (p < buf.length) {
+    const tag = varint();
+    if (tag >> 3 !== 3 || (tag & 7) !== 2) {
+      skip(tag & 7);
+      continue;
+    }
+    const end = varint() + p;
+    let name = "", extent = 4096;
+    while (p < end) {
+      const t = varint();
+      if (t >> 3 === 1 && (t & 7) === 2) {
+        const n = varint();
+        name = text.decode(buf.subarray(p, (p += n)));
+      } else if (t >> 3 === 5) extent = varint();
+      else skip(t & 7);
+    }
+    if (name === layerName) return extent;
   }
   return undefined;
 }

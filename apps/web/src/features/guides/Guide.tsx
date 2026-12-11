@@ -101,6 +101,13 @@ export const Ext = ({ to, children }: { to: string; children: ReactNode }) => (
   </a>
 );
 
+/** A link to another of Pier's pages, in the same tab. */
+export const Go = ({ to, children }: { to: string; children: ReactNode }) => (
+  <a href={localHref(to)} {...stylex.props(s.a)}>
+    {children}
+  </a>
+);
+
 /** Buildings, each opening its own page at the section the list is about. */
 export function BuildingList({
   rows,

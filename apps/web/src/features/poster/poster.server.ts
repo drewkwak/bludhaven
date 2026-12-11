@@ -4,6 +4,7 @@ import { env } from "cloudflare:workers";
 import { decodeCube } from "@bludhaven/schema";
 import { readTile } from "../../../../tiles/src/handler";
 import { serverPubFetch } from "../../lib/pub.server";
+import { timedRead } from "../../lib/timing.server";
 import { classify } from "../../lib/view";
 import { drawPoster, type Tile } from "./draw";
 import { parsePoster, posterBox, worldX, worldY, type TileSet } from "./geometry";
@@ -15,14 +16,29 @@ async function gunzipIfNeeded(b: ArrayBuffer): Promise<Uint8Array> {
   return new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
 }
 
+const rangeOf = (pub: R2Bucket) => (k: string, offset: number, length: number) =>
+  timedRead(async () => {
+    const b = await (await pub.get(k, { range: { offset, length } }))?.arrayBuffer();
+    return b ? Object.assign(b, { size: b.byteLength }) : undefined;
+  }, `${k.slice(4)}/${offset}`);
+
 export async function tileBytes(path: string): Promise<Uint8Array | undefined> {
   const pub = (env as { PUB?: R2Bucket }).PUB;
   if (pub) {
-    const t = await readTile(async (k, offset, length) => (await pub.get(k, { range: { offset, length } }))?.arrayBuffer(), "pub/", path);
+    const t = await readTile(rangeOf(pub), "pub/", path);
     return t?.data ? gunzipIfNeeded(t.data) : undefined;
   }
   const r = await serverPubFetch(path);
   return r.status === 200 ? gunzipIfNeeded(await r.arrayBuffer()) : undefined;
+}
+
+/**
+ * Starts reading what leads to a tile (the archive's header and its directories), not the tile:
+ * the reads a drawing would make first once it knows which tiles it needs. Never fails.
+ */
+export function warmTile(path: string): void {
+  const pub = (env as { PUB?: R2Bucket }).PUB;
+  if (pub) readTile(rangeOf(pub), "pub/", path, true).catch(() => undefined);
 }
 
 /** Every tile at the set's zoom that touches the city's bounds. */

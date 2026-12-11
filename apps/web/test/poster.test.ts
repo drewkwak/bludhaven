@@ -148,3 +148,21 @@ test("the vitals beacon carries a route's shape, never its address", () => {
   expect(parseBeacon({ ...ok, m: [{ n: "XSS", v: 1, r: "good", t: "navigate" }] })).toBeUndefined();
   expect(parseBeacon({ ...ok, m: [{ n: "LCP", v: -1, r: "good", t: "navigate" }] })).toBeUndefined();
 });
+
+test("decodeLayer reads only the asked-for layer, and layerExtent names a layer's extent alone", async () => {
+  const { encodeTile } = await import("./helpers/mvt-encode");
+  const { layerExtent } = await import("../src/features/poster/mvt");
+  const sq = (x: number) => ({ type: 3 as const, props: { kind: `k${x}` }, parts: [[x, 0, x + 10, 0, x + 10, 10, x, 10]] });
+  const b = encodeTile([
+    { name: "buildings", features: [sq(0), sq(20), sq(40)] },
+    { name: "roads", features: [{ type: 2, props: { kind: "minor_road", name: "Main" }, parts: [[0, 0, 100, 0]] }] },
+    { name: "landuse", features: [sq(60)] },
+  ], 512);
+  expect(decodeLayer(b, "buildings", "kind")?.features.map((f) => f.id)).toEqual(["k0", "k20", "k40"]);
+  expect(decodeLayer(b, "roads", "kind", ["name"])?.features[0]?.props).toEqual({ name: "Main" });
+  expect(decodeLayer(b, "landuse", "kind")?.extent).toBe(512);
+  expect(decodeLayer(b, "water", "kind")).toBeUndefined();
+  expect(layerExtent(b, "buildings")).toBe(512);
+  expect(layerExtent(b, "landuse")).toBe(512);
+  expect(layerExtent(b, "water")).toBeUndefined();
+});

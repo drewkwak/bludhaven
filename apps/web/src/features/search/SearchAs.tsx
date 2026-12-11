@@ -1,6 +1,7 @@
-// The "searching for" picker at the start of the search box. Auto, the default, lets the search
-// decide what the words are; picking a kind (an address, a neighborhood, a landlord, a business or a
-// question) looks for that kind only, for the next search. The box stays the one box.
+// What the search reads the words as, shown in the box itself. The box starts clean; once there is
+// text, a tag at its end names the reading (an address, a neighborhood, a landlord, a business or a
+// question). The other readings sit one tap away: in a row at the top of the list under the box, or
+// under the tag when no list is open. Picking one searches for that kind only; the box stays one box.
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -12,190 +13,201 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { SearchAs } from "./route";
 import { m } from "../../paraglide/messages.js";
 import { drop, dropAt } from "./drop";
+import { KindIcon, type IconKind } from "./KindIcon";
+import { useReading, useSearchAs } from "../../lib/searchAs";
 
-export const SEARCH_AS_MENU = "bh-search-as";
-
-/** Each kind's name and the example under it, in the page's language. */
-export const KINDS: { as: SearchAs; name: () => string; sub: () => string }[] = [
-  { as: "auto", name: m.search_as_auto, sub: m.search_as_auto_sub },
-  { as: "address", name: m.search_as_address, sub: m.search_as_address_sub },
-  { as: "place", name: m.search_as_place, sub: m.search_as_place_sub },
-  { as: "landlord", name: m.search_as_landlord, sub: m.search_as_landlord_sub },
-  { as: "business", name: m.search_as_business, sub: m.search_as_business_sub },
-  { as: "question", name: m.search_as_question, sub: m.search_as_question_sub },
+/** Each kind's name, icon and an example, in the page's language. */
+type Kind = { as: SearchAs; icon: IconKind; name: () => string; sub: () => string };
+const AUTO: Kind = { as: "auto", icon: "auto", name: m.search_as_auto, sub: m.search_as_auto_sub };
+export const KINDS: Kind[] = [
+  AUTO,
+  { as: "address", icon: "address", name: m.search_as_address, sub: m.search_as_address_sub },
+  { as: "place", icon: "place", name: m.search_as_place, sub: m.search_as_place_sub },
+  { as: "landlord", icon: "landlord", name: m.search_as_landlord, sub: m.search_as_landlord_sub },
+  { as: "business", icon: "shop", name: m.search_as_business, sub: m.search_as_business_sub },
+  { as: "question", icon: "ask", name: m.search_as_question, sub: m.search_as_question_sub },
 ];
 
-export const kindName = (as: SearchAs) => KINDS.find((k) => k.as === as)?.name() ?? m.search_as_auto();
+const kindOf = (as: SearchAs) => KINDS.find((k) => k.as === as) ?? AUTO;
+export const kindName = (as: SearchAs) => kindOf(as).name();
 
-/** Opens the picker from elsewhere (a list's "search as something else"). */
-export const OPEN_AS_EVENT = "bh-search-as-open";
-
-export function SearchAsPicker({
-  as,
-  onPick,
-  input,
-}: {
-  as: SearchAs;
-  onPick: (as: SearchAs) => void;
-  input: HTMLInputElement | null;
-}) {
-  const [open, setOpen] = useState(false);
-  const [at, setAt] = useState(0);
+/** The tag at the end of a box with text: what the words read as, or the kind the reader picked. */
+export function ReadTag({ text, input }: { text: string; input: HTMLInputElement | null }) {
+  const [as, setAs] = useSearchAs();
+  const reading = useReading();
   const btn = useRef<HTMLButtonElement>(null);
-  const menu = useRef<HTMLUListElement>(null);
-  useEffect(() => {
-    // Opened from the list under this box only: the home box and the header's box each have a picker.
-    const show = (e: Event) => {
-      if (e instanceof CustomEvent && e.detail !== input) return;
-      setAt(KINDS.findIndex((k) => k.as === as));
-      setOpen(true);
-    };
-    addEventListener(OPEN_AS_EVENT, show);
-    return () => removeEventListener(OPEN_AS_EVENT, show);
-  }, [as, input]);
-  useEffect(() => {
-    if (!open) return;
-    menu.current?.focus();
-    const away = (e: PointerEvent) => {
-      const n = e.target instanceof Node ? e.target : null;
-      if (n && (menu.current?.contains(n) || btn.current?.contains(n))) return;
-      setOpen(false);
-    };
-    addEventListener("pointerdown", away, true);
-    return () => removeEventListener("pointerdown", away, true);
-  }, [open]);
-  const choose = (k: SearchAs) => {
-    onPick(k);
-    setOpen(false);
-    (input ?? btn.current?.parentElement?.querySelector("input"))?.focus();
-  };
+  const [open, setOpen] = useState(false);
   const picked = as !== "auto";
-  // The box's own field, found beside the pill when the box hadn't drawn it yet on the first render.
-  const field = input ?? btn.current?.parentElement?.querySelector("input") ?? null;
+  // The kind picked; else, once there is text, what it reads as ("anything" when nothing more is known).
+  let shown: SearchAs | null = null;
+  if (picked) shown = as;
+  else if (text.trim()) shown = reading ?? "auto";
+  useEffect(() => {
+    if (!shown) setOpen(false);
+  }, [shown]);
+  useAwayClose(open, () => setOpen(false), btn);
+  if (!shown) return null;
+  const k = kindOf(shown);
   return (
     <>
-      <button
-        ref={btn}
-        type="button"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-controls={open ? SEARCH_AS_MENU : undefined}
-        aria-label={m.search_as_label({ kind: kindName(as) })}
-        onClick={() => {
-          setAt(KINDS.findIndex((k) => k.as === as));
-          setOpen((o) => !o);
-        }}
-        {...stylex.props(s.pill, picked && s.picked)}
-      >
-        {picked ? null : <span aria-hidden="true" {...stylex.props(s.dot)} />}
-        <span {...stylex.props(!picked && s.autoName)}>{kindName(as)}</span>
-        <svg aria-hidden="true" viewBox="0 0 10 10" {...stylex.props(s.caret)}>
-          <path d="M2.5 4l2.5 2.5L7.5 4" />
-        </svg>
-      </button>
-      {open && field ? (
-        <KindMenu
-          as={as}
-          at={at}
-          setAt={setAt}
-          input={field}
-          menu={menu}
-          choose={choose}
-          close={() => {
-            setOpen(false);
-            btn.current?.focus();
+      <span {...stylex.props(s.tag, picked && s.tagPicked)}>
+        <button
+          ref={btn}
+          type="button"
+          aria-expanded={open}
+          aria-label={m.search_as_label({ kind: k.name() })}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            // The list under the box already shows the other readings: the tag points there instead.
+            if (document.getElementById(READ_ROW_ID)) return input?.focus();
+            setOpen((o) => !o);
           }}
-        />
-      ) : null}
+          {...stylex.props(s.tagBtn)}
+        >
+          <KindIcon kind={k.icon} />
+          <span>{k.name()}</span>
+        </button>
+        {picked ? (
+          <TagClear
+            onClear={() => {
+              setAs("auto");
+              input?.focus();
+            }}
+          />
+        ) : null}
+      </span>
+      {open && input && !document.getElementById(READ_ROW_ID)
+        ? createPortal(
+            <div
+              {...{ [PANE]: "" }}
+              {...stylex.props(drop.box, s.pane)}
+              style={dropAt(input, layout.rail)}
+              onMouseDown={(e) => e.preventDefault()}
+            >
+              <ReadAsRow input={input} onPicked={() => setOpen(false)} />
+            </div>,
+            document.body,
+          )
+        : null}
     </>
   );
 }
 
-const STEP: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
+/** Closes an open pane on a press outside it and its button, or on Escape. */
+function useAwayClose(open: boolean, close: () => void, btn: React.RefObject<HTMLButtonElement | null>) {
+  const shut = useRef(close);
+  shut.current = close;
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      const n = e.target instanceof Node ? e.target : null;
+      if (n && (btn.current?.contains(n) || (n instanceof Element && n.closest(`[${PANE}]`)))) return;
+      shut.current();
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") shut.current();
+    };
+    addEventListener("pointerdown", away, true);
+    addEventListener("keydown", esc, true);
+    return () => {
+      removeEventListener("pointerdown", away, true);
+      removeEventListener("keydown", esc, true);
+    };
+  }, [open, btn]);
+}
 
-/** The kinds to pick from, in a list under the start of the box; the arrows move, Enter picks. */
-function KindMenu({
-  as,
-  at,
-  setAt,
-  input,
-  menu,
-  choose,
-  close,
-}: {
-  as: SearchAs;
-  at: number;
-  setAt: (f: (i: number) => number) => void;
-  input: HTMLInputElement;
-  menu: React.RefObject<HTMLUListElement | null>;
-  choose: (as: SearchAs) => void;
-  close: () => void;
-}) {
-  const onKey = (e: React.KeyboardEvent) => {
-    const step = STEP[e.key] ?? 0;
-    if (step) {
-      e.preventDefault();
-      return setAt((i) => (i + step + KINDS.length) % KINDS.length);
-    }
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      const k = KINDS[at];
-      if (k) choose(k.as);
-    } else if (e.key === "Escape" || e.key === "Tab") {
-      e.preventDefault();
-      close();
-    }
-  };
-  return createPortal(
-    <ul
-      ref={menu}
-      id={SEARCH_AS_MENU}
-      role="listbox"
-      tabIndex={-1}
-      aria-label={m.search_as_label({ kind: kindName(as) })}
-      aria-activedescendant={`${SEARCH_AS_MENU}-${at}`}
-      style={dropAt(input, layout.rail)}
-      {...stylex.props(drop.box, s.menu)}
-      onKeyDown={onKey}
+/** The × on a picked kind's tag: back to Anything. */
+function TagClear({ onClear }: { onClear: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={m.search_as_back()}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={onClear}
+      {...stylex.props(s.clear)}
     >
-      {KINDS.map((k, i) => (
-        <li
+      <svg aria-hidden="true" viewBox="0 0 10 10" {...stylex.props(s.x)}>
+        <path d="M2.5 2.5l5 5M7.5 2.5l-5 5" />
+      </svg>
+    </button>
+  );
+}
+
+const PANE = "data-read-as";
+const READ_ROW_ID = "bh-read-as";
+
+/**
+ * "Or read it as" and the other kinds, each a tap away; at the top of a list under the box. A list
+ * names the kinds its words could be (`kinds`: the ones it has rows for, and a question), so the row
+ * offers only readings that find something.
+ */
+export function ReadAsRow({
+  input,
+  onPicked,
+  kinds,
+}: {
+  input: HTMLInputElement | null;
+  onPicked?: () => void;
+  kinds?: SearchAs[];
+}) {
+  const [as, setAs] = useSearchAs();
+  const reading = useReading();
+  const now: SearchAs = as !== "auto" ? as : (reading ?? "auto");
+  // Anything (Auto) is offered only to go back to it; the reading itself is the tag, not a choice here.
+  const others = KINDS.filter(
+    (k) => k.as !== now && (k.as === "auto" ? as !== "auto" : !kinds || kinds.includes(k.as)),
+  );
+  return (
+    <div id={READ_ROW_ID} role="group" aria-label={m.search_as_or()} {...stylex.props(s.row)}>
+      <span {...stylex.props(s.or)}>{m.search_as_or()}</span>
+      {others.map((k) => (
+        <button
           key={k.as}
-          id={`${SEARCH_AS_MENU}-${i}`}
-          role="option"
-          aria-selected={k.as === as}
-          onMouseDown={(e) => {
-            e.preventDefault();
-            choose(k.as);
+          type="button"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            setAs(k.as);
+            onPicked?.();
+            input?.focus();
           }}
-          onMouseEnter={() => setAt(() => i)}
-          {...stylex.props(drop.row, s.row, i === at && drop.on, i === 0 && s.first)}
+          {...stylex.props(s.chip)}
         >
-          <span {...stylex.props(s.name)}>{k.name()}</span>
-          <span {...stylex.props(s.sub)}>{k.sub()}</span>
-        </li>
+          <KindIcon kind={k.icon} />
+          {k.name()}
+        </button>
       ))}
-    </ul>,
-    document.body,
+    </div>
   );
 }
 
 const s = stylex.create({
-  pill: {
-    appearance: "none",
+  // Quiet, in the box's own line: it names a reading, it is not a second field.
+  tag: {
     display: "inline-flex",
     alignItems: "center",
-    gap: space.s1,
     flexShrink: 0,
-    height: { default: layout.hit, [media.phone]: layout.rowCompact },
-    paddingInline: { default: space.s2, [media.phone]: space.s1 },
+    height: layout.rowCompact,
     borderRadius: shape.round,
     cornerShape: "round",
     borderWidth: layout.hairline,
     borderStyle: "solid",
-    borderColor: color.edge,
-    backgroundColor: { default: color.raise, ":hover": color.select },
+    borderColor: color.edge2,
+    backgroundColor: color.raise,
     color: color.fg2,
+    overflow: "hidden",
+  },
+  // Picked by the reader: it stands out, since the box no longer reads text the usual way.
+  tagPicked: { color: color.fg, borderColor: color.rule2, backgroundColor: color.select },
+  tagBtn: {
+    appearance: "none",
+    display: "inline-flex",
+    alignItems: "center",
+    gap: space.s1,
+    height: "100%",
+    paddingInline: space.s2,
+    borderWidth: 0,
+    backgroundColor: { default: "transparent", ":hover": color.select },
+    color: "inherit",
     font: "inherit",
     fontSize: t.sm,
     fontWeight: t.w500,
@@ -203,21 +215,59 @@ const s = stylex.create({
     cursor: "pointer",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
-  // On a phone, Auto is its dot and caret only, so the box keeps its typing width; a kind picked
-  // keeps its name, since the box no longer reads text the usual way. The button's label names it.
-  autoName: { display: { default: null, [media.phone]: "none" } },
-  // A kind picked: the pill stands out from the quiet Auto one, so the box plainly isn't on Auto.
-  picked: { color: color.fg, borderColor: color.rule2, backgroundColor: color.select },
-  dot: { width: space.s1, height: space.s1, borderRadius: shape.round, backgroundColor: color.fg3 },
-  caret: { width: space.s2, height: space.s2, fill: "none", stroke: "currentColor", strokeWidth: 1.5, opacity: 0.7 },
-  // As wide as its rows, under the start of the box.
-  menu: {
-    width: { default: "max-content", [media.phone]: `calc(100vw - 2 * ${space.s2})` },
-    minWidth: layout.rail,
-    outline: "none",
+  clear: {
+    appearance: "none",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    height: "100%",
+    paddingInlineStart: space.s0,
+    paddingInlineEnd: space.s2,
+    borderWidth: 0,
+    backgroundColor: { default: "transparent", ":hover": color.select },
+    color: { default: color.fg3, ":hover": color.fg },
+    cursor: "pointer",
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
-  row: { justifyContent: "space-between", gap: space.s6 },
-  first: { marginBottom: space.s1, boxShadow: `0 ${layout.hairline} 0 ${color.edge}` },
-  name: { color: color.fg, fontWeight: t.w500 },
-  sub: { fontSize: t.sm, color: color.fg3 },
+  x: {
+    width: space.s2,
+    height: space.s2,
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.5,
+    strokeLinecap: "round",
+  },
+  pane: {
+    width: { default: "max-content", [media.phone]: `calc(100vw - 2 * ${space.s2})` },
+    maxWidth: `calc(100vw - 2 * ${space.s2})`,
+  },
+  row: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: space.s1,
+    paddingInline: space.s1,
+    paddingBlock: space.s1,
+  },
+  or: { fontSize: t.sm, color: color.fg3, marginInlineEnd: space.s1 },
+  chip: {
+    appearance: "none",
+    display: "inline-flex",
+    alignItems: "center",
+    gap: space.s1,
+    height: layout.rowCompact,
+    paddingInline: space.s2,
+    borderRadius: shape.round,
+    cornerShape: "round",
+    borderWidth: layout.hairline,
+    borderStyle: "solid",
+    borderColor: color.edge2,
+    backgroundColor: { default: "transparent", ":hover": color.select },
+    color: color.fg2,
+    font: "inherit",
+    fontSize: t.sm,
+    whiteSpace: "nowrap",
+    cursor: "pointer",
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+  },
 });

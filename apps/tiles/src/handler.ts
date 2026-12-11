@@ -30,8 +30,12 @@ const forget = (key: string) => {
   for (const k of dirs.cache.keys()) if (k === key || k.startsWith(`${key}|`)) dirs.cache.delete(k);
 };
 
-/** The tile bytes as stored (tippecanoe writes gzipped MVT), and whether they are gzipped. */
-export async function readTile(read: ReadRange, prefix: string, path: string) {
+/**
+ * The tile bytes as stored (tippecanoe writes gzipped MVT), and whether they are gzipped. With
+ * `dataless`, only the archive's header and the directories that lead to the tile are read (and
+ * kept), not the tile: a reader that will soon ask for tiles there starts those reads early.
+ */
+export async function readTile(read: ReadRange, prefix: string, path: string, dataless = false) {
   const m = TILE_PATH.exec(path);
   if (!m) return undefined;
   const [, name, zs, xs, ys] = m;
@@ -62,6 +66,7 @@ export async function readTile(read: ReadRange, prefix: string, path: string) {
     const e = findTile(dir, id);
     if (!e) return { data: undefined, gzip: false };
     if (e.runLength > 0) {
+      if (dataless) return { data: undefined, gzip: false };
       const r = await src.getBytes(header.tileDataOffset + e.offset, e.length);
       return { data: r.data, gzip: header.tileCompression === Compression.Gzip };
     }

@@ -44,6 +44,8 @@ export const COVERAGE: Record<string, Coverage> = {
   owners: { searches: ["who owns 350 5th ave", "who is the landlord of stuyvesant town"] },
   placenames: { searches: ["grand central", "Barclays Center", "libraries near grand central"] },
   planned: { searches: ["where is new housing being built"] },
+  // Not a pipeline set: DOT's Streets Plan map traced into apps/web/src/features/priority-streets.
+  prioritystreets: { searches: ["where are the streets plan priority corridors", "streets master plan priority corridors in brooklyn cb 14"] },
   precincts: { searches: ["asian hate crimes", "hate crimes in queens", "which precincts have the most anti-asian hate crimes"] },
   rent: { searches: ["rent in astoria", "cheapest neighborhood in queens"] },
   rentstab: { searches: ["where are rent stabilized apartments disappearing", "how many rent stabilized apartments are in the bronx"] },

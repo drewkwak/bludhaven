@@ -48,8 +48,8 @@ import type { Nav } from "../shell/Workspace";
 import { openPage, preloadPage } from "../../lib/instantLinks";
 import { bblForBin } from "../../lib/building";
 import { routeSearch, type AddressHit, type Decision } from "./route";
-import { SearchAsPicker } from "./SearchAs";
-import { useSearchAs } from "../../lib/searchAs";
+import { ReadAsRow, ReadTag } from "./SearchAs";
+import { setReading, useSearchAs, type Reading } from "../../lib/searchAs";
 import type { LandlordRow } from "../../lib/landlordName";
 import type { Pending } from "../../lib/pending";
 import { warmSearch } from "../../lib/warmSearch";
@@ -256,6 +256,22 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   // Read from the deferred text, and only while this box or the home guide's is typed in (they feed the
   // suggestions), so a keystroke paints before the words are parsed.
   const typed = useDeferredValue(q);
+  // What the words read as on Auto, for the tag in the box (features/search/SearchAs): an address
+  // when the box suggests addresses, the chosen row's kind when a list of places, businesses or
+  // landlords is open, a question when the words are one; else nothing more than "anything".
+  const [listKind, setListKind] = useState<Reading>(null);
+  const readAs = (): Reading => {
+    if (!q.trim()) return null;
+    if (hits.length || looksLikeAddress(q)) return "address";
+    return listKind ?? (questionShaped(q) ? "question" : null);
+  };
+  const reading = readAs();
+  useEffect(() => setReading(reading), [reading]);
+  // A kind picked is for the words it was picked for: an emptied box goes back to Anything.
+  const emptied = !q.trim();
+  useEffect(() => {
+    if (emptied) setAs("auto");
+  }, [emptied, setAs]);
   // With a stack open, words that edit it ("citywide", "only in Queens") are no place to open: the
   // place lists stay shut so Enter edits the stack (QA-408). The reader loads once a stack is open.
   const [chainRead, setChainRead] = useState<typeof import("../../lib/chainRead")>();
@@ -290,7 +306,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
     { href: "/stories", label: m.app_ex_page_stories() },
     ...(boot.root.datasets.asp ? [{ href: CURB_MAP_HREF, label: m.app_ex_page_asp() }] : []),
     { href: "/places", label: m.app_ex_page_places() },
-    { href: "/catalog", label: m.app_ex_page_catalog({ n: String(Object.keys(boot.root.datasets).length) }) },
+    { href: "/catalog", label: m.app_ex_page_catalog({ n: String(boot.listed) }) },
   ];
   // The rows, then the page capsules, in arrow-key order. Forgetting a recent search shortens the
   // list: the chosen row stays inside it.
@@ -558,7 +574,6 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
       </div>
       <div {...stylex.props(s.q)}>
         <form role="search" onSubmit={(e) => { e.preventDefault(); void typedIn(q); }} {...stylex.props(s.form)}>
-          <SearchAsPicker as={as} onPick={(k) => { setAs(k); setNote(null); }} input={input.current} />
           <input ref={input} aria-busy={pending?.busy || undefined} onFocus={() => { away.current = null; setGuideBox(null); setFocused(true); setExClosed(false); setEx(-1); warmSearch(); }} value={q} onChange={(e) => {
               setQ(e.target.value);
               setNoteShut(true);
@@ -596,6 +611,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
             }}
             onBlur={() => { setFocused(false); setTimeout(() => setHits([]), 120); }}
             aria-label={m.search_input_label()} placeholder={hint} {...stylex.props(s.input)} />
+          <ReadTag text={q} input={input.current} />
           {q.trim() && !hits.length && askFlags.pick ? (
             simple ? null : <button type="button" onClick={() => onAsk(q.trim(), true)} disabled={asking} {...stylex.props(s.askBtn)} title={m.search_deep_title()}>{m.search_deep()}</button>
           ) : q.trim() && !hits.length ? (
@@ -612,6 +628,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
         {hits.length && input.current && (as === "auto" || as === "address") ? createPortal(<div role="region" aria-label={m.app_addr_list()}>
           <ul id="bh-address-list" role="listbox" aria-label={away.current && note ? note : m.app_addr_list()} {...stylex.props(drop.box)}
             style={listAt(away.current?.isConnected ? away.current : input.current, !!away.current?.isConnected)}>
+            <li role="presentation"><ReadAsRow input={away.current?.isConnected ? away.current : input.current} kinds={["address", "question"]} /></li>
             {away.current?.isConnected && note ? <li role="presentation" {...stylex.props(s.listNote)}>{note}</li>
               : hits.some((h) => h.id < 0 && !h.city) ? <li role="presentation" {...stylex.props(s.optSub, s.which)}>{m.search_which_one()}</li> : null}
             {hits.map((h, i) => (
@@ -631,7 +648,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
         {driving && !editing && !hits.length && !showEx && q !== picked.current && !looksLikeAddress(q) && input.current && as !== "address" && as !== "question"
           ? <Suspense fallback={null}><BusinessSuggest q={q} input={guideBox?.isConnected ? guideBox : input.current} files={bizFiles} onPick={openBiz} place={typed === q ? placeTyped : undefined}
             places={typed === q ? placeRows : NO_ROWS} onPlace={(go) => { setText(go); void submit(go); }}
-            areas={places} as={as} landlords={boot.root.datasets.landlords ? landlords : undefined} onLandlord={openLandlord}
+            areas={places} as={as} onReading={(k) => setListKind(k === "auto" ? null : k)} landlords={boot.root.datasets.landlords ? landlords : undefined} onLandlord={openLandlord}
             named={(t) => (places && boot.root.datasets.placenames && !looksLikeAddress(t)
               ? import("../../lib/buildingByName").then((m) => m.namesBuilding(t, boot, places), () => false) : Promise.resolve(false))} /></Suspense> : null}
         {showEx ? <Suspense fallback={null}><Examples rows={rows} anchor={input.current!} active={exAt} onPick={pickRow} onHover={(i) => { exByKey.current = false; setEx(i); }}

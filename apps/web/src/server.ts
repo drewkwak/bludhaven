@@ -166,8 +166,10 @@ async function route(req: Request, url: URL, nonce: string): Promise<Response> {
       if (r) return r;
     }
     if (url.pathname === "/poster.svg") return posterResponse(req);
-    if (url.pathname === "/streetmap.svg") return streetMapDrawing(url.pathname + url.search);
-    if (url.pathname === "/placemap.svg") return placeMapResponse(req);
+    // Our benchmark (scripts/perf/bench.ts) asks for each file read; nobody else gets the list.
+    const trace = req.headers.get("x-pier-trace") === "1" && isInternal(req);
+    if (url.pathname === "/streetmap.svg") return withTiming(() => streetMapDrawing(url.pathname + url.search), trace);
+    if (url.pathname === "/placemap.svg") return withTiming(() => placeMapResponse(req), trace);
     if (url.pathname === "/ground.svg") return groundResponse(req);
     const site = siteFor(req.url);
     // The stories: hand-built pages with their own policy (features/stories).
@@ -189,7 +191,7 @@ async function route(req: Request, url: URL, nonce: string): Promise<Response> {
     // The page's language comes from its URL (/es/…); the middleware scopes it to this request so
     // concurrent requests never see each other's language (ADR 0037).
     const page = new Request(req, { headers });
-    const res = await withTiming(() => paraglideMiddleware(page, () => start(page)));
+    const res = await withTiming(() => paraglideMiddleware(page, () => start(page)), trace);
     if (site.index) return res;
     // Staging and previews: nothing here is for search engines, whatever a page's tags say.
     const out = new Response(res.body, res);

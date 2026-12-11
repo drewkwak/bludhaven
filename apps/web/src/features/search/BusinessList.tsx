@@ -28,7 +28,7 @@ import { drop, dropAt } from "./drop";
 import { KindIcon } from "./KindIcon";
 import type { LandlordHit } from "../../lib/landlordName";
 import type { SearchAs } from "./route";
-import { kindName, OPEN_AS_EVENT } from "./SearchAs";
+import { ReadAsRow } from "./SearchAs";
 
 export type { BusinessFiles } from "../../lib/businessName";
 
@@ -67,6 +67,7 @@ export function BusinessSuggest({
   landlords,
   onLandlord,
   as = "auto",
+  onReading,
 }: {
   q: string;
   input: HTMLInputElement;
@@ -93,6 +94,8 @@ export function BusinessSuggest({
   onLandlord?: (id: string) => void;
   /** What the reader picked the search to be: only that kind's rows. On Auto, a line names what the top row is. */
   as?: SearchAs;
+  /** Told what Enter would open (the chosen row's kind), or null when no row is chosen. */
+  onReading?: (kind: SearchAs | null) => void;
 }) {
   const [allHits, setHits] = useState<BusinessHit[]>([]);
   const [allLand, setLand] = useState<LandlordHit[]>([]);
@@ -207,14 +210,25 @@ export function BusinessSuggest({
     };
   }, [open, active, input, rows]);
 
-  if (!open) return null;
-  // On Auto, what the top row (or the chosen one) is: the line says it, with a way to pick another kind.
-  const top = active >= 0 ? active : 0;
-  const rowKind = (): SearchAs => {
-    if (top < nPlaces) return "place";
-    return top < firstLand ? "business" : "landlord";
+  // What Enter opens: the chosen row's kind, told to the box so its tag can name it.
+  const chosenKind = (): SearchAs | null => {
+    if (!open || active < 0) return null;
+    if (active < nPlaces) return "place";
+    return active < firstLand ? "business" : "landlord";
   };
-  const reading = as === "auto" ? rowKind() : undefined;
+  const chosen = chosenKind();
+  const tell = useRef(onReading);
+  tell.current = onReading;
+  useEffect(() => {
+    tell.current?.(chosen);
+  }, [chosen]);
+  useEffect(() => () => tell.current?.(null), []);
+  // The kinds these words find rows for, and a question: the readings offered above the rows.
+  const found: SearchAs[] = ["question"];
+  if (allLand.length) found.unshift("landlord");
+  if (allHits.length) found.unshift("business");
+  if (places.length) found.unshift("place");
+  if (!open) return null;
   return createPortal(
     <div
       role="region"
@@ -223,14 +237,7 @@ export function BusinessSuggest({
       style={dropAt(input, input.closest("header") ? undefined : layout.rail)}
       onMouseDown={(e) => e.preventDefault()}
     >
-      {reading ? (
-        <p {...stylex.props(drop.cap, s.reading)}>
-          <span>{m.search_as_reading({ kind: kindName(reading) })}</span>
-          <button type="button" onClick={() => dispatchEvent(new CustomEvent(OPEN_AS_EVENT, { detail: input }))} {...stylex.props(s.change)}>
-            {m.search_as_change()}
-          </button>
-        </p>
-      ) : null}
+      <ReadAsRow input={input} kinds={found} />
       <ul id={BUSINESS_LIST_ID} role="listbox" aria-label={nPlaces ? m.app_biz_places_and() : m.app_biz_businesses()} {...stylex.props(s.list)}>
         {nPlaces ? <li role="presentation" {...stylex.props(drop.cap, drop.capIcon)}>{m.app_biz_places()}</li> : null}
         {places.slice(0, nPlaces).map((p, i) => (
@@ -316,8 +323,6 @@ export function BusinessSuggest({
 
 const s = stylex.create({
   group: { marginTop: NUDGE },
-  reading: { justifyContent: "flex-start", gap: space.s1 },
-  change: { appearance: "none", borderWidth: 0, backgroundColor: "transparent", padding: 0, font: "inherit", color: color.fg2, textDecoration: "underline", textUnderlineOffset: space.s0, cursor: "pointer" },
   list: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
   // Icon, the name with its address under it, and the grade: every name and address starts on the
   // same edge down the list, and the name has the row's whole width.

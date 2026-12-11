@@ -66,6 +66,7 @@ import { withSimple } from "../../lib/viewState";
 // The profile loads only when asked for (ADR 0015, "Profile").
 import { helpOn } from "../../lib/overlays";
 const HelpList = lazy(() => import("../help/HelpList"));
+const PriorityPanel = lazy(() => import("../priority-streets/PriorityPanel"));
 const ParkPanel = lazy(() => import("../park/ParkPanel"));
 const StackFeed = lazy(() => import("../place/StackFeed"));
 const STACK_SIDE = false;
@@ -121,12 +122,13 @@ const NET_TEXT = () => ({ title: m.app_lots_title(), sub: m.app_lots_sub() });
 // The colors' meaning follows parking's time buttons: for a later time they mean before or after it.
 
 /** A layer that takes the stage when asked about alone, in the order one wins over another. */
-type Solo = "asp" | "subway" | "cams" | "restrooms";
+type Solo = "asp" | "subway" | "cams" | "restrooms" | "priority";
 
 /** The layer asked about alone, if one is: no rent under it, no counts or answer painted, no steps. */
 function soloLayer(search: ViewSearch, datasets: Boot["root"]["datasets"], painted: boolean): Solo | undefined {
   const on = (l: string) => search.layers.includes(l);
   if (on("rent") || painted || search.steps.length) return undefined;
+  if (on("priority")) return "priority";
   if (on("asp") && datasets.asp) return "asp";
   if (on("subwaymap")) return "subway";
   if (on("alpr")) return "cams";
@@ -140,6 +142,7 @@ const SOLO_TEXT: Record<Solo, (later: boolean) => { title: string; sub: string }
   subway: () => ({ title: m.app_map_subway(), sub: m.app_subway_sub() }),
   cams: () => ({ title: m.app_alpr_title(), sub: m.app_alpr_sub() }),
   restrooms: () => ({ title: m.app_map_help(), sub: m.app_help_sub() }),
+  priority: () => ({ title: m.ps_map_title(), sub: m.ps_map_sub() }),
 };
 
 /** The map's caption while a solo layer other than the subway has the stage. */
@@ -151,6 +154,8 @@ function soloCaption(solo: Exclude<Solo, "subway">, later: string): string {
       return m.app_cap_alpr();
     case "restrooms":
       return m.app_cap_help();
+    case "priority":
+      return m.ps_map_cap();
   }
 }
 
@@ -1181,7 +1186,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         <Searching q={sent.cover?.q ?? handed} leaving={!waiting && !!sent.cover?.leaving} held={!waiting}
           step={(ask?.status === "asking" ? ask.steps.at(-1) : undefined) ?? sent.cover?.step ?? m.app_searching_read()} />
       ) : null}
-      {guide ? <Guide onExplore={() => nav({ explore: true, lens: "amount" }, { push: true })} datasets={Object.keys(boot.root.datasets).length} goals={goalsFor(boot.root.datasets)} busy={sent.busy}
+      {guide ? <Guide onExplore={() => nav({ explore: true, lens: "amount" }, { push: true })} datasets={boot.listed} goals={goalsFor(boot.root.datasets)} busy={sent.busy}
         updated={((t) => (t ? refreshDay(t) : undefined))(latestRefresh(boot.root.datasets))} /> : null}
       <div {...stylex.props(guide ? s.gone : s.contents)}>
       {/* The first stop for a keyboard: past the command line and the map, straight to the numbers. */}
@@ -1248,7 +1253,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
             setAsk({ status: "done", answer: a });
           }} onHover={setListHover} onPick={(id) => { track("drill", askLayout, answer?.how.qid); select(id, "list"); }}
           report={(a) => <ReportView report={a.report!} how={a.how} boot={boot} places={places} search={search} nav={nav} />} /></Suspense> : null}
-        {!ask && !search.q && !search.net && !search.focus && !sel && !search.steps.length && !search.chain && search.layers.join() === "rent,boro" ? <Brief datasets={Object.keys(boot.root.datasets).length} help={!!boot.root.datasets.help} /> : null}
+        {!ask && !search.q && !search.net && !search.focus && !sel && !search.steps.length && !search.chain && search.layers.join() === "rent,boro" ? <Brief datasets={boot.listed} help={!!boot.root.datasets.help} /> : null}
         {building && !ask ? (
           <div {...stylex.props(s.building)}>
             <span {...stylex.props(s.bKick)}>{m.app_address()}</span>
@@ -1288,6 +1293,12 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
           // Street cleaning asked about alone: the panel finds the spot and lists the curbs around it.
           <Suspense fallback={null}>
             <ParkPanel boot={boot} q={search.q} at={search.z && search.z.zoom >= 15 ? [search.z.lon, search.z.lat] : undefined} onGo={(lon, lat) => { lowerSheet(); stage.current?.fly([lon, lat], 17.5, "place"); }} />
+          </Suspense>
+        ) : null}
+        {solo === "priority" && !search.query && !sel ? (
+          // The Streets Plan's priority streets asked about alone: the board named, or every board to pick.
+          <Suspense fallback={null}>
+            <PriorityPanel q={search.q} onGo={(lon, lat, zoom) => { lowerSheet(); stage.current?.fly([lon, lat], zoom, "place"); }} onBoard={(q) => nav({ q })} onLight={(b, n) => stage.current?.lightPriority(b, n)} />
           </Suspense>
         ) : null}
         {solo === "restrooms" && !search.query && !sel ? (

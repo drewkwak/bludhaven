@@ -1,10 +1,11 @@
 // Reads the basemap tiles a street map needs and draws it (streetmap.ts). The tiles are hashed, so
 // one picture per view never changes: kept in the isolate, least recently used dropped first.
 import { blockOf, type BlockFile } from "@bludhaven/schema/building";
-import { decodeLayer } from "../../poster/mvt";
+import { decodeLayer, layerExtent, type MvtFeature } from "../../poster/mvt";
 import { prettyAddress } from "../format";
-import { tileBytes } from "../../poster/poster.server";
-import { drawStreetMap, lotRings, lotView, MAP_Z, tileZoom, tilesFor, TILE_Z, type AreaTile, type MapPoint, type StreetTile } from "./streetmap";
+import { tileBytes, warmTile } from "../../poster/poster.server";
+import { worldX, worldY } from "../../poster/geometry";
+import { drawStreetMap, LOT_MIN_Z, lotRings, lotView, MAP_Z, tileZoom, tilesFor, TILE_Z, type AreaTile, type MapPoint, type StreetTile } from "./streetmap";
 import { FOOT_CELL_M, footCellKey, footCellOf, footXY, type FootCell } from "@bludhaven/schema/footprints";
 import { ring } from "./hologram/scene";
 import { schemeParam, type Scheme } from "@bludhaven/ui/tokens/ink";
@@ -12,13 +13,24 @@ import { schemeParam, type Scheme } from "@bludhaven/ui/tokens/ink";
 const KEEP = 32;
 const kept = new Map<string, Promise<string | null>>();
 
-async function streetTile(base: string, x: number, y: number, z = TILE_Z): Promise<StreetTile | null> {
+/**
+ * One basemap tile's streets, water, parks and buildings. `buildings` false (a view too far out to
+ * draw them) leaves the buildings layer undecoded, most of a tile's work, keeping only its extent.
+ */
+async function streetTile(base: string, x: number, y: number, { z = TILE_Z, buildings: all = true }: { z?: number; buildings?: boolean } = {}): Promise<StreetTile | null> {
   const b = await tileBytes(`${base}/${z}/${x}/${y}.mvt`);
   if (!b) return null;
   const layer = (name: string, props: string[] = []) => decodeLayer(b, name, "kind", props);
-  const buildings = layer("buildings"), roads = layer("roads", ["name"]), water = layer("water"), landuse = layer("landuse");
-  const parks = (landuse?.features ?? []).filter((f) => /park|garden|cemetery|grass|playground|pitch|recreation/.test(f.id));
-  return { x, y, z, extent: buildings?.extent ?? roads?.extent ?? 4096, buildings: buildings?.features ?? [], roads: roads?.features ?? [], water: water?.features ?? [], parks };
+  const buildings = all ? layer("buildings") : outline(b, "buildings"), roads = layer("roads", ["name"]), water = layer("water"), landuse = layer("landuse");
+  const parks = featuresOf(landuse).filter((f) => /park|garden|cemetery|grass|playground|pitch|recreation/.test(f.id));
+  return { x, y, z, extent: buildings?.extent ?? roads?.extent ?? 4096, buildings: featuresOf(buildings), roads: featuresOf(roads), water: featuresOf(water), parks };
+}
+const featuresOf = (l: { features: MvtFeature[] } | undefined) => l?.features ?? [];
+
+/** A layer's extent with no features (layerExtent), or undefined when the tile has no such layer. */
+function outline(b: Uint8Array, name: string) {
+  const extent = layerExtent(b, name);
+  return extent == null ? undefined : { extent, features: [] };
 }
 
 /** The street map around a point, or null when the basemap is not published. `base` is the basemap's tile path (tiles/basemap.<hash>). */
@@ -128,13 +140,36 @@ export const placeMapSrc = (kind: MapPlaceKind, id: string, at: readonly [number
 const unX = (x: number, z: number) => (x / (512 * 2 ** z)) * 360 - 180;
 const unY = (y: number, z: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / (512 * 2 ** z)))) * 180) / Math.PI;
 
-async function areaTiles(base: string, maxZ: number, center: readonly [number, number], w: number, h: number, z: number): Promise<AreaTile[]> {
-  const tz = tileZoom(z, maxZ);
-  const got = await Promise.all(tilesFor(center, w, h, z, tz).map(async ([x, y]) => {
-    const b = await tileBytes(`${base}/${tz}/${x}/${y}.mvt`);
+/**
+ * Boundary tiles, decoded, by path: the archives are hashed, so a tile never changes. A place map
+ * fits its view in rounds whose tiles overlap, and neighbouring places share tiles, so each is read
+ * and decoded once per isolate. Boundary tiles are small (one layer of outlines); least recently
+ * used dropped first.
+ */
+const AREA_KEEP = 256;
+const areaKept = new Map<string, Promise<AreaTile | null>>();
+function areaTile(base: string, tz: number, x: number, y: number): Promise<AreaTile | null> {
+  const path = `${base}/${tz}/${x}/${y}.mvt`;
+  const hit = areaKept.get(path);
+  if (hit) {
+    areaKept.delete(path);
+    areaKept.set(path, hit);
+    return hit;
+  }
+  const v = tileBytes(path).then((b) => {
     const l = b ? decodeLayer(b, "geo") : undefined;
     return l ? { x, y, z: tz, extent: l.extent, features: l.features } : null;
-  }));
+  });
+  areaKept.set(path, v);
+  v.catch(() => areaKept.delete(path));
+  const oldest = areaKept.keys().next();
+  if (areaKept.size > AREA_KEEP && !oldest.done) areaKept.delete(oldest.value);
+  return v;
+}
+
+async function areaTiles(base: string, maxZ: number, center: readonly [number, number], w: number, h: number, z: number): Promise<AreaTile[]> {
+  const tz = tileZoom(z, maxZ);
+  const got = await Promise.all(tilesFor(center, w, h, z, tz).map(([x, y]) => areaTile(base, tz, x, y)));
   return got.filter((t): t is AreaTile => t != null);
 }
 
@@ -152,6 +187,40 @@ function boxOf(tiles: AreaTile[], id: string, z: number) {
   return x0 === Infinity ? null : { x0, y0, x1, y1 };
 }
 
+/** A place's map (placeMapResponse), or null when its tiles don't have it. */
+async function drawPlace(p: { kind: MapPlaceKind; id: string; c: readonly [number, number]; base: string; area: string; az: number; th: string | null }): Promise<string | null> {
+  const { kind, id, c, base, area, az, th } = p;
+  const w = 960, h = 640;
+  let z = PLACE_Z[kind], center: readonly [number, number] = c;
+  // The basemap's header and the directories around the place start now; its tiles are read last.
+  warmTile(`${base}/${tileZoom(z)}/${Math.floor(worldX(center[0], tileZoom(z)) / 512)}/${Math.floor(worldY(center[1], tileZoom(z)) / 512)}.mvt`);
+  // Each round's tiles (twice the view, around the same point) start while the round before is
+  // read, in case the place doesn't fit; a round that isn't needed only costs its small tiles.
+  const round = new Map<number, Promise<AreaTile[]>>();
+  const roundAt = (zz: number) => {
+    let r = round.get(zz);
+    if (!r) round.set(zz, (r = areaTiles(area, az, center, w * 2, h * 2, zz)));
+    return r;
+  };
+  const ahead = (zz: number, i: number) => { if (zz > 11 && i <= 3) void roundAt(zz - 1).catch(() => undefined); };
+  ahead(z, 0);
+  let tiles = await roundAt(z);
+  // Fit: the place's box, from tiles twice the view so a place off its center point is still found.
+  for (let i = 0; i < 4; i++) {
+    const b = boxOf(tiles, id, z);
+    if (!b) return null;
+    if ((b.x1 - b.x0 > w * 0.8 || b.y1 - b.y0 > h * 0.8) && z > 11) { z -= 1; ahead(z, i + 1); tiles = await roundAt(z); continue; }
+    center = [unX((b.x0 + b.x1) / 2, z), unY((b.y0 + b.y1) / 2, z)];
+    break;
+  }
+  const [st, at] = await Promise.all([
+    Promise.all(tilesFor(center, w, h, z, tileZoom(z)).map(([x, y]) => streetTile(base, x, y, { z: tileZoom(z), buildings: z >= LOT_MIN_Z }))),
+    areaTiles(area, az, center, w, h, z),
+  ]);
+  const streets = st.filter((t): t is StreetTile => t != null);
+  return streets.length ? drawStreetMap({ tiles: streets, center, w, h, z, points: [], area: { id, tiles: at }, scheme: schemeParam(th) }) : null;
+}
+
 /**
  * /placemap.svg?k=<kind>&id=<id>&c=<lon,lat>&t=<basemap>&a=<area tiles>&az=<their max zoom>: a place cut out
  * of a dimmed city, its streets inside. Starts close and steps out until the whole place fits.
@@ -165,25 +234,7 @@ export async function placeMapResponse(req: Request): Promise<Response> {
     return new Response("bad place map request", { status: 400 });
   const key = req.url;
   const hit = kept.get(key);
-  const svg = hit ?? (async () => {
-    const w = 960, h = 640;
-    let z = PLACE_Z[kind], center: readonly [number, number] = [c[0]!, c[1]!];
-    let tiles = await areaTiles(area, az, center, w * 2, h * 2, z);
-    // Fit: the place's box, from tiles twice the view so a place off its center point is still found.
-    for (let i = 0; i < 4; i++) {
-      const b = boxOf(tiles, id, z);
-      if (!b) return null;
-      if ((b.x1 - b.x0 > w * 0.8 || b.y1 - b.y0 > h * 0.8) && z > 11) { z -= 1; tiles = await areaTiles(area, az, center, w * 2, h * 2, z); continue; }
-      center = [unX((b.x0 + b.x1) / 2, z), unY((b.y0 + b.y1) / 2, z)];
-      break;
-    }
-    const [st, at] = await Promise.all([
-      Promise.all(tilesFor(center, w, h, z, tileZoom(z)).map(([x, y]) => streetTile(base, x, y, tileZoom(z)))),
-      areaTiles(area, az, center, w, h, z),
-    ]);
-    const streets = st.filter((t): t is StreetTile => t != null);
-    return streets.length ? drawStreetMap({ tiles: streets, center, w, h, z, points: [], area: { id, tiles: at }, scheme: schemeParam(q.get("th")) }) : null;
-  })();
+  const svg = hit ?? drawPlace({ kind, id, c: [c[0]!, c[1]!], base, area, az, th: q.get("th") });
   if (!hit) {
     kept.set(key, svg);
     svg.catch(() => kept.delete(key));
