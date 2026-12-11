@@ -95,8 +95,8 @@ async function withBusinessNames(xs: string[]): Promise<Record<string, string>> 
   const names = await Promise.all(ids.map((id) => businessName(id).catch(() => undefined)));
   const out: Record<string, string> = { ...TITLES };
   for (const [i, id] of ids.entries()) {
-    const name = names[i];
-    if (name) out[`/biz/${id}`] = name;
+    // A business the data doesn't hold (closed, or an id from an old link): its page says so.
+    out[`/biz/${id}`] = names[i] ?? `No such business (${id})`;
   }
   return out;
 }
