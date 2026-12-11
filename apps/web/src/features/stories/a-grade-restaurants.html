@@ -103,8 +103,11 @@ svg text{font-family:Arch,system-ui,sans-serif;font-stretch:87%}
   .bot{padding:12px 0 18px}
 }
 @media(prefers-reduced-motion:reduce){.bot>*{transition:none}}
+
+/* The story's landmark only: it draws no box of its own. */
+main{display:contents}
 </style></head><body>
-<section class="scrolly" id="s">
+<main><section class="scrolly" id="s">
   <div class="stage">
     <div class="mast"><svg class="logo" viewBox="0 0 103.91 32" role="img" aria-label="Pier"><path d="M3 7h26v3.6h-26ZM6 10.6h3.6v8.4h-3.6ZM14.2 10.6h3.6v8.4h-3.6ZM22.4 10.6h3.6v8.4h-3.6ZM45.24 4.97h3.56v22.07h-3.56ZM48.81 4.97h11v3.56h-11ZM56.24 8.53h3.56v6.11h-3.56ZM48.81 14.64h11v3.56h-11ZM64.05 4.97h3.56v22.07h-3.56ZM71.86 4.97h3.56v22.07h-3.56ZM75.42 4.97h9.68v3.56h-9.68ZM75.42 14.22h7.29v3.56h-7.29ZM75.42 23.47h9.68v3.56h-9.68ZM89.35 4.97h3.56v22.07h-3.56ZM92.91 4.97h11v3.56h-11ZM100.35 8.53h3.56v6.11h-3.56ZM92.91 14.64h11v3.56h-11ZM95.46 18.21H99.56L103.91 27.03H99.81Z" fill="#15171b"/><path d="M6 21.4h3.6v2.6h-3.6ZM14.2 21.4h3.6v4.6h-3.6ZM22.4 21.4h3.6v6.6h-3.6Z" fill="#15171b" opacity=".5"/><path d="M1.5 19h29v2.4h-29Z" fill="#1f3b9c"/></svg><span>Dec. 2026</span></div>
     <div class="rule2"></div>
@@ -181,6 +184,7 @@ svg text{font-family:Arch,system-ui,sans-serif;font-stretch:87%}
 </div>
 </article>
 <div class="foot"><span>Pier · Dec. 2026</span><span>See something wrong? <a href="__ORIGIN__/suggest" style="color:inherit">Tell us</a>.</span></div>
+</main>
 <script>
 const sec=document.getElementById("s"),box=document.querySelector(".box");
 const caps=[...document.querySelectorAll(".bot>[data-i]")];

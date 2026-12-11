@@ -4365,6 +4365,8 @@
   "donate_other_label": "Other amount, in dollars",
   "donate_per_month": "a month",
   "donate_stage_label": "The Statue of Liberty drawn in light, turning slowly",
+  "donate_stage_pause": "Pause",
+  "donate_stage_play": "Play",
   "donate_stat_datasets": "City datasets",
   "donate_stat_free": "Free",
   "donate_stat_fresh": "Last refresh",

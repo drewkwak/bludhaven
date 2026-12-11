@@ -164,6 +164,9 @@ footer a{text-decoration:none}
 .above input{flex:1;min-width:0;font:400 18px var(--cond);color:var(--ink);background:#121720;border:1px solid #333d4a;border-radius:8px;padding:12px 14px;outline:none}
 .above input:focus{border-color:var(--amber)}
 .above button{font:600 16px var(--cond);color:#111;background:var(--amber);border:0;border-radius:8px;padding:0 16px;cursor:pointer}
+
+/* The story's landmark only: it draws no box of its own. */
+main{display:contents}
 </style>
 </head>
 <body>
@@ -182,7 +185,7 @@ footer a{text-decoration:none}
   <p class="credit">Photo: Michael Thuemmler, <a href="https://commons.wikimedia.org/wiki/File:176_Street_vc.jpg">CC BY 2.0</a>, faces blurred</p>
 </header>
 
-<div class="dekrow">
+<main><div class="dekrow">
   <p class="dek">Three years of NYPD complaints, set against every swipe and tap at the turnstiles: when, where and what kind of violence happens on New York's subway.</p>
   <p class="by"><b>Pier</b> · Dec. 7, 2026 · NYPD complaint records, 2023 to 2025, and MTA ridership, 2025</p>
 </div>
@@ -263,6 +266,7 @@ footer a{text-decoration:none}
 </div>
 </article>
 
+</main>
 <footer><a href="/" aria-label="Pier home"><svg class="logo" viewBox="0 0 103.91 32" role="img" aria-label="Pier"><path d="M3 7h26v3.6h-26ZM6 10.6h3.6v8.4h-3.6ZM14.2 10.6h3.6v8.4h-3.6ZM22.4 10.6h3.6v8.4h-3.6ZM45.24 4.97h3.56v22.07h-3.56ZM48.81 4.97h11v3.56h-11ZM56.24 8.53h3.56v6.11h-3.56ZM48.81 14.64h11v3.56h-11ZM64.05 4.97h3.56v22.07h-3.56ZM71.86 4.97h3.56v22.07h-3.56ZM75.42 4.97h9.68v3.56h-9.68ZM75.42 14.22h7.29v3.56h-7.29ZM75.42 23.47h9.68v3.56h-9.68ZM89.35 4.97h3.56v22.07h-3.56ZM92.91 4.97h11v3.56h-11ZM100.35 8.53h3.56v6.11h-3.56ZM92.91 14.64h11v3.56h-11ZM95.46 18.21H99.56L103.91 27.03H99.81Z" fill="#eef1f4"/><path d="M6 21.4h3.6v2.6h-3.6ZM14.2 21.4h3.6v4.6h-3.6ZM22.4 21.4h3.6v6.6h-3.6Z" fill="#eef1f4" opacity=".5"/><path d="M1.5 19h29v2.4h-29Z" fill="#a9dcff"/></svg></a><a href="/stories" data-reload>All stories</a></footer>
 
 <script>

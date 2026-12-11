@@ -4,8 +4,11 @@
 // turns her by hand. With reduced motion she is drawn once, finished. Loaded on its own chunk; the
 // drawing pauses when the stage is off screen.
 import * as stylex from "@stylexjs/stylex";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { part } from "@bludhaven/ui";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { space } from "@bludhaven/ui/tokens/space.stylex";
+import { m } from "../../paraglide/messages.js";
 import { drawHolo, holoScene, type HoloInk, type HoloScene } from "./holo";
 import { FACE, figureOf, pedestal, points } from "./liberty";
 import statueUrl from "./statue.bin?url";
@@ -28,6 +31,12 @@ const rgbOf = (css: string) =>
 
 export default function LibertyStage({ label }: { label: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  // She keeps turning for as long as the page is open, so a reader can stop her (WCAG 2.2.2).
+  // Shown only once she moves: with reduced motion she is drawn once and holds still.
+  const [moving, setMoving] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const pausedRef = useRef(false);
+  pausedRef.current = paused;
   useEffect(() => {
     const c = ref.current;
     const ctx = c?.getContext("2d");
@@ -64,6 +73,7 @@ export default function LibertyStage({ label }: { label: string }) {
       // After a drag, the turn eases back up to its steady pace.
       if (held === undefined) {
         spin += (SPIN - spin) * Math.min(1, dt * 1.5);
+        if (pausedRef.current) spin = 0;
         yaw += spin * dt;
       }
       drawHolo(ctx, scene, { w, h, yaw, pitch: PITCH }, ink, (now - t0) / 1000);
@@ -109,7 +119,10 @@ export default function LibertyStage({ label }: { label: string }) {
         scene = holoScene(fig, pedestal(), points(fig));
         t0 = performance.now();
         if (still) once();
-        else id = requestAnimationFrame(frame);
+        else {
+          id = requestAnimationFrame(frame);
+          setMoving(true);
+        }
       })
       .catch(() => {});
     return () => {
@@ -123,10 +136,22 @@ export default function LibertyStage({ label }: { label: string }) {
       c.removeEventListener("pointercancel", up);
     };
   }, []);
-  return <canvas ref={ref} role="img" aria-label={label} {...stylex.props(s.canvas)} />;
+  return (
+    <div {...stylex.props(s.box)}>
+      <canvas ref={ref} role="img" aria-label={label} {...stylex.props(s.canvas)} />
+      {moving ? (
+        <button type="button" onClick={() => setPaused((p) => !p)} {...stylex.props(part.btn, part.quiet, s.pause)}>
+          {paused ? m.donate_stage_play() : m.donate_stage_pause()}
+        </button>
+      ) : null}
+    </div>
+  );
 }
 
 const s = stylex.create({
+  box: { position: "relative", width: "100%", height: "100%" },
+  // Centered under her: the stage fades out toward its sides on wide screens.
+  pause: { position: "absolute", left: "50%", translate: "-50% 0", bottom: space.s2 },
   canvas: {
     display: "block",
     width: "100%",

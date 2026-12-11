@@ -67,7 +67,8 @@ const s = stylex.create({
   a: { backgroundColor: color.betterTint, color: color.better },
   b: { backgroundColor: color.typicalTint, color: color.typical },
   c: { backgroundColor: color.worseTint, color: color.worse },
-  dim: { opacity: 0.45 },
+  // The other bands lose their tint, not their text: faded text fell under 3:1 (WCAG 1.4.3).
+  dim: { backgroundColor: "transparent" },
   range: { fontWeight: t.w400, fontVariantNumeric: "tabular-nums" },
   mark: {
     position: "absolute",
