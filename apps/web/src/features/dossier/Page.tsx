@@ -6,7 +6,7 @@ import { openPage } from "../../lib/instantLinks";
 import * as stylex from "@stylexjs/stylex";
 import { ThemeSwitch } from "../shell/ThemeSwitch";
 import { SuggestLink } from "../shell/SuggestLink";
-import { DonateLink } from "../money/Ask";
+import { DonateLink } from "../money/DonateLink";
 import { Logo } from "../brand/Logo";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { EXAMPLES_ID, exampleRows, type ExampleRow } from "../../lib/examples";

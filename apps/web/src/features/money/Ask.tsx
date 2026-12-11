@@ -1,4 +1,4 @@
-// Donation asks where people actually are (ADR 0030): a Donate pill in the report pages' top bar, a
+// Donation asks where people actually are (ADR 0030; the top bar's pill is DonateLink.tsx): a
 // "Keep Pier free" card in building and business reports, and a one-time card on a visitor's third
 // lookup of a day (nudge.ts). Nothing shows until donations are set up. With Stripe Checkout the
 // amounts go straight to Stripe's page; with only a payment link, Donate opens the donate page.
@@ -16,7 +16,7 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { localHref } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
 import { startCheckout } from "./checkout";
-import { DONATE_PATH, donateTitle } from "./config";
+import { DONATE_PATH } from "./config";
 import { usdLabel } from "./gift";
 import { NUDGE_KEY, readNudge, visit } from "./nudge";
 import { useMoney } from "./useMoney";
@@ -25,17 +25,6 @@ const brand = { brand: BRAND_NAME };
 /** The amounts the asks offer, in dollars; the donate page has the rest and a typed amount. */
 const ASK_USD = [5, 10, 25] as const;
 const ASK_DEFAULT = 10;
-
-/** The top bar's Donate pill, with a status dot so it reads as an action, not a heading. */
-export function DonateLink({ sx }: { sx?: StyleXStyles }) {
-  if (!useMoney().donate) return null;
-  return (
-    <a href={localHref(DONATE_PATH)} title={donateTitle()} {...stylex.props(part.btn, part.raised, s.pill, sx)}>
-      <i aria-hidden="true" {...stylex.props(s.dot)} />
-      {m.money_donate()}
-    </a>
-  );
-}
 
 /** The card inside a building or business report. */
 export function DonateCard({ sx }: { sx?: StyleXStyles }) {
@@ -147,7 +136,6 @@ const rise = stylex.keyframes({
 });
 
 const s = stylex.create({
-  pill: { flexShrink: 0, gap: space.s2, paddingInline: space.s3 },
   dot: {
     display: "inline-block",
     flexShrink: 0,
