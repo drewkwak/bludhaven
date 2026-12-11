@@ -4,7 +4,7 @@
 // amounts go straight to Stripe's page; with only a payment link, Donate opens the donate page.
 import * as stylex from "@stylexjs/stylex";
 import type { StyleXStyles } from "@stylexjs/stylex";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { part } from "@bludhaven/ui";
 import { BRAND_NAME } from "@bludhaven/ui/brand";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -15,7 +15,7 @@ import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { localHref } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
-import { startCheckout } from "./checkout";
+import { startCheckout, useBackFromStripe } from "./checkout";
 import { DONATE_PATH } from "./config";
 import { usdLabel } from "./gift";
 import { NUDGE_KEY, readNudge, visit } from "./nudge";
@@ -48,6 +48,7 @@ export function DonateCard({ sx }: { sx?: StyleXStyles }) {
 function Give({ checkout, amountInButton = false }: { checkout: boolean; amountInButton?: boolean }) {
   const [usd, setUsd] = useState<number>(ASK_DEFAULT);
   const [state, setState] = useState<"idle" | "going">("idle");
+  useBackFromStripe(useCallback(() => setState("idle"), []));
   if (!checkout)
     return (
       <div {...stylex.props(s.row)}>
