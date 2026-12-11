@@ -8,6 +8,7 @@ import * as stylex from "@stylexjs/stylex";
 import { useEffect, useState, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
+import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -660,9 +661,9 @@ const s = stylex.create({
   stack: { display: "flex", flexDirection: "column", gap: space.s2, marginTop: space.s4 },
   option: {
     ...bare, display: "flex", alignItems: "center", gap: space.s3, width: "100%", minHeight: { default: "48px", [media.phone]: "56px" },
-    paddingInline: space.s3, borderRadius: shape.radiusMd, borderWidth: shape.border, borderStyle: "solid", borderColor: { default: color.edge, ":hover": color.edge2 },
-    backgroundColor: { default: color.well, ":hover": color.raise }, boxShadow: depth.card, color: color.fg, fontSize: t.lg, textAlign: "left",
-    transform: { default: null, ":active": "scale(0.99)" },
+    paddingInline: space.s3, borderRadius: shape.radiusMd, borderWidth: shape.border, borderStyle: "solid", borderColor: { default: color.edge, [media.hover]: { default: color.edge, ":hover": color.edge2 } },
+    backgroundColor: { default: color.well, [media.hover]: { default: color.well, ":hover": color.raise } }, boxShadow: depth.card, color: color.fg, fontSize: t.lg, textAlign: "left",
+    scale: { default: null, ":active": motion.pressScale },
   },
   // Each button is as wide as its label and the row wraps, so a long label ("Spouse or partner",
   // "Esposo/a o pareja") never breaks inside its box; on a phone they stack full width.
@@ -739,11 +740,11 @@ const s = stylex.create({
   },
   tab: {
     ...bare, position: "relative", paddingBlock: "5px", paddingInline: "11px", borderRadius: shape.round, cornerShape: "round", whiteSpace: "nowrap", fontSize: t.md,
-    color: { default: color.fg3, ":hover": color.fg2 }, backgroundColor: hover,
+    color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg2 } }, backgroundColor: hover,
   },
   tabOn: {
-    color: { default: color.fg, ":hover": color.fg },
-    backgroundColor: { default: color.select, ":hover": color.select }, boxShadow: depth.lift,
+    color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.fg } },
+    backgroundColor: { default: color.select, [media.hover]: { default: color.select, ":hover": color.select } }, boxShadow: depth.lift,
   },
   tableWrap: { flex: 1, overflowY: "auto", minHeight: 0 },
   table: { width: "100%", borderCollapse: "collapse", fontSize: t.md, tableLayout: "fixed", display: { default: null, [media.phone]: "block" } },

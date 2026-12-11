@@ -5,6 +5,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { useContext, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { count } from "@bludhaven/schema";
 import { loadManifest, useAsync, type Places } from "../../lib/data";
@@ -87,7 +88,7 @@ const s = stylex.create({
   row: {
     display: "grid", gridTemplateColumns: "22px minmax(0, 1fr) auto", alignItems: "baseline", columnGap: "10px", width: "100%",
     paddingBlock: "7px", paddingInline: 0, borderWidth: 0, backgroundColor: "transparent", textAlign: "left", fontFamily: "inherit", fontSize: "inherit",
-    color: { default: color.fg2, ":hover": color.fg }, cursor: "pointer",
+    color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } }, cursor: "pointer",
   },
   mark: { fontSize: t.sm, fontWeight: t.w500, color: color.fg, textAlign: "center", fontVariantNumeric: "tabular-nums" },
   markClosed: { color: color.danger },
@@ -98,6 +99,6 @@ const s = stylex.create({
   score: { fontSize: t.md, color: color.fg, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
   pts: { fontSize: t.sm, color: color.fg3 },
   closed: { fontSize: t.sm, color: color.danger },
-  more: { marginTop: "6px", padding: 0, borderWidth: 0, backgroundColor: "transparent", fontFamily: "inherit", fontSize: t.sm, color: { default: color.fg2, ":hover": color.ice }, cursor: "pointer" },
+  more: { marginTop: "6px", padding: 0, borderWidth: 0, backgroundColor: "transparent", fontFamily: "inherit", fontSize: t.sm, color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.ice } }, cursor: "pointer" },
   mth: { marginTop: "8px", marginBottom: 0, fontSize: t.sm, color: color.fg3 },
 });

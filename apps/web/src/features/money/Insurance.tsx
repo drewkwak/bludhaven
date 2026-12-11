@@ -3,6 +3,7 @@
 // link is configured. Marked "Sponsored" because we are paid when someone signs up (FTC disclosure).
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -45,7 +46,7 @@ const s = stylex.create({
   },
   label: { fontSize: t.xs, fontWeight: t.w500, color: color.fg3, "::first-letter": { textTransform: "uppercase" } },
   p: { margin: 0, fontSize: t.sm, lineHeight: t.lh, color: color.fg2 },
-  a: { color: color.ice, textDecoration: { default: "none", ":hover": "underline" }, whiteSpace: "nowrap" },
+  a: { color: color.ice, textDecoration: { default: "none", [media.hover]: { default: "none", ":hover": "underline" } }, whiteSpace: "nowrap" },
   note: { fontSize: t.xs, color: color.fg3 },
   noteA: { color: color.fg3 },
 });

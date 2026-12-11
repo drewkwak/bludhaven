@@ -823,7 +823,7 @@ const s = stylex.create({
     cursor: "pointer",
     outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` },
   },
-  headLink: { textDecoration: { default: "underline dotted", ":hover": "underline" }, textUnderlineOffset: space.s0 },
+  headLink: { textDecoration: { default: "underline dotted", [media.hover]: { default: "underline dotted", ":hover": "underline" } }, textUnderlineOffset: space.s0 },
   card: {
     position: "absolute",
     left: { default: space.s4, [media.phone]: space.s2 },
@@ -860,7 +860,7 @@ const s = stylex.create({
   cardNote: { color: color.fg3 },
   cardLinks: { display: "flex", gap: space.s3, flexWrap: "wrap" },
   close: { minWidth: space.s8, minHeight: space.s8, marginBlock: `calc(-1 * ${space.s2})`, marginRight: `calc(-1 * ${space.s2})`, borderWidth: 0, backgroundColor: "transparent", color: color.fg2, cursor: "pointer", font: "inherit", padding: 0, outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
-  a: { color: color.ice, textDecoration: { default: "underline", ":hover": "underline" } },
+  a: { color: color.ice, textDecoration: { default: "underline", [media.hover]: { default: "underline", ":hover": "underline" } } },
   head: { color: color.fg, fontWeight: t.w600 },
   hot: { color: color.danger },
   sun: { color: color.sun },

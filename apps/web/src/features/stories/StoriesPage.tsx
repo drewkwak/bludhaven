@@ -127,14 +127,14 @@ const s = stylex.create({
     lineHeight: 1.25,
     fontWeight: t.w500,
     letterSpacing: "-0.01em",
-    color: { default: color.fg, ":hover": color.fg2 },
+    color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.fg2 } },
     textWrap: "balance",
   },
   dek: { fontSize: t.md, lineHeight: t.lhLede, color: color.fg2, textWrap: "pretty" },
   credit: {
     alignSelf: "flex-start",
     fontSize: t.xs,
-    color: { default: color.fg3, ":hover": color.fg2 },
+    color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg2 } },
     textDecoration: "none",
   },
 });

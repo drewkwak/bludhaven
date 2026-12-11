@@ -115,7 +115,8 @@ const s = stylex.create({
     transform: { default: null, [media.phone]: `translateY(calc(${FULL} - ${PEEK}))` },
     transitionProperty: { default: null, [media.phone]: "transform" },
     transitionDuration: motion.sheet,
-    transitionTimingFunction: motion.easeOut,
+    // The drawer curve: quick off the finger, long soft landing, so a flick and a tap both settle naturally.
+    transitionTimingFunction: motion.easeDrawer,
     touchAction: { default: null, [media.phone]: "none" },
     paddingBottom: { default: null, [media.phone]: "env(safe-area-inset-bottom, 0px)" },
   },

@@ -763,7 +763,7 @@ const s = stylex.create({
   parse: { display: { default: "none", [media.phone]: "block" }, alignItems: "center", flexWrap: { default: "nowrap", [media.phone]: "wrap" }, overflow: { default: "hidden", [media.phone]: "visible" }, whiteSpace: { default: "nowrap", [media.phone]: "normal" }, fontSize: t.sm, lineHeight: "18px", minHeight: layout.hit, color: color.fg3, marginTop: "2px",
     paddingLeft: { default: "32px", [media.noHover]: 0 } },
   note: { color: color.fg2 },
-  askBtn: { flex: "none", borderWidth: 0, backgroundColor: "transparent", padding: 0, fontSize: t.sm, color: { default: color.fg3, ":hover": color.fg }, cursor: "pointer",
+  askBtn: { flex: "none", borderWidth: 0, backgroundColor: "transparent", padding: 0, fontSize: t.sm, color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg } }, cursor: "pointer",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, display: { default: "inline", [media.noHover]: "none" } },
   lens: { display: "contents" },
   // Inherited through display: contents, so the row keeps its layout.
@@ -782,7 +782,7 @@ const s = stylex.create({
   // Address and neighborhood on one line when both fit whole; otherwise the neighborhood goes under it.
   optText: { flex: 1, minWidth: 0, display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", columnGap: space.s4, rowGap: space.s0 },
   optCmp: { appearance: "none", display: "inline-flex", alignItems: "center", position: "relative", zIndex: 1, flexShrink: 0, font: "inherit", fontSize: t.sm, fontWeight: t.w500, color: color.fg, cursor: "pointer", minHeight: { default: layout.rowCompact, [media.noHover]: layout.touch }, paddingInline: space.s3, marginInlineEnd: `calc(-1 * ${NUDGE})`,
-    borderRadius: shape.round, cornerShape: "round", borderWidth: layout.hairline, borderStyle: "solid", borderColor: color.edge2, backgroundColor: { default: color.raise, ":hover": color.select }, boxShadow: depth.lift },
+    borderRadius: shape.round, cornerShape: "round", borderWidth: layout.hairline, borderStyle: "solid", borderColor: color.edge2, backgroundColor: { default: color.raise, [media.hover]: { default: color.raise, ":hover": color.select } }, boxShadow: depth.lift },
   // On a phone the address needs the room more than its neighborhood does, next to Compare.
   optSubCmp: { display: { default: null, [media.phone]: "none" } },
   optSub: { fontSize: t.sm, color: color.fg3, minWidth: 0, overflowWrap: "break-word" },

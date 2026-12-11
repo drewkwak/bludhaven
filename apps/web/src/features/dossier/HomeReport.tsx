@@ -3,6 +3,7 @@
 // the records behind it, then the basics people check next (subway, school, landlord) in a quiet row.
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
@@ -238,7 +239,7 @@ const s = stylex.create({
     color: color.sun,
     textAlign: "left",
     cursor: "pointer",
-    textDecoration: { default: "none", ":hover": "underline" },
+    textDecoration: { default: "none", [media.hover]: { default: "none", ":hover": "underline" } },
     outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` },
   },
   h: {
@@ -292,7 +293,7 @@ const s = stylex.create({
     marginTop: space.s1,
     fontSize: t.sm,
     color: color.ice,
-    textDecoration: { default: "none", ":hover": "underline" },
+    textDecoration: { default: "none", [media.hover]: { default: "none", ":hover": "underline" } },
     // A thumb-sized hit area around one line of small text, without adding space between items.
     position: "relative",
     "::after": {
@@ -304,7 +305,7 @@ const s = stylex.create({
   },
   cellA: {
     color: color.fg,
-    textDecoration: { default: "none", ":hover": "underline" },
+    textDecoration: { default: "none", [media.hover]: { default: "none", ":hover": "underline" } },
   },
   cellSub: { fontSize: t.xs, color: color.fg3, lineHeight: t.lh },
   better: { marginTop: space.s3 },

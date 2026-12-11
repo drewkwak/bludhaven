@@ -3,6 +3,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -172,7 +173,7 @@ const s = stylex.create({
     borderStyle: "none",
     borderRadius: shape.radius,
     textAlign: "start",
-    backgroundColor: { default: "transparent", ":hover": color.raise },
+    backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     color: color.fg2,
     fontSize: t.sm,
     cursor: "pointer",
@@ -186,7 +187,7 @@ const s = stylex.create({
     color: color.fg2,
     fontSize: t.sm,
     cursor: "pointer",
-    textDecoration: { default: "none", ":hover": "underline" },
+    textDecoration: { default: "none", [media.hover]: { default: "none", ":hover": "underline" } },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
   item: {
@@ -194,7 +195,7 @@ const s = stylex.create({
     color: color.fg2,
     lineHeight: t.lh,
     borderRadius: shape.radius,
-    ":hover": { backgroundColor: color.raise },
+    backgroundColor: { default: null, [media.hover]: { default: null, ":hover": color.raise } },
   },
-  a: { color: color.fg2, textDecoration: "underline", textDecorationColor: color.rule2, ":hover": { color: color.fg } },
+  a: { color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } }, textDecoration: "underline", textDecorationColor: color.rule2 },
 });

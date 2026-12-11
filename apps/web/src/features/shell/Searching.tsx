@@ -119,7 +119,7 @@ const s = stylex.create({
   leaving: {
     pointerEvents: "none",
     animationName: hide,
-    animationDuration: motion.fade,
+    animationDuration: motion.leave,
     animationTimingFunction: motion.easeOut,
     animationFillMode: "both",
   },

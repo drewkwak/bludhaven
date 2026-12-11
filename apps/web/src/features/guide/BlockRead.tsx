@@ -3,6 +3,7 @@
 // at the top left like the ZIP readout did: a card in a corner covered the Bronx on a laptop.
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -197,7 +198,7 @@ const s = stylex.create({
     paddingInline: space.s2,
     font: "inherit",
     fontSize: t.xs,
-    color: { default: color.fg3, ":hover": color.fg },
+    color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg } },
     backgroundColor: "transparent",
     borderRadius: shape.radius, borderWidth: "1px",
     borderStyle: "solid",
@@ -218,7 +219,7 @@ const s = stylex.create({
     paddingInline: space.s2,
     font: "inherit",
     fontSize: t.sm,
-    color: { default: color.fg2, ":hover": color.fg },
+    color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
     backgroundColor: "transparent",
     borderRadius: shape.radius, borderWidth: "1px",
     borderStyle: "solid",
@@ -234,7 +235,7 @@ const s = stylex.create({
     padding: 0,
     font: "inherit",
     fontSize: t.sm,
-    color: { default: color.ice, ":hover": color.fg },
+    color: { default: color.ice, [media.hover]: { default: color.ice, ":hover": color.fg } },
     backgroundColor: "transparent",
     borderWidth: 0,
     cursor: "pointer",
@@ -260,8 +261,8 @@ const s = stylex.create({
     padding: 0,
     font: "inherit",
     fontSize: t.sm,
-    color: { default: color.fg2, ":hover": color.fg },
-    backgroundColor: { default: "transparent", ":hover": color.raise },
+    color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
+    backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     borderWidth: 0,
     cursor: "pointer",
     textAlign: "start",

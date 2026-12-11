@@ -373,7 +373,7 @@ const k = stylex.create({
     borderRadius: shape.round, cornerShape: "round", borderWidth: shape.border,
     borderStyle: "solid",
     borderColor: color.edge2,
-    backgroundColor: { default: "transparent", ":hover": color.raise },
+    backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     color: color.fg2,
     fontSize: t.xs,
     whiteSpace: "nowrap",

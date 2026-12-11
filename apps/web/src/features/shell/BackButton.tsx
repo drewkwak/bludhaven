@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex";
 import { useEffect, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { m } from "../../paraglide/messages.js";
@@ -36,7 +37,7 @@ const s = stylex.create({
   back: {
     font: "inherit",
     fontSize: t.sm,
-    color: { default: color.fg2, ":hover": color.fg },
+    color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
     backgroundColor: "transparent",
     borderWidth: 0,
     padding: 0,

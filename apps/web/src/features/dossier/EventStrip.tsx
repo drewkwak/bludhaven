@@ -304,10 +304,10 @@ const s = stylex.create({
   faded: { opacity: 0.38 },
   // A touch target at least 24 px tall (WCAG 2.5.8), however short the name.
   // The record type's name: a dotted underline at rest, so a first-timer sees it opens its records.
-  laneLink: { color: "inherit", textDecorationLine: "underline", textDecorationStyle: { default: "dotted", ":hover": "solid" }, textDecorationColor: color.rule2, textUnderlineOffset: "3px",
+  laneLink: { color: "inherit", textDecorationLine: "underline", textDecorationStyle: { default: "dotted", [media.hover]: { default: "dotted", ":hover": "solid" } }, textDecorationColor: color.rule2, textUnderlineOffset: "3px",
     outline: { default: "none", ":focus-visible": `1px solid ${color.ice}` }, outlineOffset: "2px" },
   laneName: { display: "inline-flex", alignItems: "center", minHeight: "24px" },
-  laneA: { color: "inherit", textDecoration: { default: "none", ":hover": "underline" }, textDecorationColor: color.rule2, textUnderlineOffset: "3px",
+  laneA: { color: "inherit", textDecoration: { default: "none", [media.hover]: { default: "none", ":hover": "underline" } }, textDecorationColor: color.rule2, textUnderlineOffset: "3px",
     outline: { default: "none", ":focus-visible": `1px solid ${color.ice}` }, outlineOffset: "2px" },
   track: { height: "22px", minWidth: 0 },
   svg: { display: "block", overflow: "visible" },

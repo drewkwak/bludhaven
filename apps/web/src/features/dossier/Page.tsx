@@ -252,9 +252,9 @@ export function Missing({ title, body }: { title: string; body: ReactNode }) {
 export const pageStyles = stylex.create({
   b: { color: color.fg, fontWeight: t.w500, fontVariantNumeric: "tabular-nums" },
   dim: { color: color.fg3 },
-  a: { color: color.fg2, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", ":hover": { color: color.fg } },
+  a: { color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } }, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
   action: { display: "inline-flex", alignItems: "center", minHeight: layout.hit, color: color.fg, textDecoration: "none", fontSize: t.md,
-    borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule2, ":hover": { borderBottomColor: color.fg2 }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+    borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: { default: color.rule2, [media.hover]: { default: color.rule2, ":hover": color.fg2 } },  outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   tag: { fontSize: t.sm, color: color.fg3 },
 });
 
@@ -284,7 +284,7 @@ const s = stylex.create({
   sep: { color: color.rule2, paddingInline: "8px" },
   // Its ellipsis needs overflow: hidden, which would clip the touch hit area (app.css), so on a touch
   // screen padding makes the link itself a thumb tall.
-  crumbA: { color: color.fg3, textDecoration: "none", ":hover": { color: color.fg }, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+  crumbA: { color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg } }, textDecoration: "none",  minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
     paddingBlock: { default: 0, [media.noHover]: `calc((${layout.touch} - 1lh) / 2)` } },
   // On a phone: a thumb-sized box with 16 px text, so tapping it doesn't zoom the page (iOS), and no ⌘K.
   // On the narrowest phones (320) the box gives way rather than push the bar wider than the screen.
@@ -298,8 +298,8 @@ const s = stylex.create({
   kbd: { fontSize: t.xs, fontWeight: t.w500, color: color.fg3, flexShrink: 0, display: { default: "inline", [media.noHover]: "none" } },
   input: { flex: 1, minWidth: 0, alignSelf: "stretch", borderWidth: 0, backgroundColor: "transparent", outline: "none", color: color.fg, padding: 0, fontSize: { default: t.md, [media.phone]: t.touchInput },
     "::placeholder": { color: color.fg3 } },
-  search: { color: color.fg2, textDecoration: "none", fontSize: t.sm, flexShrink: 0, paddingInline: "12px", paddingBlock: 0, minHeight: "32px", alignItems: "center", borderRadius: shape.round, cornerShape: "round",
-    backgroundColor: { default: color.raise, ":hover": color.select }, boxShadow: `inset 0 0 0 1px ${color.edge}`, ":hover": { color: color.fg },
+  search: { color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } }, textDecoration: "none", fontSize: t.sm, flexShrink: 0, paddingInline: "12px", paddingBlock: 0, minHeight: "32px", alignItems: "center", borderRadius: shape.round, cornerShape: "round",
+    backgroundColor: { default: color.raise, [media.hover]: { default: color.raise, ":hover": color.select } }, boxShadow: `inset 0 0 0 1px ${color.edge}`, 
     display: { default: "inline-flex", [media.phone]: "none" } },
   // The theme switch: the same pill as All places, round, the sun or moon alone, on phones too.
   main: { maxWidth: "1180px", marginInline: "auto", paddingInline: { default: "32px", [media.phone]: "16px" }, paddingBottom: "80px" },
@@ -328,7 +328,7 @@ const s = stylex.create({
   k: { color: color.fg3, flexShrink: 0 },
   v: { margin: 0, textAlign: "right", fontVariantNumeric: "tabular-nums", color: color.fg, minWidth: 0, overflowWrap: "anywhere" },
   list: { listStyle: "none", margin: 0, padding: 0 },
-  row: { justifyContent: "space-between", gap: "12px", ":hover": { color: color.fg } },
+  row: { justifyContent: "space-between", gap: "12px", color: { default: null, [media.hover]: { default: null, ":hover": color.fg } } },
   rowL: { minWidth: 0, overflowWrap: "anywhere" },
   sub: { color: color.fg3, fontSize: t.sm },
   rowV: { fontVariantNumeric: "tabular-nums", color: color.fg, flexShrink: 0 },

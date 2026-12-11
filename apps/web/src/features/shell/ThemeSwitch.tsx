@@ -8,6 +8,7 @@ import * as stylex from "@stylexjs/stylex";
 import type { StyleXStyles } from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { part } from "@bludhaven/ui";
 import { useThemeSwitch } from "../../lib/theme";
 import { m } from "../../paraglide/messages.js";
@@ -60,7 +61,7 @@ const s = stylex.create({
     width: "32px",
     height: "32px",
     minHeight: "32px",
-    color: { default: color.fg2, ":hover": color.fg },
+    color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
   },
   // At the end of a page's top bar.
   corner: { marginInlineStart: "auto" },

@@ -7,7 +7,6 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
-import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 
 // Sizes on the space scale: a row's text inset (part.row's), the small gap, and the icon column.
@@ -40,11 +39,6 @@ export function dropAt(input: HTMLElement, min: string = layout.dossier): CSSPro
 
 // The pane's box on a wide screen: as wide as the box (at least --drop-min), never past the screen's gutters.
 const WIDTH = `min(calc(100vw - 2 * ${space.s2}), max(var(--drop-min), var(--drop-width)))`;
-
-const enter = stylex.keyframes({
-  from: { transform: `translateY(calc(-1 * ${space.s1}))` },
-  to: { transform: "none" },
-});
 
 export const drop = stylex.create({
   // Nearly opaque, so the words stay crisp over a busy map; the blur keeps it reading as one layer up.
@@ -79,10 +73,8 @@ export const drop = stylex.create({
     borderStyle: "solid",
     borderColor: color.glassRule,
     boxShadow: depth.float,
-    // Slides in without fading: a list that remounts as results arrive never turns see-through (QA-164).
-    animationName: enter,
-    animationDuration: motion.tooltip,
-    animationTimingFunction: motion.easeOut,
+    // No entrance: the list opens from the keyboard (typing, /, ⌘K) and remounts as results arrive,
+    // so it appears at once rather than replaying a slide on every keystroke.
   },
   // A section's name, on the same left edge as its rows' text.
   cap: {

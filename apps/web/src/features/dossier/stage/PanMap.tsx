@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
@@ -212,7 +213,7 @@ const s = stylex.create({
     borderRadius: shape.round, cornerShape: "round", borderWidth: "1px",
     borderStyle: "solid",
     borderColor: color.edge2,
-    backgroundColor: { default: color.instrument, ":hover": color.raise },
+    backgroundColor: { default: color.instrument, [media.hover]: { default: color.instrument, ":hover": color.raise } },
     color: color.fg2,
     fontSize: t.sm,
     paddingBlock: space.s1,

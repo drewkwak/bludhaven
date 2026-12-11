@@ -295,5 +295,5 @@ const s = stylex.create({
   hideNarrow: { display: { default: "table-cell", [media.phone]: "none" }, whiteSpace: "nowrap" },
   num: { textAlign: "right", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
   links: { margin: 0, padding: 0, listStyle: "none", display: "grid", gap: space.s1 },
-  a: { color: color.fg2, ...underline, ":hover": { color: color.fg } },
+  a: { color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } }, ...underline },
 });

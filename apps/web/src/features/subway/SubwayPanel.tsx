@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { count } from "@bludhaven/schema/format";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -388,7 +389,7 @@ const s = stylex.create({
   changeList: { listStyle: "none", margin: 0, padding: 0, display: "grid", gap: space.s2 },
   change: { display: "grid", gap: space.s0, fontSize: t.sm, color: color.fg },
   kind: { fontSize: t.xs, color: color.fg2 },
-  map: { display: "inline-block", marginTop: space.s2, fontSize: t.sm, color: color.ice, textDecoration: { default: "none", ":hover": "underline" } },
+  map: { display: "inline-block", marginTop: space.s2, fontSize: t.sm, color: color.ice, textDecoration: { default: "none", [media.hover]: { default: "none", ":hover": "underline" } } },
   lines: { display: "grid", gap: space.s1 },
   line: { display: "flex", alignItems: "center", gap: space.s1, flexWrap: "wrap" },
   facts: { margin: 0, marginTop: space.s4, display: "grid", gap: space.s2 },

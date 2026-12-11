@@ -5,6 +5,7 @@ import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 import { count } from "@bludhaven/schema/format";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { asOfWords, byProvider, shareWords, speed, techLabel, type EnergyView, type InternetView } from "./utilityWords";
@@ -153,6 +154,6 @@ const s = stylex.create({
   },
   name: { fontSize: t.sm, fontWeight: t.w600, color: color.fg, overflowWrap: "anywhere" },
   d: { fontSize: t.sm, color: color.fg2, lineHeight: t.lh },
-  a: { color: color.fg, textDecoration: "underline", textDecorationColor: color.rule2, ":hover": { color: color.ice } },
+  a: { color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.ice } }, textDecoration: "underline", textDecorationColor: color.rule2 },
   cap: { marginTop: space.s2, marginBottom: 0, fontSize: t.sm, color: color.fg3, lineHeight: t.lh },
 });

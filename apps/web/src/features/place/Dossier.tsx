@@ -761,20 +761,20 @@ function Sources({ ids, boot }: { ids: string[]; boot: Boot }) {
 }
 const s = stylex.create({
   rentBelow: { borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
-  rentSum: { cursor: "pointer", paddingBlock: "12px", paddingInline: "20px", fontSize: t.sm, color: { default: color.fg3, ":hover": color.fg },
+  rentSum: { cursor: "pointer", paddingBlock: "12px", paddingInline: "20px", fontSize: t.sm, color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg } },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   ratio: { width: "40px", paddingLeft: "6px", fontSize: t.sm, color: color.fg3, textAlign: "right", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
   ratioOn: { color: color.fg2 },
   dtabs: { display: "flex", gap: "18px", paddingInline: "20px", paddingTop: "8px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, position: "sticky", top: 0, backgroundColor: color.panel, zIndex: 2 },
   dtab: { borderWidth: 0, backgroundColor: "transparent", paddingBlock: "8px", paddingInline: 0, fontSize: t.md, position: "relative", cursor: "pointer",
-    color: { default: color.fg3, ":hover": color.fg2 }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  dtabOn: { color: { default: color.fg, ":hover": color.fg }, "::after": { content: '""', position: "absolute", left: 0, right: 0, bottom: "-1px", height: "1px", backgroundColor: color.fg } },
+    color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg2 } }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  dtabOn: { color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.fg } }, "::after": { content: '""', position: "absolute", left: 0, right: 0, bottom: "-1px", height: "1px", backgroundColor: color.fg } },
   dh: { paddingTop: "18px", paddingInline: "20px", paddingBottom: "16px" },
   ty: { fontSize: t.sm, color: color.fg3, display: "flex", justifyContent: "space-between" },
   id: { fontSize: t.xs, fontVariantNumeric: "tabular-nums" },
   h2: { marginTop: "6px", marginBottom: "2px", fontSize: t.xl, lineHeight: t.lhTight, fontWeight: t.w600, letterSpacing: t.trackTitle, textWrap: "balance" },
   where: { color: color.fg2 },
-  page: { display: "inline-block", marginTop: "8px", fontSize: t.sm, color: { default: color.fg3, ":hover": color.fg }, textDecoration: "none", transitionProperty: "color", transitionDuration: motion.fade },
+  page: { display: "inline-block", marginTop: "8px", fontSize: t.sm, color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg } }, textDecoration: "none", transitionProperty: "color, scale", transitionDuration: motion.fade },
   lede: { marginTop: 0, marginBottom: 0, paddingInline: "20px", paddingBottom: "18px", fontSize: t.lg, lineHeight: t.lhLede, color: color.fg2, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   b: { color: color.fg, fontWeight: t.w500, fontVariantNumeric: "tabular-nums" },
   blk: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "12px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
@@ -799,8 +799,7 @@ const s = stylex.create({
   dimText: { color: color.fg3, fontSize: t.sm },
   mixLine: { display: "block", color: color.fg3, fontSize: t.sm },
   nowrap: { whiteSpace: "nowrap", verticalAlign: "top" },
-  inline: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: color.fg2, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", cursor: "pointer",
-    ":hover": { color: color.fg } },
+  inline: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } }, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", cursor: "pointer" },
   answer: { backgroundColor: color.raise },
   answerH: { color: color.fg, fontWeight: t.w500 },
   leadNum: { marginBlock: "4px 8px", fontSize: t.lg, color: color.fg2 },
@@ -809,7 +808,7 @@ const s = stylex.create({
   skH: { height: "24px", width: "60%", marginTop: "8px", marginBottom: "6px", backgroundColor: color.raise },
   skL: { height: "14px", width: "100%", marginTop: "8px", backgroundColor: color.raise },
   skShort: { width: "45%" },
-  a: { color: color.fg2, textDecoration: "none", ":hover": { color: color.fg, textDecoration: "underline" } },
+  a: { color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } }, textDecoration: { default: "none", [media.hover]: { default: "none", ":hover": "underline" } } },
 });
 
 // Bold spans inside a message ({#b}…{/b}).
