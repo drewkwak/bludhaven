@@ -16,7 +16,7 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { localHref } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
 import { startCheckout, useBackFromStripe } from "./checkout";
-import { DONATE_PATH } from "./config";
+import { DONATE_CARD_COOKIE, DONATE_PATH } from "./config";
 import { usdLabel } from "./gift";
 import { NUDGE_KEY, readNudge, visit } from "./nudge";
 import { useMoney } from "./useMoney";
@@ -25,15 +25,30 @@ const brand = { brand: BRAND_NAME };
 /** The amounts the asks offer, in dollars; the donate page has the rest and a typed amount. */
 const ASK_USD = [5, 10, 25] as const;
 const ASK_DEFAULT = 10;
+/** How long a closed card stays away, in seconds (30 days, like the one-time card). */
+const CARD_QUIET_S = 30 * 24 * 60 * 60;
+let closedThisVisit = false;
 
 /** The card inside a building or business report. */
 export function DonateCard({ sx }: { sx?: StyleXStyles }) {
-  const how = useMoney().donate;
-  if (!how) return null;
+  const { donate: how, cardOff } = useMoney();
+  // The server reads the cookie for the first page; later pages in the same visit, which reuse that
+  // first read, learn it from here.
+  const [off, setOff] = useState(() => cardOff === true || closedThisVisit);
+  if (!how || off) return null;
+  const close = () => {
+    document.cookie = `${DONATE_CARD_COOKIE}=off; path=/; max-age=${CARD_QUIET_S}; samesite=lax`;
+    closedThisVisit = true;
+    setOff(true);
+  };
   return (
     <section aria-label={m.money_ask_title(brand)} {...stylex.props(s.card, sx)} data-donate-ask="card">
+      <button type="button" aria-label={m.money_ask_close()} title={m.money_ask_close()} onClick={close} {...stylex.props(part.btn, part.quiet, s.x)}>
+        <svg aria-hidden="true" viewBox="0 0 16 16" {...stylex.props(s.xIcon)}>
+          <path d="M4 4l8 8M12 4l-8 8" />
+        </svg>
+      </button>
       <h2 {...stylex.props(s.h)}>
-        <i aria-hidden="true" {...stylex.props(s.dot)} />
         {m.money_ask_title(brand)}
       </h2>
       <p {...stylex.props(s.p)}>{m.money_ask_line()}</p>
@@ -114,7 +129,6 @@ export function DonateNudge({ path }: { path: string }) {
   return (
     <aside role="dialog" aria-label={m.money_ask_title(brand)} {...stylex.props(s.nudge)} data-donate-ask="nudge">
       <p {...stylex.props(s.kicker)}>
-        <i aria-hidden="true" {...stylex.props(s.dot)} />
         {m.money_ask_count({ n })}
       </p>
       <h2 {...stylex.props(s.nudgeH)}>{m.money_ask_nudge_h(brand)}</h2>
@@ -133,17 +147,9 @@ const rise = stylex.keyframes({
 });
 
 const s = stylex.create({
-  dot: {
-    display: "inline-block",
-    flexShrink: 0,
-    width: space.s2,
-    height: space.s2,
-    borderRadius: shape.round,
-    cornerShape: "round",
-    backgroundColor: color.better,
-  },
   // Its own breathing room above, so it never sits flush against the squares or the stage.
   card: {
+    position: "relative",
     marginTop: space.s3,
     marginBottom: space.s2,
     marginInline: space.s4,
@@ -156,6 +162,7 @@ const s = stylex.create({
     backgroundColor: color.well,
   },
   h: {
+    paddingInlineEnd: space.s8,
     margin: 0,
     display: "flex",
     alignItems: "center",
@@ -209,5 +216,8 @@ const s = stylex.create({
     color: color.fg3,
   },
   nudgeH: { margin: 0, fontSize: t.lg, fontWeight: t.w600, lineHeight: t.lhTight, color: color.fg },
+  // Top right, inside the card's padding; the app's touch rule widens its hit area to 44 px.
+  x: { position: "absolute", top: space.s2, insetInlineEnd: space.s2, width: space.s8, minHeight: space.s8, paddingInline: 0 },
+  xIcon: { width: space.s4, height: space.s4, fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round" },
   later: { position: "absolute", top: space.s2, insetInlineEnd: space.s2 },
 });
