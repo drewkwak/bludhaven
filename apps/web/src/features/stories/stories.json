@@ -5,7 +5,7 @@
     "dek": "The plan for Fifth Avenue from 40th to 60th Street, lane by lane, and what bus, crash and ticket records say about the street today.",
     "place": "Fifth Avenue",
     "date": "2026-12-10",
-    "thumb": "/s/fifth-avenue-redesign/thumb.jpg",
+    "cover": "/s/fifth-avenue-redesign/cover.jpg",
     "card": "/s/fifth-avenue-redesign/og.jpg?v=5",
     "credit": {
       "text": "Aerial: NYC OTI orthophotos, 2024",
@@ -17,7 +17,7 @@
     "title": "New York’s climate law aimed for efficient buildings. Where energy use fell, no-heat complaints jumped 75%",
     "dek": "In similar buildings, 3%. And in the coldest December in 25 years, the buildings that cut barely burned more fuel.",
     "date": "2026-12-09",
-    "thumb": "/s/less-fuel-colder-apartments/thumb.jpg",
+    "cover": "/s/less-fuel-colder-apartments/cover.jpg",
     "card": "/s/less-fuel-colder-apartments/og.jpg?v=11",
     "credit": {
       "text": "Photo: David Berkowitz, CC BY 2.0",
@@ -30,7 +30,7 @@
     "dek": "NYPD complaint records set against MTA ridership: when, where and what kind of violence happens on the subway.",
     "place": "Subway",
     "date": "2026-12-07",
-    "thumb": "/s/subway-crime-after-midnight/thumb.jpg",
+    "cover": "/s/subway-crime-after-midnight/cover.jpg",
     "card": "/s/subway-crime-after-midnight/og.jpg?v=5",
     "credit": {
       "text": "Photo: Michael Thuemmler, CC BY 2.0",
@@ -42,7 +42,7 @@
     "title": "A third of New York's A-grade restaurants were cited for mice, rats or roaches",
     "dek": "City health inspection records: A grades given at inspections that cited pests, by date, borough and score.",
     "date": "2026-12-06",
-    "thumb": "/s/a-grade-restaurants/thumb.jpg",
+    "cover": "/s/a-grade-restaurants/cover.jpg",
     "card": "/s/a-grade-restaurants/og.jpg?v=1"
   },
   {
@@ -50,7 +50,7 @@
     "title": "Serious assaults on Asian New Yorkers have doubled",
     "dek": "Felony assaults on Asian New Yorkers per resident, 2015 to 2024, from NYPD complaint records.",
     "date": "2026-12-06",
-    "thumb": "/s/assaults-on-asian-new-yorkers/thumb.jpg",
+    "cover": "/s/assaults-on-asian-new-yorkers/cover.jpg",
     "card": "/s/assaults-on-asian-new-yorkers/og.jpg?v=5",
     "credit": {
       "text": "Photo: Andrew Ratto, CC BY 2.0",
@@ -63,7 +63,7 @@
     "dek": "Construction complaints the month a building sells, and what city records showed before the Flatbush collapse.",
     "place": "Flatbush",
     "date": "2026-12-05",
-    "thumb": "/s/building-sales-and-construction/thumb.jpg",
+    "cover": "/s/building-sales-and-construction/cover.jpg",
     "card": "/s/building-sales-and-construction/og.jpg?v=5"
   }
 ]

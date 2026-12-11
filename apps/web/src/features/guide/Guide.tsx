@@ -29,11 +29,11 @@ import { ContactLink, useContact } from "../shell/Contact";
 import { m } from "../../paraglide/messages.js";
 import { exampleLabel, exampleOf, type Goal } from "./goals";
 import { NOTE_EVENT, NOTE_INLINE } from "../../lib/searchNote";
-import { intlLocale, localHref } from "../../lib/i18n";
+import { localHref } from "../../lib/i18n";
 import { Working } from "../shell/Searching";
 import { useEarlyTyping } from "../../lib/earlyTyping";
 import { warmSearch } from "../../lib/warmSearch";
-import { cardDay, HOME_STORIES, shownStories } from "../stories/list";
+import { StoryShelf } from "../stories/Shelf";
 
 function Clock() {
   return (
@@ -71,8 +71,6 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
   const id = useId();
   const exGlide = useGlide();
   const reGlide = useGlide("li");
-  const stGlide = useGlide("li");
-  const stories = shownStories();
   // An example fills the box, cursor at the end, to be edited or sent with the button: a misplaced
   // tap never runs a search nobody meant to ask. The chip shows as picked, so the tap reads as done.
   const fill = (q: string) => {
@@ -191,6 +189,9 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
           <span {...stylex.props(s.doorSub)}>{m.side_guide_benefits_sub()}</span>
         </a>
 
+        {/* The newest stories, on a phone (a laptop shows them under the map: Workspace). */}
+        <StoryShelf at="guide" />
+
         {/* Recent searches and examples scroll in their own box, so the footer (with Donate) always shows. */}
         <div {...stylex.props(s.lists)}>
         {/* The examples first, so a first visit sees them on a laptop screen without scrolling. */}
@@ -269,33 +270,6 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
           </div>
         ) : null}
 
-        {/* The stories, newest first: a picture, the headline and where and when. Their pages are
-            served by the Worker outside the router, so a click loads the page (data-reload). */}
-        {stories.length ? (
-          <section aria-labelledby={`${id}-st`} {...stylex.props(s.set)}>
-            <div {...stylex.props(s.reHead)}>
-              <h2 id={`${id}-st`} {...stylex.props(s.label)}>{m.side_guide_stories()}</h2>
-              <a href={localHref("/stories")} {...stylex.props(s.allStories)}>
-                {m.side_guide_stories_all()}
-                <span aria-hidden="true">&nbsp;›</span>
-              </a>
-            </div>
-            <ul {...stGlide.on} {...stylex.props(s.reList, stGlide.box)}>
-              {stGlide.layer}
-              {stories.slice(0, HOME_STORIES).map((st) => (
-                <li key={st.path} data-glide="" {...stylex.props(s.reRow)}>
-                  <a href={localHref(st.path)} data-reload="" {...stylex.props(s.story)}>
-                    <img src={st.thumb} alt="" width={240} height={180} loading="lazy" decoding="async" {...stylex.props(s.thumb)} />
-                    <span {...stylex.props(s.storyText)}>
-                      <span lang="en" {...stylex.props(s.storyTitle)}>{st.title}</span>
-                      <span {...stylex.props(s.storyMeta)}>{st.place ?? m.stories_citywide()} · {cardDay(st, intlLocale())}</span>
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
         </div>
       </div>
 
@@ -618,38 +592,6 @@ const s = stylex.create({
   doorGo: { fontSize: t.sm, fontWeight: t.w600, color: color.fg, whiteSpace: "nowrap" },
   doorTitle: { fontSize: t.lg, fontWeight: t.w500, color: color.fg, lineHeight: t.lhTight },
   doorSub: { fontSize: t.sm, color: color.fg2, lineHeight: t.lh },
-  allStories: {
-    fontSize: t.xs,
-    fontWeight: t.w500,
-    color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
-    textDecoration: "none",
-    whiteSpace: "nowrap",
-    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
-  },
-  // A story row: its picture, then the headline and where and when, the whole row one link.
-  story: {
-    display: "grid",
-    gridTemplateColumns: { default: "76px minmax(0, 1fr)", [media.phone]: "64px minmax(0, 1fr)" },
-    alignItems: "center",
-    columnGap: space.s3,
-    padding: "8px",
-    color: "inherit",
-    textDecoration: "none",
-    borderRadius: shape.radius,
-    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
-  },
-  thumb: {
-    display: "block",
-    width: "100%",
-    height: "auto",
-    aspectRatio: "4 / 3",
-    objectFit: "cover",
-    borderRadius: shape.radiusSm,
-    backgroundColor: color.well,
-  },
-  storyText: { display: "grid", gap: "2px", minWidth: 0 },
-  storyTitle: { fontSize: t.md, fontWeight: t.w500, color: color.fg, lineHeight: t.lhTight, textWrap: "pretty" },
-  storyMeta: { fontSize: t.sm, color: color.fg3 },
   meta: {
     margin: 0,
     marginTop: "auto",

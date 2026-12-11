@@ -83,6 +83,7 @@ const AroundMenu = lazy(() => import("../around/Around").then((m) => ({ default:
 import { bblForBin, type Building } from "../../lib/building";
 import { lowerName } from "../../lib/lowerName";
 import { AnswerHover, AnswerMap, AnswerMarks, paintOverDataset, type AnswerPaint, type MarkLight } from "../../lib/answerMap";
+import { StoryShelf } from "../stories/Shelf";
 import { Guide } from "../guide/Guide";
 import { goalsFor } from "../guide/goals";
 import { readHandoff, VIA, type Here } from "../../lib/handoff";
@@ -1188,6 +1189,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       ) : null}
       {guide ? <Guide onExplore={() => nav({ explore: true, lens: "amount" }, { push: true })} datasets={boot.listed} goals={goalsFor(boot.root.datasets)} busy={sent.busy}
         updated={((t) => (t ? refreshDay(t) : undefined))(latestRefresh(boot.root.datasets))} /> : null}
+      {guide ? <StoryShelf at="stage" /> : null}
       <div {...stylex.props(guide ? s.gone : s.contents)}>
       {/* The first stop for a keyboard: past the command line and the map, straight to the numbers. */}
       <a href="#dossier" {...stylex.props(s.skip)}>{m.app_skip()}</a>
@@ -1336,8 +1338,9 @@ const s = stylex.create({
   guided: {
     gridTemplateColumns: { default: "minmax(0, 30rem) minmax(0,1fr)", [media.phone]: "minmax(0,1fr)" },
     // On a phone the question comes first and the map waits for an answer.
-    gridTemplateRows: { default: "minmax(0,1fr)", [media.phone]: "minmax(0,1fr) 0" },
-    gridTemplateAreas: { default: '"guide stage"', [media.phone]: '"guide" "stage"' },
+    gridTemplateRows: { default: "minmax(0,1fr) auto", [media.phone]: "minmax(0,1fr) 0" },
+    // The newest stories in a pane of their own under the map (stories/Shelf), so nothing covers it.
+    gridTemplateAreas: { default: '"guide stage" "guide shelf"', [media.phone]: '"guide" "stage"' },
     // The guide sits on the window; the map is a pane beside it, with the window showing round it.
     paddingTop: { default: shape.gutter, [media.phone]: 0 },
     paddingBottom: { default: shape.gutter, [media.phone]: 0 },

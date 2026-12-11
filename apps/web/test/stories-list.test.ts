@@ -22,13 +22,15 @@ describe("story cards", () => {
     if (first) expect(liveStories([{ ...first, path: "/s/not-a-story" }])).toEqual([]);
   });
   test("every card's pictures are in public/", () => {
-    for (const s of STORIES) expect(existsSync(join(pub, s.thumb))).toBe(true);
+    for (const s of STORIES) expect(existsSync(join(pub, s.cover))).toBe(true);
     // The share image comes with the story's page.
     for (const s of liveStories()) expect(existsSync(join(pub, s.card.split("?")[0] ?? ""))).toBe(true);
   });
   test("the home page lists a few", () => {
     expect(HOME_STORIES).toBeGreaterThanOrEqual(2);
     expect(HOME_STORIES).toBeLessThanOrEqual(4);
+    // An even count, so the phone's two columns end on a full row.
+    expect(HOME_STORIES % 2).toBe(0);
   });
   test("a story's day", () => {
     const now = new Date("2026-12-07T00:00:00Z");
