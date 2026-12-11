@@ -96,7 +96,7 @@ export function Birthplace({
       )
     : [];
   const country = set && ci !== undefined ? countryIn(set, ci, intlLocale()) : "";
-  const box = boxOf(w, places);
+  const box = boxOf(w, places, ci, hoods);
   useBirthMap(set ?? undefined, { ci, country, hoods, box, key: `${cat}:${w.boro ?? w.ntas.join("+")}` });
   if (set === undefined) return <Answer label={msg.bp_label()} kick={msg.bp_label()} lede={msg.bp_reading()} />;
   if (set === null) return <Answer label={msg.bp_label()} kick={msg.bp_label()} lede={msg.bp_unpublished()} />;
@@ -114,20 +114,31 @@ export function Birthplace({
 type BirthMap = { ci: number | undefined; country: string; hoods: Hood[]; box?: Box; key: string };
 type Box = [number, number, number, number];
 
-/** Where the map frames a place: a borough as it is; neighborhoods with their neighbors around them. */
-function boxOf(w: Where, places: Places | undefined): Box | undefined {
-  const bbox = places?.bbox;
-  if (!bbox) return undefined;
-  if (w.boro !== undefined) return bbox[`borough:${w.boro}`];
-  const boxes = w.ntas.map((id) => bbox[`nta:${id}`]).filter((b) => b !== undefined);
+/** The bounds around some neighborhoods, widened by `pad` of their size on each side. */
+function around(bbox: NonNullable<Places["bbox"]>, ids: string[], pad: number): Box | undefined {
+  const boxes = ids.map((id) => bbox[`nta:${id}`]).filter((b) => b !== undefined);
   if (!boxes.length) return undefined;
   const [x0, y0, x1, y1] = boxes.reduce<Box>(
     (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])],
     [Infinity, Infinity, -Infinity, -Infinity],
   );
-  const dx = x1 - x0;
-  const dy = y1 - y0;
+  const dx = (x1 - x0) * pad;
+  const dy = (y1 - y0) * pad;
   return [x0 - dx, y0 - dy, x1 + dx, y1 + dy];
+}
+
+/**
+ * Where the map frames the answer: a borough as it is; neighborhoods with their neighbors around
+ * them; for one country citywide, the neighborhoods where most live, so the darkest places are in view.
+ */
+function boxOf(w: Where, places: Places | undefined, ci: number | undefined, top: Hood[]): Box | undefined {
+  const bbox = places?.bbox;
+  if (!bbox) return undefined;
+  if (w.boro !== undefined) return bbox[`borough:${w.boro}`];
+  if (w.ntas.length) return around(bbox, w.ntas, 1);
+  if (ci === undefined || top.length === 0) return undefined;
+  const most = [...top].sort((a, b) => b.n - a.n).slice(0, 8);
+  return around(bbox, most.map((h) => h.id), 0.25);
 }
 
 /** Cuts that halve down from the highest share, so the few places where most live stand out. */
