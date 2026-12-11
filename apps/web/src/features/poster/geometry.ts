@@ -14,8 +14,11 @@ export const POSTER_ZOOM: readonly [number, number] = [9, 11];
  * leave the URL) is set aside: the guide then shows the whole city, not a blank map that can't move.
  */
 export function skyView<S extends { z?: { zoom: number }; pitch?: number; bearing?: number }>(search: S): S {
-  const { z, pitch: _pitch, bearing: _bearing, ...rest } = search;
-  return (z && z.zoom >= POSTER_ZOOM[0] && z.zoom <= POSTER_ZOOM[1] ? { ...rest, z } : rest) as S;
+  const out = { ...search };
+  delete out.pitch;
+  delete out.bearing;
+  if (out.z && !(out.z.zoom >= POSTER_ZOOM[0] && out.z.zoom <= POSTER_ZOOM[1])) delete out.z;
+  return out;
 }
 
 export const worldX = (lon: number, z: number) => ((lon + 180) / 360) * TILE_PX * 2 ** z;
