@@ -12,8 +12,8 @@ export interface StoryCard {
   place?: string;
   /** The day it was published (YYYY-MM-DD). */
   date: string;
-  /** 240×180 crop of the share image's picture, for the home page row. */
-  thumb: string;
+  /** 640×360 picture (no words on it), for the home page's story cards. */
+  cover: string;
   /** The story's own share image (1200×630), shown on the /stories page. */
   card: string;
   /** Credit for a picture that needs one, with its licence link. */
@@ -42,8 +42,8 @@ export const shownStories = (): StoryCard[] =>
 export const cardDay = (s: StoryCard, locale: string): string =>
   storyDay(s.date, locale, E2E ? new Date(`${s.date}T12:00:00Z`) : new Date());
 
-/** How many stories the home page lists; the rest are on /stories. */
-export const HOME_STORIES = 3;
+/** How many stories the home page shows; the rest are on /stories. */
+export const HOME_STORIES = 4;
 
 /** A story's day, as "Dec 6" (the year when it is not this year's). */
 export function storyDay(date: string, locale: string, now = new Date()): string {

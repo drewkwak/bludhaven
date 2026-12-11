@@ -1,0 +1,34 @@
+{
+  "reason": "Dec 11 (stories shelf, PR 923): the start screen shows the four newest stories as picture cards in a pane under the map (stories/Shelf.tsx), replacing the shorter list in the guide. About 0.2 KB gzip of JS on / and 0.1 KB in the one shared StyleX stylesheet, which every route loads and which already sat at its cap. The pictures are lazy-loaded images, not JS.",
+  "routes": {
+    "/": {
+      "js": 0.5,
+      "css": 0.3,
+      "total": 1
+    },
+    "/t/$geoid": {
+      "css": 0.3,
+      "total": 0.5
+    },
+    "/b/$bbl": {
+      "css": 0.3,
+      "total": 0.5
+    },
+    "/places": {
+      "css": 0.3,
+      "total": 0.5
+    },
+    "/catalog": {
+      "css": 0.3,
+      "total": 0.5
+    },
+    "/o/$id": {
+      "css": 0.3,
+      "total": 0.5
+    },
+    "/compare": {
+      "css": 0.3,
+      "total": 0.5
+    }
+  }
+}
