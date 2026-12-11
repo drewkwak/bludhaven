@@ -624,7 +624,7 @@ const LEGEND_NARROW = "@container legend (max-width: 999.98px)";
 // Below this the color key is too narrow for a number under every break.
 const LEGEND_TIGHT = "@container legend (max-width: 699.98px)";
 
-const pop = stylex.keyframes({ from: { opacity: 0, transform: "scale(0.95)" }, to: { opacity: 1, transform: "none" } });
+const pop = stylex.keyframes({ from: { opacity: 0, transform: `scale(${motion.popScale})` }, to: { opacity: 1, transform: "none" } });
 
 const s = stylex.create({
   hidden: { display: "none" },
@@ -774,12 +774,12 @@ const s = stylex.create({
     borderColor: color.edge2,
     paddingInline: { default: "8px 10px", [LEGEND_NARROW]: "4px" },
     minHeight: "24px",
-    backgroundColor: { default: "transparent", ":hover": color.raise },
-    color: { default: color.fg2, ":hover": color.fg },
+    backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
+    color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
     fontSize: t.sm,
     cursor: "pointer",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
-    transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
+    scale: { default: null, ":active:not(:focus-visible)": motion.pressScale },
   },
   aboutText: { display: { default: "inline", [LEGEND_NARROW]: "none" } },
   aboutOn: { backgroundColor: color.raise, color: color.fg },
@@ -799,20 +799,20 @@ const s = stylex.create({
   seg: { display: "inline-flex", borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2, flexShrink: 0 },
   segBtn: {
     borderWidth: 0,
-    backgroundColor: { default: "transparent", ":hover": color.raise },
+    backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     paddingInline: "8px",
     paddingBlock: 0,
     minHeight: "22px",
     fontSize: t.sm,
-    color: { default: color.fg2, ":hover": color.fg },
+    color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
     cursor: "pointer",
     whiteSpace: "nowrap",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
-    transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
+    scale: { default: null, ":active:not(:focus-visible)": motion.pressScale },
   },
   segOn: {
-    color: { default: color.fg, ":hover": color.fg },
-    backgroundColor: { default: color.rule2, ":hover": color.rule2 },
+    color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.fg } },
+    backgroundColor: { default: color.rule2, [media.hover]: { default: color.rule2, ":hover": color.rule2 } },
   },
   // Wraps rather than pushing "Change since…" past a phone's edge, where it can't be reached.
   titleRow: { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: "10px", rowGap: "6px", minWidth: 0, flexGrow: 1 },

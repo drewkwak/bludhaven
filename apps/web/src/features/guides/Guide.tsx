@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { part } from "@bludhaven/ui";
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -251,5 +252,5 @@ const s = stylex.create({
   boro: { color: color.fg3, fontSize: t.sm, marginInlineStart: space.s2 },
   num: { textAlign: "right", color: color.fg2, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
   links: { margin: 0, padding: 0, listStyle: "none", display: "grid", gap: space.s1 },
-  a: { color: color.fg2, ...underline, ":hover": { color: color.fg } },
+  a: { color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } }, ...underline },
 });

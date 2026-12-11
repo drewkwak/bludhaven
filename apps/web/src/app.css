@@ -42,6 +42,20 @@
   :where(button, input, select, textarea, [role=button], [role=tab], [role=option], [role=menuitem], [role=menuitemradio], [role=switch]) {
     border-radius: var(--bh-radius);
   }
+  /* Press feedback: every button gives a little under the finger or the mouse (Emil Kowalski's press
+     rule), with the duration, curve and scale handed down from the motion tokens (--bh-press*; reduced
+     motion sets the scale to 1). Rows in lists, menus, options and tabs are left alone: a full-width
+     row that shrinks reads as the list moving, and those already show their press with a fill. A
+     component that sets its own transition or scale wins (higher layer), and those that animate other
+     properties name scale in their own transition list. */
+  :where(button:not(:disabled), [role=button]):not(:where(li > *, [role=option], [role=menuitem], [role=menuitemradio], [role=tab], [data-glide] > *)) {
+    transition-property: scale;
+    transition-duration: var(--bh-press);
+    transition-timing-function: var(--bh-ease-out);
+  }
+  :where(button:not(:disabled), [role=button]):not(:where(li > *, [role=option], [role=menuitem], [role=menuitemradio], [role=tab], [data-glide] > *)):active:not(:focus-visible) {
+    scale: var(--bh-press-scale);
+  }
   /* On a touch screen every control answers a tap anywhere in a box at least --bh-touch (44 px)
      square, centered on it, however small it is drawn: an invisible ::before grows the hit area
      without moving anything on screen. Links inside running text are left alone (WCAG 2.5.8

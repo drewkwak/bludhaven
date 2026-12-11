@@ -11,6 +11,7 @@ import { MapColumn, Panel, Workspace } from "./stage/Workspace";
 import { ReportCard, type CardRow } from "./stage/ReportCard";
 import { Worth } from "./stage/Worth";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { EventStrip, type StripLane } from "./EventStrip";
 import { RentBand } from "./RentBand";
@@ -268,7 +269,7 @@ function PlaceStage({ v, title }: { v: PlaceView; title: string }) {
 }
 
 const s = stylex.create({
-  glanceA: { color: "inherit", textDecorationLine: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", ":hover": { textDecorationColor: "currentColor" } },
+  glanceA: { color: "inherit", textDecorationLine: "underline", textDecorationColor: { default: color.rule2, [media.hover]: { default: color.rule2, ":hover": "currentColor" } }, textUnderlineOffset: "3px" },
   hd: { paddingTop: "20px", paddingBottom: "16px", paddingInline: "24px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   ty: { display: "flex", justifyContent: "space-between", gap: "12px", fontSize: t.sm, color: color.fg3 },
   id: { fontVariantNumeric: "tabular-nums", letterSpacing: "0.02em", flexShrink: 0 },

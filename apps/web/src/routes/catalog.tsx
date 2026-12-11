@@ -123,12 +123,12 @@ const s = stylex.create({
     alignItems: "center", paddingBlock: "16px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   h2: { fontSize: t.lg, fontWeight: t.w500, margin: 0 },
   sub: { fontSize: t.sm, color: color.fg3, marginTop: "2px" },
-  a: { color: color.fg, textDecoration: "none", ":hover": { textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" } },
+  a: { color: color.fg, textDecoration: { default: "none", [media.hover]: { default: "none", ":hover": "underline" } }, textDecorationColor: { default: null, [media.hover]: { default: null, ":hover": color.rule2 } }, textUnderlineOffset: { default: null, [media.hover]: { default: null, ":hover": "3px" } } },
   bar: { position: "relative", height: "8px", backgroundColor: color.raise },
   yr: { position: "absolute", top: 0, bottom: 0, backgroundColor: color.fg2, borderRightWidth: "1px", borderRightStyle: "solid", borderRightColor: color.panel },
   partial: { backgroundColor: "transparent", backgroundImage: `repeating-linear-gradient(-45deg, ${color.fg3} 0 1px, transparent 1px 4px)` },
   src: { fontSize: t.md, color: color.fg2 },
   credit: { fontSize: t.sm, color: color.fg3, marginBlock: "32px 0", paddingTop: "16px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   // Set in running text, so it carries a quiet underline, not color alone (WCAG 1.4.1).
-  srcA: { color: color.fg, textDecoration: "underline", textDecorationColor: { default: color.rule2, ":hover": color.fg2 }, textUnderlineOffset: "3px" },
+  srcA: { color: color.fg, textDecoration: "underline", textDecorationColor: { default: color.rule2, [media.hover]: { default: color.rule2, ":hover": color.fg2 } }, textUnderlineOffset: "3px" },
 });

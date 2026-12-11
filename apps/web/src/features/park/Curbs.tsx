@@ -545,7 +545,7 @@ const k = stylex.create({
     fontSize: t.sm,
     cursor: "pointer",
     flexShrink: 0,
-    textDecoration: { default: "none", ":hover": "underline" },
+    textDecoration: { default: "none", [media.hover]: { default: "none", ":hover": "underline" } },
   },
   tones: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: { default: "column", [media.phone]: "row" }, flexWrap: "wrap", columnGap: space.s3, rowGap: space.s1 },
   tone: { display: "flex", alignItems: "center", gap: space.s2, color: color.fg2 },

@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex";
 import type { StyleXStyles } from "@stylexjs/stylex";
 import { useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -48,9 +49,9 @@ export function Share({ title, text, label, style }: { title: string; text: stri
 const s = stylex.create({
   b: { borderRadius: shape.round, cornerShape: "round",
     minHeight: "44px", paddingInline: "18px", backgroundColor: "transparent", color: color.fg, borderWidth: 1, borderStyle: "solid",
-    borderColor: { default: color.edge2, ":hover": color.fg3 }, font: "inherit", fontSize: t.md, fontWeight: t.w500, cursor: "pointer",
-    transitionProperty: "transform, border-color", transitionDuration: motion.press, transitionTimingFunction: motion.easeOut,
-    transform: { default: null, ":active": `scale(${motion.pressScale})` },
+    borderColor: { default: color.edge2, [media.hover]: { default: color.edge2, ":hover": color.fg3 } }, font: "inherit", fontSize: t.md, fontWeight: t.w500, cursor: "pointer",
+    transitionProperty: "scale, border-color", transitionDuration: motion.press, transitionTimingFunction: motion.easeOut,
+    scale: { default: null, ":active": motion.pressScale },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, outlineOffset: "2px",
   },
 });

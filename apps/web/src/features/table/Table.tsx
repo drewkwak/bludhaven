@@ -171,7 +171,7 @@ const s = stylex.create({
   sel: { color: color.fg, backgroundColor: color.raise },
   sr: { position: "absolute", width: "1px", height: "1px", margin: "-1px", padding: 0, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap", borderWidth: 0 },
   thCell: { display: "grid", minWidth: 0 },
-  th: { borderWidth: 0, backgroundColor: "transparent", padding: 0, minHeight: layout.hit, textAlign: "left", fontSize: t.sm, color: { default: color.fg3, ":hover": color.fg2 }, whiteSpace: "nowrap",
+  th: { borderWidth: 0, backgroundColor: "transparent", padding: 0, minHeight: layout.hit, textAlign: "left", fontSize: t.sm, color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg2 } }, whiteSpace: "nowrap",
     overflow: "hidden", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   td: { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
   num: { textAlign: "right", fontVariantNumeric: "tabular-nums" },

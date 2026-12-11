@@ -3,6 +3,7 @@
 // one click from coloring the map. Category cubes load only when this tab opens.
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { count, NO_VALUE, pct, type ViewSearch } from "@bludhaven/schema";
 import { LAYER_INFO } from "@bludhaven/catalog";
@@ -78,7 +79,7 @@ const s = stylex.create({
   h3: { marginTop: 0, marginBottom: "8px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3, display: "flex", justifyContent: "space-between", gap: "12px" },
   sk: { height: "220px", backgroundColor: color.raise },
   table: { width: "100%", borderCollapse: "collapse", fontSize: t.md },
-  row: { cursor: "pointer", color: { default: color.fg2, ":hover": color.fg }, backgroundColor: { default: "transparent", ":hover": color.raise },
+  row: { cursor: "pointer", color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } }, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, outlineOffset: "-1px" },
   on: { color: color.fg },
   td: { paddingBlock: "5px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, verticalAlign: "middle" },

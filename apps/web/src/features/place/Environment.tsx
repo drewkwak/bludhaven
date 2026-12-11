@@ -3,6 +3,7 @@
 // neighborhoods in each, and the Heat Vulnerability Index by ZIP. Rows select those places on the map.
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { Boot } from "../../lib/boot";
@@ -114,8 +115,8 @@ const h = stylex.create({
   boro: { fontSize: t.sm, color: color.fg3, minInlineSize: "96px" },
   chip: {
     font: "inherit", fontSize: t.sm, fontVariantNumeric: "tabular-nums", cursor: "pointer", color: color.fg2, paddingBlock: "2px", paddingInline: "6px",
-    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule, borderRadius: "3px", backgroundColor: { default: "transparent", ":hover": color.raise },
-    transitionProperty: "background-color", transitionDuration: motion.press, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule, borderRadius: "3px", backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
+    transitionProperty: "background-color, scale", transitionDuration: motion.press, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
   chipHot: { color: color.fg, borderColor: color.fg3 },
 });

@@ -153,7 +153,7 @@ const s = stylex.create({
   link: {
     color: color.fg,
     textDecorationLine: "underline",
-    textDecorationColor: { default: color.rule2, ":hover": color.fg },
+    textDecorationColor: { default: color.rule2, [media.hover]: { default: color.rule2, ":hover": color.fg } },
     textUnderlineOffset: "3px",
   },
   times: { color: color.fg3, fontVariantNumeric: "tabular-nums" },

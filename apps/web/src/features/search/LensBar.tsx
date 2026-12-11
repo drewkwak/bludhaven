@@ -400,7 +400,7 @@ export function Menu({ anchor, sections, filter, onClose, title }: { anchor: HTM
   );
 }
 
-const pop = stylex.keyframes({ from: { opacity: 0, transform: `translateY(-4px) scale(${motion.popScale})` }, to: { opacity: 1, transform: "none" } });
+const pop = stylex.keyframes({ from: { opacity: 0, transform: `translateY(calc(-1 * ${motion.nudge})) scale(${motion.popScale})` }, to: { opacity: 1, transform: "none" } });
 
 // The bar's own width below which the "or ask in your own words" hint gives way to the chips. tokens-allow: one bar's breakpoint.
 const LENS_NO_HINT = "@container lens (max-width: 839.98px)";
@@ -427,9 +427,9 @@ const s = stylex.create({
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   vMenu: { cursor: "pointer", "::after": { content: '" ▾"', color: color.fg3 } },
   vOpen: { color: color.ice },
-  x: { flexShrink: 0, borderWidth: 0, backgroundColor: "transparent", padding: 0, width: "18px", height: "20px", color: { default: color.fg3, ":hover": color.fg }, cursor: "pointer",
+  x: { flexShrink: 0, borderWidth: 0, backgroundColor: "transparent", padding: 0, width: "18px", height: "20px", color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg } }, cursor: "pointer",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  over: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: { default: color.fg3, ":hover": color.fg }, fontSize: t.sm, cursor: "pointer", flex: "none",
+  over: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg } }, fontSize: t.sm, cursor: "pointer", flex: "none",
     textDecoration: "underline", textUnderlineOffset: "3px", minHeight: "22px", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   hint: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: color.fg3, fontSize: t.sm, cursor: "text", flex: "none", // On a phone the search box itself says "or ask"; the hint would take a row from the map.
     display: { default: "block", [LENS_NO_HINT]: "none", [media.phone]: "none" } },

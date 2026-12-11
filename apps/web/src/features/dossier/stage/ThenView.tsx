@@ -197,7 +197,7 @@ const s = stylex.create({
   year: {
     appearance: "none",
     borderWidth: 0,
-    backgroundColor: { default: "transparent", ":hover": color.raise },
+    backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     color: color.fg3,
     font: "inherit",
     fontSize: t.sm,

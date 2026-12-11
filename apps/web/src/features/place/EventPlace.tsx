@@ -6,6 +6,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { useContext } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { count, NO_VALUE, pct } from "@bludhaven/schema";
 import type { PlaceLots } from "@bludhaven/schema/building";
@@ -317,7 +318,7 @@ const SEG_OPACITY = [0.95, 0.6, 0.38, 0.22, 0.14];
 
 const s = stylex.create({
   tableTight: { marginTop: "4px" },
-  bldg: { color: { default: color.fg, ":hover": color.ice }, textDecoration: "none" },
+  bldg: { color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.ice } }, textDecoration: "none" },
   units: { marginLeft: "8px", fontSize: t.sm, color: color.fg3 },
   grades: { marginTop: "16px", paddingTop: "14px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   gradeLede: { marginTop: 0, marginBottom: "10px", fontSize: t.md, lineHeight: t.lh, color: color.fg2 },
@@ -342,7 +343,7 @@ const s = stylex.create({
   strong: { color: color.fg },
   td: { paddingBlock: "6px", color: color.fg2, verticalAlign: "top" },
   ruled: { borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
-  cat: { borderWidth: 0, backgroundColor: "transparent", padding: 0, textAlign: "left", fontSize: "inherit", color: { default: color.fg2, ":hover": color.fg }, cursor: "pointer" },
+  cat: { borderWidth: 0, backgroundColor: "transparent", padding: 0, textAlign: "left", fontSize: "inherit", color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } }, cursor: "pointer" },
   bar: { position: "relative", display: "block", height: "3px", marginTop: "5px", backgroundColor: color.rule },
   barIn: { position: "absolute", left: 0, top: 0, bottom: 0, backgroundColor: color.fg2 },
   barCity: { position: "absolute", top: "-3px", bottom: "-3px", width: "1px", backgroundColor: color.fg },

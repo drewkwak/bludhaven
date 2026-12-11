@@ -167,7 +167,7 @@ const s = stylex.create({
     color: color.fg3,
     fontSize: t.sm,
     cursor: "pointer",
-    textDecoration: { default: "none", ":hover": "underline" },
+    textDecoration: { default: "none", [media.hover]: { default: "none", ":hover": "underline" } },
     outline: { default: null, ":focus-visible": `${shape.focus} solid ${color.ice}` },
   },
 });

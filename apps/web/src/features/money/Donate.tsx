@@ -315,7 +315,7 @@ const s = stylex.create({
   amt: {
     ...bare, ...hair, display: "flex", alignItems: "center", justifyContent: "center", minHeight: layout.touch, borderRadius: shape.radius,
     fontSize: t.md, color: color.fg2, fontVariantNumeric: "tabular-nums",
-    borderColor: { default: color.edge2, ":hover": color.fg3 },
+    borderColor: { default: color.edge2, [media.hover]: { default: color.edge2, ":hover": color.fg3 } },
   },
   amtOn: { backgroundColor: color.raise, color: color.fg, borderColor: color.fg },
   custom: { gap: space.s1, paddingInline: space.s2, cursor: "text" },
@@ -348,7 +348,7 @@ const s = stylex.create({
     ...bare, display: "flex", alignItems: "center", justifyContent: "center", minHeight: "52px", paddingInline: space.s4,
     backgroundColor: color.fg, color: color.panel, fontSize: t.lg, fontWeight: t.w600, textDecoration: "none", borderRadius: shape.radius,
     opacity: { default: 1, ":disabled": 0.35 }, cursor: { default: "pointer", ":disabled": "default" },
-    transform: { default: null, ":active": `scale(${motion.pressScale})` }, transitionProperty: "transform", transitionDuration: motion.press,
+    scale: { default: null, ":active": motion.pressScale }, transitionProperty: "scale", transitionDuration: motion.press,
   },
   goOff: { opacity: 0.35, cursor: "default" },
 

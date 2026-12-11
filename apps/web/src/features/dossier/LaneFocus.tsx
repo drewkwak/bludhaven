@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { count, usd } from "@bludhaven/schema/format";
 import { monthIndex } from "@bludhaven/schema/building";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { StripLane } from "./EventStrip";
 import { monthLong, monthShort } from "./format";
@@ -159,7 +160,7 @@ const s = stylex.create({
     padding: 0,
     font: "inherit",
     cursor: "pointer",
-    color: { default: color.fg2, ":hover": color.fg },
+    color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
     textDecoration: "underline",
     textDecorationColor: color.rule2,
     textUnderlineOffset: "3px",

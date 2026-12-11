@@ -89,7 +89,7 @@ const s = stylex.create({
     borderWidth: 1,
     borderStyle: "solid",
     borderColor: color.edge2,
-    backgroundColor: { default: color.raise, ":hover": color.select },
+    backgroundColor: { default: color.raise, [media.hover]: { default: color.raise, ":hover": color.select } },
     outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` },
   },
   main: {},

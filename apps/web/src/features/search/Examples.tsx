@@ -264,8 +264,8 @@ const s = stylex.create({
     // Square on touch, where nothing is drawn: a tap in its corner forgets too, instead of running the search.
     borderRadius: { default: shape.round, [media.noHover]: 0 },
     cornerShape: "round",
-    backgroundColor: { default: "transparent", ":hover": color.raise },
-    color: { default: color.fg3, ":hover": color.fg },
+    backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
+    color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg } },
     cursor: "pointer",
   },
   dropIdle: { opacity: { default: 0, [media.noHover]: 1 } },

@@ -3,6 +3,7 @@
 // its full page with every inspection on file.
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { count } from "@bludhaven/schema";
 import { day, titleCase, type Restaurant } from "./failing";
@@ -72,6 +73,6 @@ const s = stylex.create({
     display: "inline-block",
     marginTop: "6px",
     fontSize: t.sm,
-    color: { default: color.ice, ":hover": color.fg },
+    color: { default: color.ice, [media.hover]: { default: color.ice, ":hover": color.fg } },
   },
 });

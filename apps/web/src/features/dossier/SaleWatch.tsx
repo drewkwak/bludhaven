@@ -3,6 +3,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { count } from "@bludhaven/schema/format";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
@@ -130,11 +131,11 @@ const s = stylex.create({
   t: { display: "block", fontWeight: t.w500, color: color.fg },
   d: { display: "block", marginTop: space.s0, fontSize: t.sm, color: color.fg2, lineHeight: t.lh },
   a: {
-    color: color.fg,
+    color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.ice } },
     textDecoration: "underline",
     textDecorationColor: color.rule2,
     textUnderlineOffset: "3px",
-    ":hover": { color: color.ice },
+    
   },
   cap: { marginTop: space.s2, marginBottom: 0, fontSize: t.sm, color: color.fg3, lineHeight: t.lh },
 });
