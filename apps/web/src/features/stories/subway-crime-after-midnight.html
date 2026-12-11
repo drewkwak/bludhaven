@@ -154,6 +154,15 @@ footer a{text-decoration:none}
   .hide-s{display:none}
 }
 @media (min-width:761px) and (max-width:1100px){.hd{top:26.5%}.hd h1{font-size:clamp(28px,3.5vw,40px)}}
+
+/* above ground: the reader's own block, searched on Pier (the page hand-off) */
+.above{margin:44px 0 0;padding:20px 0 4px;border-top:1px solid var(--rule)}
+.above h3{margin:0 0 6px;font:600 22px/1.2 var(--cond);color:var(--amber)}
+.above p{margin:0 0 12px;font:400 16px/1.5 var(--serif);color:var(--ink2)}
+.above form{display:flex;gap:8px}
+.above input{flex:1;min-width:0;font:400 18px var(--cond);color:var(--ink);background:#121720;border:1px solid #333d4a;border-radius:8px;padding:12px 14px;outline:none}
+.above input:focus{border-color:var(--amber)}
+.above button{font:600 16px var(--cond);color:#111;background:var(--amber);border:0;border-radius:8px;padding:0 16px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -237,6 +246,12 @@ footer a{text-decoration:none}
   <p class="src">Daily average for each month, 2023 to 2025. 100 is each series' average day.</p>
 </figure>
 <p>Subway violence doesn't rise in summer or on weekends. It rises late at night, when trains run nearly empty and each rider's odds are highest.</p>
+
+<section class="above" aria-labelledby="above-h">
+  <h3 id="above-h">And above ground, on your block?</h3>
+  <p>Type your address to see crime, complaints and building records near you.</p>
+  <form id="above-f" role="search"><input name="q" type="text" inputmode="search" autocomplete="street-address" enterkeyhint="search" placeholder="Your address, like 350 5th Ave" aria-label="Your address"><button type="submit">Look up</button></form>
+</section>
 
 <div class="method">
 <h2>How we counted</h2>
@@ -429,6 +444,12 @@ fetch("/s/subway-crime-after-midnight/map.json").then((r) => r.json()).then((m) 
   MAP = m; keyAndTable(); finder(); mapChart(null);
 });
 })();
+
+document.getElementById("above-f").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const q = e.target.q.value.trim();
+  if (q) location.href = "/?via=page#" + new URLSearchParams({ ask: q });
+});
 </script>
 </body>
 </html>

@@ -21,6 +21,7 @@ import { getLocale, intlLocale, localHref } from "../../lib/i18n";
 import { Rich } from "../../lib/rich";
 import { criticalOf, groupOf, plainOf, SHARE, tierOf, uncommonSerious, type Group, type Tier } from "../../lib/foodRules";
 import { ScoreScale } from "./ScoreScale";
+import { DonateCard, DonateNudge } from "../money/Ask";
 import { m } from "../../paraglide/messages.js";
 
 
@@ -100,6 +101,8 @@ export function BusinessPage({ v }: { v: BusinessView }) {
       main={food ? <FoodMain v={v} g={g!} /> : <DcwpMain v={v} />}
       side={
         <>
+          <DonateCard sx={s.ask} />
+          <DonateNudge path={`/biz/${b.id}`} />
           <Section title={m.biz_record()} id="record">
             <Facts
               single
@@ -533,6 +536,8 @@ function DcwpMain({ v }: { v: BusinessView }) {
 }
 
 const s = stylex.create({
+  // The side column has its own inset and starts with the card, so no outer margin.
+  ask: { marginTop: 0, marginInline: 0, marginBottom: space.s6 },
   stats: {
     display: "grid",
     gridTemplateColumns: { default: "repeat(5, minmax(0,1fr))", [media.phone]: "repeat(3, minmax(0,1fr))" },

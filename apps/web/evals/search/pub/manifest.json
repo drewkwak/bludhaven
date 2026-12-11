@@ -202,6 +202,11 @@
       "manifest": "manifests/solar-electric-programs-reported/2026-11-29T1519Z-5ea27c.json",
       "refreshed_at": "2026-11-28T23:16:11.195Z"
     },
+    "birthplace": {
+      "version": "2026-12-11T1500Z-000000",
+      "manifest": "manifests/birthplace/2026-12-11T1500Z-000000.json",
+      "refreshed_at": "2026-12-11T15:00:00.000Z"
+    },
     "bikelanes": {
       "version": "2026-11-29T1055Z-3b92e4",
       "manifest": "manifests/bikelanes/2026-11-29T1055Z-3b92e4.json",

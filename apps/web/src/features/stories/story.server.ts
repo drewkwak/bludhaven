@@ -3,6 +3,9 @@
 // under public/s/<slug>/. The Worker serves the page itself so the share tags carry this site's own
 // origin, and so it can keep a policy of its own: the page's script and style sheet are inline,
 // which the app's nonce policy would block.
+// Every story carries a way into Pier about the reader's own place, styled in the story's own look:
+// an address box that opens a page through /go (go.ts), the workspace hand-off (/?via=page#ask=…),
+// or links to building or business pages. test/story.test.ts fails a story without one.
 import type { StoryPath } from "./paths";
 import { STORY_POLICY } from "../../security";
 import { storyBeacon } from "./beacon";

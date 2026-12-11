@@ -55,6 +55,11 @@ function businessLd(site: Site | undefined, path: string, title: string, b: Busi
   ]);
 }
 
+/**
+ * Search engines index a restaurant's page in English only: its Spanish copy repeats the same city
+ * records, and two thin twins read as duplicate pages. A DCWP business page (licenses only) is not
+ * indexed at all; both stay open to readers and to the site's own search.
+ */
 export function businessSeo(id: string, v: BusinessView | undefined, site?: Site): PageSeo {
   if (!v)
     return {
@@ -76,6 +81,7 @@ export function businessSeo(id: string, v: BusinessView | undefined, site?: Site
       path: `/biz/${id}`,
       description: m.biz_seo_food_desc({ name, where: where ? `, ${where}` : "", grade: g.letter ? m.biz_seo_grade({ letter: g.letter }) : "", n: String(b.inspections.length) }),
       ld: businessLd(site, `/biz/${id}`, title, b, true, v.refreshed),
+      englishOnly: true,
     };
   }
   const title = m.biz_seo_dcwp({ name });
@@ -84,5 +90,6 @@ export function businessSeo(id: string, v: BusinessView | undefined, site?: Site
     path: `/biz/${id}`,
     description: m.biz_seo_dcwp_desc({ name, where: where ? `, ${where}` : "" }),
     ld: businessLd(site, `/biz/${id}`, title, b, false, v.refreshed),
+    noindex: true,
   };
 }

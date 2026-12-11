@@ -122,7 +122,7 @@ export function sampleVisits(range: Range, now: number): Visits {
     "/s/building-sales-and-construction": "Where buildings sell, cranes follow",
     "/biz/50001001": "Sample Noodle House",
     "/biz/50001002": "Sample Corner Deli",
-    "/biz/50001003": "Sample Pizza Shop",
+    "/biz/50001003": "No such business (50001003)",
   };
   const src = sourcesOf(sources);
   return {
