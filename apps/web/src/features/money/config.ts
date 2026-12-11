@@ -18,7 +18,12 @@ export interface Money {
   donate?: "checkout" | "link";
   /** The renters-insurance referral on building pages: the insurer's name and the referral link. */
   insurance?: { name: string; url: string };
+  /** The visitor closed the report's donation card (their own cookie, DONATE_CARD_COOKIE). */
+  cardOff?: true;
 }
+
+/** Set for 30 days when a visitor closes the report's donation card; the server reads it, so it never flashes. */
+export const DONATE_CARD_COOKIE = "donate_card";
 
 export interface MoneyEnv {
   SPONSOR_TEXT?: string;
