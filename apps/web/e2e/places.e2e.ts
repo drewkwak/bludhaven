@@ -264,18 +264,21 @@ test("the stage zooms with + and −, and Expand fills the window until Close or
   expect(errors).toEqual([]);
 });
 
-test("the 3D view says what it shows, and a Reset view button brings it back after a drag", async ({ page }) => {
+test("the 3D view hints at a drag until the first one, and a Reset view button brings it back after", async ({ page }) => {
   const errors = await open(page, "/b/1009720001");
   await page.getByRole("button", { name: "3D", exact: true }).click();
   const cv = page.locator('canvas[role="img"]');
   await expect(cv).toHaveAttribute("aria-label", /^3D model of /);
-  await expect(page.getByText("Neighbors", { exact: true })).toBeVisible();
+  const hint = page.getByText("Drag to turn", { exact: true });
+  await expect(hint).toBeVisible();
+  await expect(page.getByText("Neighbors", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Reset view" })).toHaveCount(0);
   const bb = (await cv.boundingBox())!;
   await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height * 0.7);
   await page.mouse.down();
   await page.mouse.move(bb.x + bb.width / 2 + 120, bb.y + bb.height * 0.7, { steps: 6 });
   await page.mouse.up();
+  await expect(hint).toHaveCSS("opacity", "0");
   await page.getByRole("button", { name: "Reset view" }).click();
   await expect(page.getByRole("button", { name: "Reset view" })).toHaveCount(0);
   expect(errors).toEqual([]);
