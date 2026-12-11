@@ -1,0 +1,10 @@
+{
+  "reason": "Dec 11 (stories shelf, PR 923): the start screen shows the four newest stories as picture cards in a pane under the map (stories/Shelf.tsx), replacing the shorter list in the guide. About 0.2 KB gzip of JS and 0.1 KB of shared CSS; / sat at its cap. The pictures are lazy-loaded images, not JS.",
+  "routes": {
+    "/": {
+      "js": 0.5,
+      "css": 0.3,
+      "total": 1
+    }
+  }
+}
