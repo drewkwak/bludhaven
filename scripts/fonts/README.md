@@ -27,4 +27,4 @@ Arrows (→ ↵) and ⌘ are not in the font; they come from the system font. Ch
 languages it does not cover use the system font stack (PingFang SC, Microsoft YaHei, Noto Sans
 CJK), never a downloaded font: a CJK web font is megabytes. See ADR 0037.
 
-The share cards (`apps/og`) still render in Inter, which satori loads as TTF.
+The share cards (`apps/og/fonts`) use static 400, 500 and 600 instances of the same font as WOFF (satori reads no variable fonts and no WOFF2), cut from the same source with `fonttools varLib.instancer ... wght=N` and `pyftsubset --flavor=woff` over Latin-1 plus the UI symbols.

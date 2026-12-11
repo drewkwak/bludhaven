@@ -1,0 +1,4 @@
+{
+  "reason": "Dec 11: / measured 356.8 KB JS against a 356.8 cap on the share-card PR, whose only app change is the OG_VERSION string; the home route reached its cap with earlier merges to main. Room for rounding, no new first-view code.",
+  "routes": { "/": { "js": 0.5, "total": 0.5 } }
+}

@@ -1,34 +1,43 @@
-// Draws a Card as a 1200x630 PNG: satori lays it out as SVG, resvg rasterizes it. Colors come from
-// palettes.json (C6), the same file the map and posters read. Inter sets the words, as in the app;
-// IBM Plex Mono sets the labels and identifiers, like the readouts of an operations console.
+// Draws a Card as a 1200x630 PNG: satori lays it out as SVG, resvg rasterizes it. The words are set
+// in Hanken Grotesk, the app's font, as static 400/500/600 cuts (satori reads no variable fonts).
 //
-// The right third is a map: every 2020 neighborhood of the city (nta.gen.json, drawn once from the
-// city's boundaries by scripts/nta-map.py), the page's own neighborhood lit, and a crosshair on the
-// address. Phones show a card about a quarter of its size, so nothing on it is set under 22px.
+// The look is a poster: a field of Pier blue, the city in pale ice running off the right edge, and
+// the words in white at top left. A page's place is lit in white and marked with a dot; the city
+// fades into the field under the words. Colors are the app's ice pair (color.stylex.ts `ice`, light
+// and dark) and palettes.json (C6).
+//
+// Phones show a card at about a third of its size, so nothing is set under 20px. iMessage and X lay
+// the page title or the domain over the bottom-left corner, so the words always end above y = 530.
 import satori, { init as initSatori } from "satori/standalone";
 import { initWasm, Resvg } from "@resvg/resvg-wasm";
 import palettes from "@bludhaven/ui/palettes.json";
 import { BRAND_NAME, LOCKUP } from "@bludhaven/ui/brand";
 import type { Card, Tone } from "./card";
-import { FACT_MAX } from "./card";
 import NTA from "./nta.gen.json";
 
 export const WIDTH = 1200;
 export const HEIGHT = 630;
-/** The map panel's width; the words get the rest. */
-const MAP_W = 440;
-const PAD = 60;
-const TEXT_W = WIDTH - MAP_W - PAD * 2;
+const FONT = "Hanken";
 
-const P = palettes.dark;
-const C = {
-  page: P.region,
-  bg: P.water, panel: P.water, land: P.land, coast: P.coast,
-  fg: P.chart.fg, fg2: P.chart.fg2, fg3: P.chart.fg3, rule: P.chart.rule, rule2: P.chart.rule2,
-  lit: P.overlay, mark: P.selection, deep: P.withinMarginDot,
+/** "#rrggbb" at an alpha. */
+export const alpha = (hex: string, a: number) => {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 };
-const TONE: Record<Tone, string> = { worse: P.change[6]!, better: P.amount[4]!, typical: P.lane };
-const MONO = "Plex Mono";
+const D = palettes.dark;
+const C = {
+  // The field is the app's light-theme ice (color.stylex.ts); the land its dark-theme ice.
+  field: "#1b68a6",
+  land: D.overlay,
+  white: D.chart.fg,
+};
+const TONE: Record<Tone, string> = { worse: D.change[6] ?? C.land, better: C.land, typical: C.land };
+
+/** Where the words sit, how wide they run, and the line they end above (the apps' caption band). */
+const TEXT = { x: 60, y: 58, w: 620, bottom: 530 };
+/** The city's size (to the card's height) and where its west and north edges land, in pixels. */
+const HOME_FRAME = { scale: 1.43, x: 470, y: 120 };
+const PAGE_FRAME = { scale: 1.2, x: 640, y: 60 };
 
 type Node = { type: string; props: Record<string, unknown> };
 const el = (type: string, style: Record<string, unknown>, children?: unknown): Node => ({ type, props: { style, children } });
@@ -44,138 +53,118 @@ export function project([lon, lat]: [number, number]): [number, number] {
   return [(lon - minx!) * k * s, (maxy! - lat) * s];
 }
 
-/** The window of the frame the panel shows: the whole city, or a few miles around the place. */
-function view(card: Card): { x: number; y: number; w: number; h: number } {
-  const aspect = MAP_W / HEIGHT;
-  const lit = NTA.nta.filter((n) => card.map.nta.includes(n.id));
-  let cx: number, cy: number, h: number;
-  const pins = card.map.pins ?? [];
-  if (pins.length) {
-    // Every pin in view with room around them, close enough in that two homes a block apart stay apart.
-    const ps = pins.map((p) => project(p.at));
-    const xs = ps.map((p) => p[0]), ys = ps.map((p) => p[1]);
-    cx = (Math.min(...xs) + Math.max(...xs)) / 2; cy = (Math.min(...ys) + Math.max(...ys)) / 2;
-    h = Math.min(1000, Math.max(140, (Math.max(...ys) - Math.min(...ys)) * 2.6, ((Math.max(...xs) - Math.min(...xs)) * 2.6) / aspect));
-  } else if (card.map.at) {
-    [cx, cy] = project(card.map.at);
-    h = 300;
-  } else if (lit.length) {
-    // Fit the lit neighborhoods, with room around them.
-    const xs: number[] = [], ys: number[] = [];
-    for (const n of lit) for (const m of n.d.matchAll(/(-?\d+) (-?\d+)/g)) { xs.push(+m[1]!); ys.push(+m[2]!); }
-    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    cx = (x0 + x1) / 2; cy = (y0 + y1) / 2;
-    h = Math.min(1000, Math.max(300, (y1 - y0) * 2.2, ((x1 - x0) * 2.2) / aspect));
-  } else {
-    // The whole city: the five boroughs fill the panel's height.
-    cx = 600; cy = 470; h = 860;
-  }
-  const w = h * aspect;
-  return { x: cx - w / 2, y: cy - h / 2, w, h };
+/** The points of a path ("M1 2L3 4..."), in frame units. */
+const coords = (d: string) => [...d.matchAll(/(-?\d+) (-?\d+)/g)].map((m) => [Number(m[1]), Number(m[2])] as [number, number]);
+function box(pts: [number, number][]) {
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+}
+const BOXES = new Map(NTA.nta.map((n) => [n.id, box(coords(n.d))]));
+const CITY = box(NTA.nta.flatMap((n) => coords(n.d)));
+
+/** The window of the frame the card shows: always the whole city, as on a poster. It runs off the
+ * top, bottom and right edges; the home card sets Manhattan near the middle, and a page's card sits
+ * the city further right so Staten Island stays clear of the longer words. */
+export function view(card: Card): { x: number; y: number; w: number; h: number } {
+  const home = !card.map.at && !card.map.nta.length && !(card.map.pins ?? []).length;
+  const f = home ? HOME_FRAME : PAGE_FRAME;
+  const h = (CITY.y1 - CITY.y0) / f.scale, k = HEIGHT / h;
+  return { x: CITY.x0 - f.x / k, y: CITY.y0 + f.y / k, w: h * (WIDTH / HEIGHT), h };
 }
 
-function map(card: Card): Node {
-  const v = view(card);
-  const k = HEIGHT / v.h; // frame units to pixels
-  const lit = new Set(card.map.nta);
-  const stroke = (px: number) => px / k;
-  const paths = NTA.nta.map((n) =>
-    svg("path", { d: n.d, fill: lit.has(n.id) ? C.lit : C.land, "fill-opacity": lit.has(n.id) ? 0.24 : 1, stroke: lit.has(n.id) ? C.lit : C.bg, "stroke-width": stroke(lit.has(n.id) ? 2 : 1), "stroke-linejoin": "round" }));
-  // Lit outlines go on top, so a neighbor's edge never cuts through them.
-  const outlines = NTA.nta.filter((n) => lit.has(n.id)).map((n) => svg("path", { d: n.d, fill: "none", stroke: C.lit, "stroke-width": stroke(2.5), "stroke-linejoin": "round" }));
-  const marks: Node[] = [];
-  if (card.map.at) {
-    const [x, y] = project(card.map.at);
-    const r = stroke(1);
-    marks.push(
-      // Crosshair across the whole panel, broken around the point.
-      svg("path", { d: `M${v.x} ${y}H${x - 26 * r}M${x + 26 * r} ${y}H${v.x + v.w}M${x} ${v.y}V${y - 26 * r}M${x} ${y + 26 * r}V${v.y + v.h}`, stroke: C.fg3, "stroke-opacity": 0.55, "stroke-width": r, "stroke-dasharray": `${4 * r} ${4 * r}` }),
-      svg("circle", { cx: x, cy: y, r: 16 * r, fill: "none", stroke: C.mark, "stroke-width": 2 * r }),
-      svg("circle", { cx: x, cy: y, r: 5 * r, fill: C.mark }),
-    );
-  }
-  for (const p of card.map.pins ?? []) {
-    const [x, y] = project(p.at);
-    const r = stroke(1);
-    marks.push(svg("circle", { cx: x, cy: y, r: 9 * r, fill: C.mark, stroke: C.bg, "stroke-width": 2 * r }));
-  }
-  return svg("svg", { width: MAP_W, height: HEIGHT, viewBox: `${v.x} ${v.y} ${v.w} ${v.h}` }, [...paths, ...outlines, ...marks]);
-}
-
-/** "40.7485° N  73.9857° W". */
-const coords = ([lon, lat]: [number, number]) => `${lat.toFixed(4)}° N  ${Math.abs(lon).toFixed(4)}° W`;
-
-/** The pins' letters, set as text over the map (resvg has no fonts of its own for SVG text). */
-function pinLabels(card: Card): Node[] {
+function map(card: Card): Node[] {
   const v = view(card);
   const k = HEIGHT / v.h;
-  return (card.map.pins ?? []).map((p) => {
-    const [x, y] = project(p.at);
-    const px = (x - v.x) * k, py = (y - v.y) * k;
-    return el("div", { position: "absolute", left: px + 14, top: py - 46, width: 40, height: 40, display: "flex", alignItems: "center", justifyContent: "center",
-      backgroundColor: C.mark, color: C.page, fontFamily: MONO, fontSize: 26, fontWeight: 500 }, p.label);
+  const px = (n: number) => n / k;
+  const lit = new Set(card.map.nta);
+  // Only what the window shows.
+  const shown = NTA.nta.filter((n) => {
+    const b = BOXES.get(n.id);
+    return !!b && b.x1 >= v.x && b.x0 <= v.x + v.w && b.y1 >= v.y && b.y0 <= v.y + v.h;
   });
-}
-
-function mapPanel(card: Card): Node {
-  const tick = (pos: Record<string, number>, edges: Record<string, string>) =>
-    el("div", { position: "absolute", width: 18, height: 18, ...pos, ...edges });
-  const line = `2px solid ${C.fg3}`;
-  return el("div", { position: "absolute", left: WIDTH - MAP_W, top: 0, width: MAP_W, height: HEIGHT, display: "flex", backgroundColor: C.panel, borderLeft: `1px solid ${C.rule2}` }, [
-    map(card),
-    // Registration marks in the corners, as on a plotted sheet.
-    tick({ left: 20, top: 20 }, { borderLeft: line, borderTop: line }),
-    tick({ right: 20, top: 20 }, { borderRight: line, borderTop: line }),
-    tick({ left: 20, bottom: 20 }, { borderLeft: line, borderBottom: line }),
-    tick({ right: 20, bottom: 20 }, { borderRight: line, borderBottom: line }),
-    ...pinLabels(card),
-    el("div", { position: "absolute", left: 32, top: 30, fontFamily: MONO, fontSize: 22, fontWeight: 500, color: C.fg2, letterSpacing: 1, backgroundColor: C.panel, padding: "2px 8px" }, card.ref),
-    card.map.at
-      ? el("div", { position: "absolute", left: 32, bottom: 30, fontFamily: MONO, fontSize: 22, color: C.fg2, backgroundColor: C.panel, padding: "2px 8px" }, coords(card.map.at))
-      : el("div", {}),
-  ]);
+  const shapes: Node[] = shown.map((n) => svg("path", { d: n.d, fill: lit.has(n.id) ? C.white : C.land, "fill-opacity": n.park && !lit.has(n.id) ? 0.8 : 1,
+    stroke: C.field, "stroke-width": px(1.4), "stroke-linejoin": "round" }));
+  const dot = ([x, y]: [number, number]) => [
+    svg("circle", { cx: x, cy: y, r: px(12), fill: C.white, "fill-opacity": 0.35 }),
+    svg("circle", { cx: x, cy: y, r: px(5.5), fill: C.white, stroke: C.field, "stroke-width": px(2) }),
+  ];
+  if (card.map.at) shapes.push(...dot(project(card.map.at)));
+  for (const p of card.map.pins ?? []) shapes.push(...dot(project(p.at)));
+  const out: Node[] = [el("div", { position: "absolute", left: 0, top: 0, width: WIDTH, height: HEIGHT, display: "flex" },
+    svg("svg", { width: WIDTH, height: HEIGHT, viewBox: `${v.x} ${v.y} ${v.w} ${v.h}` }, shapes))];
+  // Pin letters beside their dots (resvg has no fonts of its own for SVG text).
+  (card.map.pins ?? []).forEach((p, i) => {
+    const [x, y] = project(p.at);
+    const sx = (x - v.x) * k, sy = (y - v.y) * k;
+    out.push(el("div", { position: "absolute", left: sx + (i % 2 ? 12 : -48), top: sy - 18, width: 36, height: 36, borderRadius: 18, display: "flex", alignItems: "center",
+      justifyContent: "center", backgroundColor: C.white, color: C.field, fontFamily: FONT, fontSize: 22, fontWeight: 600 }, p.label));
+  });
+  return out;
 }
 
 // --- the words -----------------------------------------------------------------------------------
 
-function fact(f: Card["facts"][number], size: number, lines: number): Node {
-  return el("div", { display: "flex", gap: 20 }, [
-    el("div", { width: 5, backgroundColor: TONE[f.tone], flexShrink: 0 }),
-    el("div", { display: "flex", flexDirection: "column", gap: 6, width: TEXT_W - 25 }, [
-      el("div", { fontFamily: MONO, fontSize: 22, fontWeight: 500, color: C.fg3, letterSpacing: 1.5, textTransform: "uppercase" }, f.tag),
-      el("div", { fontSize: size, lineHeight: 1.22, color: C.fg, lineClamp: lines, display: "block" }, f.text),
-    ]),
-  ]);
+/** Lines a text takes at a size and width: Hanken Grotesk averages a little under half an em a character. */
+export const linesFor = (text: string, size: number, width: number, em = 0.46) => Math.max(1, Math.ceil((text.length * size * em) / width));
+
+/** The title's size: as large as fits two lines. */
+export function titleSize(title: string) {
+  for (const s of [78, 70, 62, 54]) if (linesFor(title, s, TEXT.w) <= 2) return s;
+  return 46;
 }
 
-/** The Pier lockup, h pixels tall: ink, the pilings under water, the waterline in the overlay ice. */
+const FACT = { tag: 21, text: 27, lead: 1.25, gap: 18 };
+const factHeight = (text: string) => FACT.tag * 1.25 + 4 + Math.min(2, linesFor(text, FACT.text, TEXT.w)) * FACT.text * FACT.lead;
+
+/** Where the words above the facts end, in pixels. */
+function headEnd(card: Card) {
+  const size = titleSize(card.title);
+  return TEXT.y + 46 + (card.kicker ? 40 + 30 : 42) + Math.min(2, linesFor(card.title, size, TEXT.w)) * size * 1.04 + (card.sub ? 14 + 34 : 0);
+}
+
+/** The facts that fit above the caption band, best first. */
+export function factsThatFit(card: Card): Card["facts"] {
+  const out: Card["facts"] = [];
+  let y = headEnd(card) + 26;
+  for (const f of card.facts.slice(0, 2)) {
+    const h = factHeight(f.text) + (out.length ? FACT.gap : 0);
+    if (y + h > TEXT.bottom) break;
+    out.push(f);
+    y += h;
+  }
+  return out;
+}
+
+/** The Pier lockup in white, the waterline in ice, the pilings under water half-white. */
 function logo(h: number): Node {
   const k = h / LOCKUP.height;
   return svg("svg", { width: LOCKUP.width * k, height: h, viewBox: LOCKUP.viewBox, "aria-label": BRAND_NAME }, [
-    svg("path", { d: LOCKUP.paths.fg, fill: C.fg }),
-    svg("path", { d: LOCKUP.paths.deep, fill: C.deep }),
-    svg("path", { d: LOCKUP.paths.ice, fill: C.lit }),
+    svg("path", { d: LOCKUP.paths.fg, fill: C.white }),
+    svg("path", { d: LOCKUP.paths.deep, fill: alpha(C.white, 0.6) }),
+    svg("path", { d: LOCKUP.paths.ice, fill: C.land }),
+  ]);
+}
+
+const line = (style: Record<string, unknown>, s: string, lines = 1) => el("div", { display: "block", lineClamp: lines, flexShrink: 0, width: TEXT.w, ...style }, s);
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+function words(card: Card): Node {
+  const size = titleSize(card.title);
+  return el("div", { position: "absolute", left: TEXT.x, top: TEXT.y, width: TEXT.w, display: "flex", flexDirection: "column", fontFamily: FONT, color: C.white }, [
+    logo(46),
+    ...(card.kicker ? [line({ marginTop: 40, fontSize: 24, fontWeight: 600, color: C.land, lineHeight: 1.25 }, card.kicker)] : []),
+    line({ marginTop: card.kicker ? 8 : 42, fontSize: size, fontWeight: 600, letterSpacing: -size * 0.033, lineHeight: 1.04 }, card.title, 2),
+    ...(card.sub ? [line({ marginTop: 14, fontSize: 27, color: alpha(C.white, 0.86), lineHeight: 1.25 }, card.sub)] : []),
+    el("div", { display: "flex", flexDirection: "column", gap: FACT.gap, marginTop: 26, flexShrink: 0 }, factsThatFit(card).map((f) =>
+      el("div", { display: "flex", flexDirection: "column", width: TEXT.w }, [
+        el("div", { fontSize: FACT.tag, fontWeight: 600, color: TONE[f.tone], lineHeight: 1.25 }, cap(f.tag)),
+        line({ marginTop: 4, fontSize: FACT.text, lineHeight: FACT.lead }, f.text, 2),
+      ]))),
   ]);
 }
 
 export function cardTree(card: Card): Node {
-  const long = card.title.length > 26;
-  // Two short facts at 30px, or one longer one at 32px over three lines.
-  const two = card.facts.length > 1 && card.facts.every((f) => f.text.length <= FACT_MAX);
-  const facts = two ? card.facts.slice(0, 2) : card.facts.slice(0, 1);
-  return el("div", { width: WIDTH, height: HEIGHT, display: "flex", position: "relative", backgroundColor: C.page, color: C.fg, fontFamily: "Inter" }, [
-    // The frame holds no padding: satori adds padding to a fixed height, so the margins sit on an inner box.
-    el("div", { position: "absolute", left: PAD, top: 48, width: TEXT_W, height: HEIGHT - 48 - 52, display: "flex", flexDirection: "column", justifyContent: "space-between" }, [
-      el("div", { display: "flex", flexDirection: "column" }, [
-        logo(40),
-        el("div", { marginTop: 34, fontFamily: MONO, fontSize: 22, fontWeight: 500, color: C.lit, letterSpacing: 1.5, textTransform: "uppercase", lineClamp: 1, display: "block" }, card.kicker),
-        el("div", { marginTop: 10, fontSize: long ? 54 : 66, fontWeight: 600, letterSpacing: long ? -1.4 : -2, lineHeight: 1.04, lineClamp: 2, display: "block" }, card.title),
-        el("div", { marginTop: 14, fontSize: 26, color: C.fg2, lineHeight: 1.3, lineClamp: 1, display: "block" }, card.sub),
-      ]),
-      el("div", { display: "flex", flexDirection: "column", gap: 22, paddingTop: 24, borderTop: `1px solid ${C.rule2}` }, facts.map((f) => fact(f, two ? 30 : 32, two ? 2 : 3))),
-    ]),
-    mapPanel(card),
-  ]);
+  return el("div", { width: WIDTH, height: HEIGHT, display: "flex", position: "relative", backgroundColor: C.field, fontFamily: FONT }, [...map(card), words(card)]);
 }
 
 let ready: Promise<void> | undefined;
@@ -185,9 +174,8 @@ export interface Assets {
   layout: WebAssembly.Module | BufferSource;
   resvg: WebAssembly.Module | BufferSource;
   regular: ArrayBuffer;
+  medium: ArrayBuffer;
   semibold: ArrayBuffer;
-  mono: ArrayBuffer;
-  monoMedium: ArrayBuffer;
 }
 
 export async function renderPng(card: Card, a: Assets): Promise<Uint8Array> {
@@ -196,10 +184,9 @@ export async function renderPng(card: Card, a: Assets): Promise<Uint8Array> {
   const out = await satori(cardTree(card) as never, {
     width: WIDTH, height: HEIGHT,
     fonts: [
-      { name: "Inter", data: a.regular, weight: 400, style: "normal" },
-      { name: "Inter", data: a.semibold, weight: 600, style: "normal" },
-      { name: MONO, data: a.mono, weight: 400, style: "normal" },
-      { name: MONO, data: a.monoMedium, weight: 500, style: "normal" },
+      { name: FONT, data: a.regular, weight: 400, style: "normal" },
+      { name: FONT, data: a.medium, weight: 500, style: "normal" },
+      { name: FONT, data: a.semibold, weight: 600, style: "normal" },
     ],
   });
   return new Resvg(out, { fitTo: { mode: "width", value: WIDTH } }).render().asPng();

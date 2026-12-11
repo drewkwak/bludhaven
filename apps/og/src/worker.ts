@@ -5,10 +5,9 @@
 // 1.8 MB gzipped, most of it wasm) never touch the app's cold start. Workers Cache sits in front (wrangler "cache").
 import layout from "satori/yoga.wasm";
 import resvg from "@resvg/resvg-wasm/index_bg.wasm";
-import regular from "../fonts/inter-400.woff";
-import semibold from "../fonts/inter-600.woff";
-import mono from "../fonts/plex-mono-400.woff";
-import monoMedium from "../fonts/plex-mono-500.woff";
+import regular from "../fonts/hanken-400.woff";
+import medium from "../fonts/hanken-500.woff";
+import semibold from "../fonts/hanken-600.woff";
 import { isBbl } from "@bludhaven/schema/building";
 import { loadBuilding, loadPlace } from "../../web/src/features/dossier/data.server";
 import { buildingCard, compareCard, placeCard, type Card } from "./card";
@@ -46,7 +45,7 @@ export default {
     const card = kind && id && VALID[kind](id) ? await cardFor(kind, id) : await compareCardFor(path);
     // Anything unknown gets the default card, so a share preview never breaks.
     if (!card) return Response.redirect(new URL("/og/default.png", req.url).href, 302);
-    const png = await renderPng(card, { layout, resvg, regular, semibold, mono, monoMedium });
+    const png = await renderPng(card, { layout, resvg, regular, medium, semibold });
     return new Response(png as Uint8Array<ArrayBuffer>, {
       headers: {
         "content-type": "image/png",
