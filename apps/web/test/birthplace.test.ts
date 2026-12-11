@@ -5,6 +5,7 @@ import {
   clearWas,
   countriesIn,
   countryAsked,
+  countryIn,
   hoodsOf,
   indexOf,
   seriesOf,
@@ -143,5 +144,13 @@ describe("reading the set", () => {
     expect(indexOf(set, "korea")).toBe(1);
     expect(indexOf({ countries: [{ key: "korea-republic-of", name: "", region: "" }] }, "korea")).toBe(0);
     expect(indexOf(set, "france")).toBeUndefined();
+  });
+});
+
+describe("country names inside a sentence", () => {
+  test("take their article where the language wants one", () => {
+    expect(countryIn(set, 0, "en")).toBe("the Dominican Republic");
+    expect(countryIn(set, 0, "es")).toBe("la República Dominicana");
+    expect(countryIn(set, 1, "en")).toBe("Korea");
   });
 });

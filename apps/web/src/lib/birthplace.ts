@@ -357,3 +357,24 @@ export function countryName(set: Pick<BirthplaceSet, "countries">, i: number, lo
   }
   return dn.of(iso) ?? c.name;
 }
+
+/** The article a country's name takes inside a sentence ("born in the Dominican Republic"). */
+const ARTICLE: Record<string, { en: string; es: string }> = {
+  "dominican-republic": { en: "the", es: "la" },
+  philippines: { en: "the", es: "" },
+  "united-kingdom": { en: "the", es: "el" },
+  netherlands: { en: "the", es: "los" },
+  bahamas: { en: "the", es: "las" },
+  "united-arab-emirates": { en: "the", es: "los" },
+  "marshall-islands": { en: "the", es: "las" },
+  "democratic-republic-of-congo": { en: "the", es: "la" },
+  "west-indies": { en: "the", es: "las" },
+};
+
+/** A country's name as it reads inside a sentence, with its article where the language wants one. */
+export function countryIn(set: Pick<BirthplaceSet, "countries">, i: number, locale: string): string {
+  const name = countryName(set, i, locale);
+  const a = ARTICLE[set.countries[i]?.key ?? ""];
+  const the = a === undefined ? "" : locale.startsWith("es") ? a.es : a.en;
+  return the === "" ? name : `${the} ${name}`;
+}

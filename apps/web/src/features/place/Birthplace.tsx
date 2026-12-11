@@ -14,6 +14,7 @@ import { intlLocale } from "../../lib/i18n";
 import {
   countriesIn,
   COUNTRIES,
+  countryIn,
   countryName,
   hoodsOf,
   indexOf,
@@ -94,8 +95,9 @@ export function Birthplace({
         w.boro === undefined ? undefined : (id) => id.startsWith(NTA_BORO[w.boro ?? ""] ?? "--"),
       )
     : [];
-  const country = set && ci !== undefined ? countryName(set, ci, intlLocale()) : "";
-  useBirthMap(set ?? undefined, { ci, country, hoods, key: `${cat}:${w.boro ?? w.ntas.join("+")}` });
+  const country = set && ci !== undefined ? countryIn(set, ci, intlLocale()) : "";
+  const box = boxOf(w, places);
+  useBirthMap(set ?? undefined, { ci, country, hoods, box, key: `${cat}:${w.boro ?? w.ntas.join("+")}` });
   if (set === undefined) return <Answer label={msg.bp_label()} kick={msg.bp_label()} lede={msg.bp_reading()} />;
   if (set === null) return <Answer label={msg.bp_label()} kick={msg.bp_label()} lede={msg.bp_unpublished()} />;
   const next = ask ? nextOf(set, ci, w.name, ask) : undefined;
@@ -109,11 +111,38 @@ export function Birthplace({
   return <AllCountries set={set} w={w} missing={cat !== "all"} ask={ask} next={next} />;
 }
 
+type BirthMap = { ci: number | undefined; country: string; hoods: Hood[]; box?: Box; key: string };
+type Box = [number, number, number, number];
+
+/** Where the map frames a place: a borough as it is; neighborhoods with their neighbors around them. */
+function boxOf(w: Where, places: Places | undefined): Box | undefined {
+  const bbox = places?.bbox;
+  if (!bbox) return undefined;
+  if (w.boro !== undefined) return bbox[`borough:${w.boro}`];
+  const boxes = w.ntas.map((id) => bbox[`nta:${id}`]).filter((b) => b !== undefined);
+  if (!boxes.length) return undefined;
+  const [x0, y0, x1, y1] = boxes.reduce<Box>(
+    (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])],
+    [Infinity, Infinity, -Infinity, -Infinity],
+  );
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  return [x0 - dx, y0 - dy, x1 + dx, y1 + dy];
+}
+
+/** Cuts that halve down from the highest share, so the few places where most live stand out. */
+function halvingBreaks(values: number[]): number[] {
+  const top = Math.max(0, ...values);
+  const out: number[] = [];
+  for (const d of [32, 16, 8, 4, 2]) {
+    const b = Math.round((top / d) * 10) / 10;
+    if (b > 0 && b > (out[out.length - 1] ?? 0)) out.push(b);
+  }
+  return out;
+}
+
 /** The map: each listed neighborhood shaded by its share of residents born in the country (or abroad). */
-function useBirthMap(
-  set: BirthplaceSet | undefined,
-  { ci, country, hoods, key }: { ci: number | undefined; country: string; hoods: Hood[]; key: string },
-) {
+function useBirthMap(set: BirthplaceSet | undefined, { ci, country, hoods, box, key }: BirthMap) {
   useAnswerMap(
     set && hoods.length
       ? {
@@ -126,6 +155,8 @@ function useBirthMap(
           high: msg.bp_map_high(),
           low: msg.bp_map_low(),
           digits: 1,
+          ...(ci === undefined ? {} : { breaks: halvingBreaks(hoods.map((h) => h.pct)) }),
+          ...(box ? { box } : {}),
           fitKey: key,
         }
       : null,
@@ -154,8 +185,8 @@ function nextOf(
     .filter((c) => c.i !== ci && COUNTRIES.some((x) => x.key === c.key))
     .slice(0, ci === undefined ? 3 : 2)
     .map((c) => {
-      const name = countryName(set, c.i, loc);
-      return { label: name, go: () => ask(msg.bp_ask_country({ country: name })) };
+      const country = countryIn(set, c.i, loc);
+      return { label: countryName(set, c.i, loc), go: () => ask(msg.bp_ask_country({ country })) };
     });
   return [...all, ...others];
 }
@@ -248,7 +279,7 @@ function AllCountries({
     : msg.bp_headline_all({ n: about(fb), pct: share });
   const top = list
     .slice(0, 3)
-    .map((c) => countryName(set, c.i, loc))
+    .map((c) => countryIn(set, c.i, loc))
     .join(", ");
   const lede = [missing ? msg.bp_not_counted() : "", list.length ? msg.bp_top_countries({ list: top }) : ""]
     .filter(Boolean)
@@ -278,7 +309,7 @@ function AllCountries({
               n={c.n}
               scale={scale}
               top={k === 0}
-              go={canAsk ? () => ask(askOf(name)) : undefined}
+              go={canAsk ? () => ask(askOf(countryIn(set, c.i, loc))) : undefined}
             />
           );
         })}
