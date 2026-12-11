@@ -106,19 +106,19 @@ export type Read = Map<string, EM>;
 
 /**
  * A Data API answer (header row, then rows) to geo id -> line key -> [E, M]. The geo id is the
- * 11-digit tract GEOID, or the 5-digit county FIPS when the answer has no tract column.
+ * 11-digit tract GEOID, the 5-digit county FIPS, or the 7-digit place GEOID (3651000, the city).
  */
 export function parseApi(json: unknown[][], lines: Line[]): Map<string, Read> {
   const [head, ...rows] = json as string[][];
   const at = (n: string) => head!.indexOf(n);
-  const st = at("state"), co = at("county"), tr = at("tract");
-  if (st < 0 || co < 0) throw new Error(`${TABLE}: no state or county column`);
+  const st = at("state"), co = at("county"), tr = at("tract"), pl = at("place");
+  if (st < 0 || (co < 0 && pl < 0)) throw new Error(`${TABLE}: no state, county or place column`);
   const cols = lines.map((l) => [l.key, at(`${TABLE}_${l.line}E`), at(`${TABLE}_${l.line}M`)] as const);
   const miss = cols.find(([, e]) => e < 0);
   if (miss) throw new Error(`${TABLE}: no column for ${miss[0]}`);
   const out = new Map<string, Read>();
   for (const r of rows) {
-    const id = tr >= 0 ? `${r[st]}${r[co]}${r[tr]}` : `${r[st]}${r[co]}`;
+    const id = pl >= 0 ? `${r[st]}${r[pl]}` : tr >= 0 ? `${r[st]}${r[co]}${r[tr]}` : `${r[st]}${r[co]}`;
     const read: Read = new Map();
     for (const [k, e, mm] of cols) {
       const prev = read.get(k);
@@ -210,11 +210,14 @@ async function cached(dir: string, name: string, url: string) {
 function parsePop(json: string[][]): Map<string, EM> {
   const [head, ...rows] = json;
   const e = head!.indexOf("B01003_001E"), m = head!.indexOf("B01003_001M");
-  const st = head!.indexOf("state"), co = head!.indexOf("county"), tr = head!.indexOf("tract");
-  return new Map(rows.map((r) => [tr >= 0 ? `${r[st]}${r[co]}${r[tr]}` : `${r[st]}${r[co]}`, [num(r[e]), m >= 0 ? num(r[m]) : null] as EM]));
+  const st = head!.indexOf("state"), co = head!.indexOf("county"), tr = head!.indexOf("tract"), pl = head!.indexOf("place");
+  return new Map(rows.map((r) => [pl >= 0 ? `${r[st]}${r[pl]}` : tr >= 0 ? `${r[st]}${r[co]}${r[tr]}` : `${r[st]}${r[co]}`, [num(r[e]), m >= 0 ? num(r[m]) : null] as EM]));
 }
 
-async function vintage(year: number, survey: "acs5" | "acs1", level: "tract" | "county") {
+/** The city as a Census place: its 1-year estimates are published whole where a small county's are withheld. */
+export const NYC_PLACE = "3651000";
+
+async function vintage(year: number, survey: "acs5" | "acs1", level: "tract" | "county" | "city") {
   const key = config.census.apiKey;
   if (!key) throw new Error("set CENSUS_API_KEY (the Data API refuses keyless calls)");
   const dir = paths.raw("acs", String(year), survey);
@@ -226,7 +229,10 @@ async function vintage(year: number, survey: "acs5" | "acs1", level: "tract" | "
   const reads = new Map<string, Read>();
   const pops = new Map<string, EM>();
   const counties = NYC_COUNTIES.map((c) => c.slice(2));
-  const where = level === "tract" ? counties.map((c) => [`tract-${c}`, `for=tract:*&in=state:36%20county:${c}`] as const) : [["county", `for=county:${counties.join(",")}&in=state:36`] as const];
+  const where =
+    level === "tract" ? counties.map((c) => [`tract-${c}`, `for=tract:*&in=state:36%20county:${c}`] as const)
+    : level === "city" ? [["city", `for=place:${NYC_PLACE.slice(2)}&in=state:36`] as const]
+    : [["county", `for=county:${counties.join(",")}&in=state:36`] as const];
   for (const [name, w] of where) {
     const t = await cached(dir, `${TABLE.toLowerCase()}-${name}.json`, `${base}?get=group(${TABLE})&${w}&${k}`);
     for (const [id, r] of parseApi(t as unknown[][], lines)) reads.set(id, r);
@@ -324,15 +330,18 @@ export async function buildBirthplace() {
     log(`birthplace: no ${BIRTH_THEN} vintage (${(e as Error).message}); publishing without change`);
   }
 
-  // Year by year for the city and boroughs (1-year estimates; counties only).
+  // Year by year for the city and boroughs (1-year estimates). The Bureau withholds a 1-year table for
+  // a county whose sample is too small (Staten Island most years, the Bronx in some), so the city is
+  // read as a place, whole, and a withheld borough is null.
   const series: { year: number; borough: Record<string, PlaceRow>; city: PlaceRow }[] = [];
   for (let y = BIRTH_FIRST_1YR; y <= BIRTH_YEAR; y++) {
     if (y === 2020) continue;
     try {
       const v = await vintage(y, "acs1", "county");
+      const cv = await vintage(y, "acs1", "city");
       const yIndex = new Map([...index].filter(([k]) => v.lines.some((l) => l.key === k)));
-      const city = placeRow(rollUp(v.reads, () => [["nyc", 1]]).get("nyc"), rollPop(v.pops, () => [["nyc", 1]]).get("nyc"), yIndex);
-      if (!city) continue;
+      const city = placeRow(cv.reads.get(NYC_PLACE), cv.pops.get(NYC_PLACE), yIndex);
+      if (!city || city.fb[0] == null) throw new Error("no city total");
       const borough = Object.fromEntries([...v.reads].flatMap(([k, r]) => { const row = placeRow(r, v.pops.get(k), yIndex); return row ? [[k, row]] : []; }));
       series.push({ year: y, borough, city });
     } catch (e) {

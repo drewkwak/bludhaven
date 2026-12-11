@@ -94,3 +94,9 @@ describe("reads", () => {
     expect(up.get("n2")?.get("total")).toEqual([25, 20]);
   });
 });
+
+test("the city read as a place", () => {
+  const lines = linesOf({ B05006_001E: { label: "Estimate!!Total:" }, B05006_002E: { label: "Estimate!!Total:!!Americas:!!Latin America:!!Caribbean:!!Haiti" } });
+  const got = parseApi([["B05006_001E", "B05006_001M", "B05006_002E", "B05006_002M", "state", "place"], ["3108115", "37484", "80000", "5000", "36", "51000"]], lines);
+  expect(got.get("3651000")?.get("total")).toEqual([3108115, 37484]);
+});
