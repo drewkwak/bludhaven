@@ -146,6 +146,7 @@ const PAGES: Record<string, { label: string; href?: string }> = {
   "/donate": { label: "Donate", href: "/donate" },
   "/suggest": { label: "Suggest a change", href: "/suggest" },
   "/privacy": { label: "Privacy", href: "/privacy" },
+  "/accessibility": { label: "Accessibility", href: "/accessibility" },
   other: { label: "Other pages" },
 };
 

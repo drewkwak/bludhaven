@@ -48,6 +48,7 @@ test.describe("axe", () => {
     ["the donate page", "/donate"],
     ["the benefits checkup", "/benefits"],
     ["a Spanish building page", `/es/b/${LOT.bbl}`],
+    ["the accessibility page", "/accessibility"],
   ];
   /** Waits for the page to settle the way its kind needs. */
   async function ready(page: Page, path: string) {
