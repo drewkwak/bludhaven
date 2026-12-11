@@ -43,7 +43,7 @@ body{margin:0;font:1.1875rem/1.58 var(--sans);background:color-mix(in oklab,#f4e
 a{color:inherit;text-decoration-color:rgba(29,26,23,.35);text-underline-offset:3px}
 @media (hover:hover) and (pointer:fine){a:hover{text-decoration-color:var(--cold)}}
 b,strong{font-weight:600}
-.warm{color:var(--warm)} .cold{color:var(--cold)}
+.warm{color:var(--warm)} .cold{color:#266595}
 :focus-visible{outline:2px solid var(--cold);outline-offset:3px}
 
 .top{display:flex;justify-content:space-between;align-items:center;padding:22px clamp(20px,3.4vw,48px);position:relative;z-index:2}
@@ -167,7 +167,7 @@ html.js .steps .step{visibility:hidden}
 #tip b{display:block;font:800 1.0625rem var(--disp);text-transform:uppercase;letter-spacing:.03em;margin-bottom:4px}
 #tip .row{display:block;color:var(--ink2)}
 #tip i{font-style:normal;font:800 1rem var(--disp);color:var(--ink)}
-#tip i.cold{color:var(--cold)} #tip i.warm{color:var(--warm)}
+#tip i.cold{color:#266595} #tip i.warm{color:var(--warm)}
 #tip a{display:flex;align-items:center;min-height:44px;margin-top:4px;font-weight:600;color:var(--cold);text-decoration:none}
 .legend{position:absolute;right:clamp(16px,3vw,40px);bottom:22px;margin:0;font:500 0.8125rem var(--disp);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);text-align:right;line-height:1.7}
 .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:0}
@@ -239,12 +239,15 @@ html.js .steps .step{visibility:hidden}
 @media (max-width:860px) and (orientation:landscape){#map-stage::after{top:0;bottom:0;right:auto;width:46vw;height:auto;background:linear-gradient(to right,color-mix(in oklab,#f4e3cd,#e2edf5 var(--cool,0%)) 60%,transparent)}}
 @media (max-height:520px){.caps{width:320px}.caps .card{font-size:0.9375rem;max-height:84svh;overflow:auto}#map-stage .caps .card b{font-size:1.25rem}.caps .card::before{padding-bottom:6px;margin-bottom:8px}}
 
+
+/* The story's landmark only: it draws no box of its own. */
+main{display:contents}
 </style>
 </head>
 <body>
 <header class="top"><a href="/" aria-label="Pier home"><svg class="logo" viewBox="0 0 103.91 32" role="img" aria-label="Pier"><path d="M3 7h26v3.6h-26ZM6 10.6h3.6v8.4h-3.6ZM14.2 10.6h3.6v8.4h-3.6ZM22.4 10.6h3.6v8.4h-3.6ZM45.24 4.97h3.56v22.07h-3.56ZM48.81 4.97h11v3.56h-11ZM56.24 8.53h3.56v6.11h-3.56ZM48.81 14.64h11v3.56h-11ZM64.05 4.97h3.56v22.07h-3.56ZM71.86 4.97h3.56v22.07h-3.56ZM75.42 4.97h9.68v3.56h-9.68ZM75.42 14.22h7.29v3.56h-7.29ZM75.42 23.47h9.68v3.56h-9.68ZM89.35 4.97h3.56v22.07h-3.56ZM92.91 4.97h11v3.56h-11ZM100.35 8.53h3.56v6.11h-3.56ZM92.91 14.64h11v3.56h-11ZM95.46 18.21H99.56L103.91 27.03H99.81Z" fill="#1d1a17"/><path d="M6 21.4h3.6v2.6h-3.6ZM14.2 21.4h3.6v4.6h-3.6ZM22.4 21.4h3.6v6.6h-3.6Z" fill="#1d1a17" opacity=".5"/><path d="M1.5 19h29v2.4h-29Z" fill="#2a6c9e"/></svg></a><time datetime="2026-12-09">Dec. 9, 2026</time></header>
 
-<section id="hero">
+<main><section id="hero">
   <div class="hero-t">
     <div><p class="kick">Pier analysis</p><h1>New York’s climate law aimed for efficient buildings. Where energy use fell, no&#8209;heat complaints <span class="cold">jumped&nbsp;75%</span></h1></div>
     <div class="d-only">
@@ -435,6 +438,7 @@ html.js .steps .step{visibility:hidden}
   </div>
 </section>
 
+</main>
 <footer><a href="/" aria-label="Pier home"><svg class="logo" viewBox="0 0 103.91 32" role="img" aria-label="Pier"><path d="M3 7h26v3.6h-26ZM6 10.6h3.6v8.4h-3.6ZM14.2 10.6h3.6v8.4h-3.6ZM22.4 10.6h3.6v8.4h-3.6ZM45.24 4.97h3.56v22.07h-3.56ZM48.81 4.97h11v3.56h-11ZM56.24 8.53h3.56v6.11h-3.56ZM48.81 14.64h11v3.56h-11ZM64.05 4.97h3.56v22.07h-3.56ZM71.86 4.97h3.56v22.07h-3.56ZM75.42 4.97h9.68v3.56h-9.68ZM75.42 14.22h7.29v3.56h-7.29ZM75.42 23.47h9.68v3.56h-9.68ZM89.35 4.97h3.56v22.07h-3.56ZM92.91 4.97h11v3.56h-11ZM100.35 8.53h3.56v6.11h-3.56ZM92.91 14.64h11v3.56h-11ZM95.46 18.21H99.56L103.91 27.03H99.81Z" fill="#1d1a17"/><path d="M6 21.4h3.6v2.6h-3.6ZM14.2 21.4h3.6v4.6h-3.6ZM22.4 21.4h3.6v6.6h-3.6Z" fill="#1d1a17" opacity=".5"/><path d="M1.5 19h29v2.4h-29Z" fill="#2a6c9e"/></svg></a><a href="/stories" data-reload>All stories</a></footer>
 <script>(() => {
 "use strict";

@@ -293,7 +293,7 @@ const s = stylex.create({
   well: { flex: "1 1 0", minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center",
     height: { default: `calc(${space.s8} + 2 * ${space.s1})`, [media.phone]: layout.touch }, paddingInline: space.s3,
     backgroundColor: color.well, borderRadius: shape.radiusMd,
-    boxShadow: { default: `inset 0 0 0 1px ${color.edge}`, ":focus-within": `inset 0 0 0 1px ${color.edge2}` } },
+    boxShadow: { default: `inset 0 0 0 1px ${color.edge}`, ":focus-within": `inset 0 0 0 ${shape.focus} ${color.ice}` } },
   form: { display: "flex", alignItems: "center", gap: "10px", minWidth: 0, height: "100%" },
   kbd: { fontSize: t.xs, fontWeight: t.w500, color: color.fg3, flexShrink: 0, display: { default: "inline", [media.noHover]: "none" } },
   input: { flex: 1, minWidth: 0, alignSelf: "stretch", borderWidth: 0, backgroundColor: "transparent", outline: "none", color: color.fg, padding: 0, fontSize: { default: t.md, [media.phone]: t.touchInput },
