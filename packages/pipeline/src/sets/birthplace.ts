@@ -22,6 +22,8 @@ export const TABLE = "B05006";
 /** Continents and parts of the world as B05006 names them: never a country. */
 const REGION_RE =
   /^(Europe|Asia|Africa|Oceania|Americas|Latin America|Northern America|Caribbean|Central America|South America|(Northern|Western|Southern|Eastern|Middle|South Central|South Eastern|Central) (Europe|Asia|Africa)|Australia and New Zealand Subregion|Melanesia|Micronesia|Polynesia)$/i;
+/** Countries read as their parts. */
+const SPLIT_RE = /^China$/;
 /** A remainder line ("Other Caribbean", "Other Eastern Asia, n.e.c."): people the table names no country for. */
 const OTHER_RE = /^Other\b|\bn\.e\.c\.?/i;
 
@@ -37,7 +39,7 @@ export function pathOf(label: string): string[] | null {
 export const countryKey = (name: string) =>
   name.replace(/\([^)]*\)/g, "").trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 /** "United Kingdom (inc. Crown Dependencies)" -> "United Kingdom". */
-const cleanName = (name: string) => name.replace(/\s*\([^)]*\)/g, "").trim();
+const cleanName = (name: string) => name.replace(/\s*\([^)]*\)/g, "").replace(/^China, excluding Hong Kong and Taiwan$/, "China").trim();
 
 export interface Line {
   /** The variable's line number, "001". */
@@ -58,6 +60,16 @@ export interface Line {
 export function linesOf(labels: Record<string, { label: string }>): Line[] {
   const out: Line[] = [];
   const re = new RegExp(`^${TABLE}_(\\d{3})E$`);
+  // A split country's own line, when the table also has its parts.
+  const splits = new Set(
+    Object.entries(labels).flatMap(([v, { label }]) => {
+      const m = re.exec(v), p = m ? pathOf(label) : null;
+      const i = p ? p.findIndex((x) => !REGION_RE.test(x)) : -1;
+      if (!m || !p || i < 0 || i !== p.length - 1 || !SPLIT_RE.test(cleanName(p[i]!))) return [];
+      const has = Object.values(labels).some((x) => { const q = pathOf(x.label); return !!q && q.length === p.length + 1 && q[i] === p[i]; });
+      return has ? [m[1]!] : [];
+    }),
+  );
   for (const [v, { label }] of Object.entries(labels)) {
     const m = re.exec(v);
     if (!m) continue;
@@ -67,9 +79,12 @@ export function linesOf(labels: Record<string, { label: string }>): Line[] {
       out.push({ line: m[1]!, kind: "total", key: "total", name: "Total", region: "" });
       continue;
     }
-    const i = p.findIndex((x) => !REGION_RE.test(x));
-    // A region's own line (Asia, Eastern Asia), or a country's part (Hong Kong under China): not read.
-    if (i < 0 || i !== p.length - 1) continue;
+    let i = p.findIndex((x) => !REGION_RE.test(x));
+    // China is read as its three parts (China excluding Hong Kong and Taiwan, Hong Kong, Taiwan),
+    // which New Yorkers name apart; every other country whole.
+    if (i >= 0 && SPLIT_RE.test(cleanName(p[i]!)) && p.length > i + 1) i += 1;
+    // A region's own line (Asia, Eastern Asia), or a country's part (England under the UK): not read.
+    if (i < 0 || i !== p.length - 1 || (SPLIT_RE.test(cleanName(p[i]!)) && splits.has(m[1]!))) continue;
     const region = p[0] === "Americas" ? (p[1] ?? "Americas") : p[0]!;
     const name = cleanName(p[i]!);
     if (OTHER_RE.test(name)) out.push({ line: m[1]!, kind: "other", key: `other-${countryKey(p[i - 1] ?? region)}`, name, region });

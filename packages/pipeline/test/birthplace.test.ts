@@ -14,6 +14,9 @@ const LABELS: Record<string, { label: string }> = {
   B05006_008E: { label: "Estimate!!Total:!!Asia:!!Eastern Asia:" },
   B05006_009E: { label: "Estimate!!Total:!!Asia:!!Eastern Asia:!!China:" },
   B05006_010E: { label: "Estimate!!Total:!!Asia:!!Eastern Asia:!!China:!!Hong Kong" },
+  B05006_010aE: { label: "not a line" },
+  B05006_020E: { label: "Estimate!!Total:!!Asia:!!Eastern Asia:!!China:!!China, excluding Hong Kong and Taiwan" },
+  B05006_021E: { label: "Estimate!!Total:!!Asia:!!Eastern Asia:!!China:!!Taiwan" },
   B05006_011E: { label: "Estimate!!Total:!!Asia:!!South Central Asia:" },
   B05006_012E: { label: "Estimate!!Total:!!Asia:!!South Central Asia:!!Bangladesh" },
   B05006_013E: { label: "Estimate!!Total:!!Americas:" },
@@ -39,16 +42,21 @@ describe("B05006 lines", () => {
       ["total", "total"],
       ["country", "united-kingdom"],
       ["other", "other-northern-europe"],
-      ["country", "china"],
+      ["country", "hong-kong"],
       ["country", "bangladesh"],
       ["country", "dominican-republic"],
       ["country", "canada"],
       ["country", "south-africa"],
+      ["country", "china"],
+      ["country", "taiwan"],
     ]);
+    // An older table with China whole and no parts reads China.
+    const old = linesOf({ B05006_001E: { label: "Estimate!!Total" }, B05006_002E: { label: "Estimate!!Total!!Asia!!Eastern Asia!!China" } });
+    expect(old.map((l) => l.key)).toEqual(["total", "china"]);
     expect(lines.find((l) => l.key === "united-kingdom")?.name).toBe("United Kingdom");
     expect(lines.find((l) => l.key === "dominican-republic")?.region).toBe("Latin America");
     expect(lines.find((l) => l.key === "canada")?.region).toBe("Northern America");
-    expect(lines.find((l) => l.key === "china")?.region).toBe("Asia");
+    expect(lines.find((l) => l.key === "china")).toMatchObject({ region: "Asia", name: "China" });
   });
 
   test("keys", () => {
@@ -64,16 +72,16 @@ describe("reads", () => {
   const row = (tract: string, vals: number[]) => ["x", ...vals.flatMap((v) => [String(v), String(Math.round(v / 2))]), "36", "005", tract];
 
   test("API rows to tracts, a negative sentinel to null", () => {
-    const got = parseApi([head, row("000100", [100, 10, 5, 20, 30, 25, 6, 4]), row("000200", [-666666666, 0, 0, 0, 0, 0, 0, 0])], lines);
+    const got = parseApi([head, row("000100", [100, 10, 5, 2, 30, 25, 6, 4, 15, 3]), row("000200", [-666666666, 0, 0, 0, 0, 0, 0, 0, 0, 0])], lines);
     expect(got.get("36005000100")?.get("total")).toEqual([100, 50]);
     expect(got.get("36005000100")?.get("dominican-republic")).toEqual([25, 13]);
     expect(got.get("36005000200")?.get("total")).toEqual([null, null]);
   });
 
   test("countries and remainders close on the total", () => {
-    const r: Read = new Map([["total", [100, 50]], ["united-kingdom", [10, 1]], ["other-northern-europe", [5, 1]], ["china", [20, 1]], ["bangladesh", [30, 1]], ["dominican-republic", [25, 1]], ["canada", [6, 1]], ["south-africa", [4, 1]]]);
+    const r: Read = new Map([["total", [100, 50]], ["united-kingdom", [10, 1]], ["other-northern-europe", [5, 1]], ["hong-kong", [2, 1]], ["china", [15, 1]], ["taiwan", [3, 1]], ["bangladesh", [30, 1]], ["dominican-republic", [25, 1]], ["canada", [6, 1]], ["south-africa", [4, 1]]]);
     expect(closure(r, lines)).toBe(0);
-    r.set("china", [0, 1]);
+    r.set("bangladesh", [10, 1]);
     expect(closure(r, lines)).toBe(0.2);
   });
 
