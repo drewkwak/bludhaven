@@ -41,17 +41,41 @@ test.describe("axe", () => {
     ["the places list", "/places"],
     ["a neighborhood page", "/n/BK0302"],
     ["a 404", "/no/such/page"],
+    ["a building page", `/b/${LOT.bbl}`],
+    ["a restaurant page", "/biz/90000001"],
+    ["a story", "/s/building-sales-and-construction"],
+    ["the heat story", "/s/less-fuel-colder-apartments"],
+    ["the donate page", "/donate"],
+    ["the benefits checkup", "/benefits"],
+    ["a Spanish building page", `/es/b/${LOT.bbl}`],
+    ["the accessibility page", "/accessibility"],
   ];
+  /** Waits for the page to settle the way its kind needs. */
+  async function ready(page: Page, path: string) {
+    // The workspace's map starts on intent; the table view covers it, so wait for the table instead.
+    if (path.includes("view=table")) await expect(page.getByRole("table", { name: /areas$/ })).toBeVisible();
+    // Beside the guide the map is the Skyline picture, which starts no live map.
+    else if (path === "/") await expect(page.getByRole("region", { name: "Start here" })).toBeVisible();
+    else if (path.startsWith("/?")) await mapReady(page);
+    else if (!path.startsWith("/no/")) await quiet(page);
+  }
   for (const [name, path] of PAGES)
     test(`${name} has no violations`, async ({ page }) => {
       await open(page, path);
-      // The workspace's map starts on intent; the table view covers it, so wait for the table instead.
-      if (path.includes("view=table")) await expect(page.getByRole("table", { name: /areas$/ })).toBeVisible();
-      // Beside the guide the map is the Skyline picture, which starts no live map.
-      else if (path === "/") await expect(page.getByRole("region", { name: "Start here" })).toBeVisible();
-      else if (!path.startsWith("/no/") && !/^\/(catalog|places|n\/)/.test(path)) await mapReady(page);
+      await ready(page, path);
       expect(await axe(page)).toEqual([]);
     });
+
+  // Every color is a light-dark() token, so contrast is checked in the light theme too.
+  test.describe("in the light theme", () => {
+    test.use({ colorScheme: "light" });
+    for (const [name, path] of PAGES.filter(([, p]) => !p.startsWith("/?") || p === "/?explore=1"))
+      test(`${name} has no violations`, async ({ page }) => {
+        await open(page, path);
+        await ready(page, path);
+        expect(await axe(page)).toEqual([]);
+      });
+  });
 
   test("an Ask answer has no violations", async ({ page }) => {
     await open(page, "/?explore=1");
@@ -178,6 +202,22 @@ test.describe("a touch phone", () => {
     }
     await expect(dossier.getByRole("button", { name: "Collapse", exact: true })).toBeVisible();
     await expect(page.locator(":focus")).toBeInViewport();
+  });
+});
+
+// Anything that keeps moving on its own for more than five seconds can be stopped (WCAG 2.2.2).
+test.describe("moving pictures", () => {
+  test.use({ reducedMotion: "no-preference" });
+  test("the donate page's turning statue has a pause button", async ({ page }) => {
+    await open(page, "/donate");
+    await page.getByRole("button", { name: "Pause" }).click();
+    await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
+    // Paused means still: the drawing stops changing, shimmer and all.
+    const frame = () => page.evaluate(() => document.querySelector("canvas")?.toDataURL());
+    await page.waitForTimeout(300);
+    const first = await frame();
+    await page.waitForTimeout(800);
+    expect(await frame()).toBe(first);
   });
 });
 

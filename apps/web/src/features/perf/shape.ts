@@ -41,7 +41,7 @@ export const isRobot = (ua: string) => /Chrome-Lighthouse|HeadlessChrome|PTST|Go
 const KNOWN = new Set([
   "/", "/places", "/catalog", "/compare", "/stories", "/privacy", "/park", "/restaurant-grades", "/rent-stabilized", "/building-violations",
   "/priority-streets",
-  "/benefits", "/donate", "/suggest",
+  "/benefits", "/donate", "/suggest", "/accessibility",
 ]);
 
 /** The route's shape: the Spanish site's pages count as their English page; a business page is /biz. */

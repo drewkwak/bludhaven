@@ -521,7 +521,7 @@ const s = stylex.create({
     backgroundColor: color.well,
     borderWidth: "1px",
     borderStyle: "solid",
-    borderColor: { default: color.edge2, ":focus-within": color.fg3 },
+    borderColor: { default: color.edge2, ":focus-within": color.ice },
     borderRadius: shape.radiusMd,
     paddingInlineStart: space.s3,
     paddingInlineEnd: space.s2,

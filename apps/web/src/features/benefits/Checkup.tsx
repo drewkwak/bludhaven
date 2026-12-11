@@ -329,12 +329,14 @@ export function Checkup() {
       </section>
 
       <section {...stylex.props(s.results, view !== "results" && s.phoneHidden)}>
-        <dl {...stylex.props(s.strip)}>
-          <Stat label={m.benefits_likely()} value={count("likely")} tone={s.better} />
-          <Stat label={m.benefits_maybe()} value={count("maybe")} tone={s.typical} />
-          <Stat label={m.benefits_unlikely()} value={count("unlikely")} />
+        <div {...stylex.props(s.strip)}>
+          <dl {...stylex.props(s.stats)}>
+            <Stat label={m.benefits_likely()} value={count("likely")} tone={s.better} />
+            <Stat label={m.benefits_maybe()} value={count("maybe")} tone={s.typical} />
+            <Stat label={m.benefits_unlikely()} value={count("unlikely")} />
+          </dl>
           <p {...stylex.props(s.estimate)}>{m.benefits_estimate()}</p>
-        </dl>
+        </div>
         <div role="tablist" {...stylex.props(s.tabs)}>
           {AREAS.map(([a, label]) => {
             const n = a === "all" ? results.length : results.filter((r) => P[r.program.id].area === a).length;
@@ -724,6 +726,7 @@ const s = stylex.create({
 
   results: { display: "flex", flexDirection: "column", minWidth: 0, minHeight: 0, backgroundColor: color.panel, borderRadius: { default: shape.radiusLg, [media.phone]: 0 }, boxShadow: { default: depth.pane, [media.phone]: null }, overflow: "hidden" },
   strip: { display: { default: "flex", [media.phone]: "none" }, margin: 0, flex: "none", ...hair },
+  stats: { display: "flex", margin: 0 },
   stat: {
     paddingBlock: space.s3, paddingInline: space.s6, minWidth: "150px",
   },
