@@ -375,6 +375,7 @@ const ARTICLE: Record<string, { en: string; es: string }> = {
 export function countryIn(set: Pick<BirthplaceSet, "countries">, i: number, locale: string): string {
   const name = countryName(set, i, locale);
   const a = ARTICLE[set.countries[i]?.key ?? ""];
-  const the = a === undefined ? "" : locale.startsWith("es") ? a.es : a.en;
+  if (a === undefined) return name;
+  const the = locale.startsWith("es") ? a.es : a.en;
   return the === "" ? name : `${the} ${name}`;
 }
