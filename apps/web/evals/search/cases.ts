@@ -357,6 +357,15 @@ export const CASES: Case[] = [
   trend("heat complaints in brooklyn 2019 to 2025", "trend", "heat|311|hpd", "brooklyn"),
   trend("noise complaints in astoria from 2020 to 2024", "trend", "311x|noise", "astoria"),
   trend("collisions since 2019", "trend", "collision"),
+  // Where New Yorkers born abroad were born, by neighborhood (lib/birthplace).
+  rank("where do dominicans live", "rank", "birthplace:dominican-republic"),
+  rank("bangladeshi neighborhoods", "rank", "birthplace:bangladesh"),
+  rank("where do people from jamaica live", "rank", "birthplace:jamaica"),
+  rank("chinese immigrants in queens", "rank", "birthplace:china", "queens"),
+  rank("haitians in flatbush", "rank", "birthplace:haiti", "flatbush"),
+  rank("immigrants in jackson heights", "rank", "birthplace:all", "jackson heights"),
+  rank("where do new yorkers come from", "rank", "birthplace:all"),
+  rank("foreign born population by neighborhood", "rank", "birthplace:all"),
   // Hate crimes by precinct, a motive named or not (lib/hate).
   rank("asian hate crimes", "rank", "hate"),
   rank("hate crimes in queens", "rank", "hate", "queens"),

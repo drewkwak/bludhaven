@@ -15,6 +15,7 @@ export const COVERAGE: Record<string, Coverage> = {
   asp: { searches: ["alternate side parking", "street cleaning near stuyvesant town tomorrow"] },
   bedbugs: { searches: ["bedbugs in bed-stuy", "bedbugs at 1 stuyvesant oval"] },
   broadband: { searches: ["what internet can I get", "is there fiber"] },
+  birthplace: { searches: ["where do dominicans live", "bangladeshi neighborhoods", "immigrants in jackson heights"] },
   bikelanes: { searches: ["bike lanes"] },
   businesses: { searches: ["smoke shops in bed-stuy", "laundromats in astoria", "car washes in queens"] },
   cannabis: { searches: ["cannabis dispensaries in manhattan"] },

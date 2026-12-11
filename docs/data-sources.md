@@ -44,6 +44,7 @@ health.data.ny.gov under those portals' terms; each one's link is in
 | Source | Used for | Licence and attribution |
 | --- | --- | --- |
 | U.S. Census Bureau: ACS 5-year and 1-year (B25064), Census 2000 SF3 (H063) | Median gross rent | Public domain |
+| U.S. Census Bureau: ACS place of birth for the foreign-born population (B05006), 5-year by tract and 1-year for the city, via the Data API | Where New Yorkers born abroad were born, by neighborhood (`birthplace` set) | Public domain |
 | NYC Housing and Vacancy Survey (Census Bureau) | Median gross rent, sub-boroughs | Public domain |
 | BLS CPI-U, New York-Newark-Jersey City | Inflation adjustment | Public domain |
 | NYC Department of City Planning: 2020 census tracts, borough boundaries, NTAs (NYC Open Data) | Map shapes | Free to reuse; attribution requested |
