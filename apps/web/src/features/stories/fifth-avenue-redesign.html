@@ -186,6 +186,9 @@ footer .fl{display:flex;gap:20px}
 .yours li a:focus{color:var(--paint);outline:none}
 @media (hover:hover) and (pointer:fine){.yours li a:hover{color:var(--paint)}}
 .yours li span{color:var(--ink3)}
+
+/* The story's landmark only: it draws no box of its own. */
+main{display:contents}
 </style>
 </head>
 <body>
@@ -211,7 +214,7 @@ footer .fl{display:flex;gap:20px}
   </div>
   <button class="skip" id="skip" type="button">Skip</button>
 </header>
-<p class="credit">Fifth Avenue at 50th and 51st Streets. Aerial: NYC OTI orthophotos, 2024. The plan view is our illustration made from that photo, not a city rendering; the layout is approximate.</p>
+<main><p class="credit">Fifth Avenue at 50th and 51st Streets. Aerial: NYC OTI orthophotos, 2024. The plan view is our illustration made from that photo, not a city rendering; the layout is approximate.</p>
 
 <div class="dekrow">
   <p class="dek">The city released its $419 million plan for the 20 blocks from Bryant Park to Central Park on Thursday. Buses keep their lanes, cyclists get one, sidewalks get wider. On this stretch last December, walking was faster than the bus.</p>
@@ -332,6 +335,7 @@ footer .fl{display:flex;gap:20px}
 </article>
 
 
+</main>
 <footer><a href="/" aria-label="Pier home"><svg class="logo" viewBox="0 0 103.91 32" role="img" aria-label="Pier"><path d="M3 7h26v3.6h-26ZM6 10.6h3.6v8.4h-3.6ZM14.2 10.6h3.6v8.4h-3.6ZM22.4 10.6h3.6v8.4h-3.6ZM45.24 4.97h3.56v22.07h-3.56ZM48.81 4.97h11v3.56h-11ZM56.24 8.53h3.56v6.11h-3.56ZM48.81 14.64h11v3.56h-11ZM64.05 4.97h3.56v22.07h-3.56ZM71.86 4.97h3.56v22.07h-3.56ZM75.42 4.97h9.68v3.56h-9.68ZM75.42 14.22h7.29v3.56h-7.29ZM75.42 23.47h9.68v3.56h-9.68ZM89.35 4.97h3.56v22.07h-3.56ZM92.91 4.97h11v3.56h-11ZM100.35 8.53h3.56v6.11h-3.56ZM92.91 14.64h11v3.56h-11ZM95.46 18.21H99.56L103.91 27.03H99.81Z" fill="#f1efe9"/><path d="M6 21.4h3.6v2.6h-3.6ZM14.2 21.4h3.6v4.6h-3.6ZM22.4 21.4h3.6v6.6h-3.6Z" fill="#f1efe9" opacity=".5"/><path d="M1.5 19h29v2.4h-29Z" fill="#a9dcff"/></svg></a><span class="fl"><a href="#your-street">Look up your address</a><a href="/stories" data-reload>All stories</a></span></footer>
 
 <script>

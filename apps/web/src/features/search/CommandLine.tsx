@@ -746,7 +746,7 @@ const s = stylex.create({
     // with the Go capsule's: half the capsule's height plus the 4 px around it, drawn as round arcs
     // (a squircle corner never runs parallel to the capsule's half circle).
     backgroundColor: { default: color.well, [media.phone]: "transparent" }, borderRadius: WELL, cornerShape: "round",
-    boxShadow: { default: `inset 0 0 0 1px ${color.edge}`, ":focus-within": `inset 0 0 0 1px ${color.edge2}`, [media.phone]: null },
+    boxShadow: { default: `inset 0 0 0 1px ${color.edge}`, ":focus-within": `inset 0 0 0 ${shape.focus} ${color.ice}`, [media.phone]: null },
     marginBlock: 0, marginTop: { default: ABOVE, [media.phone]: 0 } },
   form: { display: "flex", alignItems: "center", gap: "10px", minWidth: 0, position: "relative",
     height: { default: LINE, [media.phone]: "auto" }, paddingInlineEnd: { default: space.s2, [media.phone]: 0 } },

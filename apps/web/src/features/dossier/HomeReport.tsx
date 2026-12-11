@@ -108,7 +108,8 @@ export function HeadlineList({ items }: { items: Headline[] }) {
                 <RouteBullets routes={h.routes} />
               </>
             ) : null}
-            <h3 {...stylex.props(s.title)}>{h.title}</h3>
+            {/* h2: the list opens a tab right under the page's h1, so its headlines are the next level (WCAG 1.3.1). */}
+            <h2 {...stylex.props(s.title)}>{h.title}</h2>
             <p {...stylex.props(s.p)}>{h.body}</p>
             <a
               href={localHref(h.href)}

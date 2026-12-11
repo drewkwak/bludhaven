@@ -253,6 +253,9 @@ footer{display:flex;justify-content:space-between;align-items:center;max-width:c
 .hook .ch{color:transparent;text-shadow:none;position:relative}
 .hook .ch.on{color:inherit;text-shadow:inherit}
 .hook .ch.cur::after{content:"";position:absolute;right:-3px;top:.12em;bottom:.08em;width:2px;background:var(--worse);animation:blink 1s steps(1) infinite}
+
+/* The story's landmark only: it draws no box of its own. */
+main{display:contents}
 </style>
 </head>
 <body>
@@ -282,7 +285,7 @@ footer{display:flex;justify-content:space-between;align-items:center;max-width:c
 </header>
 
 <!-- ================= 2. What happened on the block ================= -->
-<section class="scrolly" id="s1">
+<main><section class="scrolly" id="s1">
   <div class="sticky"><div class="stage scrim" id="m3stage"><div class="cap"></div>
     <canvas class="full" id="m3d"></canvas>
     <div class="lab on" id="m3a"><b>2625 Bedford Ave.</b><span id="m3as">One story. Sold for $3.99 million</span></div>
@@ -392,6 +395,7 @@ footer{display:flex;justify-content:space-between;align-items:center;max-width:c
   <h3>How we did this</h3>
   <p>We matched every paid sale (over $10,000) of a building with three or more apartments from 2018 to 2022 in the Department of Finance's sales records to the Department of Buildings' complaints. Each sale is compared with up to two buildings in the same borough that sold two to four years later, over the same calendar months. The 10 worst buildings account for under 7 percent of the rise. Data: DOF annualized sales, DOB complaints received, PLUTO, DOF tax bills. Aerial photos: NYC Office of Technology and Innovation.</p>
 </article>
+</main>
 <footer><svg class="logo" viewBox="0 0 103.91 32" role="img" aria-label="Pier"><path d="M3 7h26v3.6h-26ZM6 10.6h3.6v8.4h-3.6ZM14.2 10.6h3.6v8.4h-3.6ZM22.4 10.6h3.6v8.4h-3.6ZM45.24 4.97h3.56v22.07h-3.56ZM48.81 4.97h11v3.56h-11ZM56.24 8.53h3.56v6.11h-3.56ZM48.81 14.64h11v3.56h-11ZM64.05 4.97h3.56v22.07h-3.56ZM71.86 4.97h3.56v22.07h-3.56ZM75.42 4.97h9.68v3.56h-9.68ZM75.42 14.22h7.29v3.56h-7.29ZM75.42 23.47h9.68v3.56h-9.68ZM89.35 4.97h3.56v22.07h-3.56ZM92.91 4.97h11v3.56h-11ZM100.35 8.53h3.56v6.11h-3.56ZM92.91 14.64h11v3.56h-11ZM95.46 18.21H99.56L103.91 27.03H99.81Z" fill="var(--fg)"/><path d="M6 21.4h3.6v2.6h-3.6ZM14.2 21.4h3.6v4.6h-3.6ZM22.4 21.4h3.6v6.6h-3.6Z" fill="var(--fg)" opacity=".5"/><path d="M1.5 19h29v2.4h-29Z" fill="var(--ice)"/></svg><a href="/" style="color:inherit">Pier home</a></footer>
 
 <script>
