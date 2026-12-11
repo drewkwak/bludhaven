@@ -213,7 +213,7 @@ test.describe("moving pictures", () => {
     await page.getByRole("button", { name: "Pause" }).click();
     await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
     // Paused means still: the drawing stops changing, shimmer and all.
-    const frame = () => page.evaluate(() => document.querySelector("canvas")!.toDataURL());
+    const frame = () => page.evaluate(() => document.querySelector("canvas")?.toDataURL());
     await page.waitForTimeout(300);
     const first = await frame();
     await page.waitForTimeout(800);
