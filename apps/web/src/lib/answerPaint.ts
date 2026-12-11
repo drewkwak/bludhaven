@@ -32,7 +32,7 @@ export function paintBreaks(values: readonly number[], digits = 0): number[] {
  */
 export function paintFrame(p: Extract<PaintInput, { kind: "areas" }>): Frame & { shift: number } {
   const ids = Object.keys(p.values);
-  const breaks = paintBreaks(Object.values(p.values), p.digits ?? 0);
+  const breaks = p.breaks ?? paintBreaks(Object.values(p.values), p.digits ?? 0);
   const shift = CLASSES - breaks.length;
   const areas = ids.map((id) => {
     const v = p.values[id]!;

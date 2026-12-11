@@ -7,6 +7,7 @@ import { m as msg } from "../paraglide/messages.js";
 import { lineAsked } from "./subwayLine";
 import { yearRangeOf } from "./yearRange";
 import { hateAsked, hateQuery } from "./hate";
+import { birthAsked, birthQuery, withoutCountry } from "./birthplace";
 import { cuisineAsk, cuisineCat } from "./cuisines";
 import { MAX_SEL, serializeQuery, type EntityRef, type MeasureRef, type Query, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "./boot";
@@ -389,6 +390,16 @@ async function hateLocal(q: string, boot: Boot): Promise<Query | undefined> {
   const at: EntityRef[] = pl?.kind === "borough" ? [{ kind: "borough", id: pl.id }] : pl?.kind === "nta" || pl?.kind === "tract" ? pl.id.split("+").slice(0, 4).map((id) => ({ kind: pl.kind as "nta" | "tract", id })) : [];
   return hateQuery(q, at);
 }
+/** "Where do Dominicans live", "immigrants in Jackson Heights": the birthplace set, for the borough or neighborhoods named (lib/birthplace). */
+async function birthLocal(q: string, boot: Boot): Promise<Query | undefined> {
+  if (!birthAsked(q)) return undefined;
+  const geo = await loadManifest(boot.root, boot.datasets, "geo");
+  // The country comes out first: "people from Jamaica" is not Jamaica, Queens.
+  const p = geo?.files?.places ? parseQuestion(withoutCountry(q), await loadPlaces(geo)) : undefined;
+  const pl = p?.place;
+  if (pl?.kind === "borough") return birthQuery(q, [{ kind: "borough", id: pl.id }]);
+  return birthQuery(q, pl?.kind === "nta" ? pl.id.split("+").slice(0, 4).map((id) => ({ kind: "nta" as const, id })) : []);
+}
 /** The building a question names inside it (lib/buildingByName), read with the places' own names. */
 async function namedInside(q: string, boot: Boot): Promise<{ bbl: string; name: string } | undefined> {
   const geo = await loadManifest(boot.root, boot.datasets, "geo");
@@ -758,6 +769,7 @@ const GATED: readonly (readonly [datasets: readonly string[], test: (q: string) 
   [["alpr"], (q) => cameraQuery(q, { sel: [], focus: undefined })],
   [["environment"], environmentQuery],
   [["trees"], shareQuery],
+  [["birthplace"], birthAsked],
   [["precincts", "acs"], hateAsked],
   [["precincts", "acs"], precinctQuery],
   [["crimetypes"], crimeKindsAsked],
@@ -1198,6 +1210,8 @@ async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focu
   if (env) return { kind: "query", query: env };
   const shq = c.boot.root.datasets.trees ? shareQuery(q) : undefined;
   if (shq) return { kind: "query", query: shq };
+  const bpq = c.boot.root.datasets.birthplace ? await birthLocal(q, c.boot).catch(() => undefined) : undefined;
+  if (bpq) return { kind: "query", query: bpq };
   const hq2 = c.boot.root.datasets.precincts && c.boot.root.datasets.acs ? await hateLocal(q, c.boot).catch(() => undefined) : undefined;
   if (hq2) return { kind: "query", query: hq2 };
   const pq = c.boot.root.datasets.precincts && c.boot.root.datasets.acs ? precinctQuery(q) : undefined;

@@ -19,6 +19,11 @@ export type PaintInput =
       high: string;
       low: string;
       digits?: number;
+      /**
+       * The class cuts, ascending, when quantiles would hide the answer: a share concentrated in a
+       * few places reads better on cuts that halve down from the top. Quantiles when left out.
+       */
+      breaks?: number[];
       /** The values are dollars (median income, rent): the legend writes "$38.4k", not "38403". */
       money?: boolean;
       /**
