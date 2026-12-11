@@ -214,12 +214,10 @@ export function placeCard(v: PlaceView): Card {
 }
 
 export const DEFAULT_CARD: Card = {
-  kicker: "400+ city datasets",
-  title: "The city, on one map",
-  sub: "Any address, block, neighborhood or business",
-  facts: [
-    { tag: "Ask", text: "Plain questions, answered from the city's own records", tone: "typical" },
-    { tag: "Map", text: "Live trains, street cleaning, 311, flood risk and sun in 3D", tone: "typical" },
-  ],
+  kicker: "",
+  // No break inside "block by block": the title wraps after the comma.
+  title: "New York City, block\u00a0by\u00a0block.",
+  sub: "",
+  facts: [],
   map: { at: null, nta: [] },
 };

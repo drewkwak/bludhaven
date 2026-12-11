@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { buildingCard, compareCard, FACT_MAX, line, pickFacts, placeCard, type Fact } from "../src/card";
-import { factsThatFit, ground, project, view } from "../src/render";
+import { factsThatFit, project, view } from "../src/render";
 import type { BuildingView, PlaceView } from "../../web/src/features/dossier/types";
 
 const m = (y: number, mo = 1) => (y - 2000) * 12 + mo - 1;
@@ -79,13 +79,13 @@ describe("share cards", () => {
     expect(JSON.stringify(c)).not.toMatch(/OVAL LLC|OWNER LP/);
   });
 
-  test("the map puts the place right of the pane, and the pane keeps clear of the apps' caption band", () => {
+  test("the map puts the place right of the words, and the words keep clear of the apps' caption band", () => {
     const at: [number, number] = [-73.985712, 40.748451];
     const v = view({ kicker: "", title: "x", sub: "", facts: [], map: { at, nta: [] } });
-    const [gx, gy] = ground(project(at));
+    const [gx, gy] = project(at);
     const k = 630 / v.h;
     expect((gx - v.x) * k).toBeCloseTo(900, 0);
-    expect((gy - v.y) * k).toBeCloseTo(300, 0);
+    expect((gy - v.y) * k).toBeCloseTo(320, 0);
     const long = { tag: "t", text: "x ".repeat(36), tone: "typical" as const };
     const card = { kicker: "", title: "A very long building name that wraps", sub: "", facts: [long, long], map: { at, nta: [] } };
     expect(factsThatFit(card).length).toBe(1);
