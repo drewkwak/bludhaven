@@ -70,10 +70,11 @@ export default function LibertyStage({ label }: { label: string }) {
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
       last = now;
       if (!seen || !scene) return;
+      // Paused: nothing moves, not even her shimmer, until she is dragged or played again.
+      if (pausedRef.current && held === undefined) return;
       // After a drag, the turn eases back up to its steady pace.
       if (held === undefined) {
         spin += (SPIN - spin) * Math.min(1, dt * 1.5);
-        if (pausedRef.current) spin = 0;
         yaw += spin * dt;
       }
       drawHolo(ctx, scene, { w, h, yaw, pitch: PITCH }, ink, (now - t0) / 1000);
