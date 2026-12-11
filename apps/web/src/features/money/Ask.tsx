@@ -36,28 +36,24 @@ export function DonateCard({ sx }: { sx?: StyleXStyles }) {
         <i aria-hidden="true" {...stylex.props(s.dot)} />
         {m.money_ask_title(brand)}
       </h2>
-      <p {...stylex.props(s.p, s.indent)}>{m.money_ask_line()}</p>
-      <div {...stylex.props(s.indent)}>
-        <Give checkout={how === "checkout"} />
-      </div>
+      <p {...stylex.props(s.p)}>{m.money_ask_line()}</p>
+      <Give checkout={how === "checkout"} />
     </section>
   );
 }
 
 /** Amount chips, "Other" (the donate page) and Donate. Without Checkout, only Donate. */
-function Give({ checkout, amountInButton = false }: { checkout: boolean; amountInButton?: boolean }) {
+function Give({ checkout }: { checkout: boolean }) {
   const [usd, setUsd] = useState<number>(ASK_DEFAULT);
   const [state, setState] = useState<"idle" | "going">("idle");
   useBackFromStripe(useCallback(() => setState("idle"), []));
   if (!checkout)
     return (
-      <div {...stylex.props(s.row)}>
-        <a href={localHref(DONATE_PATH)} {...stylex.props(part.btn, part.solid, s.go)}>
-          {m.money_donate()}
-        </a>
-      </div>
+      <a href={localHref(DONATE_PATH)} {...stylex.props(part.btn, part.solid, s.go)}>
+        {m.money_donate()}
+      </a>
     );
-  const label = amountInButton ? m.money_ask_go({ usd: usdLabel(usd * 100) }) : m.money_donate();
+  const label = m.money_ask_go({ usd: usdLabel(usd * 100) });
   async function go() {
     if (state === "going") return;
     setState("going");
@@ -65,7 +61,7 @@ function Give({ checkout, amountInButton = false }: { checkout: boolean; amountI
     if (!(await startCheckout(usd * 100, "once"))) location.assign(localHref(DONATE_PATH));
   }
   return (
-    <div {...stylex.props(s.row)}>
+    <div {...stylex.props(s.give)}>
       <div role="group" aria-label={m.money_ask_amount()} {...stylex.props(s.amts)}>
         {ASK_USD.map((d) => (
           <button
@@ -73,12 +69,12 @@ function Give({ checkout, amountInButton = false }: { checkout: boolean; amountI
             type="button"
             aria-pressed={usd === d}
             onClick={() => setUsd(d)}
-            {...stylex.props(part.btn, part.chip, usd === d && part.on)}
+            {...stylex.props(part.btn, part.chip, s.amt, usd === d && s.amtOn)}
           >
             ${d}
           </button>
         ))}
-        <a href={localHref(DONATE_PATH)} {...stylex.props(part.btn, part.chip)}>
+        <a href={localHref(DONATE_PATH)} {...stylex.props(part.btn, part.chip, s.amt)}>
           {m.donate_other()}
         </a>
       </div>
@@ -123,7 +119,7 @@ export function DonateNudge({ path }: { path: string }) {
       </p>
       <h2 {...stylex.props(s.nudgeH)}>{m.money_ask_nudge_h(brand)}</h2>
       <p {...stylex.props(s.p)}>{m.money_ask_nudge_p()}</p>
-      <Give checkout={how === "checkout"} amountInButton />
+      <Give checkout={how === "checkout"} />
       <button type="button" onClick={() => setN(0)} {...stylex.props(part.btn, part.quiet, s.later)}>
         {m.money_ask_later()}
       </button>
@@ -168,11 +164,20 @@ const s = stylex.create({
     fontWeight: t.w600,
     color: color.fg,
   },
-  indent: { marginInlineStart: space.s4 },
-  p: { marginTop: space.s1, marginBottom: space.s3, fontSize: t.sm, lineHeight: t.lh, color: color.fg3 },
-  row: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.s2 },
-  amts: { display: "flex", flexWrap: "wrap", gap: space.s1 },
-  go: { marginInlineStart: "auto" },
+  p: { marginTop: space.s1, marginBottom: space.s3, fontSize: t.sm, lineHeight: t.lh, color: color.fg3, textWrap: "pretty" },
+  // One left edge: the amounts fill the card's width in equal cells, and Donate (with the amount in
+  // its words) spans the same width under them, so nothing floats alone on either side.
+  give: { display: "grid", gap: space.s2 },
+  amts: { display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: space.s1 },
+  amt: { minWidth: 0, paddingInline: space.s1 },
+  // Chosen: the ink color's ring and full-strength text, so it reads at a glance in light and dark.
+  amtOn: {
+    backgroundColor: { default: color.select, ":hover": color.select },
+    borderColor: color.fg2,
+    color: { default: color.fg, ":hover": color.fg },
+    fontWeight: t.w600,
+  },
+  go: { width: "100%" },
   nudge: {
     position: "fixed",
     zIndex: 40,
