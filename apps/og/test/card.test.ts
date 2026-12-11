@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { buildingCard, compareCard, FACT_MAX, line, pickFacts, placeCard, type Fact } from "../src/card";
-import { project } from "../src/render";
+import { factsThatFit, ground, project, view } from "../src/render";
 import type { BuildingView, PlaceView } from "../../web/src/features/dossier/types";
 
 const m = (y: number, mo = 1) => (y - 2000) * 12 + mo - 1;
@@ -21,10 +21,10 @@ describe("share cards", () => {
   test("a landmark is titled by its name, never shows the owner, and falls back to record counts", () => {
     const c = buildingCard(building({ status: { landmark: { landmark: "Empire State Building", style: "Art Deco" } } }));
     expect(c.title).toBe("Empire State Building");
-    expect(c.sub).toBe("338 5th Avenue · Art Deco landmark · built 1931");
+    expect(c.sub).toBe("338 5th Ave · Art Deco landmark · built 1931");
     expect(c.kicker).toBe("Building · Midtown South");
     expect(c.facts.map((f) => f.text)).toEqual(["9 calls to 311 about this address since 2010."]);
-    expect(c.map).toEqual({ at: [-73.985712, 40.748451], nta: ["MN0501"] });
+    expect(c.map).toEqual({ at: [-73.985712, 40.748451], nta: ["MN0501"], floors: 102 });
     expect(JSON.stringify(c)).not.toContain("OVAL LLC");
   });
 
@@ -77,5 +77,18 @@ describe("share cards", () => {
     expect(c.map.pins?.map((p) => p.label)).toEqual(["A", "B"]);
     expect(c.map.nta).toEqual(["MN0501", "MN0603"]);
     expect(JSON.stringify(c)).not.toMatch(/OVAL LLC|OWNER LP/);
+  });
+
+  test("the map puts the place right of the pane, and the pane keeps clear of the apps' caption band", () => {
+    const at: [number, number] = [-73.985712, 40.748451];
+    const v = view({ kicker: "", title: "x", sub: "", facts: [], map: { at, nta: [] } });
+    const [gx, gy] = ground(project(at));
+    const k = 630 / v.h;
+    expect((gx - v.x) * k).toBeCloseTo(900, 0);
+    expect((gy - v.y) * k).toBeCloseTo(300, 0);
+    const long = { tag: "t", text: "x ".repeat(36), tone: "typical" as const };
+    const card = { kicker: "", title: "A very long building name that wraps", sub: "", facts: [long, long], map: { at, nta: [] } };
+    expect(factsThatFit(card).length).toBe(1);
+    expect(factsThatFit({ ...card, title: "Short", facts: [{ ...long, text: "short" }, { ...long, text: "short" }] }).length).toBe(2);
   });
 });

@@ -10,10 +10,9 @@ const file = (p: string) => Bun.file(resolve(here, p)).arrayBuffer();
 export const assets = async () => ({
   layout: new Uint8Array(await file("node_modules/satori/yoga.wasm")),
   resvg: new Uint8Array(await file("node_modules/@resvg/resvg-wasm/index_bg.wasm")),
-  regular: await file("fonts/inter-400.woff"),
-  semibold: await file("fonts/inter-600.woff"),
-  mono: await file("fonts/plex-mono-400.woff"),
-  monoMedium: await file("fonts/plex-mono-500.woff"),
+  regular: await file("fonts/hanken-400.woff"),
+  medium: await file("fonts/hanken-500.woff"),
+  semibold: await file("fonts/hanken-600.woff"),
 });
 
 if (import.meta.main) {
