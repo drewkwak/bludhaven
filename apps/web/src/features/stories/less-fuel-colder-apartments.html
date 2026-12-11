@@ -420,7 +420,7 @@ html.js .steps .step{visibility:hidden}
   <p class="rail">311<small>To report<br>a cold apartment</small></p>
   <div class="body">
     <h2>If your apartment is cold</h2>
-    <p>Call 311 or <a href="https://www.nyc.gov/site/hpd/services-and-information/heat-and-hot-water-information.page">file a heat complaint online with HPD</a>. The city sends an inspector and can fine the owner or make the repairs itself. To see your building's complaints and violations over the years, <a href="/" data-reload>search its address on Pier</a>.</p>
+    <p>Call 311 or <a href="https://www.nyc.gov/site/hpd/services-and-information/heat-and-hot-water-information.page">file a heat complaint online with HPD</a>. The city sends an inspector and can fine the owner or make the repairs itself. To see your building's complaints and violations over the years, <a href="#lookup">look up its address</a>.</p>
     <details class="how">
     <summary>How we did this</summary>
     <p><b>Energy.</b> NYC Local Law 84 benchmarking disclosures for calendar years 2022 and 2024, multifamily buildings with 10 or more units. A building counts as “cut” when its weather-normalized site energy use intensity fell 13% or more, and “steady” when it changed by less than 5%. The 13% line takes in roughly the sixth of buildings with the deepest cuts, and the result doesn't hinge on it. With heat and hot water complaints from 2023 to 2025, the cut group's complaints per apartment rose 74% with a 10% cutoff and 70% with a 15% cutoff, against 22% at steady buildings. We dropped buildings whose floor area changed by more than 10%, whose fossil fuel use fell by more than half or whose electricity use rose more than 30% (likely heat pump conversions), and reports with estimated or default values.</p>
@@ -1080,7 +1080,7 @@ function lookup() {
     } catch { say("<p>That didn't load. Try again in a moment.</p>"); return; }
     const i = hit.bin != null ? BINS[hit.bin] : undefined;
     if (i == null) {
-      say(`<h3>${esc(hit.label)}</h3><p>This building isn't in the comparison. It's in only if it has 10 or more apartments, reported its energy use to the city for both 2022 and 2024, and either cut it 13% or more or held within 5%.</p><p><a href="/" data-reload>Search it on Pier</a> to see its heat complaints and violations.</p>`);
+      say(`<h3>${esc(hit.label)}</h3><p>This building isn't in the comparison. It's in only if it has 10 or more apartments, reported its energy use to the city for both 2022 and 2024, and either cut it 13% or more or held within 5%.</p><p><a href="/go?${new URLSearchParams({ bin: hit.bin || "", t: hit.tract || "", a: hit.label || "" })}">See it on Pier</a>: its heat complaints and violations.</p>`);
       return;
     }
     const cut = B.k[i] === 1, per = (n) => fmt1((100 * n) / B.u[i]);

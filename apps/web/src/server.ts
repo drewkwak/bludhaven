@@ -23,6 +23,7 @@ import { opsGate } from "./features/analytics/access.server";
 import { reportHtml, type Report } from "./features/analytics/report";
 import { applySecurityHeaders, makeNonce } from "./security";
 import { storyAt, storyResponse, storySpanish } from "./features/stories/story.server";
+import { GO_PATH, goResponse } from "./features/stories/go.server";
 import { withPageStatus } from "./features/seo/status";
 import { paintFirst } from "./lib/paintFirst";
 import { unavailable } from "./lib/unavailable";
@@ -173,6 +174,7 @@ async function route(req: Request, url: URL, nonce: string): Promise<Response> {
     if (url.pathname === "/ground.svg") return groundResponse(req);
     const site = siteFor(req.url);
     // The stories: hand-built pages with their own policy (features/stories).
+    if (url.pathname === GO_PATH && req.method === "GET") return goResponse(url);
     const story = storyAt(url.pathname);
     if (story && (req.method === "GET" || req.method === "HEAD")) return storyResponse(story, site.origin);
     const storyEs = storySpanish(url.pathname);
