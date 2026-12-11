@@ -5,8 +5,9 @@
 // Loaded only with the layer.
 import { useEffect, useMemo, useState } from "react";
 import * as stylex from "@stylexjs/stylex";
+import { part, useGlide } from "@bludhaven/ui";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
-import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
+import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -155,12 +156,16 @@ export function Curbs({
   );
 }
 
-/** How long the car would stay: each press recolors every curb for a car left until then. */
+/** How long the car would stay: each press recolors every curb for a car left until then. The shared
+ * segmented track (part.track/tab), so the choices are short capsules that wrap to a second row in a
+ * narrow key instead of running past its edge. */
 function When({ hs, on }: { hs: HorizonAt[]; on: string }) {
+  const glide = useGlide("div", true);
   return (
     <div role="group" aria-label={msg.side_park_when()} {...stylex.props(k.when)}>
       <span {...stylex.props(k.whenLabel)}>{msg.side_park_when()}</span>
-      <div {...stylex.props(k.whenRow)}>
+      <div {...glide.on} {...stylex.props(part.track, k.whenRow, glide.box)}>
+        {glide.layer}
         {hs.map((h) => (
           <button
             key={h.id}
@@ -169,7 +174,7 @@ function When({ hs, on }: { hs: HorizonAt[]; on: string }) {
             onClick={() => setHorizon(h.id, h.label)}
             aria-label={h.label}
             title={h.label}
-            {...stylex.props(k.whenBtn, h.id === on && k.whenOn)}
+            {...stylex.props(part.tab, k.whenTab, h.id === on && part.on)}
           >
             {h.short}
           </button>
@@ -525,22 +530,9 @@ const k = stylex.create({
   chipSub: { margin: 0, fontSize: t.sm, color: color.fg2, lineHeight: t.lh },
   when: { display: "flex", flexDirection: "column", gap: space.s1 },
   whenLabel: { fontSize: t.xs, color: color.fg3, "::first-letter": { textTransform: "uppercase" } },
-  whenRow: { display: "grid", gridAutoFlow: "column", gridAutoColumns: "1fr", gap: space.s1 },
-  whenBtn: { boxShadow: depth.lift,
-    minHeight: layout.touch,
-    paddingInline: space.s1,
-    fontSize: t.sm,
-    fontWeight: t.w500,
-    fontFamily: t.family,
-    color: color.fg2,
-    backgroundColor: color.raise,
-    borderRadius: shape.round, cornerShape: "round", borderWidth: "1px",
-    borderStyle: "solid",
-    borderColor: color.edge2,
-    cursor: "pointer",
-    whiteSpace: "nowrap",
-  },
-  whenOn: { backgroundColor: color.fg, color: color.void, borderColor: color.fg, fontWeight: t.w600 },
+  // The track fills the key, its capsules sharing the width; a key too narrow for them wraps.
+  whenRow: { display: "flex", alignSelf: "stretch" },
+  whenTab: { flexGrow: 1 },
   title: { fontWeight: t.w600, color: color.fg, fontSize: t.md },
   between: { fontWeight: t.w400, color: color.fg2 },
   close: {

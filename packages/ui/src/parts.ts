@@ -95,7 +95,9 @@ export const part = stylex.create({
   tab: {
     appearance: "none",
     position: "relative",
-    minHeight: { default: "28px", [TOUCH]: layout.touch },
+    // Drawn 36 px tall on touch, not a full thumb: a short label ("Now") in a 44 px capsule bulges into
+    // an oval. The track adds 4 px around it, and app.css grows every control's tap area to 44 px.
+    minHeight: { default: "28px", [TOUCH]: "36px" },
     paddingBlock: 0,
     paddingInline: "12px",
     borderWidth: 0,
