@@ -35,8 +35,9 @@ const TONE: Record<Tone, string> = { worse: D.change[6] ?? C.land, better: C.lan
 
 /** Where the words sit, how wide they run, and the line they end above (the apps' caption band). */
 const TEXT = { x: 60, y: 58, w: 620, bottom: 530 };
-/** Where a page's place lands: right of the words, a little above the middle. */
-const FOCUS = { x: 900, y: 320 };
+/** The city's size (to the card's height) and where its west and north edges land, in pixels. */
+const HOME_FRAME = { scale: 1.43, x: 470, y: 120 };
+const PAGE_FRAME = { scale: 1.2, x: 640, y: 60 };
 
 type Node = { type: string; props: Record<string, unknown> };
 const el = (type: string, style: Record<string, unknown>, children?: unknown): Node => ({ type, props: { style, children } });
@@ -61,27 +62,14 @@ function box(pts: [number, number][]) {
 const BOXES = new Map(NTA.nta.map((n) => [n.id, box(coords(n.d))]));
 const CITY = box(NTA.nta.flatMap((n) => coords(n.d)));
 
-/** The window of the frame the card shows: the place and some city around it, or the whole city. */
-export function view(card: Card): { x: number; y: number; w: number; h: number; city: boolean } {
-  const aspect = WIDTH / HEIGHT;
-  // Room right of the words, in pixels: the place must fit there.
-  const room = { w: WIDTH - TEXT.x - TEXT.w - 40, h: HEIGHT - 120 };
-  const pins = card.map.pins ?? [];
-  const lit = NTA.nta.filter((n) => card.map.nta.includes(n.id)).flatMap((n) => coords(n.d));
-  let b: ReturnType<typeof box>, min: number;
-  if (pins.length) { b = box(pins.map((p) => project(p.at))); min = 120; }
-  else if (card.map.at) { b = box([project(card.map.at)]); min = 210; }
-  else if (lit.length) { b = box(lit); min = 230; }
-  else {
-    // The whole city, a little larger than the card is tall, Manhattan near the middle: it runs off
-    // the top, bottom and right edges, and Staten Island sits clear of the words.
-    const h = (CITY.y1 - CITY.y0) / 1.43, k = HEIGHT / h;
-    return { x: CITY.x0 - 470 / k, y: CITY.y0 + 120 / k, w: h * aspect, h, city: true };
-  }
-  const fx = (b.x0 + b.x1) / 2, fy = (b.y0 + b.y1) / 2;
-  const h = Math.max(min, ((b.y1 - b.y0) * HEIGHT * 1.5) / room.h, ((b.x1 - b.x0) * HEIGHT * 1.5) / room.w);
-  const k = HEIGHT / h; // pixels per frame unit
-  return { x: fx - FOCUS.x / k, y: fy - FOCUS.y / k, w: h * aspect, h, city: false };
+/** The window of the frame the card shows: always the whole city, as on a poster. It runs off the
+ * top, bottom and right edges; the home card sets Manhattan near the middle, and a page's card sits
+ * the city further right so Staten Island stays clear of the longer words. */
+export function view(card: Card): { x: number; y: number; w: number; h: number } {
+  const home = !card.map.at && !card.map.nta.length && !(card.map.pins ?? []).length;
+  const f = home ? HOME_FRAME : PAGE_FRAME;
+  const h = (CITY.y1 - CITY.y0) / f.scale, k = HEIGHT / h;
+  return { x: CITY.x0 - f.x / k, y: CITY.y0 + f.y / k, w: h * (WIDTH / HEIGHT), h };
 }
 
 function map(card: Card): Node[] {
@@ -95,25 +83,21 @@ function map(card: Card): Node[] {
     return !!b && b.x1 >= v.x && b.x0 <= v.x + v.w && b.y1 >= v.y && b.y0 <= v.y + v.h;
   });
   const shapes: Node[] = shown.map((n) => svg("path", { d: n.d, fill: lit.has(n.id) ? C.white : C.land, "fill-opacity": n.park && !lit.has(n.id) ? 0.8 : 1,
-    stroke: C.field, "stroke-width": px(v.city ? 1.4 : 1.8), "stroke-linejoin": "round" }));
+    stroke: C.field, "stroke-width": px(1.4), "stroke-linejoin": "round" }));
   const dot = ([x, y]: [number, number]) => [
-    svg("circle", { cx: x, cy: y, r: px(30), fill: C.white, "fill-opacity": 0.35 }),
-    svg("circle", { cx: x, cy: y, r: px(12), fill: C.white, stroke: C.field, "stroke-width": px(5) }),
+    svg("circle", { cx: x, cy: y, r: px(12), fill: C.white, "fill-opacity": 0.35 }),
+    svg("circle", { cx: x, cy: y, r: px(5.5), fill: C.white, stroke: C.field, "stroke-width": px(2) }),
   ];
   if (card.map.at) shapes.push(...dot(project(card.map.at)));
   for (const p of card.map.pins ?? []) shapes.push(...dot(project(p.at)));
   const out: Node[] = [el("div", { position: "absolute", left: 0, top: 0, width: WIDTH, height: HEIGHT, display: "flex" },
     svg("svg", { width: WIDTH, height: HEIGHT, viewBox: `${v.x} ${v.y} ${v.w} ${v.h}` }, shapes))];
-  // Up close the city fills the card, so it fades into the field under the words.
-  if (!v.city)
-    out.push(el("div", { position: "absolute", left: 0, top: 0, width: WIDTH, height: HEIGHT, display: "flex",
-      backgroundImage: `linear-gradient(90deg, ${C.field} 0%, ${C.field} 52%, ${alpha(C.field, 0)} 66%)` }));
   // Pin letters beside their dots (resvg has no fonts of its own for SVG text).
   (card.map.pins ?? []).forEach((p, i) => {
     const [x, y] = project(p.at);
     const sx = (x - v.x) * k, sy = (y - v.y) * k;
-    out.push(el("div", { position: "absolute", left: sx + (i % 2 ? 20 : -64), top: sy - 22, width: 44, height: 44, borderRadius: 22, display: "flex", alignItems: "center",
-      justifyContent: "center", backgroundColor: C.white, color: C.field, fontFamily: FONT, fontSize: 26, fontWeight: 600 }, p.label));
+    out.push(el("div", { position: "absolute", left: sx + (i % 2 ? 12 : -48), top: sy - 18, width: 36, height: 36, borderRadius: 18, display: "flex", alignItems: "center",
+      justifyContent: "center", backgroundColor: C.white, color: C.field, fontFamily: FONT, fontSize: 22, fontWeight: 600 }, p.label));
   });
   return out;
 }

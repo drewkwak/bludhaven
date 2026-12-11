@@ -84,8 +84,11 @@ describe("share cards", () => {
     const v = view({ kicker: "", title: "x", sub: "", facts: [], map: { at, nta: [] } });
     const [gx, gy] = project(at);
     const k = 630 / v.h;
-    expect((gx - v.x) * k).toBeCloseTo(900, 0);
-    expect((gy - v.y) * k).toBeCloseTo(320, 0);
+    const px = (gx - v.x) * k, py = (gy - v.y) * k;
+    expect(px).toBeGreaterThan(700);
+    expect(px).toBeLessThan(1150);
+    expect(py).toBeGreaterThan(60);
+    expect(py).toBeLessThan(570);
     const long = { tag: "t", text: "x ".repeat(36), tone: "typical" as const };
     const card = { kicker: "", title: "A very long building name that wraps", sub: "", facts: [long, long], map: { at, nta: [] } };
     expect(factsThatFit(card).length).toBe(1);
