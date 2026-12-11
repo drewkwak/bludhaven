@@ -5,7 +5,7 @@
 // amounts, just one button to that link. The words live in messages/*.json under donate_*.
 import { part } from "@bludhaven/ui";
 import * as stylex from "@stylexjs/stylex";
-import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState, type FormEvent } from "react";
 import { BRAND_NAME } from "@bludhaven/ui/brand";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
@@ -14,7 +14,7 @@ import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { intlLocale, localHref } from "../../lib/i18n";
-import { startCheckout } from "./checkout";
+import { startCheckout, useBackFromStripe } from "./checkout";
 import { m } from "../../paraglide/messages.js";
 import { Logo } from "../brand/Logo";
 import type { Money } from "./config";
@@ -155,6 +155,7 @@ function Amounts() {
   const [usd, setUsd] = useState<number>(DEFAULT_PRESET);
   const [typed, setTyped] = useState("");
   const [state, setState] = useState<"idle" | "going" | "failed">("idle");
+  useBackFromStripe(useCallback(() => setState("idle"), []));
   const typedCents = typed.trim() ? centsOf(typed) : undefined;
   const bad = typed.trim() !== "" && typedCents === undefined;
   const cents = typed.trim() ? typedCents : usd * 100;
