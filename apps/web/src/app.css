@@ -91,3 +91,15 @@
 :root { --bh-light: 0; }
 @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --bh-light: 1; } }
 :root[data-theme="light"] { --bh-light: 1; }
+/* The crossfade between two pages opened in place, and between themes (lib/viewTransition): the
+   browser's own fade of the whole screen, at the fade token's length on the ease-out curve
+   (--bh-fade, --bh-ease-out from the root). Reduced motion never starts one. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--bh-fade);
+  animation-timing-function: var(--bh-ease-out);
+}
+/* A page that still opens with a full load (another language, a few search paths) fades the same way. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
