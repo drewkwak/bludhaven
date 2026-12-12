@@ -2,8 +2,8 @@
 // manifests. Server-rendered into the page, so the first view needs no manifest fetch (C4).
 import { createServerFn } from "@tanstack/react-start";
 import { indexEntry, loadDatasetDetails } from "@bludhaven/catalog";
-import { decodeDataset, decodeRoot, type DatasetManifest, type RootManifest } from "@bludhaven/schema";
-import { NotPublished, serverPubJson } from "./pub.server";
+import { decodeDataset, type DatasetManifest, type RootManifest } from "@bludhaven/schema";
+import { edgeDerived, NotPublished, rootManifest, serverPubJson } from "./pub.server";
 import { sourceAt } from "./freshness";
 import { listedDatasets } from "./listed";
 
@@ -46,7 +46,7 @@ let cached: { at: number; boot: Boot } | undefined;
 
 async function load(): Promise<Boot> {
   if (cached && Date.now() - cached.at < 60_000) return cached.boot;
-  const root = decodeRoot(await serverPubJson("manifest.json"));
+  const root = await rootManifest();
   const [[entries, boroughLabels], lanes, details] = await Promise.all([
     // Only what the first view needs is inlined; every other dataset's manifest loads on demand.
     Promise.all(
@@ -103,29 +103,51 @@ export interface CatalogRow {
 
 let catalogCache: { at: string; rows: Promise<CatalogRow[]> } | undefined;
 
+/** What /catalog reads from one dataset's own manifest. */
+type ManifestFacts = Pick<CatalogRow, "years" | "refreshed_at" | "source_at">;
+/** Bump when ManifestFacts or how it is read changes: kept copies are found by this and the root's version. */
+const FACTS_V = 1;
+
+/**
+ * Every dataset's ManifestFacts for one root version. Made from all of the dataset manifests (about
+ * 450 files, 8 MB), so a fresh isolate reads it from the data center cache instead (lib/pub.server).
+ */
+const manifestFacts = (root: RootManifest) =>
+  edgeDerived(`catalog-facts/v${FACTS_V}/${root.generated_at}`, async () =>
+    Object.fromEntries(
+      (
+        await Promise.all(
+          Object.entries(root.datasets).map(async ([k, e]) => {
+            try {
+              const m = decodeDataset(await serverPubJson(e.manifest));
+              const years = [...new Set(Object.values(m.years).flat())].sort((a, b) => a - b);
+              return [k, { years, refreshed_at: m.refreshed_at, ...sourceAt(m.source_updated_at) }] as const;
+            } catch {
+              return undefined;
+            }
+          }),
+        )
+      ).filter((x) => x !== undefined),
+    ),
+  ) as Promise<Record<string, ManifestFacts>>;
+
 /** Every live dataset in the root manifest (not only the inlined core), read once per root version. */
 async function catalogRows(): Promise<CatalogRow[]> {
-  const root = decodeRoot(await serverPubJson("manifest.json"));
+  const root = await rootManifest();
   if (catalogCache?.at === root.generated_at) return catalogCache.rows;
-  const details = await loadDatasetDetails();
-  const rows = Promise.all(
+  const rows = Promise.all([loadDatasetDetails(), manifestFacts(root)]).then(([details, facts]) =>
     // Only datasets the catalog describes (lib/listed): derived files (lookups, map tiles, a dropped
     // duplicate) would otherwise show as bare ids with no source.
-    listedDatasets(root.datasets, (k) => !!indexEntry(k) || !!details[k])
-      .map(async ([k, e]): Promise<CatalogRow | undefined> => {
-        try {
-          const m = decodeDataset(await serverPubJson(e.manifest));
-          const d = details[k];
-          return {
-            dataset: k, name: d?.name ?? indexEntry(k)?.name ?? k, years: [...new Set(Object.values(m.years).flat())].sort((a, b) => a - b), refreshed_at: m.refreshed_at,
-            ...sourceAt(m.source_updated_at),
-            geography: d?.geography, cadence: d?.cadence, source: d?.source, sourceUrl: d?.sourceUrl, licence: d?.licence,
-          };
-        } catch {
-          return undefined;
-        }
-      }),
-  ).then((rs) => rs.filter((r): r is CatalogRow => !!r));
+    listedDatasets(root.datasets, (k) => !!indexEntry(k) || !!details[k]).flatMap(([k]): CatalogRow[] => {
+      const f = facts[k];
+      if (!f) return [];
+      const d = details[k];
+      return [{
+        dataset: k, name: d?.name ?? indexEntry(k)?.name ?? k, ...f,
+        geography: d?.geography, cadence: d?.cadence, source: d?.source, sourceUrl: d?.sourceUrl, licence: d?.licence,
+      }];
+    }),
+  );
   catalogCache = { at: root.generated_at, rows };
   rows.catch(() => (catalogCache = undefined));
   return rows;
