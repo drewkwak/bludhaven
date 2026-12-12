@@ -118,25 +118,50 @@ figure.c{max-width:calc(var(--col) + 120px)}
 .rh{font:600 16px var(--dial);margin:0 0 6px}
 .mapgrid .mp{max-width:640px}
 
-/* lookup */
-.look{max-width:var(--col);margin:2.4em auto;padding:0 24px}
-.hits{list-style:none;margin:0;padding:0}
-.look .ys{margin:0 0 14px}
-.look form{display:flex;align-items:stretch;border:2px solid var(--ink);background:#fff;transition:box-shadow .15s}
-.look form:focus-within{box-shadow:0 0 0 3px color-mix(in srgb,#1f4e79 30%,transparent)}
-.look input{flex:1;min-width:0;border:0;background:transparent;font:400 21px var(--text);padding:16px 16px;color:var(--ink);outline:none}
+/* lookup: the reader's winter as a wall calendar */
+.look{max-width:calc(var(--col) + 240px);margin:1.8em auto 0;padding:0 24px}
+.look form{display:flex;align-items:stretch;max-width:calc(var(--col) - 48px);margin:0 auto;background:#fff;border:1.5px solid var(--ink);transition:box-shadow .15s}
+.look form:focus-within{box-shadow:0 0 0 3px color-mix(in srgb,#1f4e79 28%,transparent)}
+.look .mag{flex:none;width:20px;margin-left:16px;align-self:center;color:var(--ink3)}
+.look input{flex:1;min-width:0;border:0;background:transparent;font:400 20px var(--text);padding:14px 12px;color:var(--ink);outline:none}
 .look input::placeholder{color:var(--ink3);opacity:1}
-.look button{border:0;background:var(--ink);color:#fff;font:600 19px var(--dial);letter-spacing:.02em;padding:0 26px;cursor:pointer;min-height:60px;transition:background .15s}
-.look button:hover{background:#1f4e79}
-.look button:active{background:#0f2f4f}
+.look button[type=submit]{border:0;background:var(--ink);color:#fff;font:600 18px var(--dial);letter-spacing:.02em;padding:0 24px;cursor:pointer;min-height:56px;transition:background .15s}
+.look button[type=submit]:hover{background:#1f4e79}
+.look button[type=submit]:active{background:#0f2f4f}
 .look button:focus-visible{outline:2px solid #1f4e79;outline-offset:2px}
-@media (max-width:520px){.look input{font-size:18px;padding:14px 12px}.look button{padding:0 16px;min-height:54px}}
+.hits{list-style:none;margin:8px auto 0;padding:0;max-width:calc(var(--col) - 48px)}
 .hits button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--rule);background:transparent;padding:12px 2px;font:400 17px var(--text);color:var(--ink);cursor:pointer;min-height:44px}
 @media (hover:hover) and (pointer:fine){.hits button:hover{color:var(--red)}}
-.res{margin-top:18px}
-.res h3{font:600 22px/1.2 var(--dial);margin:0 0 8px}
-.res p{margin:0 0 .8em}
-.res .strip{margin:14px 0 4px}
+.msg{max-width:calc(var(--col) - 48px);margin:10px auto 0;font:400 17px var(--text);color:var(--ink2)}
+.msg:empty{display:none}
+.cal{margin:30px 0 0}
+.cal .who{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 24px;margin:0 0 18px}
+.cal .nm{font:600 22px/1.2 var(--dial);margin:0}
+.cal .who p{margin:0}
+.cal .nm small{display:block;font:500 15px var(--dial);color:var(--ink3);letter-spacing:.02em;margin-top:3px}
+.cal .big{font:600 46px/1 var(--dial);color:var(--red);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cal .big small{font:500 17px var(--dial);color:var(--ink2);margin-left:6px}
+.cal.ex .big{color:#c97b68}
+.mos{display:grid;grid-template-columns:repeat(8,1fr);gap:18px 14px}
+.mo h4{margin:0 0 6px;font:600 14px var(--dial);color:var(--ink2);letter-spacing:.03em}
+.mo .g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.mo .g i{aspect-ratio:1;background:var(--off)}
+.mo .g i.on{background:var(--red)}
+.mo .g i.x{background:none}
+.cal.ex .mo .g i.on{background:#e3a08f}
+.key{display:flex;gap:18px;margin:14px 0 0;font:500 14px var(--dial);color:var(--ink3);letter-spacing:.02em}
+.key span::before{content:"";display:inline-block;width:11px;height:11px;margin:0 6px -1px 0;background:var(--off)}
+.key .k1::before{background:var(--red)}
+.cal.ex .key .k1::before{background:#e3a08f}
+.facts{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:4px 40px;margin:24px 0 0}
+.facts div{font:600 26px/1.1 var(--dial);font-variant-numeric:tabular-nums}
+.facts div small{display:block;font:500 14px var(--dial);color:var(--ink3);letter-spacing:.02em;margin-top:4px}
+.res p{max-width:var(--col);margin:18px 0 0}
+.res p.go{font:600 18px var(--dial);letter-spacing:.01em}
+@media (max-width:760px){.mos{grid-template-columns:repeat(4,1fr);gap:16px 10px}}
+@media (max-width:520px){.look input{font-size:18px;padding:13px 10px}.look .mag{margin-left:12px}.look button[type=submit]{padding:0 16px;min-height:52px}.cal .big{font-size:38px}.facts{gap:4px 24px}.facts div{font-size:22px}.mo .g{gap:1.5px}}
+@media (prefers-reduced-motion:no-preference){.mo .g i.on{animation:pop .35s both}}
+@keyframes pop{from{opacity:0}to{opacity:1}}
 
 .how ul{margin:0 0 1.05em;padding-left:1.1em}
 .how li{margin:0 0 .5em}
@@ -233,12 +258,12 @@ footer a{text-decoration:none}
 <figure class="c chart" id="hours"></figure>
 
 <h2>How often did your building call?</h2>
-<div class="t"><p>Each line below is one day of last winter. Type your address, and the days someone in your building called about heat turn red.</p></div>
+<div class="t"><p>Type your address to see your building's last winter, one square per day, red on the days someone called the city about heat.</p></div>
 <section class="look" id="lookup">
-  <div class="strip ys" id="ystrip"></div>
-  <form autocomplete="off" role="search"><label for="addr" class="sr" style="position:absolute;left:-9999px">Your building's address</label><input id="addr" name="q" placeholder="Type your building's address" enterkeyhint="search"><button type="submit">Look up</button></form>
+  <form autocomplete="off" role="search"><svg class="mag" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><label for="addr" style="position:absolute;left:-9999px">Your building's address</label><input id="addr" name="q" placeholder="Your building's address" enterkeyhint="search"><button type="submit">Look up</button></form>
   <ul class="hits" id="hits"></ul>
-  <div class="res" id="res" aria-live="polite"></div>
+  <p class="msg" id="msg" aria-live="polite"></p>
+  <div class="cal ex" id="cal"></div>
 </section>
 
 <h2>If your heat is out</h2>
@@ -436,36 +461,61 @@ function hours() {
 
 /* look up a building */
 let LOOK = {};
-const yh = () => (window.innerWidth < 600 ? 56 : 80);
+const B32 = "0123456789abcdefghijklmnopqrstuv";
+const unpack = (str) => { const bits = []; for (const ch of str) { const v = B32.indexOf(ch); for (let k = 0; k < 5; k++) bits.push((v >> k) & 1 ? "1" : "0"); } return bits.slice(0, D.n).join(""); };
+function calendar(host, bits, head, ex) {
+  host.classList.toggle("ex", !!ex);
+  const mos = document.createElement("div"); mos.className = "mos";
+  let g, k = 0;
+  for (let i = 0; i < D.n; i++) {
+    const d = dayOf(i);
+    if (d.getUTCDate() === 1) {
+      const mo = document.createElement("div"); mo.className = "mo";
+      mo.innerHTML = `<h4>${d.toLocaleDateString("en-US", { month: "short", timeZone: "UTC" })}</h4><div class="g"></div>`;
+      mos.appendChild(mo); g = mo.lastChild;
+      for (let j = 0; j < d.getUTCDay(); j++) g.appendChild(Object.assign(document.createElement("i"), { className: "x" }));
+    }
+    const c = document.createElement("i");
+    if (bits[i] === "1") { c.className = "on"; c.style.animationDelay = `${(k++ * 6) | 0}ms`; }
+    c.title = dateLabel(i); g.appendChild(c);
+  }
+  host.innerHTML = head;
+  host.appendChild(mos);
+  host.insertAdjacentHTML("beforeend", `<div class="key"><span class="k1">${ex ? "A day with a call" : "Someone called"}</span><span>No call</span></div>`);
+}
 function lookup() {
-  strip($("#ystrip"), "0".repeat(D.n), { h: yh(), label: "Your building, Oct. 1 to May 31", animate: false });
-  const form = $("#lookup form"), input = $("#addr"), hits = $("#hits"), res = $("#res");
+  const cal = $("#cal"), form = $("#lookup form"), input = $("#addr"), hits = $("#hits"), msg = $("#msg");
+  const top = D.top[0];
+  const example = () => calendar(cal, D.hero, `<div class="who"><p class="nm">Example: the Bay Ridge walk-up at the top of this story<small>Oct. 1, 2025, to May 31, 2026</small></p><p class="big">201 <small>of 243 days</small></p></div>`, true);
+  example();
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const go = (hit) => `/go?${new URLSearchParams({ bin: hit.bin || "", t: hit.tract || "", a: hit.label || "" })}`;
   const show = async (hit) => {
-    hits.replaceChildren(); res.innerHTML = "<p>Looking…</p>";
+    hits.replaceChildren(); msg.textContent = "Looking…";
     const shard = String(hit.bin || "")[0];
     let L;
-    try { L = LOOK[shard] || (LOOK[shard] = await fetch(`${SLUG}look-${shard}.json`).then((r) => r.json())); } catch { res.innerHTML = "<p>That didn't load. Try again in a moment.</p>"; return; }
+    try { L = LOOK[shard] || (LOOK[shard] = await fetch(`${SLUG}look-${shard}.json`).then((r) => r.json())); } catch { msg.textContent = "That didn't load. Try again in a moment."; return; }
+    msg.textContent = "";
     const bbl = L?.bins?.[hit.bin], rec = bbl && L.b[bbl];
-    if (!rec || (rec[0] === 0 && rec[2] === 0)) { res.innerHTML = `<h3>${esc(hit.label)}</h3><p>No heat or hot water complaints last winter or the winter before. <a href="${go(hit)}">See the building on Pier</a>.</p>`; return; }
-    const [days, n, prev, units, bm] = rec;
-    if (bm) { const raw = atob(bm), bits = Array.from({ length: D.n }, (_, i) => (raw.charCodeAt(i >> 3) >> (i & 7)) & 1 ? "1" : "0").join(""); strip($("#ystrip"), bits, { h: yh(), label: hit.label, animate: true }); }
+    const [days = 0, n = 0, prev = 0, units = 0, bm = ""] = rec || [];
+    const bits = bm ? unpack(bm) : "0".repeat(D.n);
     const pct = days ? D.pctl.filter((p) => days > p).length : 0;
-    res.innerHTML = `<h3>${esc(hit.label)}</h3>
-      <p>${days ? `Tenants called about heat or hot water on <b class="r">${days} of 243 days</b> last winter, ${fmt(n)} complaints in all.` : "No heat complaints last winter."} ${prev ? `The winter before: ${prev} days.` : "The winter before: none."}</p>
-      ${days ? `<p>${days >= 30 ? "That puts it among the 1,247 buildings with 30 or more days." : days === 1 ? "Like 15,199 other buildings, it called on one day." : `Of the 38,293 buildings that called, it had more days than about ${pct * 10}%.`}${units ? ` It has ${units} apartments.` : ""}</p>` : ""}
-      <p><a href="${go(hit)}">See every complaint and violation on Pier →</a></p>`;
+    const say = !days ? (prev ? "No one in the building called about heat last winter." : "No heat or hot water complaints last winter or the winter before.")
+      : days >= 30 ? "That puts it among the 1,247 buildings that called on 30 or more days, the 3% that made 39% of the city's heat complaints."
+      : days === 1 ? "Like 15,199 other buildings, it called on just one day."
+      : `Of the 38,293 buildings that called at least once, it called on more days than about ${pct * 10}%.`;
+    calendar(cal, bits, `<div class="who"><p class="nm">${esc(hit.label)}<small>Oct. 1, 2025, to May 31, 2026</small></p><p class="big">${days} <small>of 243 days</small></p></div>`, false);
+    cal.insertAdjacentHTML("beforeend", `<div class="res"><div class="facts"><div>${fmt(n)}<small>heat complaints</small></div><div>${prev}<small>days the winter before</small></div>${units ? `<div>${units}<small>apartments</small></div>` : ""}</div><p>${say}</p><p class="go"><a href="${go(hit)}">See every complaint and violation for this building on Pier →</a></p></div>`);
   };
   form.addEventListener("submit", async (e) => {
     e.preventDefault(); const q = input.value.trim(); if (!q) return;
-    res.innerHTML = "<p>Searching…</p>"; hits.replaceChildren();
+    msg.textContent = "Searching…"; hits.replaceChildren();
     let data = [];
-    try { data = (await fetch("/api/v1/search?fuzzy=1&q=" + encodeURIComponent(q)).then((r) => r.json())).data || []; } catch { res.innerHTML = "<p>Search didn't respond. Try again in a moment.</p>"; return; }
+    try { data = (await fetch("/api/v1/search?fuzzy=1&q=" + encodeURIComponent(q)).then((r) => r.json())).data || []; } catch { msg.textContent = "Search didn't respond. Try again in a moment."; return; }
     data = data.filter((d) => d.bin);
-    if (!data.length) { res.innerHTML = "<p>No address matched. Try the house number and street, like “350 5th Ave, Manhattan”.</p>"; return; }
+    if (!data.length) { msg.textContent = "No address matched. Try the house number and street, like “1270 East 18th Street, Brooklyn”."; return; }
     if (data.length === 1) return show(data[0]);
-    res.innerHTML = "<p>Pick your building:</p>";
+    msg.textContent = "Pick your building:";
     for (const d of data.slice(0, 6)) { const li = document.createElement("li"), b = document.createElement("button"); b.type = "button"; b.textContent = d.label; b.onclick = () => show(d); li.appendChild(b); hits.appendChild(li); }
   });
 }
