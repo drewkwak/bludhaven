@@ -1,5 +1,14 @@
 [
   {
+    "path": "/s/nyc-shootings-record-low",
+    "title": "New York had 688 shootings last year, the fewest in 20 years of police records. This year is lower.",
+    "dek": "Every shooting since 2006 as a dot, and how your neighborhood changed.",
+    "date": "2026-12-12",
+    "cover": "/s/nyc-shootings-record-low/cover.jpg",
+    "coverAlt": "Rows of dots, one per shooting, for 2006 and 2021 in gray and the much shorter rows for 2025 and 2026 in yellow",
+    "card": "/s/nyc-shootings-record-low/og.jpg?v=1"
+  },
+  {
     "path": "/s/no-heat-complaints-record-winter",
     "title": "New York’s heat complaints hit a record last winter. Two in five came from 1,247 buildings.",
     "dek": "342,547 calls about no heat or hot water from October to May, up 22% in a year. Look up your building’s winter.",
