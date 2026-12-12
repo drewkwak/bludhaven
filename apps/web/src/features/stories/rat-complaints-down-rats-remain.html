@@ -22,14 +22,14 @@
 <meta name="theme-color" content="#fbfaf7">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" as="image" href="/s/rat-complaints-down-rats-remain/rats-2026.jpg">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"NewsArticle","headline":"New Yorkers complain about rats a quarter less than in 2023. Only this year did inspectors start finding fewer.","datePublished":"2026-12-12","dateModified":"2026-12-12","author":{"@type":"Organization","name":"Pier"},"publisher":{"@type":"Organization","name":"Pier"},"image":"__ORIGIN__/s/rat-complaints-down-rats-remain/og.jpg?v=1","isBasedOn":"https://data.cityofnewyork.us/d/p937-wjvj"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"NewsArticle","headline":"New Yorkers complain about rats a quarter less than in 2023. Only this year did inspectors start finding fewer.","datePublished":"2026-12-12","dateModified":"2026-12-12","author":{"@type":"Organization","name":"Pier"},"publisher":{"@type":"Organization","name":"Pier"},"image":"__ORIGIN__/s/rat-complaints-down-rats-remain/og.jpg?v=1","isBasedOn":["https://data.cityofnewyork.us/d/p937-wjvj","https://data.cityofnewyork.us/d/erm2-nwe9"]}</script>
 <style>
 @font-face{font-family:Head;src:url(/s/rat-complaints-down-rats-remain/fonts/chivo-latin-500-normal.woff2) format('woff2');font-weight:500;font-display:swap}
 @font-face{font-family:Head;src:url(/s/rat-complaints-down-rats-remain/fonts/chivo-latin-700-normal.woff2) format('woff2');font-weight:700;font-display:swap}
 @font-face{font-family:Body;src:url(/s/rat-complaints-down-rats-remain/fonts/spectral-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:Body;src:url(/s/rat-complaints-down-rats-remain/fonts/spectral-latin-400-italic.woff2) format('woff2');font-weight:400;font-style:italic;font-display:swap}
 @font-face{font-family:Body;src:url(/s/rat-complaints-down-rats-remain/fonts/spectral-latin-600-normal.woff2) format('woff2');font-weight:600;font-display:swap}
-:root{--bg:#fbfaf7;--ink:#1a1a17;--ink2:#4b4a44;--ink3:#86847c;--rule:#dedad0;--land:#ebe8e1;--rat:#8a4b16;--rat2:#d9b89a;--gone:#9aa7ad;
+:root{color-scheme:light;--bg:#fbfaf7;--ink:#1a1a17;--ink2:#4b4a44;--ink3:#86847c;--rule:#dedad0;--land:#ebe8e1;--rat:#8a4b16;--rat2:#d9b89a;--gone:#9aa7ad;
   --head:Head,ui-sans-serif,system-ui,sans-serif;--body:Body,Georgia,serif;--col:620px}
 *{box-sizing:border-box}
 html{background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%}
@@ -52,13 +52,13 @@ h1{margin:22px 0 0;font:700 clamp(30px,2.9vw,42px)/1.12 var(--head);letter-spaci
 .years button:focus-visible{outline:2px solid var(--rat);outline-offset:2px}
 .count{margin:12px 0 0;font:500 15px/1.4 var(--head);color:var(--ink2);min-height:2.8em}
 .count b{color:var(--rat);font-weight:700}
-.mapbox{position:relative;aspect-ratio:1000/996;max-height:calc(100vh - 40px);margin:0 auto;width:100%}
+.mapbox{position:relative;aspect-ratio:1000/996;margin:0 auto;width:min(100%,calc((100vh - 40px) * 1.004))}
 .mapbox img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:opacity .7s cubic-bezier(.4,0,.2,1)}
-.mapbox .lab{position:absolute;font:500 13px var(--head);color:var(--ink2);pointer-events:none;white-space:nowrap;transform:translateY(-50%);text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 6px var(--bg)}
+.mapbox .lab{position:absolute;font:500 13px var(--head);color:var(--ink2);pointer-events:none;white-space:nowrap;transform:translateY(-50%);z-index:2;text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 6px var(--bg)}
 .mapbox .bo{font:700 14px var(--head);color:var(--ink);letter-spacing:.02em}
 .mapbox .nb::before{content:'';display:inline-block;width:5px;height:5px;margin:0 5px 1px 0;border-radius:50%;background:var(--ink)}
 @media (max-width:640px){.mapbox .nb{display:none}.mapbox .bo{font-size:13px}}
-.photo{margin:1.6em auto 2em;padding:0 22px;max-width:calc(var(--col) + 120px)}.photo img{display:block;width:100%;height:auto;aspect-ratio:3/2}.photo figcaption{font:400 13px/1.45 var(--head);color:var(--ink3);margin:8px 0 0}
+.photo{margin:1.6em auto 2em;padding:0 22px;max-width:var(--col)}.photo img{display:block;width:100%;height:auto;aspect-ratio:3/2}.photo figcaption{font:400 13px/1.45 var(--head);color:var(--ink3);margin:8px 0 0}
 .waf{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin:8px 0 0}.waf h4{margin:0 0 2px;font:700 15px var(--head)}.waf h4 small{display:block;font:500 13px var(--head);color:var(--ink3)}.waf .big{font:700 34px/1 var(--head);color:var(--rat);margin:10px 0 10px;font-variant-numeric:tabular-nums}.waf .g{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;max-width:260px}.waf .g i{aspect-ratio:1;background:var(--land)}.waf .g i.on{background:var(--rat)}
 @media (max-width:520px){.waf{gap:16px}.waf .big{font-size:28px}}
 .note{font:400 14px/1.45 var(--head);color:var(--ink3);margin:8px 0 0}
@@ -74,6 +74,7 @@ figure{margin:1.6em auto 2.2em;padding:0 22px;max-width:760px}
 figure svg{display:block;width:100%;height:auto;overflow:visible}
 .ax{font:500 13px var(--head);fill:var(--ink3)}
 .lb{font:700 14px var(--head)}
+.nt{font:500 14px var(--head);fill:var(--ink2)}
 
 .keys{max-width:var(--col);margin:1.4em auto 1.6em;padding:0 22px}
 .keys dl{display:grid;grid-template-columns:1fr auto;margin:0;font:500 15px/1.35 var(--head);border-top:2px solid var(--ink)}
@@ -120,7 +121,7 @@ footer a{text-decoration:none}
 @media (max-width:860px){
   .open{grid-template-columns:1fr;gap:10px}
   .open .side{padding-top:0}
-  .mapbox{max-height:none}
+  .mapbox{width:100%}
 }
 @media (max-width:520px){
   body{font-size:18px}
@@ -155,23 +156,23 @@ footer a{text-decoration:none}
 
 <main>
 <div class="t">
-<p>New Yorkers made <b>31,312</b> rodent complaints to 311 in 2025, down from 41,748 in 2023. That's a 25% drop in two years, and 2026 is lower still: 25,893 through late November.</p>
-<p>The rats were slower to leave. City health inspectors found signs of active rats at 25,023 properties in 2025, just 8% fewer than in 2023. This year is the first real break. From January to October, inspectors found rats at <span class="k">19,068 properties</span>, 19% fewer than in the same months of 2025.</p>
+<p>Fewer New Yorkers are complaining about rats, but until this year the city wasn't finding many fewer. Rodent complaints to 311 fell 25% from 2023 to 2025, to <b>31,312</b>. Health department inspectors found active rats at 25,023 properties in 2025, only 8% fewer than in 2023. Complaints kept falling in 2026: 25,893 through late November.</p>
+<p>This year is the first real break. From January to October, inspectors found rats at <span class="k">19,068 properties</span>, 19% fewer than in the same months of 2025.</p>
 </div>
 
 
 
-<h2>Complaints fell first</h2>
-<div class="t"><p>Between 2023 and 2025, complaints fell three times as fast as the rats inspectors actually found. People may have stopped calling about a block they'd given up on, or the city's trash rules may have cut the food supply before the rats noticed. Since November 2024, buildings with one to nine apartments have had to put their trash out in bins with lids.</p></div>
+<h2>Are there fewer rats in New York?</h2>
+<div class="t"><p>Fewer than complaints suggest. From 2023 to 2025, complaints fell three times as fast as the properties where inspectors found rats. The city changed its trash rules in the same years: since November 2024, buildings with one to nine apartments have had to put their trash out in bins with lids, and larger containers have started to replace bags on some streets. The records don't show which change, if any, moved the rats.</p></div>
 <figure class="photo"><picture><source media="(max-width:600px)" srcset="/s/rat-complaints-down-rats-remain/bin-800.jpg"><img src="/s/rat-complaints-down-rats-remain/bin-1400.jpg" alt="A large gray trash container with a closed lid, parked in a street parking space" loading="lazy" width="1400" height="933"></picture><figcaption>A rat-proof trash container in a New York parking space. Photo: Magpieturtle, CC BY 4.0, via Wikimedia Commons</figcaption></figure>
 <figure id="slope"><figcaption class="tx">Change since 2023: rodent complaints to 311 fell 25% by 2025. Properties where inspectors found rats fell 8%.</figcaption></figure>
 
-<h2>Once rats move in, they stay</h2>
-<div class="t"><p>When inspectors find rats, they order the owner to clean up and come back to check. In 2025, a first visit found active rats at 17.8% of properties. On the follow-up visits, <b>54.4%</b> still had them. More than half of owners told to get rid of rats hadn't, at least not by the time the inspector returned.</p></div>
+<h2>Do rats come back after an inspection?</h2>
+<div class="t"><p>When inspectors find rats, they order the owner to clean up and come back to check. In 2025, a first visit found active rats at 17.8% of properties. On the follow-up visits, <b>54.4%</b> still had them. More than half the time, the rats were still there when the inspector returned.</p></div>
 <figure id="return"><figcaption class="tx">Share of rat inspections that found active rats in 2025: 17.8% of 144,314 first visits, and 54.4% of 40,856 follow-up visits.</figcaption></figure>
 
-<h2>Where the rats are</h2>
-<div class="t"><p>Rats cluster where old buildings, dense blocks and trash meet: the South and West Bronx, Harlem and Washington Heights, and Bushwick and Bedford-Stuyvesant. In Concourse-Concourse Village in the Bronx, inspectors found rats at 611 of 1,444 properties in 2025, more than 4 in 10. Bushwick (West) had the most: 1,680 properties.</p>
+<h2>Which NYC neighborhoods have the most rats?</h2>
+<div class="t"><p>Inspectors found rats at the largest share of properties in the South and West Bronx, Harlem and Washington Heights, and Bushwick and Bedford-Stuyvesant. In Concourse-Concourse Village in the Bronx, inspectors found rats at 611 of 1,444 properties in 2025, more than 4 in 10. Bushwick (West) had the most: 1,680 properties.</p>
 <p>Inspectors don't only go where people complain. In some neighborhoods they sweep block by block, and those places turn up more rats. So read this list as where rats were found, not a census of every rat.</p></div>
 <figure id="rank"><figcaption class="tx">Neighborhoods where inspectors found rats at the most properties in 2025, per 100 tax lots: Concourse-Concourse Village 42, Fordham Heights 38, Highbridge 36, Manhattanville-West Harlem 36, Bushwick (West) 36, University Heights (North)-Fordham 35, Inwood 34, East Harlem (South) 34, Norwood 33, Mount Hope 32.</figcaption></figure>
 
@@ -182,9 +183,10 @@ footer a{text-decoration:none}
   <div class="res" id="res" aria-live="polite"></div>
 </section>
 
-<h2>Seen a rat?</h2>
+<h2>How do I report a rat in NYC?</h2>
 <div class="t">
 <p>Report it to 311, online or by phone, with the address. A complaint is what sends an inspector. If they find rats, the owner gets an order to fix the problem and a deadline, and can be fined if the follow-up visit still finds rats. Tenants can also report rats inside their building to the housing agency, HPD, through the same 311 call.</p>
+<p>Rats in a restaurant are a different record: <a href="/s/a-grade-restaurants" data-reload>a third of the city's A-grade restaurants were cited for mice, rats or roaches</a>.</p>
 </div>
 
 <section class="methods" id="methods">
@@ -198,7 +200,7 @@ footer a{text-decoration:none}
 
 <script>
 const SLUG = "/s/rat-complaints-down-rats-remain/";
-const D = {"jan_oct":{"2023":25007,"2024":26831,"2025":23552,"2026":19068},"idx":{"complaints":[100,95.2,75.0],"rats":[100,105.4,92.0]},"first":17.8,"follow":54.4,"first_n":144314,"follow_n":40856,"top":[{"name":"Concourse-Concourse Village","rate":42.31,"n":611,"chg":0},{"name":"Fordham Heights","rate":37.95,"n":252,"chg":-12},{"name":"Highbridge","rate":36.06,"n":304,"chg":-4},{"name":"Manhattanville-West Harlem","rate":35.839999999999996,"n":143,"chg":-15},{"name":"Bushwick (West)","rate":35.78,"n":1680,"chg":-3},{"name":"University Heights (North)-Fordham","rate":34.72,"n":392,"chg":-6},{"name":"Inwood","rate":33.87,"n":188,"chg":-14},{"name":"East Harlem (South)","rate":33.5,"n":333,"chg":-20},{"name":"Norwood","rate":33.4,"n":361,"chg":-1},{"name":"Mount Hope","rate":31.919999999999998,"n":361,"chg":-21},{"name":"Mount Eden-Claremont (West)","rate":31.43,"n":341,"chg":25},{"name":"Bedford Park","rate":30.78,"n":406,"chg":-8}]};
+const D = {"jan_oct":{"2023":25007,"2024":26831,"2025":23552,"2026":19068},"idx":{"complaints":[100,95.2,75.0],"rats":[100,105.4,92.0]},"first":17.8,"follow":54.4,"first_n":144314,"follow_n":40856,"top":[{"nta":"BX0401","name":"Concourse-Concourse Village","rate":42.31,"n":611,"chg":0},{"nta":"BX0503","name":"Fordham Heights","rate":37.95,"n":252,"chg":-12},{"nta":"BX0402","name":"Highbridge","rate":36.06,"n":304,"chg":-4},{"nta":"MN0902","name":"Manhattanville-West Harlem","rate":35.839999999999996,"n":143,"chg":-15},{"nta":"BK0401","name":"Bushwick (West)","rate":35.78,"n":1680,"chg":-3},{"nta":"BX0701","name":"University Heights (North)-Fordham","rate":34.72,"n":392,"chg":-6},{"nta":"MN1203","name":"Inwood","rate":33.87,"n":188,"chg":-14},{"nta":"MN1101","name":"East Harlem (South)","rate":33.5,"n":333,"chg":-20},{"nta":"BX0703","name":"Norwood","rate":33.4,"n":361,"chg":-1},{"nta":"BX0502","name":"Mount Hope","rate":31.919999999999998,"n":361,"chg":-21},{"nta":"BX0403","name":"Mount Eden-Claremont (West)","rate":31.43,"n":341,"chg":25},{"nta":"BX0702","name":"Bedford Park","rate":30.78,"n":406,"chg":-8}]};
 const NS = "http://www.w3.org/2000/svg";
 const $ = (s) => document.querySelector(s);
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -227,7 +229,7 @@ function slope() {
   const w = W(host), small = w < 520, h = 260, l = small ? 10 : 60, r = small ? 120 : 210, top = 16;
   const svg = el("svg", { viewBox: `0 0 ${w} ${h + 40}`, role: "img", "aria-label": "Rodent complaints fell 25% from 2023 to 2025. Properties where inspectors found rats rose 5% in 2024 and ended 8% below 2023 in 2025." }, host);
   const xs = [l, l + (w - l - r) / 2, w - r], y = (v) => top + ((110 - v) / 40) * h;
-  for (const v of [110, 100, 90, 80, 70]) { el("line", { x1: l, x2: w - r, y1: y(v), y2: y(v), stroke: v === 100 ? "#86847c" : "#e6e2d8", "stroke-dasharray": v === 100 ? "3 3" : "" }, svg); if (!small) { const t = el("text", { x: l - 8, y: y(v) + 4, class: "ax", "text-anchor": "end" }, svg); t.textContent = v === 100 ? "2023" : `${v > 100 ? "+" : ""}${v - 100}%`; } }
+  for (const v of [110, 100, 90, 80]) { el("line", { x1: l, x2: w - r, y1: y(v), y2: y(v), stroke: v === 100 ? "#86847c" : "#e6e2d8", "stroke-dasharray": v === 100 ? "3 3" : "" }, svg); if (!small) { const t = el("text", { x: l - 8, y: y(v) + 4, class: "ax", "text-anchor": "end" }, svg); t.textContent = v === 100 ? "2023" : `${v > 100 ? "+" : ""}${v - 100}%`; } }
   ["2023", "2024", "2025"].forEach((s, i) => { const t = el("text", { x: xs[i], y: h + 36, class: "ax", "text-anchor": i === 0 ? "start" : i === 2 ? "end" : "middle" }, svg); t.textContent = s; });
   const lines = [[D.idx.complaints, "#1a1a17", "Rodent complaints", "−25%"], [D.idx.rats, "#8a4b16", "Properties with rats", "−8%"]];
   for (const [vals, c, name, chg] of lines) {
@@ -237,6 +239,11 @@ function slope() {
     const t = el("text", { x: xs[2] + 10, y: y(vals[2]) + 5, class: "lb", fill: c }, svg); t.textContent = `${chg} ${small ? "" : name.toLowerCase()}`;
     if (!reduce) { const L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L; onSee(host, () => { p.style.transition = "stroke-dashoffset 1.2s cubic-bezier(.4,0,.2,1)"; p.style.strokeDashoffset = 0; }); }
   }
+  { const x = xs[1], yy = y(D.idx.rats[1]);
+    if (small) el("line", { x1: x, x2: x, y1: yy - 8, y2: yy - 30, stroke: "#8a4b16" }, svg); else el("line", { x1: x + 6, x2: x + 22, y1: yy - 6, y2: y(109.2) + 8, stroke: "#8a4b16" }, svg);
+    if (small) { el("circle", { cx: x, cy: yy - 40, r: 10, fill: "#8a4b16" }, svg); const t = el("text", { x, y: yy - 35.5, "text-anchor": "middle", class: "lb", fill: "#fff" }, svg); t.textContent = "1"; }
+    else { const tx = x + 26, t = el("text", { x: tx, y: y(109.2) + 2, class: "nt" }, svg); t.innerHTML = `<tspan x="${tx}">In 2024, inspectors found rats at 5% more</tspan><tspan x="${tx}" dy="17">properties, while complaints fell 5%.</tspan>`; } }
+  if (small) host.insertAdjacentHTML("beforeend", '<p class="src"><b style="color:#8a4b16">1</b> In 2024, inspectors found rats at 5% more properties, while complaints fell 5%.</p>');
   if (small) host.insertAdjacentHTML("beforeend", '<p class="src"><b style="color:#1a1a17">Black</b>: rodent complaints to 311. <b style="color:#8a4b16">Brown</b>: properties where inspectors found rats.</p>');
   host.insertAdjacentHTML("beforeend", '<p class="src">Complaints: 311 "Rodent" requests. Rats found: tax lots with at least one inspection that found rat activity.</p>');
 }
@@ -255,7 +262,7 @@ function rank() {
   const host = $("#rank"), rows = D.top;
   const max = rows[0].rate;
   host.innerHTML = `<p class="ft">Neighborhoods where inspectors found rats at the most properties, 2025</p><p class="fs">Per 100 tax lots, with the count and the change from 2023</p>
-  <table class="rank"><thead><tr><th>Neighborhood</th><th>Per 100 lots</th><th>Properties</th><th>vs. 2023</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${r.name}</td><td><span class="bar" style="width:${Math.round((70 * r.rate) / max)}px"></span>${r.rate.toFixed(0)}</td><td>${fmt(r.n)}</td><td class="${r.chg < 0 ? "dn" : r.chg > 0 ? "up" : ""}">${r.chg > 0 ? "+" : ""}${r.chg}%</td></tr>`).join("")}</tbody></table>
+  <table class="rank"><thead><tr><th>Neighborhood</th><th>Per 100 lots</th><th>Properties</th><th>vs. 2023</th></tr></thead><tbody>${rows.map((r) => `<tr><td><a href="/n/${r.nta}">${r.name}</a></td><td><span class="bar" style="width:${Math.round((70 * r.rate) / max)}px"></span>${r.rate.toFixed(0)}</td><td>${fmt(r.n)}</td><td class="${r.chg < 0 ? "dn" : r.chg > 0 ? "up" : ""}">${r.chg > 0 ? "+" : ""}${r.chg}%</td></tr>`).join("")}</tbody></table>
   <p class="src">Neighborhoods with at least 300 tax lots. Blue: fewer properties with rats than in 2023.</p>`;
 }
 
