@@ -88,6 +88,13 @@ for (const { slug, file, min, story } of STORIES) {
       expect(empty.map((m) => m[1])).toEqual([]);
     });
 
+    test("opens on a full-screen photo that fills any window height", () => {
+      if (story.date < SEARCH_RULES_FROM) return;
+      const rule = /\.(?:opener|hero)\{position:relative;([^}]*)\}/.exec(html)?.[1] ?? "";
+      expect(rule).toContain("height:100svh");
+      expect(rule).not.toContain("max-height");
+    });
+
     test("carries one complete NewsArticle and breadcrumb", () => {
       const out = withLd(html, story, "https://example.org");
       const blocks = [...out.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
