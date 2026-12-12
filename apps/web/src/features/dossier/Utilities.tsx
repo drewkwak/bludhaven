@@ -12,6 +12,33 @@ import { asOfWords, byProvider, shareWords, speed, techLabel, type EnergyView, t
 import { localHref } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
 import { Rich } from "../../lib/rich";
+import { upperFirst } from "../../lib/titleCase";
+import { providerLogo } from "./providerLogos";
+
+/** A provider's logo in the text color, or its name when there is no logo on file. */
+function Brand({ name }: { name: string }) {
+  const logo = providerLogo(name);
+  if (!logo) return <span {...stylex.props(s.brand, s.name)}>{name}</span>;
+  const svg = (label: boolean) => (
+    <svg
+      viewBox={logo.vb}
+      role={label ? "img" : undefined}
+      aria-label={label ? name : undefined}
+      aria-hidden={label ? undefined : true}
+      {...stylex.props(logo.kind === "word" ? s.word : s.mark, logo.tall && s.tall)}
+    >
+      <path d={logo.d} />
+    </svg>
+  );
+  return logo.kind === "word" ? (
+    <span {...stylex.props(s.brand)}>{svg(true)}</span>
+  ) : (
+    <span {...stylex.props(s.brand)}>
+      {svg(false)}
+      <span {...stylex.props(s.name)}>{name}</span>
+    </span>
+  );
+}
 
 const FCC_MAP = "https://broadbandmap.fcc.gov/home";
 const LL84 = "https://data.cityofnewyork.us/d/5zyy-y8am";
@@ -30,6 +57,8 @@ export function Utilities({
 }) {
   if (!homes && !energy) return null;
   const when = asOfWords(internet?.as_of ?? null);
+  // Bars share one scale: the fastest download on the block fills the track.
+  const top = Math.max(1, ...(internet?.rows ?? []).map((r) => r.down));
   const link = (href: string) => ({
     a: (c: ReactNode) => (
       <a href={localHref(href)} target="_blank" rel="noreferrer" {...stylex.props(s.a)}>
@@ -60,12 +89,22 @@ export function Utilities({
               <ul {...stylex.props(s.list)}>
                 {byProvider(internet.rows).map((p) => (
                   <li key={p.brand} {...stylex.props(s.item)}>
-                    <span {...stylex.props(s.name)}>{p.brand}</span>
-                    {p.techs.map((r) => (
-                      <span key={r.tech} {...stylex.props(s.d)}>
-                        {m.bld_ut_offer({ tech: techLabel(r.tech), down: speed(r.down), up: speed(r.up), share: shareWords(r.pct) })}
-                      </span>
-                    ))}
+                    <Brand name={p.brand} />
+                    <div {...stylex.props(s.offers)}>
+                      {p.techs.map((r) => (
+                        <div key={r.tech} {...stylex.props(s.offer)}>
+                          <span {...stylex.props(s.tech)}>{upperFirst(techLabel(r.tech))}</span>
+                          <span {...stylex.props(s.share)}>{upperFirst(shareWords(r.pct))}</span>
+                          <svg width="100%" height="4" aria-hidden="true" {...stylex.props(s.bar)}>
+                            <rect width="100%" height="4" rx="2" {...stylex.props(s.track)} />
+                            <rect width={`${Math.max(2, (100 * r.down) / top).toFixed(1)}%`} height="4" rx="2" {...stylex.props(s.fill)} />
+                          </svg>
+                          <span {...stylex.props(s.speeds)}>
+                            {m.bld_ut_speeds({ down: speed(r.down), up: speed(r.up) })}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -144,16 +183,37 @@ const s = stylex.create({
     textWrap: "pretty",
   },
   p: { marginTop: space.s1, marginBottom: 0, fontSize: t.sm, lineHeight: t.lh, color: color.fg2, textWrap: "pretty" },
-  list: { listStyle: "none", margin: 0, padding: 0 },
+  list: { listStyle: "none", marginTop: space.s2, marginBottom: 0, padding: 0 },
+  // Logo column, then the provider's offers: one block per technology.
   item: {
-    display: "flex",
-    flexDirection: "column",
-    paddingBlock: space.s1,
+    display: "grid",
+    gridTemplateColumns: "minmax(0, 5.5rem) minmax(0, 1fr)",
+    columnGap: space.s4,
+    alignItems: "start",
+    paddingBlock: space.s2,
     borderBottomWidth: { default: "1px", ":last-child": 0 }, borderBottomStyle: "solid", borderBottomColor: color.rule,
-    minWidth: 0,
   },
-  name: { fontSize: t.sm, fontWeight: t.w600, color: color.fg, overflowWrap: "anywhere" },
-  d: { fontSize: t.sm, color: color.fg2, lineHeight: t.lh },
+  brand: { display: "flex", alignItems: "center", gap: space.s1, minHeight: "1.25rem", color: color.fg, minWidth: 0 },
+  // Wordmarks share a cap height; a mark sits at the name's size.
+  word: { display: "block", height: "0.9375rem", width: "auto", maxWidth: "100%", fill: "currentColor", flexShrink: 0 },
+  tall: { height: "1.375rem" },
+  mark: { display: "block", height: "1rem", width: "auto", fill: "currentColor", flexShrink: 0 },
+  name: { fontSize: t.sm, fontWeight: t.w600, color: color.fg, overflowWrap: "anywhere", lineHeight: t.lhTight },
+  offers: { display: "flex", flexDirection: "column", gap: space.s2, minWidth: 0 },
+  offer: {
+    display: "grid",
+    gridTemplateColumns: "minmax(0, 1fr) auto",
+    columnGap: space.s3,
+    rowGap: space.s1,
+    alignItems: "center",
+  },
+  tech: { fontSize: t.sm, fontWeight: t.w600, color: color.fg, lineHeight: t.lhTight },
+  share: { fontSize: t.sm, color: color.fg3, lineHeight: t.lhTight, textAlign: "end" },
+  // The bar and the speeds take the offer's full width, so every bar on the list shares one length.
+  bar: { display: "block", gridColumn: "1 / -1" },
+  track: { fill: color.rule },
+  fill: { fill: color.fg2 },
+  speeds: { gridColumn: "1 / -1", fontSize: t.sm, color: color.fg2, lineHeight: t.lhTight, fontVariantNumeric: "tabular-nums" },
   a: { color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.ice } }, textDecoration: "underline", textDecorationColor: color.rule2 },
   cap: { marginTop: space.s2, marginBottom: 0, fontSize: t.sm, color: color.fg3, lineHeight: t.lh },
 });
