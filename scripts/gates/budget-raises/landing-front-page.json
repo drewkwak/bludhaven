@@ -1,5 +1,5 @@
 {
-  "reason": "Dec 12: the home page redesign (Andrew asked for it) puts the newest stories, a 311 'what changed' table and 'Look it up' rows under the search box. / JS +2 KB for the front page's own markup and the stories list; the 311 table and its dot map load as a lazy chunk after the page. CSS +1 KB on every route because StyleX writes one stylesheet and the front page's classes add about 0.5 KB gzip to it; totals +1 where a route sat within that of its cap.",
+  "reason": "Dec 12: the home page redesign puts the newest stories, a 311 'what changed' table and 'Look it up' rows under the search box. / JS +2 KB for the front page's own markup and the stories list; the 311 table and its dot map load as a lazy chunk after the page. CSS +1 KB on every route because StyleX writes one stylesheet and the front page's classes add about 0.5 KB gzip to it; totals +1 where a route sat within that of its cap.",
   "routes": {
     "/": { "js": 2, "css": 1, "total": 3 },
     "/t/$geoid": { "css": 1 },
