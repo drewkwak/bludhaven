@@ -222,7 +222,7 @@ describe("category columns", () => {
   });
 
   test("no generated source keeps a junk or person category", () => {
-    for (const s of TIER2 as PointSource[])
+    for (const s of TIER2 as { dataset: string; cat?: string }[])
       if (s.cat)
         expect([
           s.dataset,

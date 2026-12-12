@@ -1,5 +1,4 @@
-// The side panel while the priority streets are on the map alone: the board a search named, with
-// its corridors and its intersections (each flies the map there), or every board to pick from.
+// Side panel for priority streets: selected board's corridors/intersections, or board picker.
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -17,16 +16,11 @@ import { BOARD_VIEW } from "./views";
 
 const cam = (key: string) => {
   const [z, lat, lon] = (BOARD_VIEW[key] ?? "").split("/").map(Number);
-  return z !== undefined && lat !== undefined && lon !== undefined && Number.isFinite(z + lat + lon)
-    ? { z, lat, lon }
-    : undefined;
+  return z !== undefined && lat !== undefined && lon !== undefined && Number.isFinite(z + lat + lon) ? { z, lat, lon } : undefined;
 };
 
 export default function PriorityPanel({
-  q,
-  onGo,
-  onBoard,
-  onLight,
+  q, onGo, onBoard, onLight,
 }: {
   q: string | undefined;
   onGo: (lon: number, lat: number, zoom: number) => void;
@@ -38,121 +32,64 @@ export default function PriorityPanel({
   useEffect(() => {
     if (key === undefined) return;
     let live = true;
-    void getBoard({ data: key }).then((v) => {
-      if (live) setBoard({ key, v });
-    });
-    return () => {
-      live = false;
-    };
+    void getBoard({ data: key }).then((v) => live && setBoard({ key, v }));
+    return () => { live = false; };
   }, [key]);
   const pick = (k: string) => {
     const c = cam(k);
-    if (c !== undefined) onGo(c.lon, c.lat, c.z);
+    if (c) onGo(c.lon, c.lat, c.z);
     onBoard(`${boardLabel(k)} ${m.ps_crumb().toLowerCase()}`);
   };
-  const v = board !== null && board.key === key ? board.v : null;
+  const v = board && board.key === key ? board.v : null;
   return (
     <section {...stylex.props(s.wrap)} aria-label={m.ps_map_title()}>
       <p {...stylex.props(s.kick)}>{m.ps_map_title()}</p>
       <h2 {...stylex.props(s.title)}>{key === undefined ? m.ps_h_boards() : boardLabel(key)}</h2>
       <p {...stylex.props(s.note)}>{m.ps_map_note()}</p>
-      {key === undefined ? null : (
-        <button type="button" onClick={() => onBoard(undefined)} {...stylex.props(s.back)}>
-          {m.ps_map_back()}
-        </button>
-      )}
-      {key !== undefined && v !== null ? (
-        <BoardLists k={key} v={v} onGo={onGo} onLight={(n) => onLight(key, n)} />
+      {key !== undefined ? <button type="button" onClick={() => onBoard(undefined)} {...stylex.props(s.back)}>{m.ps_map_back()}</button> : null}
+      {key !== undefined && v ? (
+        <>
+          {v.c.length > 0 ? (
+            <>
+              <h3 {...stylex.props(s.h)}>{m.ps_h_corridors()}</h3>
+              <ul {...stylex.props(s.list)}>
+                {v.c.map(([street, spans, unsure]) => (
+                  <li key={street} onMouseEnter={() => onLight(key, street)} onMouseLeave={() => onLight(key, null)} {...stylex.props(s.item)}>
+                    <strong>{unsure === 1 ? "≈ " : ""}{street}</strong>{" "}
+                    {spans.map(([from, to]) => m.ps_span({ from: from || m.ps_edge(), to: to || m.ps_edge() })).join("; ")}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+          {v.i.length > 0 ? (
+            <>
+              <h3 {...stylex.props(s.h)}>{m.ps_h_inters()}</h3>
+              <ul {...stylex.props(s.list)}>
+                {v.i.map(([name, sure, lat, lon]) => (
+                  <li key={`${name}${lat}`}>
+                    <button type="button" onClick={() => onGo(lon, lat, 17)} onMouseEnter={() => onLight(key, name)} onMouseLeave={() => onLight(key, null)} onFocus={() => onLight(key, name)} onBlur={() => onLight(key, null)} {...stylex.props(s.btn)}>
+                      {sure === 1 ? "" : "≈ "}{name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+          <p {...stylex.props(s.note)}><a href={localHref(`/priority-streets/${key}`)} {...stylex.props(s.a)}>{m.ps_map_list()}</a></p>
+        </>
       ) : null}
-      {key === undefined ? <BoardPicker pick={pick} /> : null}
-      <p {...stylex.props(s.note)}>
-        <a href={localHref("/suggest")} {...stylex.props(s.a)}>
-          {m.ps_report()}
-        </a>
-      </p>
+      {key === undefined ? (
+        <ul {...stylex.props(s.list)}>
+          {BOROUGHS.flatMap(([slug, , n]) =>
+            [...Array.from({ length: n }, (_, i) => `${slug}-${i + 1}`), `${slug}-parks`].map((k) => (
+              <li key={k}><button type="button" onClick={() => pick(k)} {...stylex.props(s.btn)}>{boardLabel(k)}</button></li>
+            )),
+          )}
+        </ul>
+      ) : null}
+      <p {...stylex.props(s.note)}><a href={localHref("/suggest")} {...stylex.props(s.a)}>{m.ps_report()}</a></p>
     </section>
-  );
-}
-
-function BoardLists({
-  k,
-  v,
-  onGo,
-  onLight,
-}: {
-  k: string;
-  v: Board;
-  onGo: (lon: number, lat: number, zoom: number) => void;
-  onLight: (name: string | null) => void;
-}) {
-  return (
-    <>
-      {v.c.length > 0 ? (
-        <>
-          <h3 {...stylex.props(s.h)}>{m.ps_h_corridors()}</h3>
-          <ul {...stylex.props(s.list)}>
-            {v.c.map(([street, spans, unsure]) => (
-              <li
-                key={street}
-                onMouseEnter={() => onLight(street)}
-                onMouseLeave={() => onLight(null)}
-                {...stylex.props(s.item)}
-              >
-                <strong>
-                  {unsure === 1 ? "≈ " : ""}
-                  {street}
-                </strong>{" "}
-                {spans.map(([from, to]) => m.ps_span({ from: from || m.ps_edge(), to: to || m.ps_edge() })).join("; ")}
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : null}
-      {v.i.length > 0 ? (
-        <>
-          <h3 {...stylex.props(s.h)}>{m.ps_h_inters()}</h3>
-          <ul {...stylex.props(s.list)}>
-            {v.i.map(([name, sure, lat, lon]) => (
-              <li key={`${name}${lat}`}>
-                <button
-                  type="button"
-                  onClick={() => onGo(lon, lat, 17)}
-                  onMouseEnter={() => onLight(name)}
-                  onMouseLeave={() => onLight(null)}
-                  onFocus={() => onLight(name)}
-                  onBlur={() => onLight(null)}
-                  {...stylex.props(s.btn)}
-                >
-                  {sure === 1 ? "" : "≈ "}
-                  {name}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : null}
-      <p {...stylex.props(s.note)}>
-        <a href={localHref(`/priority-streets/${k}`)} {...stylex.props(s.a)}>
-          {m.ps_map_list()}
-        </a>
-      </p>
-    </>
-  );
-}
-
-function BoardPicker({ pick }: { pick: (key: string) => void }) {
-  return (
-    <ul {...stylex.props(s.list)}>
-      {BOROUGHS.flatMap(([slug, , n]) =>
-        [...Array.from({ length: n }, (_, i) => `${slug}-${i + 1}`), `${slug}-parks`].map((k) => (
-          <li key={k}>
-            <button type="button" onClick={() => pick(k)} {...stylex.props(s.btn)}>
-              {boardLabel(k)}
-            </button>
-          </li>
-        )),
-      )}
-    </ul>
   );
 }
 
@@ -164,37 +101,12 @@ const s = stylex.create({
   h: { margin: 0, marginTop: space.s2, fontSize: t.xs, fontWeight: t.w500, color: color.fg3 },
   list: { listStyle: "none", margin: 0, padding: 0, display: "grid", gap: space.s0 },
   btn: {
-    width: `calc(100% + 2 * ${space.s3})`,
-    marginInline: `calc(-1 * ${space.s3})`,
-    paddingBlock: space.s1,
-    paddingInline: space.s3,
-    borderWidth: 0,
-    borderStyle: "none",
-    borderRadius: shape.radius,
-    textAlign: "start",
-    backgroundColor: { default: "transparent", ":hover": color.raise },
-    color: color.fg2,
-    fontSize: t.sm,
-    cursor: "pointer",
+    width: `calc(100% + 2 * ${space.s3})`, marginInline: `calc(-1 * ${space.s3})`, paddingBlock: space.s1, paddingInline: space.s3,
+    borderWidth: 0, borderStyle: "none", borderRadius: shape.radius, textAlign: "start",
+    backgroundColor: { default: "transparent", ":hover": color.raise }, color: color.fg2, fontSize: t.sm, cursor: "pointer",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
-  back: {
-    justifySelf: "start",
-    padding: 0,
-    borderWidth: 0,
-    backgroundColor: "transparent",
-    color: color.fg2,
-    fontSize: t.sm,
-    cursor: "pointer",
-    textDecoration: { default: "none", ":hover": "underline" },
-    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
-  },
-  item: {
-    fontSize: t.sm,
-    color: color.fg2,
-    lineHeight: t.lh,
-    borderRadius: shape.radius,
-    ":hover": { backgroundColor: color.raise },
-  },
+  back: { justifySelf: "start", padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg2, fontSize: t.sm, cursor: "pointer", textDecoration: { default: "none", ":hover": "underline" }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  item: { fontSize: t.sm, color: color.fg2, lineHeight: t.lh, borderRadius: shape.radius, ":hover": { backgroundColor: color.raise } },
   a: { color: color.fg2, textDecoration: "underline", textDecorationColor: color.rule2, ":hover": { color: color.fg } },
 });

@@ -5,12 +5,14 @@
 //
 // Published layout: manifest `files.areas` is a directory; `${areas}${areaKey(lon, lat)}.json` is one
 // AreaFile. A cell with nothing in reach has no file (a 404 reads as "none nearby").
+import { makeGrid } from "./spatial";
 
 /** Cell size in degrees, [lon, lat]: about 2.5 km by 2.5 km in New York. */
 export const AREA_DEG = [0.03, 0.0225] as const;
 /** Metres per degree of latitude, and of longitude at New York's latitude (40.7°). */
 const M_LAT = 111_320;
 const M_LON = 111_320 * Math.cos((40.7 * Math.PI) / 180);
+const AREA_GRID = makeGrid({ size: AREA_DEG });
 
 export interface AreaFile<T> {
   v: 1;
@@ -19,22 +21,15 @@ export interface AreaFile<T> {
   rows: T[];
 }
 
-const ix = (lon: number) => Math.floor(lon / AREA_DEG[0]);
-const iy = (lat: number) => Math.floor(lat / AREA_DEG[1]);
-const key = (x: number, y: number) => `${x}_${y}`;
-
 /** The cell a point falls in. */
-export const areaKey = (lon: number, lat: number) => key(ix(lon), iy(lat));
+export const areaKey = (lon: number, lat: number) => AREA_GRID.key(...AREA_GRID.cellOf(lon, lat));
 
 /** Every cell with some point within `reach` metres of [lon, lat] (a box test, so a few extra at corners). */
 export function areasNear(lon: number, lat: number, reach: number): string[] {
   // 2% slack covers the small differences between distance formulas.
   const dx = (reach * 1.02) / M_LON,
     dy = (reach * 1.02) / M_LAT;
-  const out: string[] = [];
-  for (let x = ix(lon - dx); x <= ix(lon + dx); x++)
-    for (let y = iy(lat - dy); y <= iy(lat + dy); y++) out.push(key(x, y));
-  return out;
+  return AREA_GRID.keysIn(lon - dx, lat - dy, lon + dx, lat + dy);
 }
 
 /** Rows grouped into area files: each row goes to every cell within `reach` of it. Order within a file follows `rows`. */

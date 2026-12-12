@@ -5,7 +5,7 @@ void mock.module("cloudflare:workers", () => ({ env: {} }));
 import { decodeLayer } from "../src/features/poster/mvt";
 import { drawStreetMap, lotRings, lotView, tilesFor, MAP_Z } from "../src/features/dossier/stage/streetmap";
 import { footCellOf, footXY, type FootCell } from "@bludhaven/schema/footprints";
-import { gridTile } from "./helpers/mvt-encode";
+import { gridTile } from "./helpers";
 
 // Tile 15/9653/12323 (Bedford-Stuyvesant); the grid is synthetic.
 const T = { x: 9653, y: 12323 };

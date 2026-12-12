@@ -1,4 +1,0 @@
-{
-  "reason": "Dec 7: /compare total measured 211.2 against 211.2 after the restaurants-by-cuisine answer: askFits, which /compare's search bar loads with the page, now names the answers that read two things in one question (readsBoth) and describes the cuisine ranking. The cuisine table, its panel and the map paint stay in lazy chunks.",
-  "routes": { "/compare": { "js": 1, "total": 1 } }
-}

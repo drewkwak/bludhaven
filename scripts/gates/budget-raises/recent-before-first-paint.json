@@ -1,4 +1,0 @@
-{
-  "reason": "The start page draws placeholder rows for this device's recent searches so they arrive without shifting the page (production desktop CLS p75 on / was 0.12). About 0.2 KB of markup; the inline script that sizes them is server-only. Main sat at 332.6-332.8 against 332.8 after the latest merges.",
-  "routes": { "/": { "js": 1, "total": 1 } }
-}

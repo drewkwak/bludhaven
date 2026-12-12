@@ -2,11 +2,11 @@
 // where a point falls), by year and law category, plus each 2020 tract's precinct so tract
 // denominators (ACS population) can be summed to a precinct. One small JSON file.
 import { mkdir } from "node:fs/promises";
-import { createHash } from "node:crypto";
 import { config, paths } from "../config";
-import { Duck, q } from "../duck";
+import { q, withSpatial } from "../duck";
+import { getJson, pullSocrataFile } from "../io/fetch";
 import { log } from "../log";
-import { openStore, publishDataset, putHashed, PUB } from "../publish/publish";
+import { openStore, publishSet, putHashed, readPubJson } from "../publish/publish";
 
 export const PRECINCTS_ID = "y76i-bdw7";
 export const HATE_ID = "bqiq-cu78";
@@ -44,17 +44,6 @@ export const precinctQuery = (p: Part, year: number) => ({
   $group: p.cat ? "p, c" : "p",
   $limit: "50000",
 });
-
-const headers = (): Record<string, string> => (config.socrata.appToken ? { "X-App-Token": config.socrata.appToken } : {});
-
-async function getJson<T>(u: URL): Promise<T> {
-  for (let attempt = 0; ; attempt++) {
-    const res = await fetch(u, { headers: headers(), signal: AbortSignal.timeout(600_000) }).catch((e) => e as Error);
-    if (!(res instanceof Error) && res.ok) return (await res.json()) as T;
-    if (attempt >= 4) throw new Error(`${u.pathname}: ${res instanceof Error ? res.message : res.status}`);
-    await Bun.sleep(3000 * 2 ** attempt);
-  }
-}
 
 /** "ANTI-ASIAN" -> "Anti-Asian". */
 const titleOf = (raw: string) => raw.trim().toLowerCase().replace(/(^|[\s(-])([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase());
@@ -101,30 +90,19 @@ async function pullCounts(key: string, parts: Part[]) {
 }
 
 export async function buildPrecincts() {
-  const meta = await getJson<{ rowsUpdatedAt: number }>(new URL(`${config.socrata.domain}/api/views/${PRECINCTS_ID}.json`));
-  const stamp = new Date(meta.rowsUpdatedAt * 1000).toISOString().slice(0, 10);
-  const dir = paths.raw("socrata", PRECINCTS_ID);
-  await mkdir(dir, { recursive: true });
-  const shapes = `${dir}/${stamp}.geojson`;
-  if (!(await Bun.file(shapes).exists())) {
-    const res = await fetch(`${config.socrata.domain}/resource/${PRECINCTS_ID}.geojson?$limit=1000`, { headers: headers() });
-    if (!res.ok) throw new Error(`${PRECINCTS_ID}: HTTP ${res.status}`);
-    const body = new Uint8Array(await res.arrayBuffer());
-    await Bun.write(shapes, body);
-    await Bun.write(`${shapes}.sha256`, createHash("sha256").update(body).digest("hex") + "\n");
-  }
+  const { file: shapes, stamp } = await pullSocrataFile(PRECINCTS_ID, "geojson", { $limit: "1000" });
   const counts = Object.fromEntries(await Promise.all(Object.entries(PRECINCT_MEASURES).map(async ([k, parts]) => [k, await pullCounts(k, parts)] as const)));
 
-  const d = await Duck.open();
-  await d.spatial();
-  await d.run(`CREATE TEMP TABLE pct AS SELECT CAST(TRY_CAST(precinct AS DOUBLE) AS INT)::VARCHAR id, ST_MakeValid(geom) geom FROM ST_Read(${q(shapes)}) WHERE geom IS NOT NULL`);
-  const places = await d.all<{ id: string; lon: number; lat: number; a: number; b: number; c: number; e: number }>(`
-    SELECT id, round(ST_X(ST_PointOnSurface(geom)), 5) lon, round(ST_Y(ST_PointOnSurface(geom)), 5) lat,
-      round(ST_XMin(geom), 5) a, round(ST_YMin(geom), 5) b, round(ST_XMax(geom), 5) c, round(ST_YMax(geom), 5) e FROM pct ORDER BY TRY_CAST(id AS INT)`);
-  const tracts = await d.all<{ t: string; p: string }>(`
-    WITH t AS (SELECT geo_id, ST_PointOnSurface(geom) pt FROM ST_Read(${q(paths.work("tiles", "tract-2020.geojsons"))}))
-    SELECT t.geo_id t, any_value(p.id) p FROM t JOIN pct p ON ST_Contains(p.geom, t.pt) GROUP BY 1`);
-  d.close();
+  const { places, tracts } = await withSpatial(async (d) => {
+    await d.run(`CREATE TEMP TABLE pct AS SELECT CAST(TRY_CAST(precinct AS DOUBLE) AS INT)::VARCHAR id, ST_MakeValid(geom) geom FROM ST_Read(${q(shapes)}) WHERE geom IS NOT NULL`);
+    const places = await d.all<{ id: string; lon: number; lat: number; a: number; b: number; c: number; e: number }>(`
+      SELECT id, round(ST_X(ST_PointOnSurface(geom)), 5) lon, round(ST_Y(ST_PointOnSurface(geom)), 5) lat,
+        round(ST_XMin(geom), 5) a, round(ST_YMin(geom), 5) b, round(ST_XMax(geom), 5) c, round(ST_YMax(geom), 5) e FROM pct ORDER BY TRY_CAST(id AS INT)`);
+    const tracts = await d.all<{ t: string; p: string }>(`
+      WITH t AS (SELECT geo_id, ST_PointOnSurface(geom) pt FROM ST_Read(${q(paths.work("tiles", "tract-2020.geojsons"))}))
+      SELECT t.geo_id t, any_value(p.id) p FROM t JOIN pct p ON ST_Contains(p.geom, t.pt) GROUP BY 1`);
+    return { places, tracts };
+  });
 
   const set = {
     v: 1,
@@ -141,19 +119,14 @@ export async function buildPrecincts() {
   };
   const store = openStore();
   const rel = await putHashed(store, "sets", "precincts", "json", JSON.stringify(set));
-  const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json")))) as { datasets: Record<string, unknown> };
-  const v = await publishDataset(store, {
+  const root = await readPubJson<{ datasets: Record<string, unknown> }>(store, "manifest.json");
+  const v = await publishSet(store, {
     dataset: "precincts",
-    refreshed_at: new Date().toISOString(),
     source_updated_at: set.as_of,
-    watermark: null,
     inputs: { [PRECINCTS_ID]: shapes.replace(paths.raw(), "raw"), counts: paths.raw("precincts").replace(paths.raw(), "raw") },
-    years: {},
-    breaks: {},
-    cubes: {},
     files: { set: rel },
     headline: { precincts: places.length, tracts: tracts.length },
-    changes: { kind: "publish", summary: root.datasets.precincts ? "Precinct counts refreshed; hate crimes by bias motive added" : "NYPD complaints, arrests, shootings and hate crimes by precinct" },
+    changes: { kind: "publish", summary: root?.datasets.precincts ? "Precinct counts refreshed; hate crimes by bias motive added" : "NYPD complaints, arrests, shootings and hate crimes by precinct" },
   });
   log(`precincts: ${places.length} precincts, ${tracts.length} tracts mapped; ${v}`);
 }

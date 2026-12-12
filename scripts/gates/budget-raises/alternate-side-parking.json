@@ -1,4 +1,0 @@
-{
-  "reason": "#396, alternate side parking: the /park route in the shared route tree (about 0.15 KB gzip on every route) and its search-box link. /compare measured 140.1 against 140 and /t 143.0 (over by rounding) against 143; the parking page, its sketch and the sign rules stay in /park's own chunk and the building page's lazy panel.",
-  "routes": { "/compare": { "js": 1, "total": 1 }, "/t/$geoid": { "js": 1, "total": 1 } }
-}

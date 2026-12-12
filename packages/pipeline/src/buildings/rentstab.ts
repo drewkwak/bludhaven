@@ -5,11 +5,11 @@
 // A lot counts in a year only when it has a bill that year: a missing bill is a gap, not a zero, so
 // a place's sum can dip in a year when its bills are missing. The sources change in 2018 (taxbills.nyc
 // to JustFix's DOF scrape), which the caption says.
-import { encodeCube } from "@bludhaven/schema";
 import { cellOf } from "../cubes/cell";
+import { writeNominalCube } from "../cubes/write";
 import type { Duck } from "../duck";
 import { log } from "../log";
-import { publishDataset, putHashed, PUB } from "../publish/publish";
+import { publishSet, readPubJson } from "../publish/publish";
 import type { Store } from "../publish/store";
 const LEVELS = [["tract", "tract-2020"], ["nta", "nta-2020"], ["zip", "zip-2020"]] as const;
 
@@ -70,20 +70,16 @@ export function cubeYears(rows: { g: string; y: number; u: number }[], ids: stri
 export async function publishRentstab(d: Duck, store: Store, credits: string[]) {
   const span = await d.one<{ y0: number | null; y1: number | null }>(`SELECT min(y) y0, max(y) y1 FROM rs`);
   if (span?.y0 == null || span.y1 == null) return null;
-  const read = async <T>(path: string) => { const b = await store.get(PUB + path); return b ? JSON.parse(new TextDecoder().decode(b)) as T : null; };
-  const root = await read<{ datasets: Record<string, { manifest: string }> }>("manifest.json");
-  const geo = root?.datasets.geo ? await read<{ ids: Record<string, string>; files?: Record<string, string> }>(root.datasets.geo.manifest) : null;
-  if (!geo) {
-    log("rentstab: no geo manifest yet, cubes skipped");
-    return null;
-  }
-  const places = geo.files?.places ? await read<{ tract: Record<string, [string, string, ...unknown[]]> }>(geo.files.places) : null;
+  const root = await readPubJson<{ datasets: Record<string, { manifest: string }> }>(store, "manifest.json");
+  const geo = root?.datasets.geo ? await readPubJson<{ ids: Record<string, string>; files?: Record<string, string> }>(store, root.datasets.geo.manifest) : undefined;
+  if (!geo) { log("rentstab: no geo manifest yet, cubes skipped"); return null; }
+  const places = geo.files?.places ? await readPubJson<{ tract: Record<string, [string, string, ...unknown[]]> }>(store, geo.files.places) : undefined;
   if (places) {
     await d.run(`CREATE OR REPLACE TEMP TABLE tnta (t VARCHAR, n VARCHAR)`);
     const pairs = Object.entries(places.tract).map(([t, x]) => `('${t}', '${String(x[1]).replace(/'/g, "''")}')`);
     for (let i = 0; i < pairs.length; i += 1000) await d.run(`INSERT INTO tnta VALUES ${pairs.slice(i, i + 1000).join(",")}`);
   }
-  const cubes: Record<string, Parameters<typeof publishDataset>[1]["cubes"][string]> = {};
+  const cubes: Record<string, NonNullable<Parameters<typeof publishSet>[1]["cubes"]>[string]> = {};
   const yearsBy: Record<string, number[]> = {};
   const breaks: Record<string, { amount: { count: number[] } }> = {};
   for (const [level, tiles] of LEVELS) {
@@ -91,25 +87,19 @@ export async function publishRentstab(d: Duck, store: Store, credits: string[]) 
     const g = level === "tract" ? "l.t" : level === "zip" ? "l.z" : "x.n";
     const rows = (await d.all<{ g: string; y: number; u: number }>(`SELECT ${g} g, rs.y::INT y, sum(rs.u)::BIGINT u FROM rs JOIN lots l USING (bbl)
       ${level === "nta" ? "JOIN tnta x ON x.t = l.t" : ""} WHERE ${g} IS NOT NULL GROUP BY ALL`)).map((r) => ({ g: r.g, y: Number(r.y), u: Number(r.u) }));
-    const ids = (await read<string[]>(geo.ids[tiles])) ?? [];
+    const ids = (await readPubJson<string[]>(store, geo.ids[tiles])) ?? [];
     const { years, scale, cube } = cubeYears(rows, ids);
     const name = `rentstab.${level}.2020`;
-    const slices: Record<string, Record<string, string>> = {};
-    for (const y of cube) slices[y.year] = { nominal: await putHashed(store, "cubes/rentstab", `${name}.y${y.year}`, "bin", encodeCube({ kind: "slice", basis: "nominal", dollarYear: 0, nAreas: ids.length, years: [y] })) };
-    const series = { nominal: await putHashed(store, "cubes/rentstab", `${name}.series`, "bin", encodeCube({ kind: "series", basis: "nominal", dollarYear: 0, nAreas: ids.length, years: cube })) };
+    const { slices, series } = await writeNominalCube(store, { dir: "cubes/rentstab", name, nAreas: ids.length, years: cube, withSlices: true });
     const last = rows.filter((r) => r.y === years[years.length - 1] && r.u > 0).map((r) => r.u).sort((a, b) => a - b);
     breaks[level] = { amount: { count: [1, 2, 3, 4, 5, 6].map((i) => last[Math.floor((i / 7) * (last.length - 1))] ?? 0) } };
     yearsBy[level] = years;
-    cubes[name] = { source: "rentstab", level, vintage: 2020, ids: geo.ids[tiles], tiles, measure: "units", unit: "count", scale, slices, series,
-      periods: Object.fromEntries(years.map((y) => [y, `${y} tax bills`])) };
+    cubes[name] = { source: "rentstab", level, vintage: 2020, ids: geo.ids[tiles], tiles, measure: "units", unit: "count", scale, slices, series, periods: Object.fromEntries(years.map((y) => [y, `${y} tax bills`])) };
   }
   if (!Object.keys(cubes).length) return null;
   const city = await d.all<{ y: number; u: number }>(`SELECT y::INT y, sum(u)::BIGINT u FROM rs GROUP BY 1 ORDER BY 1`);
-  const v = await publishDataset(store, {
+  const v = await publishSet(store, {
     dataset: "rentstab",
-    refreshed_at: new Date().toISOString(),
-    source_updated_at: {},
-    watermark: null,
     inputs: { rentstab: "raw/buildings/rentstab" },
     years: yearsBy,
     breaks,

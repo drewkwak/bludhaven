@@ -6,7 +6,7 @@ import { LAYER_RE, MAX_SEL, whereStep, type ViewSearch } from "./search";
 /** Area kinds, finest first. zip and nta are siblings: neither nests in the other. */
 export const GRAINS = ["lot", "tract", "nta", "zip", "borough", "city"] as const;
 export type Grain = (typeof GRAINS)[number];
-export const ENTITY_KINDS = [...GRAINS, "network", "set", "rec"] as const;
+const ENTITY_KINDS = [...GRAINS, "network", "set", "rec"] as const;
 export type EntityKind = (typeof ENTITY_KINDS)[number];
 
 /** `lot:1008350041`, `nta:BK0302`, `city`, `network:0a1b2c3d4e`, `rec:restaurants:50012345`. */
@@ -85,7 +85,7 @@ export const OP_ENTITIES: Record<Op, [number, number]> = {
  * A relate lines up two to four measures over the same areas (ADR 0028: "bedbugs, rats and HPD
  * violations in Bed-Stuy"), every pair compared.
  */
-export const OP_MEASURES: Record<Op, [number, number]> = {
+const OP_MEASURES: Record<Op, [number, number]> = {
   map: [1, 2],
   profile: [1, 24],
   compare: [1, 24],
@@ -108,10 +108,6 @@ export function resolveGrain(entity: Grain, published: readonly Grain[]): { grai
   const g = ok[0];
   return g ? { grain: g, via: g !== entity } : undefined;
 }
-
-/** The grain an entity sits at; groups and records reach the ladder through their lots. */
-export const grainOf = (e: EntityRef): Grain =>
-  (GRAINS as readonly string[]).includes(e.kind) ? (e.kind as Grain) : e.kind === "set" ? "tract" : "lot";
 
 const ID_RE = /^[A-Za-z0-9]{1,16}$/;
 const CAT_RE = /^[a-z0-9_-]{1,48}$/;
@@ -151,7 +147,7 @@ const YEAR = (s: string | undefined) => {
   return s && Number.isInteger(n) && n >= 1900 && n <= 2100 ? n : undefined;
 };
 
-export function parseTime(s: unknown): TimeSpec {
+function parseTime(s: unknown): TimeSpec {
   if (s === "series") return { kind: "series" };
   if (typeof s !== "string" || !s) return { kind: "latest" };
   if (s.includes("..")) {
@@ -165,7 +161,7 @@ export function parseTime(s: unknown): TimeSpec {
   const y = YEAR(s);
   return y !== undefined ? { kind: "year", year: y } : { kind: "latest" };
 }
-export const timeStr = (t: TimeSpec) =>
+const timeStr = (t: TimeSpec) =>
   t.kind === "latest"
     ? ""
     : t.kind === "series"
@@ -174,7 +170,7 @@ export const timeStr = (t: TimeSpec) =>
         ? String(t.year)
         : `${t.from}..${t.to ?? ""}`;
 
-export function parseNorm(s: unknown): Norm {
+function parseNorm(s: unknown): Norm {
   if (s === "typical") return { kind: "typical" };
   if (typeof s === "string" && s.startsWith("per.")) {
     const d = s.slice(4);
@@ -183,7 +179,7 @@ export function parseNorm(s: unknown): Norm {
   }
   return { kind: "raw" };
 }
-export const normStr = (n: Norm) => (n.kind === "per" ? `per.${n.denominator}` : n.kind === "typical" ? "typical" : "");
+const normStr = (n: Norm) => (n.kind === "per" ? `per.${n.denominator}` : n.kind === "typical" ? "typical" : "");
 
 const items = (v: unknown) =>
   typeof v === "string" && v

@@ -13,7 +13,7 @@ describe("pageUrl", () => {
     expect(u.searchParams.has("$offset")).toBe(false);
   });
   test("later pages start after the last :id, quoted safely", () => {
-    const u = pageUrl("https://data.example.org", "abcd-1234", cols, "a = 1 OR b = 2", "row-ab'c");
+    const u = pageUrl("https://data.example.org", "abcd-1234", cols, { where: "a = 1 OR b = 2", after: "row-ab'c" });
     expect(u.searchParams.get("$where")).toBe("(a = 1 OR b = 2) AND :id > 'row-ab''c'");
   });
 });

@@ -4,7 +4,15 @@
 // People's names arrive here only to be hashed by the `hash` the caller passes (salted, kept in
 // memory). Nothing in the result holds a name of a person or a hash of one.
 import { addressKey, orgKey, type KeyKind } from "@bludhaven/schema/owners";
-import { NO_OWNER } from "./placeholder";
+
+/**
+ * Placeholders DOF writes when there is no owner on file ("NAME NOT ON FILE", "OWNER NAME UNAVAILABLE",
+ * "UNKNOWN OWNER"). Written for both JavaScript and DuckDB (RE2); match on upper case.
+ */
+export const NO_OWNER_RE = String.raw`\bNOT ON FILE\b|\bUNAVAILABLE\b|^\s*((OWNER )?UNKNOWN( OWNER)?|N/?A|NONE)?\s*$`;
+export const NO_OWNER = new RegExp(NO_OWNER_RE);
+/** The same test as SQL, for a column. */
+export const sqlNoOwner = (c: string) => `regexp_matches(upper(${c}), '${NO_OWNER_RE}')`;
 
 export interface LotFact {
   bbl: string;

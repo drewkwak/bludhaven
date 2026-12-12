@@ -3,27 +3,23 @@
 //
 //   CLOUDFLARE_ACCOUNT_ID=… ANALYTICS_READ_TOKEN=… bun scripts/ops/visits-sql.ts <dataset>
 import { queries } from "../../apps/web/src/features/visits/sql";
+import { cfEnv, createCfClient } from "../lib/cf";
 
-const account = process.env.CLOUDFLARE_ACCOUNT_ID;
-const token = process.env.ANALYTICS_READ_TOKEN;
+const env = cfEnv("ANALYTICS_READ_TOKEN");
 const ds = process.argv[2] ?? "";
-if (!account || !token || !/^[a-z0-9_]+$/.test(ds)) {
+if (!env || !/^[a-z0-9_]+$/.test(ds)) {
   console.log("usage: CLOUDFLARE_ACCOUNT_ID=… ANALYTICS_READ_TOKEN=… bun scripts/ops/visits-sql.ts <dataset>");
   process.exit(2);
 }
+const cf = createCfClient(env.account, env.token);
 let bad = 0;
 for (const [name, sql] of Object.entries(queries(ds, Date.now() - 86_400_000))) {
-  const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/analytics_engine/sql`, {
-    method: "POST",
-    headers: { authorization: `Bearer ${token}` },
-    body: sql,
-  });
+  const r = await cf.sql(sql);
   if (r.ok) {
-    const { rows } = await r.json<{ rows?: number }>();
-    console.log(`${name}: ok, ${rows ?? "?"} rows`);
+    console.log(`${name}: ok, ${r.rows ?? "?"} rows`);
   } else {
     bad++;
-    console.log(`${name}: HTTP ${r.status} ${(await r.text()).slice(0, 400)}`);
+    console.log(`${name}: HTTP ${r.status} ${r.error ?? ""}`);
   }
 }
 process.exit(bad ? 1 : 0);

@@ -1,5 +1,6 @@
 // An address as a reader writes it (QA-104): "338 5 AVENUE" reads "338 5th Avenue", "350 5th ave"
 // reads "350 5th Avenue", "e 14 st" reads "East 14th Street". Pure, so any panel and its tests can use it.
+import { ORDINAL_RE } from "./text";
 
 const SUFFIX: Record<string, string> = {
   ave: "Avenue",
@@ -39,14 +40,14 @@ export function addressWords(raw: string): string {
     if (
       lw === "st" &&
       i > 0 &&
-      !(i > 1 && /^\d+(st|nd|rd|th)?$/i.test(words[i - 1]!)) &&
+      !(i > 1 && ORDINAL_RE.test(words[i - 1]!)) &&
       /^\p{L}/u.test(words[i + 1] ?? "")
     )
       return "Saint";
     // "E 14 St": a compass letter before a numbered street.
-    if (DIR[lw] && /^\d+(st|nd|rd|th)?$/i.test(words[i + 1] ?? "")) return DIR[lw];
+    if (DIR[lw] && ORDINAL_RE.test(words[i + 1] ?? "")) return DIR[lw];
     // A numbered street: "5" or "5TH" before its suffix reads "5th".
-    if (/^\d+(st|nd|rd|th)?$/i.test(w) && i > 0) {
+    if (ORDINAL_RE.test(w) && i > 0) {
       const next = (words[i + 1] ?? "").toLowerCase().replace(/\.$/, "");
       if (SUFFIX[next] || new RegExp(`^(${SUFFIX_WORDS})$`).test(next)) return ordinal(Number.parseInt(w, 10));
     }

@@ -1,4 +1,0 @@
-{
-  "reason": "QA-88, flood and school questions answered first: the Flood risk section a flood question opens on, the one-home title and the note when a part asked about can't be read. /compare is opened on purpose, not the first view.",
-  "routes": { "/compare": { "js": 1, "total": 1 } }
-}

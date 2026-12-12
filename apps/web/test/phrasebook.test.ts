@@ -1,6 +1,5 @@
 import { beforeAll, expect, test } from "bun:test";
-import { inLanguage, phrasebookFor, readerWords } from "../src/lib/lang";
-import { normalize } from "../src/lib/lang/phrasebook";
+import { inLanguage, normalize, phrasebookFor, readerWords } from "../src/lib/lang";
 
 beforeAll(() => phrasebookFor("es"));
 

@@ -5,13 +5,12 @@
 // of their NTAs (the NTA code's first two letters), so a dataset that only knows ZIPs has no
 // borough lanes. Months are zero-filled from the dataset's first month to its last; `last_full`
 // marks the last month reported in full, so a partial month at the end can be dropped.
-import { createHash } from "node:crypto";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import { paths } from "../config";
-import { Duck, q } from "../duck";
+import { q, withDuck } from "../duck";
 import { log } from "../log";
 import { lastFullMonth } from "../stats";
-import { hash8, openStore, publishDataset, PUB } from "../publish/publish";
+import { hash8, openStore, publishSet, PUB, readPubJson } from "../publish/publish";
 import { TIER1_SOURCES } from "../sources/points/sources";
 
 export const MONTHLY_BOROUGHS = ["BX", "BK", "MN", "QN", "SI"] as const;
@@ -48,17 +47,14 @@ export function lastFull(city: number[], m0: number, settle = 0) {
   return m0 + Math.max(0, lastFullMonth(city) - settle);
 }
 
-const J = (b: Uint8Array | undefined) => (b ? JSON.parse(new TextDecoder().decode(b)) : undefined);
-
 export async function buildMonthly() {
   const store = openStore();
-  const root = J(await store.get(PUB + "manifest.json")) as { datasets: Record<string, { manifest: string }> };
-  const sources = TIER1_SOURCES.filter((s) => s.date && s.grain !== "year" && root.datasets[s.dataset]);
-  const d = await Duck.open();
+  const root = await readPubJson<{ datasets: Record<string, { manifest: string }> }>(store, "manifest.json");
+  const sources = TIER1_SOURCES.filter((s) => s.date && s.grain !== "year" && root?.datasets[s.dataset]);
   const stamp = new Date().toISOString();
   const index: unknown[] = [];
   const body: Record<string, string> = {};
-  try {
+  await withDuck(async (d) => {
     for (const s of sources) {
       const dir = paths.warehouse("obs", `dataset=${s.dataset}`);
       let parts: string[] = [];
@@ -75,8 +71,8 @@ export async function buildMonthly() {
         SELECT measure, CASE WHEN geo_type = 'city' THEN 'nyc' ELSE left(geo_id, 2) END g, ym, sum(value)::DOUBLE n
         FROM ob, v WHERE geo_type = 'city' OR geo_vintage IS NOT DISTINCT FROM v.v
         GROUP BY ALL`);
-      const manifest = J(await store.get(PUB + root.datasets[s.dataset]!.manifest));
-      const catLabel = new Map(((manifest?.headline?.categories ?? []) as { key: string; label: string }[]).map((c) => [c.key, c.label]));
+      const manifest = await readPubJson<{ watermark?: string | null; headline?: { categories?: { key: string; label: string }[] } }>(store, root!.datasets[s.dataset]!.manifest);
+      const catLabel = new Map((manifest?.headline?.categories ?? []).map((c) => [c.key, c.label]));
       const name = (LAYER_INFO as Record<string, { name: string } | undefined>)[s.dataset]?.name ?? s.name;
       const built = seriesOf(rows.map((r) => ({ ...r, ym: Number(r.ym), n: Number(r.n) })), (m) => {
         const cat = m.includes(".") ? m.slice(m.indexOf(".") + 1) : undefined;
@@ -100,21 +96,14 @@ export async function buildMonthly() {
       body[s.dataset] = JSON.stringify(file);
       index.push({ dataset: s.dataset, name, primary, from: ymText(built.m0), to: ymText(built.m1), last_full: file.last_full, measures: Object.keys(built.measures) });
     }
-  } finally {
-    d.close();
-  }
-  const base = `monthly/${hash8(createHash("sha256").update(Object.values(body).join("\n")).digest("hex"))}/`;
+  });
+  const base = `monthly/${hash8(Object.values(body).join("\n"))}/`;
   for (const [ds, b] of Object.entries(body)) await store.put(`${PUB}${base}ds/${ds}.json`, b, "application/json");
   await store.put(`${PUB}${base}index.json`, JSON.stringify({ v: 1, built_at: stamp, boroughs: MONTHLY_BOROUGHS, datasets: index }), "application/json");
-  const v = await publishDataset(store, {
+  const v = await publishSet(store, {
     dataset: "monthly",
     refreshed_at: stamp,
-    source_updated_at: {},
-    watermark: null,
     inputs: { obs: "warehouse/obs" },
-    years: {},
-    breaks: {},
-    cubes: {},
     files: { index: `${base}index.json`, ds: `${base}ds/` },
     headline: { datasets: index.length },
     changes: { kind: "publish", summary: `Monthly counts for the city and boroughs across ${index.length} datasets` },

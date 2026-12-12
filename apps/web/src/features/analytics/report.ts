@@ -1,59 +1,22 @@
-// The private question report (ADR 0017): pure functions from question-log and event rows to a
-// report, its "what to support next" list, and the page /ops/questions shows. scripts/analytics
-// fetches the rows and the embeddings; the app Worker only renders a stored report.
-
+// Private question report (ADR 0017): pure aggregation + Markdown/HTML renderers.
 export interface QuestionRec {
-  text: string;
-  display: string;
-  outcome: string;
-  route: string;
-  reason: string;
-  template: string;
-  grammar: string;
-  session: string;
-  qid: string;
-  ms: number;
-  cost: number;
-  /** Analytics Engine's sample interval: how many questions this row stands for. */
-  w: number;
-  /** Unix ms. */
-  at: number;
+  text: string; display: string; outcome: string; route: string; reason: string; template: string;
+  grammar: string; session: string; qid: string; ms: number; cost: number; w: number; at: number;
 }
-
-export interface EventRec { kind: string; route: string; detail: string; qid: string; w: number }
-export interface VitalRec { route: string; device: string; metric: string; p75: number; n: number }
-
-export interface Cluster {
-  /** The cluster's most-asked wording. */
-  title: string;
-  n: number;
-  sessions: number;
-  reasons: Record<string, number>;
-  examples: string[];
-}
-
+export interface EventRec { kind: string; route: string; detail: string; qid: string; w: number; }
+export interface VitalRec { route: string; device: string; metric: string; p75: number; n: number; }
+export interface Cluster { title: string; n: number; sessions: number; reasons: Record<string, number>; examples: string[]; }
 export interface Report {
-  generated: string;
-  days: number;
-  /** "embeddings" (Workers AI) or "words" (overlap, when embeddings were unavailable). */
-  clustering: string;
-  totals: {
-    questions: number; sessions: number; outcomes: Record<string, number>; routes: Record<string, number>;
-    p50ms: number; p95ms: number; cost: number; followupRate: number; drillRate: number;
-  };
+  generated: string; days: number; clustering: string;
+  totals: { questions: number; sessions: number; outcomes: Record<string, number>; routes: Record<string, number>; p50ms: number; p95ms: number; cost: number; followupRate: number; drillRate: number };
   top: { q: string; n: number; outcome: string }[];
   trending: { term: string; now: number; before: number; isNew: boolean }[];
   coverage: { total: number; templated: number; answered: number; templates: { id: string; n: number }[]; grammar: { g: string; n: number }[] };
   supportNext: Cluster[];
-  product: { views: { route: string; n: number }[]; events: { kind: string; detail: string; n: number }[]; vitals: VitalRec[];
-    /** Place and building visits by neighborhood (ADR 0030), most first: what a local sponsor would ask. */
-    areas?: { nta: string; n: number }[];
-    /** Where visits came from ("ig" for the pier.nyc/ig link, "site:<host>" for another site), most first. */
-    sources?: { from: string; n: number }[] };
+  product: { views: { route: string; n: number }[]; events: { kind: string; detail: string; n: number }[]; vitals: VitalRec[]; areas?: { nta: string; n: number }[]; sources?: { from: string; n: number }[] };
 }
 
 const DAY = 86_400_000;
-
 const STOP = new Set(
   "a an the of in on at to for from by with and or is are was were be been how what where which who whom whose why when do does did i me my we our you your it its this that these those there here than then much many most more less least near around show me tell give list find all any per vs versus about since between over under into new york nyc city".split(" "),
 );
@@ -65,12 +28,7 @@ export function terms(text: string): string[] {
   return [...out];
 }
 
-const quantile = (xs: number[], q: number) => {
-  if (!xs.length) return 0;
-  const s = [...xs].sort((a, b) => a - b);
-  return s[Math.min(s.length - 1, Math.floor(q * s.length))]!;
-};
-
+const quantile = (xs: number[], q: number) => xs.length ? [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor(q * xs.length))]! : 0;
 const tally = <T,>(xs: T[], key: (x: T) => string, w: (x: T) => number = () => 1) => {
   const m = new Map<string, number>();
   for (const x of xs) m.set(key(x), (m.get(key(x)) ?? 0) + w(x));
@@ -78,10 +36,8 @@ const tally = <T,>(xs: T[], key: (x: T) => string, w: (x: T) => number = () => 1
 };
 const top = (m: Map<string, number>, n: number) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n);
 
-/** Words in common (Jaccard over terms), the fallback when no embeddings are available. */
 export function jaccard(a: string, b: string): number {
-  const x = new Set(terms(a));
-  const y = new Set(terms(b));
+  const x = new Set(terms(a)), y = new Set(terms(b));
   if (!x.size || !y.size) return a === b ? 1 : 0;
   let i = 0;
   for (const t of x) if (y.has(t)) i++;
@@ -94,27 +50,14 @@ const cosine = (a: number[], b: number[]) => {
   return na && nb ? d / Math.sqrt(na * nb) : 0;
 };
 
-/**
- * Greedy clustering of distinct questions, most-asked first: each joins the first cluster whose
- * seed is similar enough, else starts one. With vectors, cosine ≥ 0.82; without, word overlap ≥ 0.5.
- */
 export function clusterIndex(texts: string[], vectors?: number[][]): number[] {
   const seeds: number[] = [];
-  const out: number[] = [];
-  texts.forEach((t, i) => {
-    let found = -1;
-    for (let c = 0; c < seeds.length; c++) {
-      const s = seeds[c]!;
-      const sim = vectors ? cosine(vectors[i]!, vectors[s]!) : jaccard(t, texts[s]!);
-      if (sim >= (vectors ? 0.82 : 0.5)) { found = c; break; }
-    }
-    if (found < 0) { found = seeds.length; seeds.push(i); }
-    out.push(found);
+  return texts.map((t, i) => {
+    const found = seeds.findIndex((s) => (vectors ? cosine(vectors[i]!, vectors[s]!) : jaccard(t, texts[s]!)) >= (vectors ? 0.82 : 0.5));
+    return found >= 0 ? found : (seeds.push(i) - 1);
   });
-  return out;
 }
 
-/** The distinct failed questions, most-asked first: what clustering runs on. */
 export function failedQuestions(qs: QuestionRec[], since: number): { text: string; display: string; n: number }[] {
   const m = new Map<string, { text: string; display: string; n: number }>();
   for (const q of qs) {
@@ -126,19 +69,13 @@ export function failedQuestions(qs: QuestionRec[], since: number): { text: strin
   return [...m.values()].sort((a, b) => b.n - a.n).slice(0, 2000);
 }
 
-export function buildReport(a: {
-  questions: QuestionRec[]; events: EventRec[]; vitals: VitalRec[]; now: number; days?: number;
-  /** Cluster index per failedQuestions() entry, in the same order. */
-  clusters?: number[]; clustering?: string;
-}): Report {
-  const days = a.days ?? 7;
-  const since = a.now - days * DAY;
+export function buildReport(a: { questions: QuestionRec[]; events: EventRec[]; vitals: VitalRec[]; now: number; days?: number; clusters?: number[]; clustering?: string }): Report {
+  const days = a.days ?? 7, since = a.now - days * DAY;
   const week = a.questions.filter((q) => q.at >= since);
   const before = a.questions.filter((q) => q.at < since && q.at >= since - 3 * days * DAY);
   const n = week.reduce((s, q) => s + q.w, 0);
   const sessions = new Set(week.map((q) => q.session).filter(Boolean)).size;
 
-  // Top questions by their grouping key, shown in their most common redacted wording.
   const byText = new Map<string, { n: number; display: Map<string, number>; outcomes: Map<string, number> }>();
   for (const q of week) {
     const x = byText.get(q.text) ?? { n: 0, display: new Map(), outcomes: new Map() };
@@ -150,26 +87,20 @@ export function buildReport(a: {
   const topQs = [...byText.values()].sort((p, q) => q.n - p.n).slice(0, 30)
     .map((x) => ({ q: top(x.display, 1)[0]![0], n: x.n, outcome: top(x.outcomes, 1)[0]![0] }));
 
-  // Trending: a term's questions this period against the average of the three before it.
-  const now = new Map<string, number>();
-  const prev = new Map<string, number>();
+  const now = new Map<string, number>(), prev = new Map<string, number>();
   for (const q of week) for (const t of terms(q.text)) now.set(t, (now.get(t) ?? 0) + q.w);
   for (const q of before) for (const t of terms(q.text)) prev.set(t, (prev.get(t) ?? 0) + q.w / 3);
   const trending = [...now].filter(([, c]) => c >= 3)
     .map(([term, c]) => ({ term, now: c, before: Math.round((prev.get(term) ?? 0) * 10) / 10, isNew: !prev.has(term) }))
     .sort((p, q) => (q.now + 1) / (q.before + 1) - (p.now + 1) / (p.before + 1) || q.now - p.now)
-    .filter((t) => t.now >= 2 * t.before + 2)
-    .slice(0, 20);
+    .filter((t) => t.now >= 2 * t.before + 2).slice(0, 20);
 
-  // What to support next: the failed questions, clustered, biggest first.
   const failed = failedQuestions(a.questions, since);
   const idx = a.clusters && a.clusters.length === failed.length ? a.clusters : clusterIndex(failed.map((f) => f.text));
   const groups = new Map<number, { texts: Set<string>; items: typeof failed }>();
   failed.forEach((f, i) => {
     const g = groups.get(idx[i]!) ?? { texts: new Set(), items: [] };
-    g.texts.add(f.text);
-    g.items.push(f);
-    groups.set(idx[i]!, g);
+    g.texts.add(f.text); g.items.push(f); groups.set(idx[i]!, g);
   });
   const failedWeek = week.filter((q) => q.outcome === "refused" || q.outcome === "unanswered");
   const supportNext: Cluster[] = [...groups.values()].map((g) => {
@@ -184,14 +115,11 @@ export function buildReport(a: {
   }).sort((p, q) => q.sessions - p.sessions || q.n - p.n).slice(0, 25);
 
   const answeredQids = new Set(week.filter((q) => q.qid && q.outcome === "answered").map((q) => q.qid));
-  const withEvent = (kind: string) => new Set(a.events.filter((e) => e.kind === kind && answeredQids.has(e.qid)).map((e) => e.qid)).size;
-  const rate = (k: string) => (answeredQids.size ? Math.round((withEvent(k) / answeredQids.size) * 1000) / 10 : 0);
+  const rate = (k: string) => answeredQids.size ? Math.round((new Set(a.events.filter((e) => e.kind === k && answeredQids.has(e.qid)).map((e) => e.qid)).size / answeredQids.size) * 1000) / 10 : 0;
   const ms = week.filter((q) => q.ms > 0 && !["parse", "compare", "steps", "address"].includes(q.route)).map((q) => q.ms);
 
   return {
-    generated: new Date(a.now).toISOString(),
-    days,
-    clustering: a.clustering ?? "words",
+    generated: new Date(a.now).toISOString(), days, clustering: a.clustering ?? "words",
     totals: {
       questions: n, sessions,
       outcomes: Object.fromEntries(tally(week, (q) => q.outcome, (q) => q.w)),
@@ -200,8 +128,7 @@ export function buildReport(a: {
       cost: Math.round(week.reduce((s, q) => s + q.cost * q.w, 0) * 10_000) / 10_000,
       followupRate: rate("followup"), drillRate: rate("drill"),
     },
-    top: topQs,
-    trending,
+    top: topQs, trending,
     coverage: {
       total: n,
       templated: week.filter((q) => q.template).reduce((s, q) => s + q.w, 0),
@@ -221,64 +148,37 @@ export function buildReport(a: {
 }
 
 const pct = (x: number, of: number) => (of ? `${Math.round((x / of) * 100)}%` : "–");
+const sourceLabel = (from: string) => (from === "ig" ? "Instagram (pier.nyc/ig)" : from.replace(/^site:/, ""));
+const esc = (s: unknown) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
-/** The report as Markdown, for the terminal and the bucket. */
 export function reportMarkdown(r: Report): string {
   const t = r.totals;
   const lines = [
-    `# Questions, last ${r.days} days`,
-    "",
+    `# Questions, last ${r.days} days`, "",
     `Generated ${r.generated}. ${t.questions} questions from ${t.sessions} Ask sessions. Answered ${pct(t.outcomes.answered ?? 0, t.questions)}, refused ${pct(t.outcomes.refused ?? 0, t.questions)}, unanswered ${pct(t.outcomes.unanswered ?? 0, t.questions)}, capped ${pct(t.outcomes.capped ?? 0, t.questions)}, errors ${pct(t.outcomes.error ?? 0, t.questions)}.`,
-    `Ask latency p50 ${t.p50ms} ms, p95 ${t.p95ms} ms. Model cost $${t.cost}. Follow-up clicked on ${t.followupRate}% of answers, drill-down on ${t.drillRate}%.`,
-    "",
-    "## What to support next",
-    "",
-    `Unanswered and refused questions, clustered by ${r.clustering}, most visitors first.`,
-    "",
-    "| Cluster | Questions | Sessions | Why | Also asked |",
-    "|---|---|---|---|---|",
-    ...r.supportNext.map((c) => `| ${c.title} | ${c.n} | ${c.sessions} | ${Object.entries(c.reasons).map(([k, v]) => `${k} ${v}`).join(", ")} | ${c.examples.slice(1, 4).join(" · ")} |`),
-    "",
-    "## Top questions",
-    "",
-    "| Question | Times | Usually |",
-    "|---|---|---|",
-    ...r.top.map((x) => `| ${x.q} | ${x.n} | ${x.outcome} |`),
-    "",
-    "## Trending (this period against the three before)",
-    "",
-    ...(r.trending.length ? r.trending.map((x) => `- ${x.term}: ${x.now} (was ${x.before}${x.isNew ? ", new" : ""})`) : ["- Nothing rising yet."]),
-    "",
-    "## Coverage",
-    "",
-    `Answered ${pct(r.coverage.answered, r.coverage.total)} of questions. Matched a template: ${pct(r.coverage.templated, r.coverage.total)}.`,
-    "",
-    ...r.coverage.templates.map((x) => `- template ${x.id}: ${x.n}`),
-    ...r.coverage.grammar.map((x) => `- ${x.g}: ${x.n}`),
-    "",
-    "## Product",
-    "",
+    `Ask latency p50 ${t.p50ms} ms, p95 ${t.p95ms} ms. Model cost $${t.cost}. Follow-up clicked on ${t.followupRate}% of answers, drill-down on ${t.drillRate}%.`, "",
+    "## What to support next", "", `Unanswered and refused questions, clustered by ${r.clustering}, most visitors first.`, "",
+    "| Cluster | Questions | Sessions | Why | Also asked |", "|---|---|---|---|---|",
+    ...r.supportNext.map((c) => `| ${c.title} | ${c.n} | ${c.sessions} | ${Object.entries(c.reasons).map(([k, v]) => `${k} ${v}`).join(", ")} | ${c.examples.slice(1, 4).join(" · ")} |`), "",
+    "## Top questions", "", "| Question | Times | Usually |", "|---|---|---|",
+    ...r.top.map((x) => `| ${x.q} | ${x.n} | ${x.outcome} |`), "",
+    "## Trending (this period against the three before)", "",
+    ...(r.trending.length ? r.trending.map((x) => `- ${x.term}: ${x.now} (was ${x.before}${x.isNew ? ", new" : ""})`) : ["- Nothing rising yet."]), "",
+    "## Coverage", "",
+    `Answered ${pct(r.coverage.answered, r.coverage.total)} of questions. Matched a template: ${pct(r.coverage.templated, r.coverage.total)}.`, "",
+    ...r.coverage.templates.map((x) => `- template ${x.id}: ${x.n}`), ...r.coverage.grammar.map((x) => `- ${x.g}: ${x.n}`), "",
+    "## Product", "",
     ...r.product.views.map((x) => `- views ${x.route}: ${x.n}`),
     ...r.product.events.map((x) => `- ${x.kind}${x.detail ? ` (${x.detail})` : ""}: ${x.n}`),
-    ...r.product.vitals.map((x) => `- ${x.metric} p75 ${x.route} ${x.device}: ${Math.round(x.p75)} (${x.n})`),
-    "",
-    "## Where visits came from",
-    "",
-    ...(r.product.sources?.length ? r.product.sources.map((x) => `- ${sourceLabel(x.from)}: ${x.n}`) : ["- None yet."]),
-    "",
-    "## Visits by neighborhood",
-    "",
+    ...r.product.vitals.map((x) => `- ${x.metric} p75 ${x.route} ${x.device}: ${Math.round(x.p75)} (${x.n})`), "",
+    "## Where visits came from", "",
+    ...(r.product.sources?.length ? r.product.sources.map((x) => `- ${sourceLabel(x.from)}: ${x.n}`) : ["- None yet."]), "",
+    "## Visits by neighborhood", "",
     ...(r.product.areas?.length ? r.product.areas.map((x) => `- ${x.nta}: ${x.n}`) : ["- None yet."]),
   ];
   return `${lines.join("\n")}\n`;
 }
 
-/** A "from" detail as a reader sees it: the Instagram link by name, a site by its host. */
-const sourceLabel = (from: string) => (from === "ig" ? "Instagram (pier.nyc/ig)" : from.replace(/^site:/, ""));
-
-const esc = (s: unknown) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
-
-/** The private page. System colors only (Canvas, CanvasText, GrayText): it follows the OS theme. */
 export function reportHtml(r: Report | undefined): string {
   const head = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
 <title>Questions · ops</title><style>:root{color-scheme:light dark}body{font:15px/1.5 system-ui,sans-serif;max-width:1100px;margin:0 auto;padding:24px 16px;background:Canvas;color:CanvasText}

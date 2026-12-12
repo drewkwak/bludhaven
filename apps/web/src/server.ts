@@ -35,6 +35,7 @@ import { sponsorResponse } from "./features/money/money.server";
 import { donateResponse } from "./features/money/donate.server";
 import { toSiteOrigin } from "./lib/siteOrigin";
 import { shortLink } from "./features/analytics/from";
+import { parseAt } from "./features/park/at";
 import { INTERNAL_PATH, internalResponse, isInternal, isRobot, markInternalPage } from "./lib/internal.server";
 import { suggestResponse } from "./features/suggest/suggest.server";
 import { inboxResponse } from "./features/suggest/admin.server";
@@ -106,6 +107,23 @@ async function opsResponse(req: Request, md: boolean): Promise<Response> {
   return new Response(reportHtml(report), { headers: { ...headers, "content-type": "text/html; charset=utf-8" } });
 }
 
+/** Retired route URLs (301): old links land on their current home instead of a 404. */
+function retiredRedirect(url: URL): string | undefined {
+  const es = url.pathname === "/es" || url.pathname.startsWith("/es/");
+  const base = es ? url.pathname.slice(3) || "/" : url.pathname;
+  const prefix = es ? "/es" : "";
+  if (base === "/changelog") return `${prefix}/`;
+  if (base === "/findings" || base === "/s" || base === "/s/" || /^\/f\/[^/]+$/.test(base)) return `${prefix}/stories`;
+  if (base === "/park") {
+    const at = parseAt(url.searchParams.get("at") ?? undefined);
+    const rawQ = url.searchParams.get("q");
+    const q = rawQ && rawQ !== "loc" ? `&q=${encodeURIComponent(rawQ.slice(0, 200))}` : "";
+    const z = at ? `&z=18.00/${at[1].toFixed(4)}/${at[0].toFixed(4)}` : "";
+    return `${prefix}/?explore=1&layers=asp,boro${z}${q}`;
+  }
+  return undefined;
+}
+
 export default createServerEntry({
   async fetch(req) {
     const url = new URL(req.url);
@@ -115,6 +133,8 @@ export default createServerEntry({
     // pier.nyc/ig, the Instagram bio link: the home page, marked so its first view counts as Instagram.
     const short = shortLink(url);
     if (short) return new Response(null, { status: 302, headers: { location: short, "cache-control": "no-store" } });
+    const retired = retiredRedirect(url);
+    if (retired) return Response.redirect(new URL(retired, url).href, 301);
     const nonce = makeNonce();
     // A page for a record that does not exist is a 404 (features/seo/status).
     const res = withPageStatus(await route(req, url, nonce).catch((err) => unavailable(req, url, err)));

@@ -27,7 +27,7 @@ for (const p of ["manifest.json", ...core, ...used.values()]) {
       join(to, p),
       JSON.stringify(JSON.parse(readFileSync(join(from, p), "utf8")), (_, v) =>
         typeof v === "number" && !Number.isInteger(v) ? Math.round(v * 1000) / 1000 : v,
-      ),
+      ) + "\n",
     );
   else cpSync(join(from, p), join(to, p));
 }

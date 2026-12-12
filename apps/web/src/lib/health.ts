@@ -1,6 +1,7 @@
 // Health questions Ask answers from the Health Department's Environment and Health Data Portal (the
 // ehdp set, usefulness Q41): any of its indicators, picked by the words of the question, ranked by
 // community district (or UHF42 neighborhood) for the latest period, against the city.
+import { nameWords } from "./text";
 
 export interface EhdpMeasure { id: number; name: string; type: string; display?: string | null; geos: string[] }
 export interface EhdpIndicator { id: number; name: string; about?: string; measures: EhdpMeasure[] }
@@ -27,7 +28,7 @@ const STOP = new Set(("the a an of in on by for to and or with what where which 
 const OWNED = /\b(rent|rents|crime|felon\w*|shoot\w*|311|noise|trees?|air quality|pollution|pm2\.?5|evict\w*|landlords?|violations?)\b/i;
 const CHILD = /\b(child\w*|kids?|youth|teen\w*|students?|age 5|5 to 17)\b/i;
 
-const words = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w) && !CHILD.test(w));
+const words = (s: string) => nameWords(s, STOP, 3).filter((w) => !CHILD.test(w));
 /** A crude stem, enough for "hospitalized" to meet "hospitalizations" and "smoke" to meet "smoking". */
 const stem = (w: string) => w.replace(/(izations?|ization|ized|izes?|ings?|ies|ed|es|s|e|y)$/, "");
 

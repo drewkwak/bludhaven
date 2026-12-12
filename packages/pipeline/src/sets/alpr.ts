@@ -7,11 +7,11 @@
 // Licence: OpenStreetMap data is ODbL 1.0. The published file is a derived database, so it is
 // open under the same licence and credited "© OpenStreetMap contributors" wherever it is shown.
 import { mkdir } from "node:fs/promises";
-import { createHash } from "node:crypto";
 import { config, paths } from "../config";
-import { Duck, q } from "../duck";
+import { q, withSpatial } from "../duck";
+import { writeWithHash } from "../io/fetch";
 import { log } from "../log";
-import { openStore, publishDataset, putHashed, PUB, readControl } from "../publish/publish";
+import { manifestRel, openStore, publishSet, putHashed, readControl, readPubJson } from "../publish/publish";
 
 /** The five boroughs' bounding box (south, west, north, east); points outside the city are dropped after. */
 export const NYC_BBOX = [40.49, -74.26, 40.92, -73.7] as const;
@@ -95,6 +95,25 @@ export function cameraRow(n: OsmNode, makers: string[]) {
   ] as const;
 }
 
+async function fetchOverpass(file: string, query: string) {
+  let body: Uint8Array | undefined;
+  for (let attempt = 0; !body; attempt++) {
+    // Alternate endpoints, so one that is down doesn't use up every try.
+    const res = await fetch(config.osm.overpass[attempt % config.osm.overpass.length]!, {
+      method: "POST",
+      body: new URLSearchParams({ data: query }),
+      signal: AbortSignal.timeout(180_000),
+    }).catch((err: Error) => err);
+    if (res instanceof Response && res.ok) body = new Uint8Array(await res.arrayBuffer());
+    else if (attempt >= 3) throw new Error(`overpass: ${res instanceof Error ? res.message : res.status}`);
+    else await Bun.sleep(10_000 * 2 ** attempt);
+  }
+  const parsed = JSON.parse(new TextDecoder().decode(body)) as { elements?: unknown[]; remark?: string };
+  if (!Array.isArray(parsed.elements) || parsed.remark)
+    throw new Error(`overpass: ${parsed.remark ?? "no elements"}`);
+  await writeWithHash(file, body);
+}
+
 export async function buildAlpr() {
   const [s, w, n, e] = NYC_BBOX;
   const query = `[out:json][timeout:120];nwr["surveillance:type"="ALPR"](${s},${w},${n},${e});out body center meta;`;
@@ -102,59 +121,41 @@ export async function buildAlpr() {
   const dir = paths.raw("osm", "alpr");
   await mkdir(dir, { recursive: true });
   const file = `${dir}/${day}.json`;
-  if (!(await Bun.file(file).exists())) {
-    let body: Uint8Array | undefined;
-    for (let attempt = 0; !body; attempt++) {
-      // Alternate endpoints, so one that is down doesn't use up every try.
-      const res = await fetch(config.osm.overpass[attempt % config.osm.overpass.length]!, {
-        method: "POST",
-        body: new URLSearchParams({ data: query }),
-        signal: AbortSignal.timeout(180_000),
-      }).catch((err: Error) => err);
-      if (res instanceof Response && res.ok) body = new Uint8Array(await res.arrayBuffer());
-      else if (attempt >= 3) throw new Error(`overpass: ${res instanceof Error ? res.message : res.status}`);
-      else await Bun.sleep(10_000 * 2 ** attempt);
-    }
-    const parsed = JSON.parse(new TextDecoder().decode(body)) as { elements?: unknown[]; remark?: string };
-    if (!Array.isArray(parsed.elements) || parsed.remark)
-      throw new Error(`overpass: ${parsed.remark ?? "no elements"}`);
-    await Bun.write(file, body);
-    await Bun.write(`${file}.sha256`, createHash("sha256").update(body).digest("hex") + "\n");
-  }
+  if (!(await Bun.file(file).exists())) await fetchOverpass(file, query);
   const raw = (await Bun.file(file).json()) as { osm3s?: { timestamp_osm_base?: string }; elements: OsmNode[] };
   const makers: string[] = [];
   const rows = raw.elements.map((el) => cameraRow(el, makers)).filter((r) => r !== null);
 
   // Keep the cameras inside the city and count them by place and operator.
-  const d = await Duck.open();
-  await d.spatial();
-  await d.run(`CREATE TEMP TABLE cam (i INT, op INT, pt GEOMETRY)`);
-  for (let i = 0; i < rows.length; i += 500)
-    await d.run(
-      `INSERT INTO cam VALUES ${rows
-        .slice(i, i + 500)
-        .map((r, j) => `(${i + j}, ${r[3]}, ST_Point(${r[0]}, ${r[1]}))`)
-        .join(",")}`,
-    );
-  const levels = { borough: "borough", tract: "tract-2020", nta: "nta-2020", zip: "zip-2020" } as const;
-  const counts: Record<string, Record<string, number[]>> = {};
-  let inCity = new Set<number>();
-  for (const [lvl, key] of Object.entries(levels)) {
-    await d.run(
-      `CREATE OR REPLACE TEMP TABLE poly AS SELECT geo_id, geom FROM ST_Read(${q(paths.work("tiles", `${key}.geojsons`))})`,
-    );
-    const hits = await d.all<{ i: number; op: number; id: string }>(
-      `SELECT c.i, c.op, p.geo_id id FROM cam c JOIN poly p ON ST_Contains(p.geom, c.pt)`,
-    );
-    if (lvl === "borough") inCity = new Set(hits.map((h) => h.i));
-    const by: Record<string, number[]> = {};
-    for (const h of hits) {
-      const a = (by[h.id] ??= OPERATORS.map(() => 0));
-      a[h.op]!++;
+  const { counts, inCity } = await withSpatial(async (d) => {
+    await d.run(`CREATE TEMP TABLE cam (i INT, op INT, pt GEOMETRY)`);
+    for (let i = 0; i < rows.length; i += 500)
+      await d.run(
+        `INSERT INTO cam VALUES ${rows
+          .slice(i, i + 500)
+          .map((r, j) => `(${i + j}, ${r[3]}, ST_Point(${r[0]}, ${r[1]}))`)
+          .join(",")}`,
+      );
+    const levels = { borough: "borough", tract: "tract-2020", nta: "nta-2020", zip: "zip-2020" } as const;
+    const counts: Record<string, Record<string, number[]>> = {};
+    let inCity = new Set<number>();
+    for (const [lvl, key] of Object.entries(levels)) {
+      await d.run(
+        `CREATE OR REPLACE TEMP TABLE poly AS SELECT geo_id, geom FROM ST_Read(${q(paths.work("tiles", `${key}.geojsons`))})`,
+      );
+      const hits = await d.all<{ i: number; op: number; id: string }>(
+        `SELECT c.i, c.op, p.geo_id id FROM cam c JOIN poly p ON ST_Contains(p.geom, c.pt)`,
+      );
+      if (lvl === "borough") inCity = new Set(hits.map((h) => h.i));
+      const by: Record<string, number[]> = {};
+      for (const h of hits) {
+        const a = (by[h.id] ??= OPERATORS.map(() => 0));
+        a[h.op]!++;
+      }
+      counts[lvl] = by;
     }
-    counts[lvl] = by;
-  }
-  d.close();
+    return { counts, inCity };
+  });
   const cameras = rows.filter((_, i) => inCity.has(i)).sort((a, b) => a[5].localeCompare(b[5]));
   const byOperator = OPERATORS.map((_, i) => cameras.filter((c) => c[3] === i).length);
   const osmAsOf = raw.osm3s?.timestamp_osm_base ?? `${day}T00:00:00Z`;
@@ -177,21 +178,12 @@ export async function buildAlpr() {
   const body = JSON.stringify(set);
   const rel = await putHashed(store, "sets", "alpr", "json", body);
   const ctl = await readControl(store, "alpr");
-  const last =
-    ctl &&
-    (JSON.parse(new TextDecoder().decode((await store.get(`${PUB}manifests/alpr/${ctl.current}.json`)))) as {
-      files?: { set?: string };
-    });
+  const last = ctl && (await readPubJson<{ files?: { set?: string } }>(store, manifestRel("alpr", ctl.current)));
   if (last?.files?.set === rel) return log(`alpr: unchanged (${cameras.length} cameras)`);
-  const v = await publishDataset(store, {
+  const v = await publishSet(store, {
     dataset: "alpr",
-    refreshed_at: new Date().toISOString(),
     source_updated_at: set.as_of,
-    watermark: null,
     inputs: { openstreetmap: file.replace(paths.raw(), "raw") },
-    years: {},
-    breaks: {},
-    cubes: {},
     files: { set: rel },
     headline: { cameras: cameras.length, ...Object.fromEntries(OPERATORS.map((o, i) => [o, byOperator[i]!])) },
     changes: {

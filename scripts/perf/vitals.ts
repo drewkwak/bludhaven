@@ -7,15 +7,12 @@
 //
 // Lab numbers: FCP, LCP, CLS and TBT (INP's lab stand-in). Field INP needs real users.
 // Lighthouse is fetched by npx at a pinned version, so it is not a dependency of the repo.
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { syncIssue } from "./issue";
+import { appendSummary, LAB_UA, LIGHTHOUSE_VERSION, median, runLighthouse } from "./lib";
 
-const LIGHTHOUSE = "lighthouse@13.6.0";
-// Lighthouse's desktop user agent, marked (Chrome-Lighthouse, PierInternal), so the real-user beacon (features/perf/shape.ts isRobot)
-// leaves lab runs out of the field numbers.
-const LAB_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36 Chrome-Lighthouse PierInternal";
 const origin = (process.argv[2] ?? "").replace(/\/$/, "");
 const reportOnly = process.argv.includes("--report");
 if (!/^https?:\/\//.test(origin)) {
@@ -42,14 +39,10 @@ function run(url: string, i: number): Metrics {
 
 function runOnce(url: string, i: number): Metrics {
   const out = join(dir, `${i}-${encodeURIComponent(url)}.json`);
-  const p = Bun.spawnSync(
-    ["npx", "-y", LIGHTHOUSE, url, "--preset=desktop", "--only-categories=performance", "--output=json", `--output-path=${out}`, "--quiet",
-      `--emulatedUserAgent=${LAB_UA}`, "--chrome-flags=--headless=new --no-sandbox --disable-dev-shm-usage"],
-    { stdout: "pipe", stderr: "pipe" },
-  );
-  if (p.exitCode !== 0) throw new Error(`lighthouse failed on ${url}: ${p.stderr.toString().slice(-500)}`);
+  const res = runLighthouse({ url, outPath: out, desktop: true, onlyPerformance: true, userAgent: LAB_UA });
+  if (!res.ok) throw new Error(`lighthouse failed on ${url}: ${res.stderr.slice(-500)}`);
   type Node = { selector?: string; nodeLabel?: string };
-  const r = JSON.parse(readFileSync(out, "utf8")) as {
+  const r = res.report as {
     audits: Record<string, { numericValue?: number; details?: { items?: { type?: string; score?: number; node?: Node }[] } }>;
     categories: { performance: { score: number } };
   };
@@ -82,7 +75,6 @@ for (const path of PROBE)
 const serverTable = ["| Page | Pass | Status | First byte ms (from CI) | Server-Timing |", "|---|---|---|---|---|", ...probe].join("\n");
 console.log(`Server time per page:\n\n${serverTable}\n`);
 
-const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!;
 const KEYS = ["fcp", "lcp", "cls", "tbt"] as const;
 const rows: string[] = [];
 let failed = 0; // pages over a budget
@@ -112,14 +104,13 @@ for (const [path, b] of Object.entries(vitals.pages)) {
 }
 
 const table = [
-  `Lighthouse ${LIGHTHOUSE.split("@")[1]}, desktop preset, median of ${vitals.runs} runs. Value / budget.`,
+  `Lighthouse ${LIGHTHOUSE_VERSION}, desktop preset, median of ${vitals.runs} runs. Value / budget.`,
   "",
   "| | Page | FCP ms | LCP ms | CLS | TBT ms | Score | Transfer |",
   "|---|---|---|---|---|---|---|---|",
   ...rows,
 ].join("\n");
-const summary = process.env.GITHUB_STEP_SUMMARY;
-if (summary) await Bun.write(summary, `${await Bun.file(summary).text().catch(() => "")}\n### Core Web Vitals\n\n${table}\n\n### Server time\n\n${serverTable}\n`);
+await appendSummary("Core Web Vitals", `${table}\n\n### Server time\n\n${serverTable}`);
 console.log(`\n${table}`);
 if (unmeasured) console.log(`::warning::Lighthouse could not measure ${unmeasured} page(s); see the table.`);
 if (failed) console.log(`\n${failed} page(s) over a vitals budget (scripts/gates/budgets.json).`);

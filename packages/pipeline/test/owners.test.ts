@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { addressKey, isNetworkId, networkShard, orgKey } from "@bludhaven/schema/owners";
 import { citySvg, networkFile, networkId } from "../src/owners/build";
-import { HPD_CONTACTS, HPD_REGISTRATIONS } from "../src/owners/pull";
+import { HPD_CONTACTS, HPD_REGISTRATIONS } from "../src/owners/build";
 import { asOrg, keepDeed, readDeeds } from "../src/owners/acris";
 import { tmpdir } from "node:os";
 import { eligible, mend, namesSomething, showable, plutoAddressKey, resolve, type Contact, type LotFact } from "../src/owners/resolve";

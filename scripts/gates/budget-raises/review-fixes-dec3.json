@@ -1,4 +1,0 @@
-{
-  "reason": "Review fixes: the building page's rent square follows the headline rules, rats-found wording, the typed-address title check, and focus moving to the new page's heading after a link. CI measured /b at 230.9 and /compare at 200.0 total against 230.7 and 199.8.",
-  "routes": { "/b/$bbl": { "total": 1 }, "/compare": { "total": 1 } }
-}

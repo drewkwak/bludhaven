@@ -7,22 +7,24 @@
 // Out:
 //   - C2 observations, monthly and yearly, per level and category, in warehouse/obs/dataset=<d>/.
 //     Categories are part of the measure name: "complaints" is every complaint, "complaints.felony"
-//     is one category (C2 has no category column; see DATA-NOTES.md).
+//     is one category.
 //   - C3 cubes by year: for every level, measure and category a series cube; the headline measure's
 //     all-category cube also gets per-year slices, like the event datasets.
 //   - A C4 manifest with breaks, city lanes by category, a monthly city lane and the categories.
 import { mkdir, readdir } from "node:fs/promises";
-import { binHex, CubeFlag, encodeCube, packDots } from "@bludhaven/schema";
-import { cellUnder, scaleFor } from "../cell";
+import { binHex, CubeFlag, packDots } from "@bludhaven/schema";
 import { paths } from "../../config";
-import { Duck, q } from "../../duck";
+import { loadPlacePolys, q, withSpatial, type Duck } from "../../duck";
+import { BORO_SQL } from "../../io/fields";
 import { log } from "../../log";
-import { hash8, openStore, publishDataset, putHashed, PUB } from "../../publish/publish";
+import { hash8, openStore, publishSet, putHashed, readPubJson } from "../../publish/publish";
 import { rawDir, type PartMeta } from "../../sources/points/pull";
-import { refPath } from "../../sources/points/refs";
 import { judgeCategories, sentenceCase } from "../../sources/points/quality";
-import TIER2 from "../../sources/points/tier2.points.gen.json";
+import { refPath } from "../../sources/points/refs";
 import { POINT_SOURCES, type Loc, type PointSource } from "../../sources/points/sources";
+import TIER2 from "../../sources/points/tier2.points.gen.json";
+import { cellUnder, scaleFor } from "../cell";
+import { niceBreaks, writeNominalCube } from "../write";
 
 /** ISO dates and watermarks sort as text; the last one is the latest. */
 const latest = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
@@ -36,17 +38,8 @@ const LEVELS = [
   { level: "zip", tiles: "zip-2020", col: "zip" },
 ] as const;
 
-const BORO = (e: string) => `CASE upper(trim(${e})) WHEN '1' THEN '1' WHEN 'MANHATTAN' THEN '1' WHEN 'MN' THEN '1' WHEN '2' THEN '2' WHEN 'BRONX' THEN '2' WHEN 'BX' THEN '2'
-  WHEN '3' THEN '3' WHEN 'BROOKLYN' THEN '3' WHEN 'BK' THEN '3' WHEN '4' THEN '4' WHEN 'QUEENS' THEN '4' WHEN 'QN' THEN '4'
-  WHEN '5' THEN '5' WHEN 'STATEN ISLAND' THEN '5' WHEN 'SI' THEN '5' END`;
+const BORO = BORO_SQL;
 const INT = (e: string) => `TRY_CAST(TRY_CAST(${e} AS DOUBLE) AS BIGINT)`;
-
-const quantile = (s: number[], p: number) => s[Math.min(s.length - 1, Math.max(0, Math.floor(p * (s.length - 1))))]!;
-const nice = (v: number) => {
-  if (v < 10) return Math.round(v);
-  const p = 10 ** Math.floor(Math.log10(v));
-  return Math.round(v / (p / 2)) * (p / 2);
-};
 export const slug = (s: string) => s.toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "unknown";
 const title = sentenceCase;
 const GENERATED = new Set((TIER2 as { dataset: string }[]).map((t) => t.dataset));
@@ -73,7 +66,6 @@ export function cleanLabel(raw: string, style?: PointSource["labelStyle"], label
   else if (style === "afterDash" && v.includes("-")) v = v.slice(v.indexOf("-") + 1);
   return title(v.replace(/[\s–\-/:,]+$/, "").trim()) || "Unknown";
 }
-const J = (b: Uint8Array | undefined) => JSON.parse(new TextDecoder().decode(b));
 
 /**
  * A part's raw CSVs, every column as text. "NULL" reads as null: DuckDB's type_pushdown turns a
@@ -201,7 +193,7 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
     await d.run(`CREATE OR REPLACE TEMP TABLE pt_${L.level} AS SELECT p.lat, p.lon, any_value(t.geo_id) geo_id FROM ptg p JOIN poly_${L.level} t ON ST_Contains(t.geom, p.g) GROUP BY ALL`);
   await d.run(`CREATE OR REPLACE TEMP TABLE pg AS SELECT p.lat, p.lon, a.geo_id tract, b.geo_id nta, c.geo_id zip FROM pts p
     LEFT JOIN pt_tract a USING (lat, lon) LEFT JOIN pt_nta b USING (lat, lon) LEFT JOIN pt_zip c USING (lat, lon)`);
-  const zipIds = J(await store.get(PUB + geo.ids["zip-2020"]!)) as string[];
+  const zipIds = (await readPubJson<string[]>(store, geo.ids["zip-2020"]!))!;
   await d.run(`CREATE OR REPLACE TEMP TABLE zipok AS SELECT unnest([${zipIds.map(q).join(",")}]) z`);
   await d.run(`CREATE OR REPLACE TEMP TABLE ev AS SELECT e.*, g.tract, g.nta, coalesce(g.zip, (SELECT z FROM zipok WHERE z = e.zip0)) zip
     FROM ev0 e LEFT JOIN pg g ON g.lat = round(e.lat, 6) AND g.lon = round(e.lon, 6)`);
@@ -276,14 +268,14 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
     : [];
 
   // Cubes.
-  const cubes: Record<string, Parameters<typeof publishDataset>[1]["cubes"][string]> = {};
+  const cubes: Record<string, Parameters<typeof publishSet>[1]["cubes"] extends Record<string, infer C> | undefined ? C : never> = {};
   const breaks: Record<string, Record<string, Record<string, number[]>>> = {};
   const cubeBreaks: Record<string, number[]> = {};
   const through = Object.values(metas).map((m) => m.through).filter((x): x is string => !!x).sort(latest).pop() ?? null;
   const snapshot = !s.date;
   const periods = Object.fromEntries(years.map((y) => [y, snapshot ? (s.snapshotLabel ?? `as of ${version}`) : y === thisYear ? `${y} to date` : String(y)]));
   for (const L of levels) {
-    const ids = J(await store.get(PUB + geo.ids[L.tiles]!)) as string[];
+    const ids = (await readPubJson<string[]>(store, geo.ids[L.tiles]!))!;
     const idx = new Map(ids.map((id, i) => [id, i]));
     const rows = yearly.get(L.level) ?? [];
     for (const m of measures) {
@@ -292,16 +284,13 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
         const name = [s.dataset, L.level, "2020", ...(m === primary ? [] : [m]), ...(k ? [k] : [])].join(".");
         let negative = 0;
         const sf = scaleFor(sel.map((r) => r.v[m] ?? 0));
-        const scale = sf.scale;
         const isMedian = s.measures[m]!.startsWith("median:");
         const cyear = years.map((year) => {
-          // Counts are 0 where nothing happened; a median with no sales has no value.
           const value = new Uint16Array(ids.length).fill(isMedian ? 65535 : 0);
           const moe = new Uint16Array(ids.length).fill(65535);
           const flags = new Uint8Array(ids.length).fill(isMedian ? CubeFlag.noEstimate : 0);
           for (const r of sel) if (r.y === year) {
-            const i = idx.get(r.geo_id);
-            const v = r.v[m];
+            const i = idx.get(r.geo_id), v = r.v[m];
             if (i !== undefined && v != null) {
               const c = cellUnder(v, sf);
               value[i] = c.value;
@@ -311,22 +300,16 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
           }
           return { year, value, moe, flags };
         });
-        const dir = `cubes/${s.dataset}`;
-        const series = { nominal: await putHashed(store, dir, `${name}.series`, "bin", encodeCube({ kind: "series", basis: "nominal", dollarYear: 0, nAreas: ids.length, years: cyear })) };
-        const slices: Record<string, Record<string, string>> = {};
-        if (m === primary && k === null)
-          for (const y of cyear)
-            slices[y.year] = { nominal: await putHashed(store, dir, `${name}.y${y.year}`, "bin", encodeCube({ kind: "slice", basis: "nominal", dollarYear: 0, nAreas: ids.length, years: [y] })) };
+        const { slices, series } = await writeNominalCube(store, { dir: `cubes/${s.dataset}`, name, nAreas: ids.length, years: cyear, withSlices: m === primary && k === null });
         const full = years.filter((y) => snapshot || y < thisYear);
         const lastFull = full[full.length - 1] ?? years[years.length - 1]!;
-        const pool = sel.filter((r) => r.y === lastFull && (r.v[m] ?? 0) > 0).map((r) => r.v[m]!).sort((a, b) => a - b);
-        const br = pool.length ? [1, 2, 3, 4, 5, 6].map((i) => nice(quantile(pool, i / 7))) : [];
+        const br = niceBreaks(sel.filter((r) => r.y === lastFull && (r.v[m] ?? 0) > 0).map((r) => r.v[m]!));
         if (negative) log(`${name}: ${negative} cells below zero have no value (cubes are unsigned; see the measure's gains and losses)`);
         cubeBreaks[name] = br;
         if (m === primary && k === null) breaks[L.level] = { amount: { [unitOf(m)]: br } };
         cubes[name] = {
           source: s.parts.map((p) => p.id).join("+"), level: L.level, vintage: 2020, ids: geo.ids[L.tiles]!, tiles: L.tiles,
-          measure: k ? `${m}.${k}` : m, unit: unitOf(m), scale, slices, series, periods,
+          measure: k ? `${m}.${k}` : m, unit: unitOf(m), scale: sf.scale, slices, series, periods,
         };
       }
     }
@@ -355,13 +338,9 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
     }
   }
 
-  const prev = await (async () => {
-    const root = J(await store.get(PUB + "manifest.json"));
-    return root.datasets[s.dataset];
-  })();
-  const ver = await publishDataset(store, {
+  const root = await readPubJson<{ datasets: Record<string, unknown> }>(store, "manifest.json");
+  const ver = await publishSet(store, {
     dataset: s.dataset,
-    refreshed_at: new Date().toISOString(),
     source_updated_at: Object.fromEntries(Object.entries(metas).map(([id, m]) => [id, new Date(m.rowsUpdatedAt * 1000).toISOString()])),
     watermark: Object.values(metas).map((m) => m.watermark).filter((x): x is string => !!x).sort(latest).pop() ?? null,
     inputs: Object.fromEntries(Object.keys(metas).map((id) => [id, rawDir(s.parts.find((p) => p.id === id)!).replace(paths.raw(), "raw")])),
@@ -384,7 +363,7 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
     },
     changes: {
       kind: "publish",
-      summary: prev ? `Refreshed${through ? ` through ${through}` : ""}` : `${s.name}, ${snapshot ? `as of ${version}` : `${years[0]} to ${through ?? thisYear}`}, published`,
+      summary: root?.datasets[s.dataset] ? `Refreshed${through ? ` through ${through}` : ""}` : `${s.name}, ${snapshot ? `as of ${version}` : `${years[0]} to ${through ?? thisYear}`}, published`,
       rows: { added: nObs, changed: 0, deleted: 0 },
     },
   });
@@ -393,34 +372,29 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
 
 export async function buildPoints(only: string[] = []) {
   const store = openStore();
-  const d = await Duck.open();
-  await d.spatial();
-  for (const L of LEVELS)
-    await d.run(`CREATE TEMP TABLE poly_${L.level} AS SELECT geo_id, geom FROM ST_Read(${q(paths.work("tiles", `${L.tiles}.geojsons`))})`);
-  const root = J(await store.get(PUB + "manifest.json"));
-  const geo = J(await store.get(PUB + root.datasets.geo.manifest));
-  // A daily refresh rebuilt all ~400 sources (66 minutes on Nov 30) though most pulled nothing new.
-  // Each build leaves a fingerprint of its inputs; an unchanged, already-published source is skipped.
-  // Naming sources on the command line always rebuilds them.
+  const root = (await readPubJson<{ datasets: Record<string, { manifest: string }> }>(store, "manifest.json"))!;
+  const geo = (await readPubJson<{ ids: Record<string, string> }>(store, root.datasets.geo!.manifest))!;
   const code = hash8(await Bun.file(import.meta.path).text());
-  let skipped = 0;
-  for (const s of POINT_SOURCES) {
-    if (only.length && !only.includes(s.dataset)) continue;
-    const print = await inputPrint(s, code, root.datasets.geo.manifest);
-    const done = paths.warehouse("points-built", `${s.dataset}.txt`);
-    if (!only.length && root.datasets[s.dataset] && print && (await Bun.file(done).exists()) && (await Bun.file(done).text()) === print) {
-      skipped++;
-      continue;
+  await withSpatial(async (d) => {
+    await loadPlacePolys(d, ["tract", "nta", "zip"]);
+    let skipped = 0;
+    for (const s of POINT_SOURCES) {
+      if (only.length && !only.includes(s.dataset)) continue;
+      const print = await inputPrint(s, code, root.datasets.geo!.manifest);
+      const done = paths.warehouse("points-built", `${s.dataset}.txt`);
+      if (!only.length && root.datasets[s.dataset] && print && (await Bun.file(done).exists()) && (await Bun.file(done).text()) === print) {
+        skipped++;
+        continue;
+      }
+      try {
+        await buildOne(d, s, store, geo);
+        if (print) await Bun.write(done, print);
+      } catch (e) {
+        log(`${s.dataset}: build failed (${String(e).slice(0, 600)})`);
+      }
     }
-    try {
-      await buildOne(d, s, store, geo);
-      if (print) await Bun.write(done, print);
-    } catch (e) {
-      log(`${s.dataset}: build failed (${String(e).slice(0, 600)})`);
-    }
-  }
-  if (skipped) log(`points: ${skipped} sources unchanged since their last build, skipped`);
-  d.close();
+    if (skipped) log(`points: ${skipped} sources unchanged since their last build, skipped`);
+  });
 }
 
 /** What a source's cubes are made from: its pulled parts, its configuration, this file and the geography. Null when nothing is pulled. */

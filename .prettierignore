@@ -3,8 +3,11 @@
 *.gen.json
 packages/ui/src/tokens/data.stylex.ts
 
-# Flood simulation payloads, built offline (studies/greenpoint-flood in the project files) and kept compact.
-apps/web/public/flood/
+# Compact JSON fixtures, map payloads, and one-key-per-line i18n message catalogs.
+apps/web/evals/search/pub/
+apps/web/public/priority-streets.json
+apps/web/src/features/priority-streets/streets.json
+apps/web/messages/
 
 # The building-sales story (features/stories): its map data, built offline and kept compact.
 apps/web/public/s/

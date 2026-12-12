@@ -1,4 +1,0 @@
-{
-  "reason": "QA-299 and the follow-up place name: street words no longer pick a license kind, and a place found by one shared word is named as typed. About 0.1 KB in shared search code; '/b/$bbl' total measured 204.6 of 204.5.",
-  "routes": { "/b/$bbl": { "total": 1 } }
-}

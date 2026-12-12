@@ -1,4 +1,0 @@
-{
-  "reason": "The donate page's hologram: the stage is its own lazy chunk, but the lazy import and the server function's stub for the skyline sit in the shared route code. / measured 336.0 against 335.8.",
-  "routes": { "/": { "js": 1, "total": 1 } }
-}

@@ -1,4 +1,0 @@
-{
-  "reason": "Typed questions go to Ask, which picks among the built-in answers (ADR 0040): the Search/Ask switch beside the box, the question check it reads as you type, and the code that offers the built-in answers to Ask. About 1.2 KB on /. The descriptions and the word checks load with the question (lib/askFits is lazy).",
-  "routes": { "/": { "js": 2, "total": 2 } }
-}

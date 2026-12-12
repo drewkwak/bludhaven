@@ -2,6 +2,7 @@
 // trains running past above ground, the station's elevator, what delays on its lines cost a year,
 // crowding and late nights. Pure, so the building page, the home report and the
 // tests share it. The pipeline's packages/pipeline/src/sets/subway.ts writes the file.
+import { metresPoints } from "./geo";
 
 export interface ElevatorStat {
   n: number;
@@ -52,10 +53,7 @@ export interface SubwayIndex {
 }
 
 /** Metres between two [lon, lat] points (equirectangular; good to well under 1% across the city). */
-export function metres([x1, y1]: readonly [number, number], [x2, y2]: readonly [number, number]) {
-  const k = Math.cos((((y1 + y2) / 2) * Math.PI) / 180);
-  return Math.hypot((x2 - x1) * 111_320 * k, (y2 - y1) * 110_540);
-}
+export const metres = metresPoints;
 /** A step-free station only this much farther a walk than the nearest is "about as far": no news. */
 export const STEP_FREE_EXTRA_MIN = 5;
 

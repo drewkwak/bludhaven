@@ -7,12 +7,12 @@
 //   bun scripts/perf/audit.ts <origin> [--form desktop|phone]   (CI: .github/workflows/phone-vitals.yml)
 //
 // Reports only. SEO is listed but staging is noindex on purpose.
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, devices, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { appendSummary, LIGHTHOUSE_VERSION, runLighthouse } from "./lib";
 
-const LIGHTHOUSE = "lighthouse@13.6.0";
 const origin = (process.argv[2] ?? "").replace(/\/$/, "");
 if (!/^https?:\/\//.test(origin)) {
   console.log("usage: bun scripts/perf/audit.ts <origin>");
@@ -40,25 +40,18 @@ type Item = {
 };
 function lighthouse(url: string, desktop: boolean) {
   const out = join(dir, `${desktop ? "d" : "m"}-${encodeURIComponent(url)}.json`);
-  const p = Bun.spawnSync(
-    [
-      "npx",
-      "-y",
-      LIGHTHOUSE,
-      url,
-      ...(desktop ? ["--preset=desktop"] : []),
-      "--output=json",
-      `--output-path=${out}`,
-      "--quiet",
-      // Marked as our own visit, so it stays out of the visitor counts (apps/web/src/lib/internal.server.ts).
-      `--extra-headers=${JSON.stringify({ Cookie: "bh_internal=1" })}`,
-      "--chrome-flags=--headless=new --no-sandbox --disable-dev-shm-usage",
-    ],
+  const res = runLighthouse({
+    url,
+    outPath: out,
+    desktop,
+    // Marked as our own visit, so it stays out of the visitor counts (apps/web/src/lib/internal.server.ts).
+    extraHeaders: { Cookie: "bh_internal=1" },
     // A run that hangs is dropped, not waited on.
-    { stdout: "pipe", stderr: "pipe", timeout: 150_000, env: { ...process.env, TZ: zoneFor(desktop) } },
-  );
-  if (p.exitCode !== 0) return { scores: "lighthouse failed", errors: [p.stderr.toString().slice(-300)], perf: "" };
-  const r = JSON.parse(readFileSync(out, "utf8")) as {
+    timeoutMs: 150_000,
+    env: { ...process.env, TZ: zoneFor(desktop) },
+  });
+  if (!res.ok) return { scores: "lighthouse failed", errors: [res.stderr.slice(-300)], perf: "" };
+  const r = res.report as {
     categories: Record<string, { score: number | null }>;
     audits: Record<string, { numericValue?: number; details?: { items?: Item[] } }>;
   };
@@ -176,7 +169,7 @@ for (const desktop of forms) {
   }
 }
 const report = [
-  `Lighthouse ${LIGHTHOUSE.split("@")[1]} and a browse of each page on ${origin}. SEO is low on staging by design (noindex).`,
+  `Lighthouse ${LIGHTHOUSE_VERSION} and a browse of each page on ${origin}. SEO is low on staging by design (noindex).`,
   "",
   "| Page | Form | Performance | Accessibility | Best practices | SEO | Lighthouse console errors | Errors while browsing |",
   "|---|---|---|---|---|---|---|---|",
@@ -185,12 +178,5 @@ const report = [
   ...(notes.length ? notes : ["No console errors."]),
 ].join("\n");
 console.log(report);
-const summary = process.env.GITHUB_STEP_SUMMARY;
-if (summary)
-  await Bun.write(
-    summary,
-    `${await Bun.file(summary)
-      .text()
-      .catch(() => "")}\n### Lighthouse and console errors\n\n${report}\n`,
-  );
+await appendSummary("Lighthouse and console errors", report);
 process.exit(0);

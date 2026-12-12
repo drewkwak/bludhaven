@@ -2,6 +2,7 @@
 // the Health Department, which are failing near a place, and which have the best grades there.
 // Pure: the panel loads the rows, these decide which and in what order.
 import { FAIL, type Restaurant } from "../features/place/failing";
+import { metres as distM } from "./geo";
 
 export { restaurantAsk, type RestaurantAsk } from "./questions";
 
@@ -40,10 +41,7 @@ export const nearAsked = (q: string) => /\b(near( me| here| us)?|nearby|nearest|
 
 export type Point = { lon: number; lat: number };
 /** Metres between two points, flat-earth (good to a few metres across a city). */
-export function metresBetween(a: Point, b: Point): number {
-  const k = Math.cos((((a.lat + b.lat) / 2) * Math.PI) / 180);
-  return Math.hypot((a.lon - b.lon) * 111_320 * k, (a.lat - b.lat) * 110_540);
-}
+export const metresBetween = (a: Point, b: Point): number => distM(a.lat, a.lon, b.lat, b.lon);
 
 /** Radii tried in turn: the first that holds any failing restaurant is the answer's. */
 export const NEAR_RADII = [800, 1600] as const;

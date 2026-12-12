@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { cuisineCounts, openSince } from "../src/sets/cuisines";
+import { cuisineCounts, openSince } from "../src/sets/restaurants";
 
 const row = (cuisine: string | null, zip: string | null, nta: string | null, inspected = "2026-06-01") => ({
   cuisine,

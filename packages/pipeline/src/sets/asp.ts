@@ -6,8 +6,6 @@
 // carry different rules (a Monday stretch, then a Tuesday one) is kept as one entry per rule, each
 // with its own signs, so the page can tell the stretches apart by where the car is. Signs without a
 // position (about 5%) are left out; a side with none at all can't be placed and is counted instead.
-import { mkdir } from "node:fs/promises";
-import { createHash } from "node:crypto";
 import {
   aspTileKey,
   aspTileOf,
@@ -20,11 +18,12 @@ import {
   type AspSide,
   type AspTile,
 } from "@bludhaven/schema/asp";
-import { config, paths } from "../config";
+import { paths } from "../config";
+import { pullSocrataFile } from "../io/fetch";
 import { log } from "../log";
-import { openStore, publishDataset, PUB } from "../publish/publish";
+import { pool } from "../publish/pool";
+import { hash8, openStore, publishSet, PUB, readPubJson } from "../publish/publish";
 import { assertExpected, type Expectations } from "../quality/expect";
-import { viewMeta } from "../sources/socrata/meta";
 
 export const SIGNS_ID = "nfid-uabd";
 
@@ -157,6 +156,8 @@ export interface SignRow {
   sign_y_coord?: string;
 }
 
+const validSp = (x: number, y: number) => x > 900_000 && y > 100_000;
+
 /** Block sides from sign rows: one entry per (side, rule), signs in DOT's measured order. */
 export function sidesOf(rows: readonly SignRow[]) {
   const unread = new Map<string, number>();
@@ -180,7 +181,7 @@ export function sidesOf(rows: readonly SignRow[]) {
     groups.set(k, g);
     const x = Number(r.sign_x_coord);
     const y = Number(r.sign_y_coord);
-    if (r.sign_x_coord && r.sign_y_coord && x > 900_000 && y > 100_000) {
+    if (r.sign_x_coord && r.sign_y_coord && validSp(x, y)) {
       const [lon, lat] = stateplaneToLonLat(x, y);
       g.signs.push([round5(lon), round5(lat), Number(r.distance_from_intersection) || 0]);
       placedFaces.add(face);
@@ -220,7 +221,7 @@ export function cornersOf(rows: readonly SignRow[]): AspCorners[] {
     const d = Number(r.distance_from_intersection);
     const x = Number(r.sign_x_coord);
     const y = Number(r.sign_y_coord);
-    if (!(d >= 0 && d <= CORNER_FT) || !(x > 900_000 && y > 100_000) || !r.from_street?.trim()) continue;
+    if (!(d >= 0 && d <= CORNER_FT) || !validSp(x, y) || !r.from_street?.trim()) continue;
     const face = [r.borough, street(r.on_street), street(r.from_street), r.side_of_street].join("|");
     const had = near.get(face);
     if (had && had.d <= d) continue;
@@ -277,26 +278,14 @@ export function* csvRows(text: string): Generator<Record<string, string>> {
 }
 
 /** DOT's broom signs as CSV, downloaded once per table update; or a CSV already on disk (`--csv <path>`, dated today). */
-async function signsCsv(csv?: string): Promise<{ file: string; stamp: string }> {
-  if (csv) return { file: csv, stamp: new Date().toISOString().slice(0, 10) };
-  const headers: Record<string, string> = config.socrata.appToken ? { "X-App-Token": config.socrata.appToken } : {};
-  const meta = await viewMeta(SIGNS_ID);
-  const stamp = new Date(meta.rowsUpdatedAt * 1000).toISOString().slice(0, 10);
-  const dir = paths.raw("socrata", SIGNS_ID);
-  await mkdir(dir, { recursive: true });
-  const file = `${dir}/broom-${stamp}.csv`;
-  if (!(await Bun.file(file).exists())) {
-    const where = encodeURIComponent("upper(sign_description) like '%BROOM%' AND record_type='Current'");
-    const res = await fetch(`${config.socrata.domain}/resource/${SIGNS_ID}.csv?$where=${where}&$limit=2000000`, {
-      headers,
-      signal: AbortSignal.timeout(900_000),
-    });
-    if (!res.ok) throw new Error(`${SIGNS_ID}: HTTP ${res.status}`);
-    const body = new Uint8Array(await res.arrayBuffer());
-    await Bun.write(file, body);
-    await Bun.write(`${file}.sha256`, createHash("sha256").update(body).digest("hex") + "\n");
-  }
-  return { file, stamp };
+function signsCsv(csv?: string): Promise<{ file: string; stamp: string }> {
+  if (csv) return Promise.resolve({ file: csv, stamp: new Date().toISOString().slice(0, 10) });
+  return pullSocrataFile(
+    SIGNS_ID,
+    "csv",
+    { $where: "upper(sign_description) like '%BROOM%' AND record_type='Current'", $limit: "2000000" },
+    { prefix: "broom-", timeoutMs: 900_000 },
+  );
 }
 
 export async function buildAsp(opts: { accept?: boolean; csv?: string } = {}) {
@@ -320,16 +309,11 @@ export async function buildAsp(opts: { accept?: boolean; csv?: string } = {}) {
   }
   const store = openStore();
   // v2: the folder also holds the corners.
-  const set = createHash("sha256").update(`v2${JSON.stringify(sides)}`).digest("hex").slice(0, 8);
-  const base = `asp/${set}/`;
-  const list = [...tiles];
-  await Promise.all(
-    Array.from({ length: 16 }, async (_, w) => {
-      for (let i = w; i < list.length; i += 16) {
-        const tile: AspTile = { v: 1, sides: list[i]![1] };
-        await store.put(`${PUB}${base}tiles/${list[i]![0]}.json`, JSON.stringify(tile), "application/json");
-      }
-    }),
+  const base = `asp/${hash8(`v2${JSON.stringify(sides)}`)}/`;
+  await pool(
+    [...tiles],
+    ([k, s]) => store.put(`${PUB}${base}tiles/${k}.json`, JSON.stringify({ v: 1, sides: s } satisfies AspTile), "application/json"),
+    16,
   );
   const index: AspIndex = {
     v: 1,
@@ -343,24 +327,16 @@ export async function buildAsp(opts: { accept?: boolean; csv?: string } = {}) {
   await Promise.all(
     corners.map((c, i) => store.put(`${PUB}${base}corners/${i}.json`, JSON.stringify(c), "application/json")),
   );
-  const rootBody = await store.get(PUB + "manifest.json");
-  const root = (rootBody ? JSON.parse(new TextDecoder().decode(rootBody)) : { datasets: {} }) as {
-    datasets: Record<string, unknown>;
-  };
-  const v = await publishDataset(store, {
+  const root = await readPubJson<{ datasets: Record<string, unknown> }>(store, "manifest.json");
+  const v = await publishSet(store, {
     dataset: "asp",
-    refreshed_at: new Date().toISOString(),
     source_updated_at: { [SIGNS_ID]: stamp },
-    watermark: null,
     inputs: { [SIGNS_ID]: opts.csv ? "csv given by hand" : file.replace(paths.raw(), "raw") },
-    years: {},
-    breaks: {},
-    cubes: {},
     files: { index: `${base}index.json`, tiles: `${base}tiles/`, corners: `${base}corners/` },
     headline: { ...headline, tiles: tiles.size },
     changes: {
       kind: "publish",
-      summary: root.datasets.asp
+      summary: root?.datasets.asp
         ? "Street cleaning signs refreshed"
         : `Street cleaning rules for ${faces.toLocaleString("en-US")} block sides`,
     },

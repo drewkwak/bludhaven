@@ -4,13 +4,15 @@
 // The parties table names people. Only deeds whose every grantor and grantee reads as an
 // organization are kept, and only those organizations' names are written; a person's name is
 // never written to disk. Later runs read only deeds recorded since the newest one already kept.
-import { createHash } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { orgKey } from "@bludhaven/schema/owners";
 import { config } from "../config";
+import { writeWithHash } from "../io/fetch";
+import { splitCsvLine } from "../io/fields";
 import { log } from "../log";
+import { pool } from "../publish/pool";
 import { get } from "../buildings/pull";
-import { ownersRaw } from "./load";
+import { ownersRaw } from "./build";
 import { COOP, namesSomething, ORG, PUBLIC, TRUSTEE } from "./resolve";
 
 export const ACRIS = {
@@ -77,61 +79,31 @@ const BATCH = 250;
 const PARALLEL = 6;
 
 /** Runs `fn` over batches of `ids`, a few at a time. */
-async function batched<T>(
-  ids: string[],
-  fn: (b: string[]) => Promise<T[]>,
-  label: string,
-) {
-  const out: T[] = [];
+async function batched<T>(ids: string[], fn: (b: string[]) => Promise<T[]>, label: string) {
   const batches: string[][] = [];
-  for (let i = 0; i < ids.length; i += BATCH)
-    batches.push(ids.slice(i, i + BATCH));
-  let next = 0,
-    done = 0;
-  await Promise.all(
-    Array.from({ length: PARALLEL }, async () => {
-      while (next < batches.length) {
-        const b = batches[next++]!;
-        out.push(...(await fn(b)));
-        if (++done % 200 === 0)
-          log(
-            `  ${label}: ${done.toLocaleString()} of ${batches.length.toLocaleString()} batches`,
-          );
-      }
-    }),
+  for (let i = 0; i < ids.length; i += BATCH) batches.push(ids.slice(i, i + BATCH));
+  let done = 0;
+  const parts = await pool(
+    batches,
+    async (b) => {
+      const r = await fn(b);
+      if (++done % 200 === 0) log(`  ${label}: ${done.toLocaleString()} of ${batches.length.toLocaleString()} batches`);
+      return r;
+    },
+    PARALLEL,
   );
-  return out;
+  return parts.flat();
 }
 
-const csvCell = (s: string) =>
-  /[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+const csvCell = (s: string) => (/[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s);
 
-export async function readDeeds(
-  file = ownersRaw(ACRIS.file),
-): Promise<DeedRow[]> {
+export async function readDeeds(file = ownersRaw(ACRIS.file)): Promise<DeedRow[]> {
   if (!(await Bun.file(file).exists())) return [];
   const rows: DeedRow[] = [];
-  const lines = (await Bun.file(file).text()).split("\n").slice(1);
-  for (const line of lines) {
+  for (const line of (await Bun.file(file).text()).split("\n").slice(1)) {
     if (!line) continue;
-    const cells: string[] = [];
-    for (let i = 0, cur = "", q = false; i <= line.length; i++) {
-      const ch = line[i];
-      if (q) {
-        if (ch === '"' && line[i + 1] === '"') {
-          cur += '"';
-          i++;
-        } else if (ch === '"') q = false;
-        else cur += ch;
-      } else if (ch === '"') q = true;
-      else if (ch === "," || ch === undefined) {
-        cells.push(cur);
-        cur = "";
-      } else cur += ch;
-    }
-    const [doc, recorded, bbl, grantor, grantee] = cells;
-    if (doc && bbl && grantor && grantee)
-      rows.push({ doc, recorded: recorded ?? "", bbl, grantor, grantee });
+    const [doc, recorded, bbl, grantor, grantee] = splitCsvLine(line);
+    if (doc && bbl && grantor && grantee) rows.push({ doc, recorded: recorded ?? "", bbl, grantor, grantee });
   }
   return rows;
 }
@@ -249,11 +221,7 @@ export async function pullAcris(opts: { force?: boolean } = {}) {
             : 0,
   );
   const body = `document_id,recorded,bbl,grantor,grantee\n${rows.map((r) => [r.doc, r.recorded, r.bbl, r.grantor, r.grantee].map(csvCell).join(",")).join("\n")}\n`;
-  await Bun.write(file, body);
-  await Bun.write(
-    `${file}.sha256`,
-    createHash("sha256").update(body).digest("hex") + "\n",
-  );
+  await writeWithHash(file, body);
   const through = master
     .reduce(
       (m, r) => (r.recorded_datetime > m ? r.recorded_datetime : m),

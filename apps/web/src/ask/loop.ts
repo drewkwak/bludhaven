@@ -149,11 +149,35 @@ export function recipeArgs(cat: AskCatalog, args: Record<string, unknown>): { ar
   return { args: { recipe, measure: text(args.measure) || undefined, condition: text(args.condition) || undefined, outcome: text(args.outcome) || undefined, scope, mode, places }, names: at.names };
 }
 
-/** A dataset's name for a trace line, in the page's language when it has one there. */
 const nameIn = (cat: AskCatalog, id: string, l: Locale, none: string) => {
   const d = cat.byId.get(id);
   return !d ? none : l === "en" ? d.name : titleOf(d.id, d.name, l);
 };
+
+function runLookup(
+  ctx: { name: string; args: Record<string, unknown>; cat: AskCatalog; l: Locale; trace: string[]; deep: boolean },
+): { hit: true; out: unknown } | { hit: false } {
+  const { name, args, cat, l, trace, deep } = ctx;
+  const t = askWords(l).trace;
+  if (name === "find_datasets") {
+    const w = cleanWords(text(args.words));
+    trace.push(deep ? (w ? t.deepSearched(w) : t.deepSearchedAll) : (w ? t.searched(w) : t.searchedAll));
+    return { hit: true, out: findDatasets(cat, text(args.words)).map((d) => ({ id: d.id, name: d.name, counts: d.noun })) };
+  }
+  if (name === "describe_dataset") {
+    const d = cat.byId.get(text(args.id));
+    const nm = nameIn(cat, text(args.id), l, t.aDataset);
+    trace.push(deep ? t.deepRead(nm) : t.read(nm));
+    return { hit: true, out: d ? { id: d.id, name: d.name, counts: d.noun, ...(d.note ? { note: d.note } : {}), years: d.years, levels: d.levels, categories: d.categories } : { error: "unknown id" } };
+  }
+  if (name === "resolve_place") {
+    const w = cleanWords(text(args.phrase));
+    const p = resolvePlace(cat, text(args.phrase));
+    trace.push(deep ? (w ? t.deepLookedUp(w) : t.deepLookedUpPlace) : (w ? t.lookedUp(w) : t.lookedUpPlace));
+    return { hit: true, out: p ? { name: p.name, kind: p.kind } : { error: "no NYC place matches" } };
+  }
+  return { hit: false };
+}
 
 /**
  * `l` is the asking page's language: the trace is in it, and in any language but English the model's
@@ -189,23 +213,12 @@ export async function modelLoop(run: RunAI, cat: AskCatalog, q: string, previous
       let args: Record<string, unknown> = {};
       try { args = JSON.parse(tc.function.arguments || "{}"); } catch { /* reported below */ }
       let out: unknown;
-      if (tc.function.name === "find_datasets") trace.push(cleanWords(text(args.words)) ? t.searched(cleanWords(text(args.words))) : t.searchedAll);
-      if (tc.function.name === "describe_dataset") trace.push(t.read(nameIn(cat, text(args.id), l, t.aDataset)));
-      if (tc.function.name === "resolve_place") trace.push(cleanWords(text(args.phrase)) ? t.lookedUp(cleanWords(text(args.phrase))) : t.lookedUpPlace);
+      const looked = runLookup({ name: tc.function.name, args, cat, l, trace, deep: false });
+      if (looked.hit) {
+        messages.push({ role: "tool", tool_call_id: tc.id, content: JSON.stringify(looked.out) });
+        continue;
+      }
       switch (tc.function.name) {
-        case "find_datasets":
-          out = findDatasets(cat, text(args.words)).map((d) => ({ id: d.id, name: d.name, counts: d.noun }));
-          break;
-        case "describe_dataset": {
-          const d = cat.byId.get(text(args.id));
-          out = d ? { id: d.id, name: d.name, counts: d.noun, ...(d.note ? { note: d.note } : {}), years: d.years, levels: d.levels, categories: d.categories } : { error: "unknown id" };
-          break;
-        }
-        case "resolve_place": {
-          const p = resolvePlace(cat, text(args.phrase));
-          out = p ? { name: p.name, kind: p.kind } : { error: "no NYC place matches" };
-          break;
-        }
         case "analyze": {
           if (!recipes) { out = { error: "unknown tool" }; break; }
           const a = recipeArgs(cat, args);
@@ -378,18 +391,10 @@ export async function deepLoop(run: RunAI, cat: AskCatalog, q: string, model = S
         if (retried) return { error: bad.join("; ") || "no valid sections", calls, trace };
         retried = true;
         out = { error: `Fix these sections and call report again with all of them: ${bad.join("; ")}` };
-      } else if (tc.function.name === "find_datasets") {
-        trace.push(cleanWords(text(args.words)) ? t.deepSearched(cleanWords(text(args.words))) : t.deepSearchedAll);
-        out = findDatasets(cat, text(args.words)).map((d) => ({ id: d.id, name: d.name, counts: d.noun }));
-      } else if (tc.function.name === "describe_dataset") {
-        const d = cat.byId.get(text(args.id));
-        trace.push(t.deepRead(nameIn(cat, text(args.id), l, t.aDataset)));
-        out = d ? { id: d.id, name: d.name, counts: d.noun, ...(d.note ? { note: d.note } : {}), years: d.years, levels: d.levels, categories: d.categories } : { error: "unknown id" };
-      } else if (tc.function.name === "resolve_place") {
-        const p = resolvePlace(cat, text(args.phrase));
-        trace.push(cleanWords(text(args.phrase)) ? t.deepLookedUp(cleanWords(text(args.phrase))) : t.deepLookedUpPlace);
-        out = p ? { name: p.name, kind: p.kind } : { error: "no NYC place matches" };
-      } else out = { error: "unknown tool" };
+      } else {
+        const looked = runLookup({ name: tc.function.name, args, cat, l, trace, deep: true });
+        out = looked.hit ? looked.out : { error: "unknown tool" };
+      }
       messages.push({ role: "tool", tool_call_id: tc.id, content: JSON.stringify(out) });
     }
   }

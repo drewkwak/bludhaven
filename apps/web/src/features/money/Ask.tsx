@@ -15,9 +15,8 @@ import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { localHref } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
-import { startCheckout } from "./checkout";
 import { DONATE_PATH } from "./config";
-import { usdLabel } from "./gift";
+import { startCheckout, usdLabel } from "./gift";
 import { NUDGE_KEY, readNudge, visit } from "./nudge";
 import { useMoney } from "./useMoney";
 

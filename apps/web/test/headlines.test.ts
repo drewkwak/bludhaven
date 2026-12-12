@@ -2,24 +2,9 @@ import { describe, expect, test } from "bun:test";
 import { candidates, homeHeadlines, inPage, type HomeFacts } from "../src/features/dossier/headlines";
 import { walkMinutes as walkMin } from "../src/lib/subway";
 import { monthIndex, type Lot } from "@bludhaven/schema/building";
+import { lot } from "./helpers";
 
 const END = monthIndex(2026, 11);
-const lot = (x: Partial<Lot> = {}): Lot =>
-  ({
-    a: "1 EXAMPLE PLACE",
-    z: "10009",
-    t: null,
-    u: 100,
-    ut: 100,
-    y: 1945,
-    f: 13,
-    c: "D7",
-    lu: "2",
-    lon: null,
-    lat: null,
-    e: {},
-    ...x,
-  });
 const base = (x: Partial<HomeFacts> = {}): HomeFacts => ({ bbl: "1009720001", lot: lot(), end: END, ...x });
 const keys = (f: HomeFacts) => homeHeadlines(f).map((h) => h.key);
 

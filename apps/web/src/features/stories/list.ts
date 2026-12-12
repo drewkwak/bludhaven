@@ -1,58 +1,37 @@
-// The stories as cards: what the home page and /stories show for each, from stories.json.
+// Story cards metadata for the home page and /stories.
 import { isStory } from "./paths";
 import stories from "./stories.json";
 
 export interface StoryCard {
   path: string;
-  /** The story's headline, as its page has it. The stories are written in English. */
   title: string;
-  /** One line on what the story covers, for the /stories page. */
   dek: string;
-  /** The neighborhood it is about; none for a citywide story. */
   place?: string;
-  /** The day it was published (YYYY-MM-DD). */
   date: string;
-  /** 240×180 crop of the share image's picture, for the home page row. */
   thumb: string;
-  /** The story's own share image (1200×630), shown on the /stories page. */
   card: string;
-  /** Credit for a picture that needs one, with its licence link. */
   credit?: { text: string; href: string };
 }
 
-/** Every story (stories.json, newest first). */
 export const STORIES: StoryCard[] = stories;
-
-/** The stories that are live, newest first. */
+export const HOME_STORIES = 3;
 export const liveStories = (all: StoryCard[] = STORIES): StoryCard[] =>
   all.filter((s) => isStory(s.path)).sort((a, b) => b.date.localeCompare(a.date));
 
-/** True in the end-to-end build (vite.config.ts); undefined under bun test. */
 declare const __E2E__: boolean | undefined;
 const E2E = typeof __E2E__ !== "undefined" && __E2E__;
 
-/**
- * The stories the pages show. The end-to-end build shows one fixed story, so publishing a story
- * moves no screenshot.
- */
 export const shownStories = (): StoryCard[] =>
   E2E ? STORIES.filter((s) => s.path === "/s/building-sales-and-construction") : liveStories();
-
-/** A card's day; in the end-to-end build it never gains a year as the calendar turns. */
 export const cardDay = (s: StoryCard, locale: string): string =>
   storyDay(s.date, locale, E2E ? new Date(`${s.date}T12:00:00Z`) : new Date());
 
-/** How many stories the home page lists; the rest are on /stories. */
-export const HOME_STORIES = 3;
-
-/** A story's day, as "Dec 6" (the year when it is not this year's). */
 export function storyDay(date: string, locale: string, now = new Date()): string {
   const d = new Date(`${date}T12:00:00Z`);
-  const sameYear = d.getUTCFullYear() === now.getUTCFullYear();
   return d.toLocaleDateString(locale, {
     month: "short",
     day: "numeric",
-    ...(sameYear ? {} : { year: "numeric" }),
+    ...(d.getUTCFullYear() === now.getUTCFullYear() ? {} : { year: "numeric" }),
     timeZone: "UTC",
   });
 }

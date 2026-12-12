@@ -6,67 +6,13 @@ import { drawPoster, litColor } from "../src/features/poster/draw";
 import { parsePoster, posterBox, posterSrc, tileSet, worldX, worldY, type PosterParams } from "../src/features/poster/geometry";
 import { parseBeacon, routeShape } from "../src/features/perf/shape";
 import type { Frame } from "../src/lib/view";
+import { encodeTile } from "./helpers";
 
-// A minimal MVT encoder: one layer, polygon features with a string geo_id.
-const varint = (n: number, out: number[]) => {
-  while (n > 127) {
-    out.push((n & 127) | 128);
-    n = Math.floor(n / 128);
-  }
-  out.push(n);
-};
-const zz = (n: number) => (n << 1) ^ (n >> 31);
-const field = (f: number, wire: number, out: number[]) => varint((f << 3) | wire, out);
-const bytes = (f: number, b: number[], out: number[]) => {
-  field(f, 2, out);
-  varint(b.length, out);
-  out.push(...b);
-};
-const packed = (f: number, xs: number[], out: number[]) => {
-  const b: number[] = [];
-  xs.forEach((x) => varint(x, b));
-  bytes(f, b, out);
-};
-const utf8 = (s: string) => [...new TextEncoder().encode(s)];
-function tile(name: string, feats: { id: string; ring: [number, number][] }[]): Uint8Array {
-  const layer: number[] = [];
-  bytes(1, utf8(name), layer);
-  feats.forEach((f, i) => {
-    const feat: number[] = [];
-    packed(2, [0, i], feat);
-    field(3, 0, feat);
-    varint(3, feat);
-    const g: number[] = [];
-    let x = 0, y = 0;
-    const [first, ...rest] = f.ring;
-    g.push((1 << 3) | 1, zz(first![0] - x), zz(first![1] - y));
-    [x, y] = first!;
-    g.push((rest.length << 3) | 2);
-    for (const [px, py] of rest) {
-      g.push(zz(px - x), zz(py - y));
-      [x, y] = [px, py];
-    }
-    g.push((1 << 3) | 7);
-    packed(4, g, feat);
-    bytes(2, feat, layer);
-  });
-  bytes(3, utf8("geo_id"), layer);
-  feats.forEach((f) => {
-    const v: number[] = [];
-    bytes(1, utf8(f.id), v);
-    bytes(4, v, layer);
-  });
-  field(5, 0, layer);
-  varint(4096, layer);
-  field(15, 0, layer);
-  varint(2, layer);
-  const out: number[] = [];
-  const other: number[] = [];
-  bytes(1, utf8("other"), other);
-  bytes(3, other, out); // a layer to skip
-  bytes(3, layer, out);
-  return Uint8Array.from(out);
-}
+const tile = (name: string, feats: { id: string; ring: [number, number][] }[]): Uint8Array =>
+  encodeTile([
+    { name: "other", features: [] },
+    { name, features: feats.map((f) => ({ type: 3 as const, props: { geo_id: f.id }, parts: [f.ring.flat()] })) },
+  ]);
 
 const square = (x: number, y: number, s: number): [number, number][] => [[x, y], [x + s, y], [x + s, y + s], [x, y + s]];
 
@@ -150,7 +96,7 @@ test("the vitals beacon carries a route's shape, never its address", () => {
 });
 
 test("decodeLayer reads only the asked-for layer, and layerExtent names a layer's extent alone", async () => {
-  const { encodeTile } = await import("./helpers/mvt-encode");
+  const { encodeTile } = await import("./helpers");
   const { layerExtent } = await import("../src/features/poster/mvt");
   const sq = (x: number) => ({ type: 3 as const, props: { kind: `k${x}` }, parts: [[x, 0, x + 10, 0, x + 10, 10, x, 10]] });
   const b = encodeTile([

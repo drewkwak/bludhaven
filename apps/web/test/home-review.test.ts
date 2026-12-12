@@ -1,28 +1,14 @@
 // The renter's review of 13 home reports (Nov 30): facts that were wrong, misleading or buried.
 import { describe, expect, test } from "bun:test";
 import { monthIndex, type Lot } from "@bludhaven/schema/building";
+import { lot as baseLot } from "./helpers";
 import { saleWatch } from "../src/features/dossier/afterSale";
 import { candidates, housingKind, type HomeFacts } from "../src/features/dossier/headlines";
 import { buildingClass } from "../src/features/dossier/format";
 import { lifeOf, type LotDeeds } from "../src/features/dossier/life";
 
 const END = monthIndex(2026, 11);
-const lot = (x: Partial<Lot> = {}): Lot =>
-  ({
-    a: "1 EXAMPLE PLACE",
-    z: "10468",
-    t: null,
-    u: 1116,
-    ut: 1116,
-    y: 1950,
-    f: 16,
-    c: "D7",
-    lu: "3",
-    lon: null,
-    lat: null,
-    e: {},
-    ...x,
-  });
+const lot = (x: Partial<Lot> = {}): Lot => baseLot({ z: "10468", u: 1116, ut: 1116, y: 1950, f: 16, lu: "3", ...x });
 const base = (x: Partial<HomeFacts> = {}): HomeFacts => ({ bbl: "2032260053", lot: lot(), end: END, ...x });
 const keys = (f: HomeFacts) => candidates(f).map((h) => h.key);
 

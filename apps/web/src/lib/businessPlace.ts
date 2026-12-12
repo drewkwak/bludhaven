@@ -4,15 +4,14 @@
 import type { Places } from "./data";
 import { parseQuestion, type Parsed } from "./parse";
 import type { Near } from "./businessSearch";
+import { metres as distM } from "./geo";
+import { stripDiacritics } from "./text";
 
 /** Words that join a name to its place: "joe's pizza in williamsburg", "elder near hudson yards". */
 const JOIN = new Set(["in", "near", "at", "around", "by", "on", "off", "the"]);
 
 const words = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+  stripDiacritics(s.toLowerCase())
     .replace(/[^a-z0-9'’ ]+/g, " ")
     .trim()
     .split(/\s+/)
@@ -59,8 +58,6 @@ export function splitPlace(text: string, places: Places): { name: string; place:
 
 /** Past the place's edge, how far a business still counts as around it: a few blocks. */
 const AROUND_M = 800;
-const M_LON = 111320 * Math.cos((40.7 * Math.PI) / 180);
-const M_LAT = 110540;
 
 /**
  * How far a point is from the place: 0 when the closest census tract to it is one of the place's,
@@ -77,8 +74,7 @@ export function nearPlace(place: Place, places: Places): Near {
     : [...ids].flatMap((id) =>
         places.nta[id] ? [{ inside: true, x: places.nta[id][2], y: places.nta[id][3] }] : [],
       );
-  const dist = (lon: number, lat: number, t: { x: number; y: number }) =>
-    Math.hypot((lon - t.x) * M_LON, (lat - t.y) * M_LAT);
+  const dist = (lon: number, lat: number, t: { x: number; y: number }) => distM(lat, lon, t.y, t.x);
   return (lon, lat) => {
     let best = Infinity;
     let inside = false;

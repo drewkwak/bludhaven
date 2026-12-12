@@ -1,4 +1,0 @@
-{
-  "reason": "In simple mode an answer about named neighborhoods frames and outlines them on the map, and a whole question typed into a guide goal is asked as typed (QA-128, QA-132).",
-  "routes": { "/": { "js": 1, "total": 1 } }
-}

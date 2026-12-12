@@ -21,7 +21,7 @@
 // Only offense, date, place and station fields are read: no victim or suspect fields.
 import { decodeDataset, decodeRoot } from "@bludhaven/schema";
 import { log } from "../log";
-import { hash8, openStore, publishDataset, PUB } from "../publish/publish";
+import { hash8, openStore, publishSet, PUB, readPubJson } from "../publish/publish";
 import { assertExpected, type Expectations } from "../quality/expect";
 import { pull, str, type Want } from "./projects";
 
@@ -303,14 +303,10 @@ const isFacts = (u: unknown): u is FactsIndex =>
 
 /** The station complexes, with their rides, from the published subwayfacts set. */
 async function loadComplexes(store: ReturnType<typeof openStore>) {
-  const json = async (p: string): Promise<unknown> => {
-    const b = await store.get(PUB + p);
-    return b ? JSON.parse(new TextDecoder().decode(b)) : undefined;
-  };
-  const root = decodeRoot(await json("manifest.json"));
+  const root = decodeRoot(await readPubJson(store, "manifest.json"));
   const entry = root.datasets.subwayfacts;
-  const index = entry ? decodeDataset(await json(entry.manifest)).files?.index : undefined;
-  const facts = index !== undefined ? await json(index) : undefined;
+  const index = entry ? decodeDataset(await readPubJson(store, entry.manifest)).files?.index : undefined;
+  const facts = index !== undefined ? await readPubJson(store, index) : undefined;
   if (!isFacts(facts)) return undefined;
   return {
     version: entry?.version ?? null,
@@ -376,15 +372,10 @@ export async function buildSubwayCrime(opts: { accept?: boolean; year?: number }
   });
   const rel = `subwaycrime/${hash8(body)}/index.json`;
   if (!(await store.exists(PUB + rel))) await store.put(PUB + rel, body, "application/json");
-  const v = await publishDataset(store, {
+  const v = await publishSet(store, {
     dataset: "subwaycrime",
-    refreshed_at: new Date().toISOString(),
     source_updated_at: as_of,
-    watermark: null,
     inputs: Object.fromEntries(Object.values(SUBWAY_CRIME_SOURCES).map((s) => [s.id, `raw/projects/${s.id}`])),
-    years: {},
-    breaks: {},
-    cubes: {},
     files: { index: rel },
     headline,
     changes: {

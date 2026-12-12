@@ -2,6 +2,7 @@
 // set: scheduled weekday-morning minutes between every pair of stations, the first wait included.
 // A trip is a walk to one of the nearest stations, the ride, and a walk from a station near the end;
 // the best of a few stations at each end wins, and walking the whole way counts too. Pure.
+import { metresPoints } from "./geo";
 
 /** [GTFS parent stop id, name, lon, lat, routes ("A C E")]. */
 export type Station = [id: string, name: string, lon: number, lat: number, routes: string];
@@ -26,10 +27,7 @@ export function decodeTransit(f: TransitFile): Transit {
 }
 
 /** Metres between two [lon, lat] points (equirectangular; good to well under 1% across the city). */
-export function metresBetween([x1, y1]: readonly [number, number], [x2, y2]: readonly [number, number]) {
-  const k = Math.cos((((y1 + y2) / 2) * Math.PI) / 180);
-  return Math.hypot((x2 - x1) * 111_320 * k, (y2 - y1) * 110_540);
-}
+export const metresBetween = metresPoints;
 
 /** The `n` nearest stations to a point, with their walking minutes. */
 export function nearestStations(t: Transit, p: readonly [number, number], n = TRY): { i: number; walk: number; m: number }[] {

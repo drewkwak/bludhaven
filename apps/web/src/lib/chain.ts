@@ -4,6 +4,7 @@
 // the list, the map, the chart and the tests always agree; lib/chainLoad reads the data.
 import type { ChainGrain, ChainNorm, ChainStep, Keep } from "@bludhaven/schema";
 import { MIN_LINK_AREAS } from "@bludhaven/schema";
+import { BORO_CODE_TO_FIPS } from "./geo";
 import { rhoInterval, spearman } from "./join";
 
 /** One area of the level, with the bases a count is divided by. */
@@ -425,9 +426,9 @@ export function zipBoro(zip: string): string | undefined {
   if (/^11[0-6]/.test(zip)) return "36081";
   return undefined;
 }
+const BORO_CODES: Readonly<Record<string, string>> = BORO_CODE_TO_FIPS;
 /** County FIPS of a neighborhood code's borough. */
-export const ntaBoro = (nta: string) =>
-  ({ BX: "36005", BK: "36047", MN: "36061", QN: "36081", SI: "36085" })[nta.slice(0, 2)];
+export const ntaBoro = (nta: string): string | undefined => BORO_CODES[nta.slice(0, 2)];
 
 /** The areas listed and mapped: the set, or with one layer that keeps none, every area ranked by it (QA-463). */
 export function shownRows(out: ChainOut, sort: number): ChainRow[] {

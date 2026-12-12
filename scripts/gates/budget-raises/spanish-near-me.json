@@ -1,7 +1,0 @@
-{
-  "reason": "Spanish for the Near me button states (QA-363). Main itself already measured / and /b/$bbl over budget after the Spanish pages merged, so every PR's G15 was red.",
-  "routes": {
-    "/": { "js": 2, "total": 1 },
-    "/b/$bbl": { "js": 1, "total": 1 }
-  }
-}

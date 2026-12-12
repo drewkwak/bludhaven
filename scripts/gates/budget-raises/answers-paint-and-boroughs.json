@@ -1,4 +1,0 @@
-{
-  "reason": "#248, answers paint their own map: the lot ring for one-building answers, the street-name formatter, the guide's named-building route and the which-borough check against the city's geocoder. / measured 279.0 total against 279 after merging main's #243, #254 and #202.",
-  "routes": { "/": { "js": 1, "total": 1 } }
-}

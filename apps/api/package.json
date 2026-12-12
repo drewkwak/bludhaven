@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@bludhaven/schema": "workspace:*",
     "hono": "^4.13.23"
   },
   "devDependencies": {

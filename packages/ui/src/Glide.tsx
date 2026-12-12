@@ -17,6 +17,24 @@ import { color } from "./tokens/color.stylex";
 import { motion } from "./tokens/motion.stylex";
 import { depth, shape } from "./tokens/shape.stylex";
 
+function placeHighlight(
+  h: HTMLElement,
+  rect: { left: number; top: number; width: number; height: number } | null,
+  shown: boolean,
+  firstTransition: "opacity" | "none",
+): boolean {
+  if (!rect || !rect.width) {
+    h.style.opacity = "0";
+    return false;
+  }
+  h.style.transitionProperty = shown ? "" : firstTransition;
+  h.style.transform = `translate(${rect.left}px, ${rect.top}px)`;
+  h.style.width = `${rect.width}px`;
+  h.style.height = `${rect.height}px`;
+  h.style.opacity = "1";
+  return true;
+}
+
 export function useGlide(as: "div" | "li" = "div", pill = false) {
   const box = useRef<HTMLElement | null>(null);
   const hl = useRef<HTMLElement | null>(null);
@@ -26,20 +44,15 @@ export function useGlide(as: "div" | "li" = "div", pill = false) {
     const h = hl.current;
     const b = box.current;
     if (!h || !b) return;
-    if (!row) {
-      h.style.opacity = "0";
-      shown.current = false;
-      return;
-    }
-    const br = b.getBoundingClientRect();
-    const r = row.getBoundingClientRect();
+    const rect = row
+      ? (() => {
+          const br = b.getBoundingClientRect();
+          const r = row.getBoundingClientRect();
+          return { left: r.left - br.left, top: r.top - br.top, width: r.width, height: r.height };
+        })()
+      : null;
     // Coming from nowhere it appears in place; from another row it slides there.
-    h.style.transitionProperty = shown.current ? "" : "opacity";
-    h.style.transform = `translate(${r.left - br.left}px, ${r.top - br.top}px)`;
-    h.style.width = `${r.width}px`;
-    h.style.height = `${r.height}px`;
-    h.style.opacity = "1";
-    shown.current = true;
+    shown.current = placeHighlight(h, rect, shown.current, "opacity");
   }, []);
 
   // The child of the list that holds the target, skipping the highlight itself and disabled rows.
@@ -150,18 +163,13 @@ export function useSlide(pill = true) {
     let shown = false;
     const place = () => {
       const on = [...b.children].find((c) => c !== h && c.matches(CHOSEN)) as HTMLElement | undefined;
-      if (!on || !on.offsetWidth) {
-        h.style.opacity = "0";
-        shown = false;
-        return;
-      }
       // The first placement lands in place; every later one slides.
-      h.style.transitionProperty = shown ? "" : "none";
-      h.style.transform = `translate(${on.offsetLeft}px, ${on.offsetTop}px)`;
-      h.style.width = `${on.offsetWidth}px`;
-      h.style.height = `${on.offsetHeight}px`;
-      h.style.opacity = "1";
-      shown = true;
+      shown = placeHighlight(
+        h,
+        on ? { left: on.offsetLeft, top: on.offsetTop, width: on.offsetWidth, height: on.offsetHeight } : null,
+        shown,
+        "none",
+      );
     };
     place();
     const mo = new MutationObserver(place);

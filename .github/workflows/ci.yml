@@ -1,4 +1,5 @@
-# The gates (G1 to G18), the format check and the e2e suite. Lighthouse runs on staging after each deploy (deploy.yml, job vitals).
+# The gates (G1 to G20), the format check, build + G15 budgets, gitleaks, and the e2e suite.
+# Lighthouse runs on staging after each deploy (deploy.yml, job vitals).
 name: ci
 on:
   pull_request:
@@ -11,53 +12,8 @@ concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: "${{ github.ev
 # gitleaks-action lists the PR's commits; app-changed reads earlier CI runs (scripts/ci/what-to-run.sh).
 permissions: { contents: read, pull-requests: read, actions: read }
 jobs:
-  gates:
-    needs: app-changed
-    if: needs.app-changed.outputs.gates == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 } # gitleaks scans the PR's commit range
-      - uses: oven-sh/setup-bun@v2
-        with: { bun-version: 1.3.8 }
-      - run: scripts/install.sh
-      - name: G2 lint and tokens, G3 types, G4 tests, G12 palettes, G13 secrets, G14 licences, G16 private, G17 voice, G18 copy
-        run: bun run gates
-        # G16 reads hashes of private strings that must never return (scripts/gates/private.ts).
-        # A fork's PR or Dependabot gets no secrets, so the list is only required for this repo's own runs.
-        env:
-          PRIVATE_BLOCKLIST: "${{ secrets.PRIVATE_BLOCKLIST }}"
-          PRIVATE_REQUIRED: "${{ github.actor != 'dependabot[bot]' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) }}"
-      - name: G5 build
-        run: bun run build
-      - name: G15 first-view budgets
-        run: bun scripts/gates/budget.ts
-      - name: G13 gitleaks
-        uses: gitleaks/gitleaks-action@v2
-        # No report artifact: the job log already names any leak, and the account's artifact storage fills up.
-        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}", GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false" }
-  # G1 format: Bun's built-in formatter (1.4+) on the files this PR adds (scripts/gates/format.ts).
-  # Its own job, so the other gates stay on the Bun they were tested with.
-  # Format runs on pull requests only (formatting cannot break by merging). e2e runs on main too:
-  # two PRs that each pass can break each other once both are merged, and main's push is the only
-  # run that sees them together.
-  format:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
-      - uses: oven-sh/setup-bun@v2
-        with: { bun-version: 1.4.4 }
-      - name: G1 format
-        run: bun scripts/gates/format.ts
-  # G7 end-to-end and visual tests: the production build on workerd, against the fixture bucket
-  # (apps/web/e2e/fixture) with a fake model service, in Playwright's own image so screenshots are
-  # drawn with the same browser and fonts every run. No secrets and no network.
-  # app-changed decides what runs (scripts/ci/what-to-run.sh): a PR that touches nothing the browser
-  # loads skips the e2e shards; on main, code that already passed on its PR is not tested again.
+  # Decides what runs (scripts/ci/what-to-run.sh): PRs use a checkout-free PR files API diff;
+  # pushes to main skip re-running when the exact tree already passed on its PR.
   app-changed:
     runs-on: ubuntu-24.04
     # Up to 20 minutes when main waits for its PR's unfinished run (what-to-run.sh, rule 1).
@@ -65,48 +21,131 @@ jobs:
     outputs: { run: "${{ steps.plan.outputs.e2e }}", gates: "${{ steps.plan.outputs.gates }}" }
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
+        with:
+          fetch-depth: 1
+          sparse-checkout: scripts/ci
       - name: What does this run need?
         id: plan
         env:
           EVENT: ${{ github.event_name }}
           SHA: ${{ github.sha }}
           BEFORE: ${{ github.event.before }}
+          PR: ${{ github.event.pull_request.number }}
           BASE_REF: ${{ github.base_ref }}
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
         run: scripts/ci/what-to-run.sh
 
-  # The suite runs in five shards side by side: on one runner 270 tests took about 15 minutes
-  # (19 at worst), the longest wait on every PR. Each shard builds the app itself (about 30 s).
-  e2e-shard:
-    name: e2e shard ${{ matrix.shard }}/5
-    runs-on: ubuntu-24.04
-    container: mcr.microsoft.com/playwright:v1.63.0-noble
+  gates:
     needs: app-changed
-    if: needs.app-changed.outputs.run == 'true'
-    strategy:
-      fail-fast: false
-      matrix: { shard: [1, 2, 3, 4, 5] }
+    if: needs.app-changed.outputs.gates == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 1 }
+      - uses: ./.github/actions/setup
+      - name: G1..G20 local gates (parallel)
+        run: bun run gates
+        # G16 reads hashes of private strings that must never return (scripts/gates/private.ts).
+        # A fork's PR or Dependabot gets no secrets, so the list is only required for this repo's own runs.
+        env:
+          PRIVATE_BLOCKLIST: "${{ secrets.PRIVATE_BLOCKLIST }}"
+          PRIVATE_REQUIRED: "${{ github.actor != 'dependabot[bot]' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) }}"
+
+  build-budgets:
+    needs: app-changed
+    if: needs.app-changed.outputs.gates == 'true'
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
-    env: { CI: "true", WRANGLER_SEND_METRICS: "false" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 1 }
+      - uses: ./.github/actions/setup
+      - name: G5 build
+        run: bun run --cwd apps/web routes && bun run build
+      - name: G15 first-view budgets
+        run: bun scripts/gates/budget.ts
+
+  gitleaks:
+    needs: app-changed
+    if: needs.app-changed.outputs.gates == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 } # gitleaks scans the PR's commit range
+      - name: G13 gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        # No report artifact: the job log already names any leak, and the account's artifact storage fills up.
+        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}", GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false" }
+
+  # G1 format: Bun's built-in formatter (1.4+) on the files this PR adds (scripts/gates/format.ts).
+  # Its own job, so the other gates stay on the Bun they were tested with.
+  format:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      # Bun from npm (Playwright's image has Node): setup-bun needs unzip, which the image lacks, and
-      # installing it through apt hung on security.ubuntu.com until three shards hit the 20-minute
-      # limit (run 46422046423, Nov 30).
-      - run: npm install -g --no-audit --no-fund bun@1.3.8 && bun --version
-      - run: scripts/install.sh
-      - name: Build the app for the tests
+      - uses: ./.github/actions/setup
+        with: { bun-version: "1.4.4", install: "false" }
+      - name: G1 format
+        run: bun scripts/gates/format.ts
+
+  # Build once on the fast host runner (with locale-modules via E2E=1) and precompute all 8 balanced
+  # shard lists, then cache dist + shard lists for the 8 Playwright container shards.
+  e2e-build:
+    needs: app-changed
+    if: needs.app-changed.outputs.run == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env: { CI: "true", WRANGLER_SEND_METRICS: "false" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 1 }
+      - uses: ./.github/actions/setup
+      - name: Build the app for E2E (locale-modules)
         working-directory: apps/web
-        run: bun run routes && E2E=1 bunx vite build
-      # Shards of equal run time (scripts/ci/e2e-shards.ts, from apps/web/e2e/durations.json), not
-      # Playwright's --shard, which splits by count in file order: shard 1 ran 10 min, shard 4 5 min.
-      - name: This shard's tests
-        run: bun scripts/ci/e2e-shards.ts ${{ matrix.shard }} 5 > "$RUNNER_TEMP/e2e-tests.txt"
+        run: bun run routes && E2E=1 bun run build
+      - name: Compute 8 balanced shard lists
+        run: bun scripts/ci/e2e-shards.ts --all 8 .e2e-shards
+      - name: Cache E2E build and shard lists
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            apps/web/dist
+            .e2e-shards
+          key: e2e-build-${{ github.run_id }}-${{ github.run_attempt }}
+
+  # G7 end-to-end and visual tests across 8 balanced shards in Playwright's image (same browser and fonts).
+  e2e-shard:
+    name: e2e shard ${{ matrix.shard }}/8
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.63.0-noble
+    needs: [app-changed, e2e-build]
+    if: needs.app-changed.outputs.run == 'true'
+    strategy:
+      fail-fast: false
+      matrix: { shard: [1, 2, 3, 4, 5, 6, 7, 8] }
+    timeout-minutes: 15
+    env: { CI: "true", WRANGLER_SEND_METRICS: "false" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 1 }
+      - uses: ./.github/actions/setup
+        with: { playwright-bun: "true" }
+      - name: Restore E2E build and shard lists
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            apps/web/dist
+            .e2e-shards
+          key: e2e-build-${{ github.run_id }}-${{ github.run_attempt }}
+          fail-on-cache-miss: true
       - name: Playwright
-        run: E2E_SKIP_BUILD=1 bunx playwright test -c apps/web --test-list "$RUNNER_TEMP/e2e-tests.txt"
+        run: E2E_SKIP_BUILD=1 ./node_modules/.bin/playwright test -c apps/web --test-list ".e2e-shards/shard-${{ matrix.shard }}.txt"
       # The page as each failing test left it, in the log: the report artifact can't always be downloaded.
       - name: Show each failure's page snapshot
         if: failure()
@@ -119,12 +158,13 @@ jobs:
   # One check named e2e, as before, so required checks and anything waiting on "e2e" still see it.
   e2e:
     if: always()
-    needs: [app-changed, e2e-shard]
+    needs: [app-changed, e2e-build, e2e-shard]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
       - name: All shards passed (or were skipped because the app didn't change)
         run: |
-          echo "app changed: ${{ needs.app-changed.result }} ${{ needs.app-changed.outputs.run }}, shards: ${{ needs.e2e-shard.result }}"
+          echo "app changed: ${{ needs.app-changed.result }} ${{ needs.app-changed.outputs.run }}, build: ${{ needs.e2e-build.result }}, shards: ${{ needs.e2e-shard.result }}"
           [ "${{ needs.app-changed.result }}" = success ] || exit 1
+          case "${{ needs.e2e-build.result }}" in success|skipped) ;; *) exit 1 ;; esac
           case "${{ needs.e2e-shard.result }}" in success|skipped) ;; *) exit 1 ;; esac

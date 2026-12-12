@@ -1,4 +1,0 @@
-{
-  "reason": "#362 (on a phone the 3D view started about 3,000 px down): the building page places its stage after the first two headlines on phones, which adds a width check, a second stage slot and a split headline list to the page chunk. That put /b/$bbl JS at 159.0 against 159. The 3D view, its workers and the sun panel stay lazy.",
-  "routes": { "/b/$bbl": { "js": 1, "total": 1 } }
-}

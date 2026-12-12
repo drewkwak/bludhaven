@@ -27,29 +27,7 @@ export const FIRST_INSPECTIONS = { n: 41148, median: 13, a: 0.6, b: 0.22, c: 0.1
  * Public health hazards: marked "*" in DOHMH's Guide to Conditions. They must be fixed before the
  * inspector leaves, or DOHMH can close the restaurant.
  */
-const HAZARD = new Set([
-  "02A",
-  "02B",
-  "02G",
-  "02H",
-  "02J",
-  "03A",
-  "03B",
-  "03C",
-  "03D",
-  "03E",
-  "03F",
-  "04B",
-  "04C",
-  "04D",
-  "04E",
-  "04F",
-  "04G",
-  "04H",
-  "05A",
-  "05B",
-  "06G",
-]);
+const HAZARD = new Set("02A 02B 02G 02H 02J 03A 03B 03C 03D 03E 03F 04B 04C 04D 04E 04F 04G 04H 05A 05B 06G".split(" "));
 
 /** DOHMH's critical flag by code family, as the open data sets it: items 02–07, and operating without a permit. */
 export const criticalOf = (code: string) => /^0[2-7][A-Z]$/.test(code) || code === "18-01";
@@ -69,44 +47,17 @@ export function tierOf(code: string, critical: boolean): Tier {
 
 export type Group = "temp" | "source" | "pests" | "contam" | "hygiene" | "cleaning" | "upkeep" | "training" | "signs";
 
+const NAMED_GROUP: Record<string, Group> = {
+  "04A": "training", "04C": "hygiene", "04D": "hygiene", "04J": "temp", "04K": "pests", "04L": "pests", "04M": "pests",
+  "04N": "pests", "04O": "pests", "05D": "hygiene", "05F": "temp", "06A": "hygiene", "06B": "hygiene", "06D": "cleaning",
+  "06G": "training", "06H": "training", "06I": "training", "07A": "training", "08A": "pests", "08B": "pests", "08C": "pests",
+  "09C": "upkeep", "09D": "upkeep", "09E": "signs", "10E": "temp", "10G": "cleaning", "10H": "cleaning", "10I": "cleaning",
+  "10J": "signs", "10M": "signs", "18-11": "training", "28-06": "pests", "28-05": "contam",
+};
+
 /** The plain group a code belongs to, from its family and a few named exceptions. */
 export function groupOf(code: string): Group {
-  const named: Record<string, Group> = {
-    "04A": "training",
-    "04C": "hygiene",
-    "04D": "hygiene",
-    "04J": "temp",
-    "04K": "pests",
-    "04L": "pests",
-    "04M": "pests",
-    "04N": "pests",
-    "04O": "pests",
-    "05D": "hygiene",
-    "05F": "temp",
-    "06A": "hygiene",
-    "06B": "hygiene",
-    "06D": "cleaning",
-    "06G": "training",
-    "06H": "training",
-    "06I": "training",
-    "07A": "training",
-    "08A": "pests",
-    "08B": "pests",
-    "08C": "pests",
-    "09C": "upkeep",
-    "09D": "upkeep",
-    "09E": "signs",
-    "10E": "temp",
-    "10G": "cleaning",
-    "10H": "cleaning",
-    "10I": "cleaning",
-    "10J": "signs",
-    "10M": "signs",
-    "18-11": "training",
-    "28-06": "pests",
-    "28-05": "contam",
-  };
-  if (named[code]) return named[code];
+  if (NAMED_GROUP[code]) return NAMED_GROUP[code];
   const f = code.slice(0, 2);
   if (f === "02") return "temp";
   if (f === "03") return "source";
@@ -117,69 +68,13 @@ export function groupOf(code: string): Group {
 
 /** Share of NYC restaurants cited for each code at least once in three years (0.5% and up). */
 export const SHARE: Record<string, number> = {
-  "10F": 76,
-  "08A": 48,
-  "10B": 46,
-  "06C": 46,
-  "06D": 43,
-  "02G": 42,
-  "02B": 33,
-  "04L": 27,
-  "04N": 27,
-  "10G": 21,
-  "04A": 18,
-  "04H": 17,
-  "06F": 16,
-  "05D": 16,
-  "06E": 15,
-  "08C": 14,
-  "06A": 14,
-  "09C": 12,
-  "04M": 12,
-  "10H": 11,
-  "09B": 9,
-  "02H": 8,
-  "09E": 8,
-  "04K": 7,
-  "20-04": 7,
-  "10E": 7,
-  "28-06": 7,
-  "20-06": 6,
-  "20-08": 6,
-  "04J": 6,
-  "08B": 6,
-  "10D": 5,
-  "03A": 4,
-  "06B": 4,
-  "19-06": 3,
-  "04C": 3,
-  "09A": 3,
-  "05F": 3,
-  "10A": 3,
-  "05H": 3,
-  "20-01": 2,
-  "28-01": 2,
-  "19-10": 2,
-  "28-05": 2,
-  "05C": 2,
-  "19-07": 1,
-  "03I": 1,
-  "16-02": 1,
-  "16-03": 1,
-  "02C": 1,
-  "28-03": 1,
-  "03B": 1,
-  "02A": 1,
-  "02F": 1,
-  "10C": 1,
-  "05E": 1,
-  "04O": 1,
-  "05A": 1,
-  "06G": 1,
-  "18-11": 1,
-  "28-04": 1,
-  "04F": 1,
-  "04E": 1,
+  "10F": 76, "08A": 48, "10B": 46, "06C": 46, "06D": 43, "02G": 42, "02B": 33, "04L": 27, "04N": 27, "10G": 21,
+  "04A": 18, "04H": 17, "06F": 16, "05D": 16, "06E": 15, "08C": 14, "06A": 14, "09C": 12, "04M": 12, "10H": 11,
+  "09B": 9, "02H": 8, "09E": 8, "04K": 7, "20-04": 7, "10E": 7, "28-06": 7, "20-06": 6, "20-08": 6, "04J": 6,
+  "08B": 6, "10D": 5, "03A": 4, "06B": 4, "19-06": 3, "04C": 3, "09A": 3, "05F": 3, "10A": 3, "05H": 3,
+  "20-01": 2, "28-01": 2, "19-10": 2, "28-05": 2, "05C": 2, "19-07": 1, "03I": 1, "16-02": 1, "16-03": 1, "02C": 1,
+  "28-03": 1, "03B": 1, "02A": 1, "02F": 1, "10C": 1, "05E": 1, "04O": 1, "05A": 1, "06G": 1, "18-11": 1,
+  "28-04": 1, "04F": 1, "04E": 1,
 };
 
 /**

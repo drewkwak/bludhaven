@@ -1,4 +1,0 @@
-{
-  "reason": "ADR 0037: the answer card's follow-up buttons and figure labels (lib/answer) are now messages in English and Spanish, loaded with the map. CI measured / at 296.1 against 295.8; the verdict and comparison sentences stay in lazy panel chunks.",
-  "routes": { "/": { "js": 1 } }
-}

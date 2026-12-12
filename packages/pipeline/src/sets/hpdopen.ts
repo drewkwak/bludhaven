@@ -4,9 +4,9 @@
 //
 // Source: HPD Housing Maintenance Code Violations (wvxf-dwi5), open violations only. Columns are
 // picked by name from the table's own list; the table has no person-name columns.
-import { createHash } from "node:crypto";
+import { bbl10, text as clean } from "../io/fields";
 import { log } from "../log";
-import { hash8, openStore, publishDataset, PUB } from "../publish/publish";
+import { hash8, openStore, publishSet, PUB } from "../publish/publish";
 import { isoDay, pull, str, type Want } from "./projects";
 
 export const HPD_VIOLATIONS = "wvxf-dwi5";
@@ -25,16 +25,12 @@ const WANT: Want = {
 };
 
 const RANK: Record<string, number> = { C: 0, B: 1, A: 2, I: 3 };
-const clean = (v: unknown, max: number) => {
-  const s = str(v).replace(/\s+/g, " ").trim();
-  return s ? s.slice(0, max) : null;
-};
 
 /** One row: [violation id, class, description, apartment, story, issued, current status, rent impairing]. */
 export function violationRow(r: Record<string, unknown>) {
-  const bbl = str(r.bbl).replace(/\.0+$/, "");
+  const bbl = bbl10(r.bbl);
   const cls = str(r.cls).trim().toUpperCase();
-  if (!/^[1-5]\d{9}$/.test(bbl) || !cls) return null;
+  if (!bbl || !cls) return null;
   const impair = str(r.impair).trim().toUpperCase();
   return { bbl, row: [clean(r.id, 20), cls, clean(r.desc, 400), clean(r.apt, 20), clean(r.story, 10), isoDay(r.issued), clean(r.status, 60), impair === "Y" || impair === "YES" ? true : impair ? false : null] as const };
 }
@@ -67,7 +63,7 @@ export async function buildHpdOpen() {
     s[bbl] = { open, worst };
   }
   const store = openStore();
-  const base = `hpdopen/${hash8(createHash("sha256").update(JSON.stringify([set.stamp, set.rows.length, byLot.size])).digest("hex"))}/`;
+  const base = `hpdopen/${hash8(JSON.stringify([set.stamp, set.rows.length, byLot.size]))}/`;
   for (const [k, s] of shards) await store.put(`${PUB}${base}lots${SHARD}/${k}.json`, JSON.stringify(s), "application/json");
   const index = {
     v: 1,
@@ -78,15 +74,10 @@ export async function buildHpdOpen() {
     shards: [...shards.keys()].sort(),
   };
   await store.put(`${PUB}${base}index.json`, JSON.stringify(index), "application/json");
-  const v = await publishDataset(store, {
+  const v = await publishSet(store, {
     dataset: "hpdopen",
-    refreshed_at: new Date().toISOString(),
     source_updated_at: { [HPD_VIOLATIONS]: set.stamp },
-    watermark: null,
     inputs: { [HPD_VIOLATIONS]: `raw/projects/${HPD_VIOLATIONS}` },
-    years: {},
-    breaks: {},
-    cubes: {},
     files: { index: `${base}index.json`, [`lots${SHARD}`]: `${base}lots${SHARD}/` },
     headline: { open: set.rows.length, lots: byLot.size, kept },
     changes: { kind: "publish", summary: `${set.rows.length.toLocaleString("en-US")} open HPD violations on ${byLot.size.toLocaleString("en-US")} buildings, the worst named` },

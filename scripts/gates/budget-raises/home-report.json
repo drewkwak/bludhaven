@@ -1,4 +1,0 @@
-{
-  "reason": "Home report (Nov 30): the building page opens with ranked 'What you might not know' headlines, the core use case of typing your own address. Headlines are ranked on the server (headlines.ts); the browser carries only the list, the sunlight headline and the pick (~1.4 KB gz).",
-  "routes": { "/b/$bbl": { "js": 2, "total": 2 } }
-}

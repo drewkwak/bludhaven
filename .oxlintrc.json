@@ -1,20 +1,27 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "import", "unicorn"],
   "rules": {
-    "typescript/no-explicit-any": "error",
-    "typescript/switch-exhaustiveness-check": [
-      "error",
-      {
-        "considerDefaultExhaustiveForUnions": true
-      }
-    ],
-    "typescript/no-misused-promises": "error",
+    "import/no-named-as-default": "error",
+    "import/no-self-import": "error",
+    "typescript/consistent-type-exports": "error",
     "typescript/consistent-type-imports": [
       "error",
       {
         "disallowTypeAnnotations": false
       }
     ],
-    "typescript/restrict-template-expressions": "error"
+    "typescript/no-base-to-string": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/no-redundant-type-constituents": "error",
+    "typescript/restrict-template-expressions": "error",
+    "typescript/switch-exhaustiveness-check": [
+      "error",
+      {
+        "considerDefaultExhaustiveForUnions": true
+      }
+    ],
+    "unicorn/prefer-node-protocol": "error"
   }
 }

@@ -1,5 +1,4 @@
-// Server function for a study page; the study data stays out of the client bundle, and so does its
-// search head (the short title and the JSON-LD), which route head() code would put in the entry chunk.
+// Server function for /s/{slug}: keeps study data and JSON-LD out of the client bundle.
 import { createServerFn } from "@tanstack/react-start";
 import { studyOf } from "./data.server";
 import { currentSite } from "../seo/site.server";
@@ -11,12 +10,11 @@ const studyIn = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const st = studyOf(data.slug);
     if (!st) return { st, seo: null };
-    const title = st.title;
-    const path = `/s/${encodeURIComponent(st.slug)}`;
-    const image = `/og/s/${encodeURIComponent(st.slug)}.png`;
-    const ld = studyLd(currentSite(), { name: title, headline: st.title, description: st.lede, path, image, date: "date" in st ? st.date : undefined });
-    return { st, seo: { title, path, image, ld } };
+    const slug = encodeURIComponent(st.slug);
+    const path = `/s/${slug}`;
+    const image = `/og/s/${slug}.png`;
+    const ld = studyLd(currentSite(), { name: st.title, headline: st.title, description: st.lede, path, image, date: st.date });
+    return { st, seo: { title: st.title, path, image, ld } };
   });
 
-/** The study in the page's language. The language is part of the request, so a cached response never crosses languages. */
 export const getStudy = ({ data }: { data: { slug: string } }) => studyIn({ data: { slug: data.slug, lang: getLocale() } });

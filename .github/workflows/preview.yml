@@ -17,10 +17,34 @@ env:
   CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
   WRANGLER_SEND_METRICS: "false"
 jobs:
-  deploy:
+  # Skip building & deploying a preview for PRs that touch no app files (docs, pipeline, scripts, etc.).
+  changed:
     if: >-
       github.event.action != 'closed' && github.event.pull_request.head.repo.full_name == github.repository &&
       vars.R2_BUCKET != '' && vars.PR_PREVIEWS != 'off'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs: { run: "${{ steps.c.outputs.run }}" }
+    steps:
+      - id: c
+        env: { GH_TOKEN: "${{ github.token }}", REPO: "${{ github.repository }}" }
+        run: |
+          set -euo pipefail
+          APP='^(apps/(web|api|tiles)/|packages/(ui|schema|catalog|map|charts)/|package\.json$|bun\.lock$|bunfig\.toml$|\.github/workflows/preview\.yml$|scripts/deploy/preview-config\.ts$|scripts/setup\.ts$|scripts/routes\.ts$)'
+          CONTENT='(\.md$|^apps/web/public/s/|^apps/web/src/features/stories/([^/]+\.html|stories\.json)$)'
+          changed=$(gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" --jq '.[].filename')
+          app=$(printf '%s\n' "$changed" | grep -vE "$CONTENT" | grep -E "$APP" || true)
+          if [ -n "$app" ]; then
+            echo "$app"
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::no app files changed; skipping PR preview"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    needs: changed
+    if: needs.changed.outputs.run == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -35,25 +59,13 @@ jobs:
       WORKER_SUFFIX: ${{ vars.WORKER_SUFFIX || '-staging' }}
     steps:
       - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-        with: { bun-version: 1.3.8 }
-      - run: scripts/install.sh
+        with: { fetch-depth: 1 }
+      - uses: ./.github/actions/setup
       - name: Write the preview's Wrangler config
         run: bun run setup && bun scripts/deploy/preview-config.ts "$PR"
       - name: Build the app
         run: bun run --cwd apps/web routes && bun run build
         env: { WRANGLER_CONFIG: wrangler.local.jsonc }
-      - name: Keep this build's files for tabs opened on it
-        # As deploy-workers.yml does: hashed names never collide, and server.ts serves /assets/
-        # misses from the bucket, so a preview tab opened before the next push still loads its chunks.
-        # Only names the bucket doesn't have yet are sent (scripts/deploy/assets.sh).
-        run: |
-          id=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify | jq -r .result.id)
-          secret=$(printf %s "$CLOUDFLARE_API_TOKEN" | sha256sum | cut -d' ' -f1)
-          echo "::add-mask::$id"; echo "::add-mask::$secret"
-          export AWS_ACCESS_KEY_ID=$id AWS_SECRET_ACCESS_KEY=$secret AWS_DEFAULT_REGION=auto
-          aws configure set default.s3.max_concurrent_requests 32
-          R2_ENDPOINT="https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com" scripts/deploy/assets.sh apps/web/dist/client/assets
       - name: Deploy the preview Worker
         id: web
         working-directory: apps/web
@@ -82,18 +94,25 @@ jobs:
           id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" --jq '[.[] | select(.body | startswith("<!-- pr-preview -->"))][0].id // empty')
           if [ -n "$id" ]; then gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" >/dev/null
           else gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" >/dev/null; fi
+      - name: R2 credentials for asset archive
+        if: always() && steps.web.outcome == 'success'
+        uses: ./.github/actions/r2-creds
+        with:
+          cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          cloudflare-account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          max-concurrent: "32"
+      - name: Keep this build's files for tabs opened on it
+        if: always() && steps.web.outcome == 'success'
+        # Runs after the PR comment is live so the preview link lands faster; hashed chunks are
+        # archived for tabs opened before the next push.
+        run: scripts/deploy/assets.sh apps/web/dist/client/assets
 
   remove:
     if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository && vars.R2_BUCKET != ''
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-        with: { bun-version: 1.3.8 }
-      - run: scripts/install.sh
-      - name: Delete the preview Worker
-        working-directory: apps/web
+      - name: Delete the preview Worker via Cloudflare REST API
         run: |
-          name=$(bun -e 'import { previewName } from "../../scripts/deploy/preview-config"; console.log(previewName("bludhaven-web", process.env.PR))')
-          bunx wrangler delete --name "$name" --force </dev/null || echo "::notice::$name was not there"
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X DELETE -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/bludhaven-web-pr-$PR?force=true")
+          if [ "$code" = 404 ]; then echo "::notice::bludhaven-web-pr-$PR was not there"; elif [ "$code" != 200 ]; then echo "::error::DELETE bludhaven-web-pr-$PR returned HTTP $code"; exit 1; fi

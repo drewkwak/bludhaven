@@ -1,4 +1,0 @@
-{
-  "reason": "A ranking of places by race gets a built-in answer before any ranked view opens, so the check sits in the command line and Workspace (lib/people.ts). CI measured / at 275.3 against 275 JS and 311.8 against 312 total after it.",
-  "routes": { "/": { "js": 1, "total": 1 } }
-}

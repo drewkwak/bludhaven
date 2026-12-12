@@ -3,11 +3,9 @@
 import { afterEach, expect, test } from "bun:test";
 import { freshText, licenceText } from "../src/lib/freshness";
 import { measureWords } from "../src/lib/standouts";
-import { getLocale, overwriteGetLocale, type Locale } from "../src/paraglide/runtime.js";
+import { resetTestLocale, setTestLocale as as } from "./helpers";
 
-const urlLocale = getLocale;
-const as = (l: Locale) => overwriteGetLocale(() => l);
-afterEach(() => overwriteGetLocale(urlLocale));
+afterEach(resetTestLocale);
 const NOW = Date.parse("2026-11-30T18:00:00Z");
 
 test("a standout's measure names its dataset and category in Spanish", () => {

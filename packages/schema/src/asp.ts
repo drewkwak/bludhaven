@@ -6,25 +6,20 @@
 // AspTile. Tiles are 1 km squares on the frame of @bludhaven/schema/footprints, so a page reads at
 // most four tiles to see every curb within 150 m. A block side lands in the tile of its first sign.
 import { footXY } from "./footprints";
+import { makeGrid } from "./spatial";
 
 /** A tile's side, metres. */
 export const ASP_TILE_M = 1000;
+const ASP_GRID = makeGrid({ size: [ASP_TILE_M, ASP_TILE_M] });
 
 /** The tile holding a point. */
-export function aspTileOf(lon: number, lat: number): [number, number] {
-  const [x, y] = footXY(lon, lat);
-  return [Math.floor(x / ASP_TILE_M), Math.floor(y / ASP_TILE_M)];
-}
-export const aspTileKey = (tx: number, ty: number) => `${tx}_${ty}`;
+export const aspTileOf = (lon: number, lat: number): [number, number] => ASP_GRID.cellOf(...footXY(lon, lat));
+export const aspTileKey = ASP_GRID.key;
 
 /** Every tile within `r` metres of a point (at most four for r ≤ half a tile). */
 export function aspTilesNear(lon: number, lat: number, r: number): string[] {
   const [x, y] = footXY(lon, lat);
-  const out: string[] = [];
-  for (let tx = Math.floor((x - r) / ASP_TILE_M); tx <= Math.floor((x + r) / ASP_TILE_M); tx++)
-    for (let ty = Math.floor((y - r) / ASP_TILE_M); ty <= Math.floor((y + r) / ASP_TILE_M); ty++)
-      out.push(aspTileKey(tx, ty));
-  return out;
+  return ASP_GRID.keysIn(x - r, y - r, x + r, y + r);
 }
 
 /** Days of the week as bits, Sunday = 1 << 0 … Saturday = 1 << 6 (Date.getDay order). */

@@ -1,4 +1,0 @@
-{
-  "reason": "Landlord pages list every building with its own housing-code record, sortable worst first, at every width (buildingLine and the sort buttons). That put /o/$id JS at 145.9 against 145.6. The page is opened on purpose from a building, never as the first view.",
-  "routes": { "/o/$id": { "js": 1, "total": 1 } }
-}

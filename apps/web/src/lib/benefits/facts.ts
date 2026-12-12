@@ -8,26 +8,9 @@ export type Rel =
 
 /** Income kinds the rules tell apart. Amounts are gross, per month. */
 export type IncomeKind =
-  | "wages"
-  | "selfEmployment"
-  | "boarder"
-  | "unemployment"
-  | "cashAssistance"
-  | "ssi"
-  | "ssDisability"
-  | "ssRetirement"
-  | "ssSurvivor"
-  | "ssDependent"
-  | "veteran"
-  | "pension"
-  | "childSupport"
-  | "alimony"
-  | "workersComp"
-  | "nysDisability"
-  | "rental"
-  | "investment"
-  | "gifts"
-  | "other";
+  | "wages" | "selfEmployment" | "boarder" | "unemployment" | "cashAssistance" | "ssi" | "ssDisability"
+  | "ssRetirement" | "ssSurvivor" | "ssDependent" | "veteran" | "pension" | "childSupport" | "alimony"
+  | "workersComp" | "nysDisability" | "rental" | "investment" | "gifts" | "other";
 
 export interface Income {
   kind: IncomeKind;
@@ -80,16 +63,5 @@ export interface Household {
 
 /** The facts a question can settle; the engine asks for the one that settles the most. */
 export type Fact =
-  | "household"
-  | "ages"
-  | "income"
-  | "earned"
-  | "housing"
-  | "rentKind"
-  | "onLease"
-  | "careCost"
-  | "pregnant"
-  | "disability"
-  | "medicaid"
-  | "married"
-  | "unemployed";
+  | "household" | "ages" | "income" | "earned" | "housing" | "rentKind" | "onLease"
+  | "careCost" | "pregnant" | "disability" | "medicaid" | "married" | "unemployed";

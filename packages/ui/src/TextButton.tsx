@@ -11,9 +11,7 @@ export function TextButton({ sx, ...p }: ButtonHTMLAttributes<HTMLButtonElement>
   return <button type="button" {...p} {...stylex.props(s.btn, sx)} />;
 }
 
-export function Link({ sx, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { sx?: stylex.StyleXStyles }) {
-  return <button type="button" {...p} {...stylex.props(s.btn, s.link, sx)} />;
-}
+export const Link = TextButton;
 
 const s = stylex.create({
   btn: {
@@ -35,5 +33,4 @@ const s = stylex.create({
     outlineOffset: "2px",
     whiteSpace: "nowrap",
   },
-  link: {},
 });

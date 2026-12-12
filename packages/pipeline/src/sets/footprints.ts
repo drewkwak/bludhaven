@@ -6,10 +6,11 @@
 // (the City renamed several in 2024); the table has no person-name columns.
 import { mkdir } from "node:fs/promises";
 import { config, paths } from "../config";
+import { getJson, pick, type Want } from "../io/fetch";
+import { bbl10, str } from "../io/fields";
 import { log } from "../log";
-import { hash8, openStore, publishDataset, PUB } from "../publish/publish";
+import { hash8, openStore, publishSet, PUB } from "../publish/publish";
 import { encodeRing, footCellKey, footCellOf, footXY, type FootCell, type FootRow } from "@bludhaven/schema/footprints";
-import { pick, str, type Want } from "./projects";
 
 export const FOOTPRINTS = "5zhs-2jue";
 const PAGE = 50_000;
@@ -35,11 +36,6 @@ export const area2 = (r: Ring) =>
     return a + p[0] * q[1] - q[0] * p[1];
   }, 0);
 
-const bblOf = (v: unknown) => {
-  const s = str(v).replace(/\.0+$/, "").trim();
-  return /^[1-5]\d{9}$/.test(s) && !/^\d0{9}$/.test(s) ? s : null;
-};
-
 /**
  * One source row as cell rows, one per polygon of its outline: local metres, the outside
  * counter-clockwise and courtyards clockwise, placed in the cell of the outside's first vertex.
@@ -58,7 +54,7 @@ export function footRows(r: Record<string, unknown>): { cell: [number, number]; 
         ? [geom.coordinates as number[][][]]
         : null;
   if (!polys) return null;
-  const bbl = bblOf(r.bbl) ?? bblOf(r.base);
+  const bbl = bbl10(r.bbl, true) ?? bbl10(r.base, true);
   const out: { cell: [number, number]; row: FootRow }[] = [];
   for (const poly of polys) {
     const rings = poly.map((ring) => ring.map(([lon, lat]) => footXY(lon!, lat!)));
@@ -75,17 +71,6 @@ export function footRows(r: Record<string, unknown>): { cell: [number, number]; 
     out.push({ cell, row: [bbl, Math.round(h * FT * 10), Number.isFinite(g) ? Math.round(g * FT * 10) : 0, enc] });
   }
   return out.length ? out : null;
-}
-
-const headers = (): Record<string, string> =>
-  config.socrata.appToken ? { "X-App-Token": config.socrata.appToken } : {};
-async function getJson<T>(u: URL | string): Promise<T> {
-  for (let attempt = 0; ; attempt++) {
-    const res = await fetch(u, { headers: headers(), signal: AbortSignal.timeout(600_000) }).catch((e) => e as Error);
-    if (!(res instanceof Error) && res.ok) return (await res.json()) as T;
-    if (attempt >= 4) throw new Error(`${String(u).slice(0, 200)}: ${res instanceof Error ? res.message : res.status}`);
-    await Bun.sleep(3000 * 2 ** attempt);
-  }
 }
 
 export async function buildFootprints() {
@@ -144,15 +129,10 @@ export async function buildFootprints() {
     bytes += body.length;
     await store.put(`${PUB}${base}cells/${k}.json`, body, "application/json");
   }
-  const v = await publishDataset(store, {
+  const v = await publishSet(store, {
     dataset: "footprints",
-    refreshed_at: new Date().toISOString(),
     source_updated_at: { [FOOTPRINTS]: stamp },
-    watermark: null,
     inputs: { [FOOTPRINTS]: `raw/footprints/${stamp}` },
-    years: {},
-    breaks: {},
-    cubes: {},
     files: { cells: `${base}cells/` },
     headline: { buildings: kept, cells: cells.size },
     changes: {

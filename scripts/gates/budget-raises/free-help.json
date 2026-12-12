@@ -1,4 +1,0 @@
-{
-  "reason": "#521, free help on the map: the search box's words for each kind of help (food pantry, shelter, SNAP office, Wi-Fi, restroom...) so a question like 'food pantry near me' opens the Help layer, the Measure menu's Help entries, and the Help button. The layer, its list, the opening-hours code and the data stay lazy (the hours code was moved out of the first view, about 4.6 KB). / measured 277.0 against 275.",
-  "routes": { "/": { "js": 3, "total": 3 } }
-}

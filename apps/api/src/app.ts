@@ -1,7 +1,7 @@
 // C5 API on Hono: /api/v1/search (addresses) and /api/v1/locate (a point to its places).
 // The database is D1 in production and the same SQLite file through node:sqlite in development.
 import { Hono } from "hono";
-import { MAX_QUERY_CHARS, type Envelope, type Problem } from "../../../packages/schema/src/api";
+import { MAX_QUERY_CHARS, type Envelope, type Problem } from "@bludhaven/schema/api";
 import { ftsQuery, fuzzyQuery, normalizeTokens, typedOrder } from "./normalize";
 
 export interface Db {

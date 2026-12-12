@@ -9,7 +9,7 @@ import { BUILDINGS_FORMAT, BUILDING_LANES, LANE_MEASURES, monthIndex, monthOf, o
 import { config, paths } from "../config";
 import { Duck, q } from "../duck";
 import { log } from "../log";
-import { sqlNoOwner } from "../owners/placeholder";
+import { sqlNoOwner } from "../owners/resolve";
 import { openStore, publishDataset, PUB } from "../publish/publish";
 import { refPath } from "../sources/points/refs";
 import { BANDS, LOT_SCAN_LANES } from "../lots/peers";

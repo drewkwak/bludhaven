@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { layersOverAreas } from "../src/areas";
+import { layersOverAreas } from "../src/overlays";
 
 test("the layers drawn over the areas are found, in order, without the areas' own", () => {
   const order = [

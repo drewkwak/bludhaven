@@ -1,4 +1,0 @@
-{
-  "reason": "#358 (the 3D building rose about 2 s late): the building page now fetches the 3D chunk and the 9 footprint cells at open, which brought the footprint cell math into the page chunk. That put /b/$bbl at 193.2 against 193 total. The 3D view and its workers stay lazy.",
-  "routes": { "/b/$bbl": { "total": 1 } }
-}

@@ -31,7 +31,7 @@ export const ASK_VIAS = ["typed", "followup", "starter", "retry"] as const;
 export type AskVia = (typeof ASK_VIAS)[number];
 
 /** Slots a headline may use; the browser fills them from the view it draws. */
-export const SLOTS = [
+const SLOTS = [
   "value", "measure", "place", "period", "top", "topValue", "bottom", "bottomValue", "count",
   // A joined question (a where step): the primary measure in the lit areas and elsewhere, their
   // ratio ("2.1×"), and the two measures' rank correlation in words and number ("moderate, 0.42").

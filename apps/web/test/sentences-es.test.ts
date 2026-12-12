@@ -7,11 +7,9 @@ import { reasons, versusWords, peerGroup, type LaneRead, type Verdict } from "..
 import { compareLead } from "../src/lib/compareLead";
 import { nightCall } from "../src/lib/nightNoise";
 import { PLACE_TOPICS, countStanding, standing, versusCity, type MeasureRead } from "../src/lib/placeVerdict";
-import { getLocale, overwriteGetLocale, type Locale } from "../src/paraglide/runtime.js";
+import { resetTestLocale, setTestLocale as as } from "./helpers";
 
-const urlLocale = getLocale;
-const as = (l: Locale) => overwriteGetLocale(() => l);
-afterEach(() => overwriteGetLocale(urlLocale));
+afterEach(resetTestLocale);
 
 const read = (o: Partial<MeasureRead>): MeasureRead =>
   ({

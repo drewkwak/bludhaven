@@ -1,4 +1,0 @@
-{
-  "reason": "ADR 0037: the catalog page's licence and freshness lines and its Spanish layer names (about 0.5 KB); messages carry both languages on purpose.",
-  "routes": { "/catalog": { "js": 1, "total": 1 }, "/places": { "js": 1, "total": 1 } }
-}

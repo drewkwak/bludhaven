@@ -7,72 +7,12 @@ import { nameKeys, nameWords, NAME_STOP, type NameEntry } from "@bludhaven/schem
 import type { DatasetManifest } from "@bludhaven/schema";
 
 /** Words people add after a name that are not part of it: "greenberg's bagel health grade". */
-const ASKED = new Set([
-  "health",
-  "grade",
-  "grades",
-  "rating",
-  "ratings",
-  "letter",
-  "violation",
-  "violations",
-  "inspection",
-  "inspections",
-  "score",
-  "scores",
-  "record",
-  "records",
-  "complaint",
-  "complaints",
-  "license",
-  "licenses",
-  "licence",
-  "dohmh",
-  "dcwp",
-  // A question around the name (QA-41): "is joe's pizza clean", "does greenberg's bagels have rats".
-  "is",
-  "are",
-  "was",
-  "were",
-  "does",
-  "do",
-  "did",
-  "has",
-  "have",
-  "had",
-  "how",
-  "hows",
-  "what",
-  "whats",
-  "any",
-  "it",
-  "its",
-  "there",
-  "still",
-  "ever",
-  "clean",
-  "cleanliness",
-  "dirty",
-  "sanitary",
-  "unsanitary",
-  "hygiene",
-  "safe",
-  "ok",
-  "okay",
-  "gross",
-  "rats",
-  "mice",
-  "roaches",
-  "cockroaches",
-  "pests",
-  "vermin",
-  "pass",
-  "passed",
-  "fail",
-  "failed",
-  "closed",
-  "shut",
-]);
+const ASKED = new Set((
+  "health grade grades rating ratings letter violation violations inspection inspections score scores record records " +
+  "complaint complaints license licenses licence dohmh dcwp " +
+  "is are was were does do did has have had how hows what whats any it its there still ever clean cleanliness dirty " +
+  "sanitary unsanitary hygiene safe ok okay gross rats mice roaches cockroaches pests vermin pass passed fail failed closed shut"
+).split(" "));
 
 export interface BusinessHit {
   id: string;

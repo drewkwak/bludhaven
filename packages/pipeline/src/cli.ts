@@ -51,7 +51,7 @@ const commands: Record<string, () => Promise<unknown>> = {
   "sets:facilityplaces": async () => (await import("./sets/facilities")).buildFacilities(),
   "sets:restrooms": async () => (await import("./sets/restrooms")).buildRestrooms({ json: args.includes("--json") ? args[args.indexOf("--json") + 1] : undefined, asOf: args.includes("--as-of") ? args[args.indexOf("--as-of") + 1] : undefined }),
   "sets:floodmap": async () => (await import("./sets/floodmap")).buildFloodMap({ accept: args.includes("--accept") }),
-  "sets:panel": async () => { await (await import("./sets/panel")).buildPanel(); },
+  "sets:panel": async () => { await (await import("./sets/askfacts")).buildPanel(); },
   "sets:askfacts": async () => (await import("./sets/askfacts")).buildAskFacts(),
   "sets:asp": async () => (await import("./sets/asp")).buildAsp({ accept: args.includes("--accept"), csv: args.includes("--csv") ? args[args.indexOf("--csv") + 1] : undefined }),
   "sets:lotsun": async () => // Exits once published, so nothing left over can hold the process open.
@@ -59,7 +59,7 @@ const commands: Record<string, () => Promise<unknown>> = {
   "sync:r2": async () => (await import("./publish/sync")).syncR2(args[0], args[1]),
   "buildings:pull": async () => (await import("./buildings/pull")).pullLots(args.filter((a) => !a.startsWith("--")), { force: args.includes("--force") }),
   "buildings:build": async () => (await import("./buildings/build")).buildBuildings(),
-  "owners:pull": async () => (await import("./owners/pull")).pullOwners({ force: args.includes("--force") }),
+  "owners:pull": async () => (await import("./owners/build")).pullOwners({ force: args.includes("--force") }),
   "owners:acris": async () => (await import("./owners/acris")).pullAcris({ force: args.includes("--force") }),
   "owners:build": async () => (await import("./owners/build")).buildOwners(),
   "index:addresses": async () => (await import("./indexes/addresses")).buildAddresses(),

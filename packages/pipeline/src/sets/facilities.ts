@@ -12,7 +12,7 @@ import {
   type FacilitySet,
 } from "@bludhaven/schema/facilities";
 import { log } from "../log";
-import { openStore, publishDataset, putHashed } from "../publish/publish";
+import { openStore, publishSet, putHashed } from "../publish/publish";
 import { config } from "../config";
 import { pull, str, type Want } from "./projects";
 
@@ -113,15 +113,10 @@ export async function buildFacilities() {
   if (set.rows.length < 5000) throw new Error(`facilities: only ${set.rows.length} rows, expected about 30,000`);
   const store = openStore();
   const rel = await putHashed(store, "sets", "facilityplaces", "json", JSON.stringify(set));
-  const v = await publishDataset(store, {
+  const v = await publishSet(store, {
     dataset: "facilityplaces",
-    refreshed_at: new Date().toISOString(),
     source_updated_at: { facilityplaces: src.stamp, liquor_licenses: sla.stamp },
-    watermark: null,
     inputs: { facilityplaces: FACDB, liquor_licenses: SLA },
-    years: {},
-    breaks: {},
-    cubes: {},
     files: { set: rel },
     headline: { facilities: set.rows.length, kinds: set.kinds.length },
     changes: {

@@ -8,10 +8,10 @@
 // again. Staten Island joins by the ferry at a fixed 38 minutes. Express and local services are separate routes in the feed, so riding an express is chosen
 // when it is faster. Times are scheduled, not observed; delays and crowding are not in them.
 import { mkdir } from "node:fs/promises";
-import { createHash } from "node:crypto";
 import { config, paths } from "../config";
+import { sh } from "../io/fetch";
 import { log } from "../log";
-import { hash8, openStore, publishDataset, PUB } from "../publish/publish";
+import { hash8, openStore, publishSet, PUB } from "../publish/publish";
 
 /** Morning window, seconds after midnight. */
 export const WINDOW: [number, number] = [7 * 3600, 10 * 3600];
@@ -237,18 +237,17 @@ async function readFeed(): Promise<{ feed: Feed; stamp: string; file: string }> 
   const res = await fetch(config.transit.gtfsSubway, { signal: AbortSignal.timeout(300_000) });
   if (!res.ok) throw new Error(`gtfs: HTTP ${res.status}`);
   const body = new Uint8Array(await res.arrayBuffer());
-  const sha = createHash("sha256").update(body).digest("hex");
-  const file = `${dir}/${sha.slice(0, 12)}.zip`;
+  const sha = hash8(body);
+  const file = `${dir}/${sha}.zip`;
   if (!(await Bun.file(file).exists())) await Bun.write(file, body);
-  const out = `${dir}/${sha.slice(0, 12)}`;
+  const out = `${dir}/${sha}`;
   if (!(await Bun.file(`${out}/stops.txt`).exists())) {
     await mkdir(out, { recursive: true });
-    const p = Bun.spawn(["unzip", "-o", "-q", file, "-d", out], { stdout: "pipe", stderr: "pipe" });
-    if ((await p.exited) !== 0) throw new Error(`gtfs: unzip failed: ${await new Response(p.stderr).text()}`);
+    await sh(["unzip", "-o", "-q", file, "-d", out], { quiet: true });
   }
   const t = async (name: string) => parseCsv(await Bun.file(`${out}/${name}`).text());
   const feedInfo = (await Bun.file(`${out}/feed_info.txt`).exists()) ? await t("feed_info.txt") : [];
-  const stamp = feedInfo[0]?.feed_start_date || feedInfo[0]?.feed_version || sha.slice(0, 12);
+  const stamp = feedInfo[0]?.feed_start_date || feedInfo[0]?.feed_version || sha;
   return { feed: { stops: await t("stops.txt"), trips: await t("trips.txt"), stopTimes: await t("stop_times.txt"), transfers: await t("transfers.txt"), calendar: await t("calendar.txt") }, stamp, file };
 }
 
@@ -281,15 +280,10 @@ export async function buildTransit() {
   const graph = JSON.stringify({ v: 1, feed: stamp, walk_m_per_min: WALK_M_PER_MIN, stations: file_.stations, ...tripGraph(g, ng) });
   const relG = `transit/${hash8(graph)}/graph.json`;
   if (!(await store.exists(PUB + relG))) await store.put(PUB + relG, graph, "application/json");
-  const v = await publishDataset(store, {
+  const v = await publishSet(store, {
     dataset: "transit",
-    refreshed_at: new Date().toISOString(),
     source_updated_at: { gtfs_subway: stamp },
-    watermark: null,
     inputs: { gtfs_subway: file.replace(paths.raw(), "raw") },
-    years: {},
-    breaks: {},
-    cubes: {},
     files: { matrix: rel, graph: relG },
     headline: { stations: ids.length, pairs_reachable: reach },
     changes: { kind: "publish", summary: `Weekday morning subway times between all ${ids.length} stations` },

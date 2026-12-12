@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
+import { m } from "../src/paraglide/messages.js";
 import type { MessagePart } from "../src/paraglide/runtime.js";
 import { Rich } from "../src/lib/rich";
 
@@ -61,3 +62,15 @@ describe("Rich", () => {
     expect(html("No markup here.")).toBe("No markup here.");
   });
 });
+
+// Type checks for Rich (merged from lib/rich.check.tsx), run by the typecheck gate: a message's
+// tags are read from its compiled markup, so a page that forgets a renderer, or passes the wrong
+// inputs, fails to build instead of showing a span unstyled in one language.
+export const _richTypeChecks = () => [
+  <Rich message={m.side_help_src_both} inputs={{ agencies: "", date: "" }} tags={{ a: (c) => <a>{c}</a> }} />,
+  // @ts-expect-error the message's {#a} span has no renderer
+  <Rich message={m.side_help_src_both} inputs={{ agencies: "", date: "" }} tags={{}} />,
+  // @ts-expect-error the message needs a date
+  <Rich message={m.side_help_src_both} inputs={{ agencies: "" }} tags={{ a: (c) => <a>{c}</a> }} />,
+  <Rich message={m.side_help_src_lists} inputs={{ agencies: "" }} tags={{}} />,
+];

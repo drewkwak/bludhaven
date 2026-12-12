@@ -6,6 +6,7 @@ import type { Boot } from "./boot";
 import { loadManifest } from "./data";
 import { boroDigit, BORO_NAME, cornerKeys, cornerOf as streetsOf } from "./parkPlace";
 import { pubJson } from "./pub";
+import { ORDINAL_RE } from "./text";
 
 /** Words before a corner ("corner of", "the intersection of") and a borough after it with no comma ("… Flatbush Ave Brooklyn"). */
 const LEAD_IN = /^\s*(?:at\s+)?(?:the\s+)?(?:corner|intersection)\s+of\s+/i;
@@ -28,7 +29,7 @@ export function cornerReadings(a: string, b: string): string[] {
   const more = (s: string) => {
     const x = s.trim();
     if (TYPED.test(x)) return [x];
-    if (/^\d+(st|nd|rd|th)?$/i.test(x))
+    if (ORDINAL_RE.test(x))
       return [x, `${x} Avenue`, `${x} Street`, `East ${x} Street`, `West ${x} Street`];
     // East or West and a bare number ("W 42nd") is a street.
     if (/^(?:e|w|east|west)\.?\s+\d+(st|nd|rd|th)?$/i.test(x)) return [x, `${x} Street`];

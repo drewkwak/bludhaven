@@ -39,12 +39,9 @@ export async function putAreas<T>(store: Store, dir: string, rows: readonly T[],
   const files = splitAreas(rows, at, reach);
   const bodies = [...files].map(([k, f]) => [k, JSON.stringify(f)] as const).sort((a, b) => (a[0] < b[0] ? -1 : 1));
   const base = `${dir}/areas.${hash8(bodies.map((b) => b.join("\n")).join("\n"))}/`;
-  await Promise.all(Array.from({ length: 16 }, async (_, w) => {
-    for (let i = w; i < bodies.length; i += 16) {
-      const [k, body] = bodies[i]!;
-      if (!(await store.exists(PUB + base + k + ".json"))) await store.put(`${PUB}${base}${k}.json`, body, "application/json");
-    }
-  }));
+  await pool(bodies, async ([k, body]) => {
+    if (!(await store.exists(PUB + base + k + ".json"))) await store.put(`${PUB}${base}${k}.json`, body, "application/json");
+  }, 16);
   return base;
 }
 
@@ -67,6 +64,97 @@ const dec = <T>(b: Uint8Array | undefined): T | undefined =>
 
 export async function readControl(store: Store, dataset: string) {
   return dec<Control>(await store.get(controlKey(dataset)));
+}
+
+/** Read and JSON-parse a published file under `pub/`, or undefined when missing. */
+export async function readPubJson<T>(store: Store, rel: string): Promise<T | undefined> {
+  return dec<T>(await store.get(PUB + rel));
+}
+
+/** Read a published geography's ordered ID list (e.g. "tract-2020", "nta-2020", "zip-2020"). */
+export async function readGeoIds(store: Store, key: string): Promise<string[]> {
+  const root = await readPubJson<RootManifest>(store, "manifest.json");
+  const geo = root?.datasets.geo ? await readPubJson<DatasetManifest>(store, root.datasets.geo.manifest) : undefined;
+  const rel = geo?.ids?.[key];
+  const list = rel ? await readPubJson<string[]>(store, rel) : undefined;
+  if (!Array.isArray(list)) throw new Error(`geo: no ${key} id list published`);
+  return list;
+}
+
+/** Whether `dataset` was refreshed within the last `everyDays` days; returns its ISO timestamp or false. */
+export async function isFresh(store: Store, dataset: string, everyDays: number): Promise<string | false> {
+  const ctl = await readControl(store, dataset);
+  if (!ctl) return false;
+  const m = await readPubJson<{ refreshed_at?: string }>(store, manifestRel(dataset, ctl.current));
+  return m?.refreshed_at && Date.now() - Date.parse(m.refreshed_at) < everyDays * 864e5 ? m.refreshed_at : false;
+}
+
+/** Eight hex of the sha256 over header strings and every block's key and body, in order. */
+export function contentHash(head: string[], blocks: [string, unknown][]) {
+  const h = createHash("sha256");
+  for (const x of head) h.update(x).update("\n");
+  for (const [k, v] of blocks) h.update(k).update("\t").update(JSON.stringify(v)).update("\n");
+  return h.digest("hex").slice(0, 8);
+}
+
+export type PublishSetSpec = Partial<
+  Pick<DatasetManifest, "refreshed_at" | "source_updated_at" | "watermark" | "inputs" | "years" | "breaks" | "cubes">
+> &
+  Omit<
+    DatasetManifest,
+    "schema_version" | "version" | "refreshed_at" | "source_updated_at" | "watermark" | "inputs" | "years" | "breaks" | "cubes"
+  >;
+
+/** Publish a dataset manifest with standard empty defaults for non-cube sets. */
+export function publishSet(store: Store, spec: PublishSetSpec, opts: { rebuild?: boolean } = {}) {
+  return publishDataset(
+    store,
+    {
+      refreshed_at: new Date().toISOString(),
+      source_updated_at: {},
+      watermark: null,
+      inputs: {},
+      years: {},
+      breaks: {},
+      cubes: {},
+      ...spec,
+    },
+    opts,
+  );
+}
+
+/**
+ * Upload per-tax-block JSON files + index.json under `<dataset>/<contentHash>/` via pool() and
+ * publish the dataset manifest.
+ */
+export async function publishLotBlocks(
+  store: Store,
+  spec: {
+    dataset: string;
+    blocks: Map<string, unknown>;
+    index: unknown;
+    head: string[];
+    wrap?: (lots: unknown) => unknown;
+    source_updated_at?: Record<string, string>;
+    inputs?: Record<string, string>;
+    headline?: Record<string, unknown>;
+    changes: DatasetManifest["changes"];
+  },
+) {
+  const list = [...spec.blocks].sort(([a], [b]) => a.localeCompare(b));
+  const set = contentHash(spec.head, list);
+  const base = `${spec.dataset}/${set}/`;
+  const wrap = spec.wrap ?? ((lots: unknown) => ({ v: 1, lots }));
+  await pool(list, ([k, v]) => store.put(`${PUB}${base}lots/${k}.json`, JSON.stringify(wrap(v)), "application/json"), 16);
+  await store.put(`${PUB}${base}index.json`, JSON.stringify(spec.index), "application/json");
+  return publishSet(store, {
+    dataset: spec.dataset,
+    source_updated_at: spec.source_updated_at ?? {},
+    inputs: spec.inputs ?? {},
+    files: { index: `${base}index.json`, lots: `${base}lots/` },
+    headline: spec.headline,
+    changes: spec.changes,
+  });
 }
 
 /** Write the dataset manifest (after its files are uploaded), point the dataset at it, rebuild the root. */

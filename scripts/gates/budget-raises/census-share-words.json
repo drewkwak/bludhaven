@@ -1,4 +1,0 @@
-{
-  "reason": "#571, census share questions over time: race group and share phrasing for the people view, and the note that the census is one five-year estimate. / measured 287.8 against 287.8 (just over, before rounding).",
-  "routes": { "/": { "js": 0.5, "total": 0.5 } }
-}

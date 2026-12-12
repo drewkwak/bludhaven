@@ -2,11 +2,13 @@
 // our refresh date was shown, so a directory the city stopped updating in 2017 read as fresh
 // (freshness check, Nov 30: 243 sources untouched on the portal for over 30 days).
 import { m } from "../paraglide/messages.js";
-import { intlLocale } from "./i18n";
+import { getLocale, intlLocale } from "./i18n";
 
 const DAY = 864e5;
+// macOS ICU formats es-US month+day as "nov 22" (month first), whereas Spanish prose expects
+// day-first ("el 30 nov") as on Linux ICU. Using es-ES for short dates keeps both platforms identical.
 const fmt = (t: number, withYear: boolean) =>
-  new Date(t).toLocaleDateString(intlLocale(), {
+  new Date(t).toLocaleDateString(getLocale() === "es" ? "es-ES" : intlLocale(), {
     month: "short",
     ...(withYear ? { year: "numeric" } : { day: "numeric" }),
     timeZone: "America/New_York",

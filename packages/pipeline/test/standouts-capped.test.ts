@@ -1,6 +1,6 @@
 // Places whose count was capped at one spot are left out of that measure's standouts.
 import { expect, test } from "bun:test";
-import { cappedPlaces, withoutCapped } from "../src/standouts/capped";
+import { cappedPlaces, withoutCapped } from "../src/standouts/scan";
 
 const cells = [
   { year: 2025, tract: "36047007600", nta: "BK0702", zip: "11220" },

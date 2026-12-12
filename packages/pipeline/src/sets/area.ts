@@ -4,14 +4,12 @@
 // Tracts and boroughs are DCP's shoreline-clipped shapes, NTAs the 2020 NTAs, ZIPs the ZCTAs clipped
 // to the shoreline (the same shapes the map draws). Areas are taken in New York State Plane (Long
 // Island, EPSG:2263, US feet). Park land is NYC Parks properties, unioned and cut to each place.
-import { mkdir } from "node:fs/promises";
-import { createHash } from "node:crypto";
 import { config, paths } from "../config";
-import { Duck, q } from "../duck";
+import { q, withSpatial } from "../duck";
 import { latestBoundaries } from "../geo/fetch";
+import { pullSocrataFile } from "../io/fetch";
 import { log } from "../log";
-import { openStore, publishDataset, putHashed } from "../publish/publish";
-import { viewMeta } from "../sources/socrata/meta";
+import { openStore, publishSet, putHashed } from "../publish/publish";
 
 export const PARKS_PROPERTIES = "enfh-gkve";
 /** Square US survey feet in a square kilometre. */
@@ -20,31 +18,11 @@ export const km2 = (sqft: number) => Math.round((sqft / SQFT_PER_KM2) * 1e4) / 1
 /** Park share of land, 0 to 1, three places. */
 export const share = (park: number, land: number) => (land > 0 ? Math.round(Math.min(1, park / land) * 1000) / 1000 : 0);
 
-async function pullParks() {
-  const dir = paths.raw("parks", PARKS_PROPERTIES);
-  await mkdir(dir, { recursive: true });
-  const headers: Record<string, string> = config.socrata.appToken ? { "X-App-Token": config.socrata.appToken } : {};
-  const meta = await viewMeta(PARKS_PROPERTIES);
-  const stamp = new Date(meta.rowsUpdatedAt * 1000).toISOString().slice(0, 10);
-  const file = `${dir}/${stamp}.geojson`;
-  if (!(await Bun.file(file).exists())) {
-    const res = await fetch(`${config.socrata.domain}/resource/${PARKS_PROPERTIES}.geojson?$limit=50000`, { headers, signal: AbortSignal.timeout(600_000) });
-    if (!res.ok) throw new Error(`${PARKS_PROPERTIES}: HTTP ${res.status}`);
-    const body = new Uint8Array(await res.arrayBuffer());
-    await Bun.write(file, body);
-    await Bun.write(`${file}.sha256`, createHash("sha256").update(body).digest("hex") + "\n");
-    log(`area: fetched parks properties, ${(body.byteLength / 1e6).toFixed(1)} MB`);
-  }
-  return { file, stamp };
-}
-
 export async function buildArea() {
   const b = await latestBoundaries();
-  const parks = await pullParks();
+  const parks = await pullSocrataFile(PARKS_PROPERTIES, "geojson", { $limit: "50000" }, { dir: paths.raw("parks", PARKS_PROPERTIES) });
   const gpkg = q(`${config.rentMapDir}/boundaries.gpkg`);
-  const d = await Duck.open();
-  try {
-    await d.spatial();
+  await withSpatial(async (d) => {
     const sp = (g: string) => `ST_Transform(${g}, 'EPSG:4326', 'EPSG:2263', always_xy := true)`;
     await d.run(`CREATE TEMP TABLE boro AS SELECT
         CASE borocode WHEN '1' THEN '36061' WHEN '2' THEN '36005' WHEN '3' THEN '36047' WHEN '4' THEN '36081' ELSE '36085' END geo_id,
@@ -77,21 +55,14 @@ export async function buildArea() {
     };
     const store = openStore();
     const rel = await putHashed(store, "area", "area", "json", JSON.stringify(file));
-    const v = await publishDataset(store, {
+    const v = await publishSet(store, {
       dataset: "area",
-      refreshed_at: new Date().toISOString(),
       source_updated_at: { parks: parks.stamp },
-      watermark: null,
       inputs: { parks: parks.file.replace(paths.raw(), "raw"), tract2020: b.tract2020.replace(paths.raw(), "raw"), borough: b.borough.replace(paths.raw(), "raw") },
-      years: {},
-      breaks: {},
-      cubes: {},
       files: { area: rel },
       headline: Object.fromEntries(Object.entries(out).map(([k, v]) => [k, Object.keys(v).length])),
       changes: { kind: "publish", summary: "Land area and park land for every tract, NTA, ZIP and borough" },
     });
     log(`area: ${rows.length} places; ${v}`);
-  } finally {
-    d.close();
-  }
+  });
 }

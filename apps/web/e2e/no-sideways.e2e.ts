@@ -1,7 +1,7 @@
 // No sideways scroll anywhere (design rule). On each kind of page, at a wide window, a phone and the narrowest phone, no element
 // that can scroll is wider inside than out, and the page itself isn't either.
 import { expect, test, type Page } from "@playwright/test";
-import { open, quiet } from "./helpers";
+import { open } from "./helpers";
 
 /** Every scroll box (and the page) whose content is wider than it, with what sticks out furthest. */
 async function sideways(page: Page) {
@@ -47,8 +47,12 @@ for (const width of [1440, 900, 390, 320]) {
     for (const path of PAGES) {
       test(`${path} never scrolls sideways`, async ({ page }) => {
         await open(page, path);
-        await quiet(page);
-        await page.waitForTimeout(800);
+        await page.evaluate(
+          () =>
+            document.fonts.ready.then(
+              () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+            ),
+        );
         expect(await sideways(page)).toEqual([]);
       });
     }

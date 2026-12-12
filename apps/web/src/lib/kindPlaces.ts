@@ -8,6 +8,7 @@ import { m as msg } from "../paraglide/messages.js";
 import type { BusinessIndex, KindEntry, KindRow } from "@bludhaven/schema/businesses";
 import type { FacilitySet } from "@bludhaven/schema/facilities";
 import type { Boot } from "./boot";
+import { metres as distM } from "./geo";
 import { loadManifest, type Places } from "./data";
 import { KIND_WORDS as EVERYDAY_WORDS, kindAsked, pinView } from "./kinds";
 import { loadNames, type NameIndex, type PlaceName } from "./namedPlaces";
@@ -48,146 +49,19 @@ export type Area =
 
 const PREP = /\s+(?:in|near|around|by|close to|within walking distance of)\s+/i;
 /** Words that are a measure or no kind of place at all: "rent in Astoria", "things to do in Harlem". */
-const NOT_KINDS = new Set([
-  "rent",
-  "rents",
-  "crime",
-  "crimes",
-  "rat",
-  "rats",
-  "noise",
-  "complaint",
-  "complaints",
-  "building",
-  "buildings",
-  "apartment",
-  "apartments",
-  "home",
-  "homes",
-  "house",
-  "houses",
-  "neighborhood",
-  "neighborhoods",
-  "neighbourhood",
-  "area",
-  "areas",
-  "place",
-  "places",
-  "thing",
-  "things",
-  "stuff",
-  "people",
-  "life",
-  "street",
-  "streets",
-  "block",
-  "blocks",
-  "unit",
-  "units",
-  "room",
-  "rooms",
-  "change",
-  "changes",
-  "news",
-  "event",
-  "events",
-  "flood",
-  "flooding",
-  "fire",
-  "fires",
-  "heat",
-  "violation",
-  "violations",
-  "permit",
-  "permits",
-  "sale",
-  "sales",
-  "price",
-  "prices",
-  "restaurant",
-  "restaurants",
-  "food",
-  "eviction",
-  "evictions",
-  "landlord",
-  "landlords",
-  "owner",
-  "owners",
-  "subway",
-  "subways",
-  "train",
-  "trains",
-  "bus",
-  "buses",
-  "tree",
-  "trees",
-  "parking",
-  "traffic",
-  "crash",
-  "crashes",
-  "shooting",
-  "shootings",
-  "murder",
-  "murders",
-  "camera",
-  "cameras",
-  "restroom",
-  "restrooms",
-  "bathroom",
-  "bathrooms",
-  "toilet",
-  "toilets",
-  "pantry",
-  "pantries",
-  "shelter",
-  "shelters",
-  "wifi",
-  "clinic",
-  "clinics",
-  "it",
-  "this",
-  "that",
-  "there",
-  "here",
-  "everything",
-  "anything",
-]);
-const STOP = new Set([
-  "the",
-  "a",
-  "an",
-  "any",
-  "some",
-  "all",
-  "every",
-  "are",
-  "is",
-  "there",
-  "where",
-  "what",
-  "which",
-  "show",
-  "me",
-  "list",
-  "find",
-  "good",
-  "best",
-  "nearest",
-  "closest",
-  "open",
-  "public",
-  "free",
-  "cheap",
-  "of",
-  "my",
-  "to",
-  "get",
-  "can",
-  "i",
-  "do",
-  "you",
-  "know",
-]);
+const NOT_KINDS = new Set((
+  "rent rents crime crimes rat rats noise complaint complaints building buildings apartment apartments home homes " +
+  "house houses neighborhood neighborhoods neighbourhood area areas place places thing things stuff people life " +
+  "street streets block blocks unit units room rooms change changes news event events flood flooding fire fires " +
+  "heat violation violations permit permits sale sales price prices restaurant restaurants food eviction evictions " +
+  "landlord landlords owner owners subway subways train trains bus buses tree trees parking traffic crash crashes " +
+  "shooting shootings murder murders camera cameras restroom restrooms bathroom bathrooms toilet toilets pantry " +
+  "pantries shelter shelters wifi clinic clinics it this that there here everything anything"
+).split(" "));
+const STOP = new Set((
+  "the a an any some all every are is there where what which show me list find good best nearest closest open " +
+  "public free cheap of my to get can i do you know"
+).split(" "));
 
 /** "libraries" → "library", "churches" → "church", "parks" → "park". */
 export const singular = (w: string) =>
@@ -218,33 +92,7 @@ export function kindWords(q: string): string[] | undefined {
   // everyday name that has no plural ("daycare", "childcare").
   return head.endsWith("s") || raw.some((w) => ONE.has(w)) || isEveryday(words.join(" ")) ? words : undefined;
 }
-const ASKING = new Set([
-  "is",
-  "was",
-  "how",
-  "why",
-  "when",
-  "should",
-  "does",
-  "did",
-  "will",
-  "would",
-  "safe",
-  "walk",
-  "live",
-  "living",
-  "move",
-  "moving",
-  "cost",
-  "much",
-  "many",
-  "worth",
-  "like",
-  "go",
-  "going",
-  "happen",
-  "happened",
-]);
+const ASKING = new Set("is was how why when should does did will would safe walk live living move moving cost much many worth like go going happen happened".split(" "));
 const ONE = new Set(["a", "an", "the", "any", "nearest", "closest"]);
 let everyday: Set<string> | undefined;
 const isEveryday = (w: string) => (everyday ??= new Set(EVERYDAY_WORDS.flatMap(([, ws]) => ws))).has(w);
@@ -403,8 +251,7 @@ function tractNear(lon: number, lat: number, places: Places): string | undefined
   return best;
 }
 
-const metres = (a: [number, number], lon: number, lat: number) =>
-  Math.hypot((a[0] - lon) * 84_300, (a[1] - lat) * 110_540);
+const metres = (a: [number, number], lon: number, lat: number) => distM(a[1], a[0], lat, lon);
 
 /** The places inside the area, nearest the area's middle first when it has one. */
 export function inArea(rows: readonly KindPlace[], area: Area, places: Places): KindPlace[] {

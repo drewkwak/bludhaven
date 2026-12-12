@@ -29,7 +29,7 @@ for (const { lang, readAs, cases, floor } of LISTS) {
     let out: Row[] = [];
     beforeAll(() => {
       const file = join(mkdtempSync(join(tmpdir(), "search-list-")), "out.json");
-      const run = Bun.spawnSync(["bun", join(import.meta.dir, "../evals/search/run.ts")], {
+      const run = Bun.spawnSync([process.execPath, join(import.meta.dir, "../evals/search/run.ts")], {
         env: {
           ...process.env,
           PUB_DIR: join(import.meta.dir, "../evals/search/pub"),

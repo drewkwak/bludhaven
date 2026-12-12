@@ -3,6 +3,7 @@
 // answer about cameras is on screen, so none of it is in the map's first view.
 import { ink } from "@bludhaven/ui/tokens/ink";
 import type { Places } from "./data";
+import { M_LAT as GEO_M_LAT, M_LON_NYC, metresPoints } from "./geo";
 
 /** [lon, lat, direction in degrees or null, operator index, maker index, OpenStreetMap id ("n123"), last edit day]. */
 export type CameraRow = [number, number, number | null, number, number, string, string | null];
@@ -43,8 +44,8 @@ const BY_NAME: Record<string, string> = {
 export const operatorColors = (ops: readonly string[]) => ops.map((o) => BY_NAME[o] ?? P.mapDot);
 
 /** Metres per degree of latitude, and of longitude at NYC's latitude. */
-const M_LAT = 111_320;
-const M_LON = M_LAT * Math.cos((40.7 * Math.PI) / 180);
+const M_LAT = GEO_M_LAT;
+const M_LON = M_LON_NYC;
 
 /** A wedge from the camera out `len` metres, `half` degrees each side of `deg` (0 is north, clockwise). */
 export function wedge(lon: number, lat: number, deg: number, len = 60, half = 28, steps = 6): [number, number][] {
@@ -119,8 +120,7 @@ export function cameraView(set: CameraSet): CameraView {
 }
 
 /** Metres between two points, on the flat map (good to a few metres across the city). */
-export const metres = (a: [number, number], b: [number, number]) =>
-  Math.hypot((a[0] - b[0]) * M_LON, (a[1] - b[1]) * M_LAT);
+export const metres = metresPoints;
 
 /** Cameras within `radius` metres of a point, nearest first, with their distance. */
 export function camerasNear(set: CameraSet, at: [number, number], radius: number): { row: CameraRow; m: number }[] {

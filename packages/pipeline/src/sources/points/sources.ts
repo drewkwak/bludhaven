@@ -424,12 +424,43 @@ export const TIER1_SOURCES: PointSource[] = [
   },
 ];
 
+export interface CompactTier2Point {
+  dataset: string;
+  id: string;
+  portal?: "nys" | "nyshealth";
+  date?: string;
+  loc: Loc;
+  cat?: string;
+  from?: number;
+  grain?: "year";
+  whole?: true;
+}
+
+export function hydrateTier2Point(c: CompactTier2Point, name = indexEntry(c.dataset)?.name ?? c.dataset): PointSource {
+  return {
+    dataset: c.dataset,
+    name,
+    parts: [{ id: c.id, ...(c.portal ? { portal: c.portal } : {}) }],
+    date: c.date ? { col: c.date, kind: "date" } : null,
+    loc: c.loc,
+    ...(c.cat ? { cat: c.cat } : {}),
+    topK: 6,
+    measures: { records: "count" },
+    from: c.from ?? 2000,
+    ...(c.grain ? { grain: c.grain } : {}),
+    ...(c.whole ? { whole: true } : {}),
+  };
+}
+
 /** Tier 2 is generated from the inventory (`bun pipeline points:tier2 <inventory.csv>`). */
 export const POINT_SOURCES: PointSource[] = [
   ...TIER1_SOURCES,
   ...EXPANSION_SOURCES,
   // A title that names its period (the 1995 tree census, 2012-13 school locations) dates the file (period.ts).
-  ...(TIER2 as PointSource[]).map((s) => ({ ...s, ...periodOf(s, TIER2_NAMES[s.dataset] ?? s.name, !!indexEntry(s.dataset)?.archived), ...TIER2_OVERRIDES[s.dataset] })),
+  ...(TIER2 as CompactTier2Point[]).map((c) => {
+    const s = hydrateTier2Point(c);
+    return { ...s, ...periodOf(s, TIER2_NAMES[s.dataset] ?? s.name, !!indexEntry(s.dataset)?.archived), ...TIER2_OVERRIDES[s.dataset] };
+  }),
 ];
 
 export const pointSource = (dataset: string) => POINT_SOURCES.find((s) => s.dataset === dataset);

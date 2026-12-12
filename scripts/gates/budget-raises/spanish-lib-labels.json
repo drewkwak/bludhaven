@@ -1,8 +1,0 @@
-{
-  "reason": "ADR 0037: map captions, license dots, profile rows, census groups, DOB job kinds and parking holiday names are now messages in English and Spanish. Measured /t at 152.0 against 152, /o at 142.7 (total 180.1 against 179.7), /compare at 150.1 against 150; temporary until the per-locale client split.",
-  "routes": {
-    "/t/$geoid": { "js": 1, "total": 1 },
-    "/o/$id": { "js": 1, "total": 1 },
-    "/compare": { "js": 1, "total": 1 }
-  }
-}

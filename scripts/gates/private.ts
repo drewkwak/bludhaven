@@ -4,7 +4,6 @@
 // text file is cut into the kinds of token the list covers (10- and 7-digit ids, "<number> <street>
 // st", coordinates to 4 decimals, 2-3 word names) and each token's hash is looked up.
 // To add an entry: bun scripts/gates/private.ts --hash "the exact token"
-import { createHash } from "node:crypto";
 
 // The hashes live outside the repository: the PRIVATE_BLOCKLIST secret in CI, or the same line in a
 // local .env (comma-separated SHA-256 hex). Without it the gate says so and passes.
@@ -14,7 +13,8 @@ const BLOCKED = new Set(
     .map((x) => x.trim())
     .filter(Boolean),
 );
-const sha = (s: string) => createHash("sha256").update(s).digest("hex");
+const sha = (s: string) => new Bun.CryptoHasher("sha256").update(s).digest("hex");
+const checked = new Set<string>();
 
 if (process.argv[2] === "--hash") {
   console.log(sha(process.argv.slice(3).join(" ").toLowerCase()));
@@ -36,7 +36,15 @@ export function tokens(text: string): string[] {
   return out;
 }
 
-export const blocked = (text: string) => tokens(text).some((x) => BLOCKED.has(sha(x)));
+export function blocked(text: string): boolean {
+  if (!BLOCKED.size) return false;
+  for (const x of tokens(text)) {
+    if (checked.has(x)) continue;
+    if (BLOCKED.has(sha(x))) return true;
+    checked.add(x);
+  }
+  return false;
+}
 
 if (import.meta.main) {
   if (!BLOCKED.size) {

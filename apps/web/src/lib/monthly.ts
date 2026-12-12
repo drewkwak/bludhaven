@@ -4,15 +4,15 @@
 // dataset's latest full month against the same month in earlier years (Q47, "what changed in NYC
 // this month"). Pure: the panels load the files.
 import { NO_VALUE, type Cube } from "@bludhaven/schema";
+import { FIPS_TO_BORO_CODE, type BoroCode } from "./geo";
 
-
-export type Boro = "BX" | "BK" | "MN" | "QN" | "SI";
+export type Boro = BoroCode;
 export interface MonthlyIndex { v: number; built_at: string; boroughs: Boro[]; datasets: { dataset: string; name: string; primary: string; from: string; to: string; last_full: string; measures: string[] }[] }
 export interface MonthlyMeasure { label: string; city: number[]; borough?: Partial<Record<Boro, number[]>> }
 export interface MonthlyFile { v: number; dataset: string; name: string; primary: string; watermark?: string; last_full: string; months: string[]; measures: Record<string, MonthlyMeasure> }
 
 /** County FIPS (the places file's borough ids) to the set's borough codes. */
-export const BORO_OF_FIPS: Record<string, Boro> = { "36005": "BX", "36047": "BK", "36061": "MN", "36081": "QN", "36085": "SI" };
+export const BORO_OF_FIPS: Record<string, Boro> = FIPS_TO_BORO_CODE;
 
 /** The pipeline's category slug ("Felony Assault" → "felony-assault"); keys are "<measure>.<slug>". */
 const slug = (s: string) => s.toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");

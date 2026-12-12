@@ -1,4 +1,0 @@
-{
-  "reason": "#744, parking panel: the new English and Spanish strings for the one-answer panel sit in the shared message module (about 0.1 KB gzip on /, which measured 337.9 against 337.8). The panel itself stays in its lazy chunk.",
-  "routes": { "/": { "js": 1, "total": 1 } }
-}

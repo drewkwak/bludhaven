@@ -11,6 +11,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { blobOf, doubleOf } from "../../packages/schema/src/analytics";
 import { buildReport, clusterIndex, failedQuestions, reportMarkdown, type EventRec, type QuestionRec, type VitalRec } from "../../apps/web/src/features/analytics/report";
+import { aeDataset, cfEnv, createCfClient } from "../lib/cf";
 
 const args = process.argv.slice(2);
 const flag = (k: string) => { const i = args.indexOf(k); return i < 0 ? undefined : args.splice(i, 2)[1] ?? ""; };
@@ -18,24 +19,18 @@ const quiet = args.includes("--quiet") ? (args.splice(args.indexOf("--quiet"), 1
 const out = flag("--out");
 const worker = args[0];
 const days = Math.max(1, Math.min(30, Number(args[1] ?? 7)));
-const account = process.env.CLOUDFLARE_ACCOUNT_ID;
-const token = process.env.CLOUDFLARE_API_TOKEN;
-if (!worker || !account || !token) {
+const env = cfEnv();
+if (!worker || !env) {
   console.log("usage: CLOUDFLARE_ACCOUNT_ID=… CLOUDFLARE_API_TOKEN=… bun scripts/analytics/report.ts <app Worker name> [days] [--out dir] [--quiet]");
   process.exit(2);
 }
-const ds = (kind: string) => `${worker}_${kind}`.replace(/[^a-z0-9_]/gi, "_");
-const api = `https://api.cloudflare.com/client/v4/accounts/${account}`;
+const cf = createCfClient(env.account, env.token);
+const ds = (kind: string) => aeDataset(worker, kind);
 
 async function sql<T>(q: string): Promise<T[]> {
-  const r = await fetch(`${api}/analytics_engine/sql`, { method: "POST", headers: { authorization: `Bearer ${token}` }, body: q });
-  if (!r.ok) {
-    const text = await r.text();
-    // A dataset that has never been written to doesn't exist yet: that is an empty report, not a failure.
-    if (/unknown table|does not exist|not found/i.test(text)) return [];
-    throw new Error(`the SQL API answered ${r.status}: ${text.slice(0, 300)}`);
-  }
-  return ((await r.json()) as { data: T[] }).data;
+  const r = await cf.sql<T>(q, true);
+  if (!r.ok) throw new Error(`the SQL API answered ${r.status}: ${(r.error ?? "").slice(0, 300)}`);
+  return r.data;
 }
 
 const qb = (n: Parameters<typeof blobOf>[1]) => blobOf("question", n);
@@ -67,12 +62,10 @@ if (failed.length) {
   try {
     const vectors: number[][] = [];
     for (let i = 0; i < failed.length; i += 100) {
-      const r = await fetch(`${api}/ai/run/@cf/baai/bge-small-en-v1.5`, {
-        method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-        body: JSON.stringify({ text: failed.slice(i, i + 100).map((f) => f.display) }),
+      const res = await cf.ai<{ data: number[][] }>("@cf/baai/bge-small-en-v1.5", {
+        text: failed.slice(i, i + 100).map((f) => f.display),
       });
-      if (!r.ok) throw new Error(`Workers AI answered ${r.status}`);
-      vectors.push(...((await r.json()) as { result: { data: number[][] } }).result.data);
+      vectors.push(...res.data);
     }
     clusters = clusterIndex(failed.map((f) => f.text), vectors);
     clustering = "embeddings";

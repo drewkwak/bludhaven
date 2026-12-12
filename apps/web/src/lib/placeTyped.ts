@@ -4,6 +4,7 @@
 import type { Places } from "./data";
 import { editsBetween } from "./edits";
 import { ALIASES } from "./parse";
+import { norm } from "./text";
 
 export interface PlaceTyped {
   /** What the row says: "Bedford-Stuyvesant". */
@@ -13,14 +14,6 @@ export interface PlaceTyped {
   go: string;
 }
 
-const norm = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9 ]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
 /** Hyphen, apostrophe and space variants read the same: "bed-stuy", "bed stuy", "bedstuy"; "hells", "hell's". */
 const loose = (s: string) => norm(s).replace(/ /g, "");
 

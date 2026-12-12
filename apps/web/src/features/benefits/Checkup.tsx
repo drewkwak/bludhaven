@@ -1,8 +1,5 @@
-// The benefits checkup. Desktop: one question at a time in a left pane, every program in a live
-// table on the right, nothing scrolling but the panes. Phone: the same two halves as tabs, with the
-// running count kept in a bar under the questions. The question shown is the one that settles the
-// most "maybe" programs (engine.ts). Answers live only in this component's state: nothing is
-// stored, sent or put in the URL.
+// Benefits checkup: one question at a time on the left, live program table on the right (phone: tabs).
+// Answers live only in component state (nothing stored, sent, or put in the URL).
 import { part } from "@bludhaven/ui";
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useState, type ReactNode } from "react";
@@ -21,114 +18,63 @@ import { m } from "../../paraglide/messages.js";
 
 type Area = "food" | "health" | "money" | "kids" | "transit" | "home" | "other";
 
-/** Each program's name, one-line description and the tab it sits under. */
-const P: Record<ProgramId, { name: () => string; what: () => string; area: Area }> = {
-  snap: { name: m.benefits_p_snap, what: m.benefits_d_snap, area: "food" },
-  wic: { name: m.benefits_p_wic, what: m.benefits_d_wic, area: "food" },
-  summerEbt: { name: m.benefits_p_summerEbt, what: m.benefits_d_summerEbt, area: "food" },
-  medicaid: { name: m.benefits_p_medicaid, what: m.benefits_d_medicaid, area: "health" },
-  childHealthPlus: { name: m.benefits_p_childHealthPlus, what: m.benefits_d_childHealthPlus, area: "health" },
-  essentialPlan: { name: m.benefits_p_essentialPlan, what: m.benefits_d_essentialPlan, area: "health" },
-  cashAssistance: { name: m.benefits_p_cashAssistance, what: m.benefits_d_cashAssistance, area: "money" },
-  eitc: { name: m.benefits_p_eitc, what: m.benefits_d_eitc, area: "money" },
-  childTaxCredit: { name: m.benefits_p_childTaxCredit, what: m.benefits_d_childTaxCredit, area: "money" },
-  careTaxCredit: { name: m.benefits_p_careTaxCredit, what: m.benefits_d_careTaxCredit, area: "money" },
-  freeTaxPrep: { name: m.benefits_p_freeTaxPrep, what: m.benefits_d_freeTaxPrep, area: "money" },
-  threeK: { name: m.benefits_p_threeK, what: m.benefits_d_threeK, area: "kids" },
-  preK: { name: m.benefits_p_preK, what: m.benefits_d_preK, area: "kids" },
-  childCareVoucher: { name: m.benefits_p_childCareVoucher, what: m.benefits_d_childCareVoucher, area: "kids" },
-  fairFares: { name: m.benefits_p_fairFares, what: m.benefits_d_fairFares, area: "transit" },
-  mtaReducedFare: { name: m.benefits_p_mtaReducedFare, what: m.benefits_d_mtaReducedFare, area: "transit" },
-  heap: { name: m.benefits_p_heap, what: m.benefits_d_heap, area: "home" },
-  lifeline: { name: m.benefits_p_lifeline, what: m.benefits_d_lifeline, area: "home" },
-  scrie: { name: m.benefits_p_scrie, what: m.benefits_d_scrie, area: "home" },
-  drie: { name: m.benefits_p_drie, what: m.benefits_d_drie, area: "home" },
-  idnyc: { name: m.benefits_p_idnyc, what: m.benefits_d_idnyc, area: "other" },
+const P: Record<ProgramId, [() => string, () => string, Area]> = {
+  snap: [m.benefits_p_snap, m.benefits_d_snap, "food"],
+  wic: [m.benefits_p_wic, m.benefits_d_wic, "food"],
+  summerEbt: [m.benefits_p_summerEbt, m.benefits_d_summerEbt, "food"],
+  medicaid: [m.benefits_p_medicaid, m.benefits_d_medicaid, "health"],
+  childHealthPlus: [m.benefits_p_childHealthPlus, m.benefits_d_childHealthPlus, "health"],
+  essentialPlan: [m.benefits_p_essentialPlan, m.benefits_d_essentialPlan, "health"],
+  cashAssistance: [m.benefits_p_cashAssistance, m.benefits_d_cashAssistance, "money"],
+  eitc: [m.benefits_p_eitc, m.benefits_d_eitc, "money"],
+  childTaxCredit: [m.benefits_p_childTaxCredit, m.benefits_d_childTaxCredit, "money"],
+  careTaxCredit: [m.benefits_p_careTaxCredit, m.benefits_d_careTaxCredit, "money"],
+  freeTaxPrep: [m.benefits_p_freeTaxPrep, m.benefits_d_freeTaxPrep, "money"],
+  threeK: [m.benefits_p_threeK, m.benefits_d_threeK, "kids"],
+  preK: [m.benefits_p_preK, m.benefits_d_preK, "kids"],
+  childCareVoucher: [m.benefits_p_childCareVoucher, m.benefits_d_childCareVoucher, "kids"],
+  fairFares: [m.benefits_p_fairFares, m.benefits_d_fairFares, "transit"],
+  mtaReducedFare: [m.benefits_p_mtaReducedFare, m.benefits_d_mtaReducedFare, "transit"],
+  heap: [m.benefits_p_heap, m.benefits_d_heap, "home"],
+  lifeline: [m.benefits_p_lifeline, m.benefits_d_lifeline, "home"],
+  scrie: [m.benefits_p_scrie, m.benefits_d_scrie, "home"],
+  drie: [m.benefits_p_drie, m.benefits_d_drie, "home"],
+  idnyc: [m.benefits_p_idnyc, m.benefits_d_idnyc, "other"],
 };
 
 const AREAS: [Area | "all", () => string][] = [
-  ["all", m.benefits_area_all],
-  ["food", m.benefits_area_food],
-  ["health", m.benefits_area_health],
-  ["money", m.benefits_area_money],
-  ["kids", m.benefits_area_kids],
-  ["transit", m.benefits_area_transit],
-  ["home", m.benefits_area_home],
+  ["all", m.benefits_area_all], ["food", m.benefits_area_food], ["health", m.benefits_area_health],
+  ["money", m.benefits_area_money], ["kids", m.benefits_area_kids], ["transit", m.benefits_area_transit], ["home", m.benefits_area_home],
 ];
 
-const FACT: Record<Fact, () => string> = {
-  household: m.benefits_f_household,
-  ages: m.benefits_f_ages,
-  income: m.benefits_f_income,
-  earned: m.benefits_f_earned,
-  housing: m.benefits_f_housing,
-  rentKind: m.benefits_f_rentKind,
-  onLease: m.benefits_f_onLease,
-  careCost: m.benefits_f_careCost,
-  pregnant: m.benefits_f_pregnant,
-  disability: m.benefits_f_disability,
-  medicaid: m.benefits_f_medicaid,
-  married: m.benefits_f_married,
-  unemployed: m.benefits_f_unemployed,
-};
-
-const ASK: Record<Fact, () => string> = {
-  household: m.benefits_q_household,
-  ages: m.benefits_q_ages,
-  income: m.benefits_q_income,
-  earned: m.benefits_q_earned,
-  housing: m.benefits_q_housing,
-  rentKind: m.benefits_q_rentKind,
-  onLease: m.benefits_q_onLease,
-  careCost: m.benefits_q_careCost,
-  pregnant: m.benefits_q_pregnant,
-  disability: m.benefits_q_disability,
-  medicaid: m.benefits_q_medicaid,
-  married: m.benefits_q_married,
-  unemployed: m.benefits_q_unemployed,
-};
-
-const HINT: Partial<Record<Fact, () => string>> = {
-  income: m.benefits_q_income_hint,
-  disability: m.benefits_h_disability,
-  medicaid: m.benefits_h_medicaid,
-  careCost: m.benefits_h_careCost,
-  rentKind: m.benefits_h_rentKind,
-  onLease: m.benefits_h_onLease,
+const FACTS: Record<Fact, [() => string, () => string, (() => string)?]> = {
+  household: [m.benefits_f_household, m.benefits_q_household],
+  ages: [m.benefits_f_ages, m.benefits_q_ages],
+  income: [m.benefits_f_income, m.benefits_q_income, m.benefits_q_income_hint],
+  earned: [m.benefits_f_earned, m.benefits_q_earned],
+  housing: [m.benefits_f_housing, m.benefits_q_housing],
+  rentKind: [m.benefits_f_rentKind, m.benefits_q_rentKind, m.benefits_h_rentKind],
+  onLease: [m.benefits_f_onLease, m.benefits_q_onLease, m.benefits_h_onLease],
+  careCost: [m.benefits_f_careCost, m.benefits_q_careCost, m.benefits_h_careCost],
+  pregnant: [m.benefits_f_pregnant, m.benefits_q_pregnant],
+  disability: [m.benefits_f_disability, m.benefits_q_disability, m.benefits_h_disability],
+  medicaid: [m.benefits_f_medicaid, m.benefits_q_medicaid, m.benefits_h_medicaid],
+  married: [m.benefits_f_married, m.benefits_q_married],
+  unemployed: [m.benefits_f_unemployed, m.benefits_q_unemployed],
 };
 
 const HOUSING: [Housing, () => string][] = [
-  ["rent", m.benefits_h_rent],
-  ["nycha", m.benefits_h_nycha],
-  ["own", m.benefits_h_own],
-  ["shelter", m.benefits_h_shelter],
-  ["withOthers", m.benefits_h_withOthers],
+  ["rent", m.benefits_h_rent], ["nycha", m.benefits_h_nycha], ["own", m.benefits_h_own], ["shelter", m.benefits_h_shelter], ["withOthers", m.benefits_h_withOthers],
 ];
-
 const RENT_KIND: [RentKind, () => string][] = [
-  ["stabilized", m.benefits_rk_stabilized],
-  ["controlled", m.benefits_rk_controlled],
-  ["mitchellLama", m.benefits_rk_mitchellLama],
-  ["market", m.benefits_rk_market],
-  ["unsure", m.benefits_rk_unsure],
+  ["stabilized", m.benefits_rk_stabilized], ["controlled", m.benefits_rk_controlled], ["mitchellLama", m.benefits_rk_mitchellLama], ["market", m.benefits_rk_market], ["unsure", m.benefits_rk_unsure],
 ];
-
-const REL_ADD: [Person["rel"], () => string][] = [
-  ["spouse", m.benefits_rel_spouse],
-  ["child", m.benefits_rel_child],
-  ["other", m.benefits_rel_other],
-];
-
-const YES_NO: [boolean, () => string][] = [
-  [true, m.benefits_yes],
-  [false, m.benefits_no],
-];
-
-/** Rows in "Your answers": the facts most rules read, in the order people think of them. */
+const REL_ADD: [Person["rel"], () => string][] = [["spouse", m.benefits_rel_spouse], ["child", m.benefits_rel_child], ["other", m.benefits_rel_other]];
+const YES_NO: [boolean, () => string][] = [[true, m.benefits_yes], [false, m.benefits_no]];
 const ANSWER_ROWS: Fact[] = ["household", "income", "earned", "housing", "rentKind", "onLease", "careCost", "pregnant", "disability", "medicaid"];
+const START: Household = { people: [{ rel: "self" }] };
 
-const money = (n: number) =>
-  new Intl.NumberFormat(intlLocale(), { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
+const money = (n: number) => new Intl.NumberFormat(intlLocale(), { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
 
 function whyText(w: Why): string {
   switch (w.k) {
@@ -136,52 +82,31 @@ function whyText(w: Why): string {
     case "over": {
       const p = { amount: money(w.amount), limit: money(w.limit), size: String(w.size) };
       if (w.of === "kids") return w.k === "under" ? m.benefits_why_under_kids(p) : m.benefits_why_over_kids(p);
-      if (w.k === "under") return w.per === "month" ? m.benefits_why_under_month(p) : m.benefits_why_under_year(p);
-      return w.per === "month" ? m.benefits_why_over_month(p) : m.benefits_why_over_year(p);
+      return w.k === "under"
+        ? (w.per === "month" ? m.benefits_why_under_month(p) : m.benefits_why_under_year(p))
+        : (w.per === "month" ? m.benefits_why_over_month(p) : m.benefits_why_over_year(p));
     }
     case "gets":
-      return {
-        cashAssistance: m.benefits_why_gets_cash,
-        ssi: m.benefits_why_gets_ssi,
-        medicaid: m.benefits_why_gets_medicaid,
-        nycha: m.benefits_why_gets_nycha,
-      }[w.what]();
+      return { cashAssistance: m.benefits_why_gets_cash, ssi: m.benefits_why_gets_ssi, medicaid: m.benefits_why_gets_medicaid, nycha: m.benefits_why_gets_nycha }[w.what]();
     case "age":
       if (w.min !== undefined && w.min === w.max) return m.benefits_why_age_exact({ n: String(w.min) });
-      if (w.min !== undefined && w.max !== undefined && w.min > 0)
-        return m.benefits_why_age_range({ min: String(w.min), max: String(w.max) });
-      if (w.max !== undefined) return m.benefits_why_age_max({ max: String(w.max) });
-      return m.benefits_why_age_min({ min: String(w.min ?? 0) });
-    case "pregnant":
-      return m.benefits_why_pregnant();
-    case "regulated":
-      return m.benefits_why_regulated();
-    case "notRegulated":
-      return m.benefits_why_not_regulated();
-    case "checkRent":
-      return m.benefits_why_check_rent();
-    case "notOnLease":
-      return m.benefits_why_not_on_lease();
+      if (w.min !== undefined && w.max !== undefined && w.min > 0) return m.benefits_why_age_range({ min: String(w.min), max: String(w.max) });
+      return w.max !== undefined ? m.benefits_why_age_max({ max: String(w.max) }) : m.benefits_why_age_min({ min: String(w.min ?? 0) });
+    case "pregnant": return m.benefits_why_pregnant();
+    case "regulated": return m.benefits_why_regulated();
+    case "notRegulated": return m.benefits_why_not_regulated();
+    case "checkRent": return m.benefits_why_check_rent();
+    case "notOnLease": return m.benefits_why_not_on_lease();
     case "noone":
-      return {
-        child: m.benefits_why_noone_child,
-        adult: m.benefits_why_noone_adult,
-        senior: m.benefits_why_noone_senior,
-        earner: m.benefits_why_noone_earner,
-        pregnantOrChild: m.benefits_why_noone_pregnant_child,
-        disabled: m.benefits_why_noone_disabled,
-      }[w.who]();
+      return { child: m.benefits_why_noone_child, adult: m.benefits_why_noone_adult, senior: m.benefits_why_noone_senior, earner: m.benefits_why_noone_earner, pregnantOrChild: m.benefits_why_noone_pregnant_child, disabled: m.benefits_why_noone_disabled }[w.who]();
   }
 }
 
-/** The deciding reason, or what would settle a maybe. */
-function reason(r: Screened): string {
-  if (r.chance === "maybe" && r.needs.length)
-    return m.benefits_needs({ facts: r.needs.map((f) => FACT[f]().toLowerCase()).join(", ") });
-  return r.why.map(whyText).join(" · ");
-}
+const reason = (r: Screened) =>
+  r.chance === "maybe" && r.needs.length
+    ? m.benefits_needs({ facts: r.needs.map((f) => FACTS[f][0]().toLowerCase()).join(", ") })
+    : r.why.map(whyText).join(" · ");
 
-/** What the household has said about a fact, for "Your answers". */
 function known(h: Household, f: Fact): string | undefined {
   switch (f) {
     case "household": {
@@ -190,36 +115,22 @@ function known(h: Household, f: Fact): string | undefined {
       const n = h.people.length === 1 ? m.benefits_one_person() : m.benefits_people({ n: String(h.people.length) });
       return ages.length ? `${n} · ${m.benefits_ages_list({ ages: ages.join(", ") })}` : n;
     }
-    case "income":
-      return h.totalMonthly === undefined ? undefined : `${money(h.totalMonthly)} ${m.benefits_per_month()}`;
-    case "earned":
-      return h.totalIsEarned === undefined ? undefined : h.totalIsEarned ? m.benefits_yes() : m.benefits_no();
-    case "housing":
-      return HOUSING.find(([k]) => k === h.housing)?.[1]();
-    case "rentKind":
-      return RENT_KIND.find(([k]) => k === h.rentKind)?.[1]();
-    case "onLease":
-      return h.onLease === undefined ? undefined : h.onLease ? m.benefits_yes() : m.benefits_no();
-    case "careCost":
-      return h.careCost === undefined ? undefined : h.careCost ? money(h.careCost) : m.benefits_none();
-    case "pregnant":
-    case "disability":
-    case "medicaid": {
+    case "income": return h.totalMonthly === undefined ? undefined : `${money(h.totalMonthly)} ${m.benefits_per_month()}`;
+    case "earned": return h.totalIsEarned === undefined ? undefined : h.totalIsEarned ? m.benefits_yes() : m.benefits_no();
+    case "housing": return HOUSING.find(([k]) => k === h.housing)?.[1]();
+    case "rentKind": return RENT_KIND.find(([k]) => k === h.rentKind)?.[1]();
+    case "onLease": return h.onLease === undefined ? undefined : h.onLease ? m.benefits_yes() : m.benefits_no();
+    case "careCost": return h.careCost === undefined ? undefined : h.careCost ? money(h.careCost) : m.benefits_none();
+    case "pregnant": case "disability": case "medicaid": {
       const key = f === "disability" ? "disabled" : f;
-      if (!h.people.some((p) => p[key] !== undefined)) return undefined;
-      return h.people.some((p) => p[key]) ? m.benefits_yes() : m.benefits_no();
+      return h.people.some((p) => p[key] !== undefined) ? (h.people.some((p) => p[key]) ? m.benefits_yes() : m.benefits_no()) : undefined;
     }
-    default:
-      return undefined;
+    default: return undefined;
   }
 }
 
-const START: Household = { people: [{ rel: "self" }] };
-
 export function Checkup() {
   const [h, setH] = useState<Household>(START);
-  // The household starts as "you" so the first question has a row to type an age into; until it is
-  // confirmed the rules see nobody, which keeps every household-sized rule a "maybe".
   const [confirmed, setConfirmed] = useState(false);
   const [skipped, setSkipped] = useState<Fact[]>([]);
   const [editing, setEditing] = useState<Fact | undefined>();
@@ -238,55 +149,35 @@ export function Checkup() {
     setEditing(undefined);
     if (!editing) setAsked((n) => n + 1);
   };
-  const finish = (f: Fact, nh: Household) => {
-    setH(nh);
-    setSkipped((s) => s.filter((x) => x !== f));
-    settle(f);
-  };
-  const skip = (f: Fact) => {
-    setSkipped((s) => [...s, f]);
-    settle(f);
-  };
-  const ask = (f: Fact) => {
-    setEditing(f);
-    setView("questions");
-  };
-  const restart = () => {
-    setH(START);
-    setConfirmed(false);
-    setSkipped([]);
-    setEditing(undefined);
-    setAsked(0);
-    setView("questions");
-  };
+  const finish = (f: Fact, nh: Household) => { setH(nh); setSkipped((x) => x.filter((y) => y !== f)); settle(f); };
+  const skip = (f: Fact) => { setSkipped((x) => [...x, f]); settle(f); };
+  const ask = (f: Fact) => { setEditing(f); setView("questions"); };
+  const restart = () => { setH(START); setConfirmed(false); setSkipped([]); setEditing(undefined); setAsked(0); setView("questions"); };
 
-  const shown = area === "all" ? results : results.filter((r) => P[r.program.id].area === area);
+  const shown = area === "all" ? results : results.filter((r) => P[r.program.id][2] === area);
   const rows = facts.people.length ? ANSWER_ROWS.filter((f) => known(facts, f) !== undefined || skipped.includes(f)) : [];
+  const counts = m.benefits_counts({ likely: String(count("likely")), maybe: String(count("maybe")) });
 
   return (
     <div {...stylex.props(s.root)}>
       <div role="tablist" {...stylex.props(s.phoneTabs)}>
         <Tab on={view === "questions"} onClick={() => setView("questions")}>{m.benefits_tab_questions()}</Tab>
-        <Tab on={view === "results"} onClick={() => setView("results")}>
-          {m.benefits_tab_results()} <span {...stylex.props(s.faint)}>{count("likely")}</span>
-        </Tab>
+        <Tab on={view === "results"} onClick={() => setView("results")}>{m.benefits_tab_results()} <span {...stylex.props(s.faint)}>{count("likely")}</span></Tab>
       </div>
 
-      <section {...stylex.props(s.pane, view !== "questions" && s.phoneHidden)}>
+      <section {...stylex.props(s.pane, view !== "questions" && s.deskOnly)}>
         <div {...stylex.props(s.paneIn)}>
           {next ? (
             <>
-              <Label right={settles === 1 ? m.benefits_settles_one() : settles ? m.benefits_settles({ n: String(settles) }) : undefined}>
-                {m.benefits_question_n({ n: String(asked + 1) })}
-              </Label>
-              <h1 {...stylex.props(s.q)}>{ASK[next]()}</h1>
-              {HINT[next] && <p {...stylex.props(s.hint)}>{HINT[next]()}</p>}
+              <Label right={settles === 1 ? m.benefits_settles_one() : settles ? m.benefits_settles({ n: String(settles) }) : undefined}>{m.benefits_question_n({ n: String(asked + 1) })}</Label>
+              <h1 {...stylex.props(s.q)}>{FACTS[next][1]()}</h1>
+              {FACTS[next][2] && <p {...stylex.props(s.hint)}>{FACTS[next][2]()}</p>}
               <Question key={`${next}-${asked}`} fact={next} h={h} onDone={(nh) => finish(next, nh)} onSkip={() => skip(next)} />
             </>
           ) : (
             <>
               <Label>{m.benefits_all_asked()}</Label>
-              <h1 {...stylex.props(s.q)}>{m.benefits_counts({ likely: String(count("likely")), maybe: String(count("maybe")) })}</h1>
+              <h1 {...stylex.props(s.q)}>{counts}</h1>
             </>
           )}
 
@@ -298,7 +189,7 @@ export function Checkup() {
                   const v = known(facts, f);
                   return (
                     <div key={f} {...stylex.props(s.kv)}>
-                      <span {...stylex.props(s.faint)}>{FACT[f]()}</span>
+                      <span {...stylex.props(s.faint)}>{FACTS[f][0]()}</span>
                       <span {...stylex.props(v === undefined && s.faint)}>{v ?? m.benefits_skipped()}</span>
                       <button type="button" onClick={() => ask(f)} {...stylex.props(s.textBtn, s.underline)}>{m.benefits_edit()}</button>
                     </div>
@@ -311,8 +202,14 @@ export function Checkup() {
         </div>
 
         <dl {...stylex.props(s.foot)}>
-          <Meta k={m.benefits_meta_saved()} v={m.benefits_meta_saved_v()} />
-          <Meta k={m.benefits_meta_rules()} v={m.benefits_meta_rules_v()} />
+          <div {...stylex.props(s.footCell)}>
+            <dt {...stylex.props(s.capsLabel)}>{m.benefits_meta_saved()}</dt>
+            <dd {...stylex.props(s.footValue)}>{m.benefits_meta_saved_v()}</dd>
+          </div>
+          <div {...stylex.props(s.footCell)}>
+            <dt {...stylex.props(s.capsLabel)}>{m.benefits_meta_rules()}</dt>
+            <dd {...stylex.props(s.footValue)}>{m.benefits_meta_rules_v()}</dd>
+          </div>
           <div {...stylex.props(s.footCell)}>
             <dt {...stylex.props(s.capsLabel)}>{m.benefits_status_help_k()}</dt>
             <dd {...stylex.props(s.footValue)}>
@@ -322,38 +219,38 @@ export function Checkup() {
         </dl>
 
         <button type="button" onClick={() => setView("results")} {...stylex.props(s.bar, !confirmed && s.hidden)}>
-          <span>{m.benefits_counts({ likely: String(count("likely")), maybe: String(count("maybe")) })}</span>
+          <span>{counts}</span>
           <span>{m.benefits_see_list()} ›</span>
         </button>
       </section>
 
-      <section {...stylex.props(s.results, view !== "results" && s.phoneHidden)}>
+      <section {...stylex.props(s.pane, s.resultsMin, view !== "results" && s.deskOnly)}>
         <dl {...stylex.props(s.strip)}>
-          <Stat label={m.benefits_likely()} value={count("likely")} tone={s.better} />
-          <Stat label={m.benefits_maybe()} value={count("maybe")} tone={s.typical} />
-          <Stat label={m.benefits_unlikely()} value={count("unlikely")} />
+          {([
+            [m.benefits_likely(), count("likely"), s.better],
+            [m.benefits_maybe(), count("maybe"), s.typical],
+            [m.benefits_unlikely(), count("unlikely"), undefined],
+          ] as const).map(([label, value, tone]) => (
+            <div key={label} {...stylex.props(s.stat)}>
+              <dt {...stylex.props(s.capsLabel)}>{label}</dt>
+              <dd {...stylex.props(s.statValue, tone)}>{value}</dd>
+            </div>
+          ))}
           <p {...stylex.props(s.estimate)}>{m.benefits_estimate()}</p>
         </dl>
         <div role="tablist" {...stylex.props(s.tabs)}>
-          {AREAS.map(([a, label]) => {
-            const n = a === "all" ? results.length : results.filter((r) => P[r.program.id].area === a).length;
-            return (
-              <Tab key={a} on={area === a} onClick={() => setArea(a)}>
-                {label()} <span {...stylex.props(s.faint)}>{n}</span>
-              </Tab>
-            );
-          })}
+          {AREAS.map(([a, label]) => (
+            <Tab key={a} on={area === a} onClick={() => setArea(a)}>
+              {label()} <span {...stylex.props(s.faint)}>{a === "all" ? results.length : results.filter((r) => P[r.program.id][2] === a).length}</span>
+            </Tab>
+          ))}
         </div>
         <div {...stylex.props(s.tableWrap)}>
           <table {...stylex.props(s.table)}>
-            <colgroup {...stylex.props(s.colgroup)}>
-              <col {...stylex.props(s.cProgram)} />
-              <col {...stylex.props(s.cWhat)} />
-              <col {...stylex.props(s.cWhy)} />
-              <col {...stylex.props(s.cStatus)} />
-              <col {...stylex.props(s.cApply)} />
+            <colgroup {...stylex.props(s.deskOnly)}>
+              <col {...stylex.props(s.cProgram)} /><col {...stylex.props(s.cWhat)} /><col {...stylex.props(s.cWhy)} /><col {...stylex.props(s.cStatus)} /><col {...stylex.props(s.cApply)} />
             </colgroup>
-            <thead {...stylex.props(s.thead)}>
+            <thead {...stylex.props(s.deskOnly)}>
               <tr>
                 <th {...stylex.props(s.th, s.first)}>{m.benefits_col_program()}</th>
                 <th {...stylex.props(s.th, s.deskOnly)}>{m.benefits_col_what()}</th>
@@ -368,61 +265,27 @@ export function Checkup() {
           </table>
         </div>
         <button type="button" onClick={() => setView("questions")} {...stylex.props(s.bar)}>
-          <span>‹ {m.benefits_back_questions()}</span>
-          <span />
+          <span>‹ {m.benefits_back_questions()}</span><span />
         </button>
       </section>
     </div>
   );
 }
 
-function Tab({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button type="button" role="tab" aria-selected={on} onClick={onClick} {...stylex.props(s.tab, on && s.tabOn)}>
-      {children}
-    </button>
-  );
-}
+const Tab = ({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) => (
+  <button type="button" role="tab" aria-selected={on} onClick={onClick} {...stylex.props(s.tab, on && s.tabOn)}>{children}</button>
+);
 
-function Label({ children, right }: { children: ReactNode; right?: string }) {
-  return (
-    <div {...stylex.props(s.label)}>
-      <span>{children}</span>
-      {right && <span {...stylex.props(s.labelRight)}>{right}</span>}
-    </div>
-  );
-}
+const Label = ({ children, right }: { children: ReactNode; right?: string }) => (
+  <div {...stylex.props(s.label)}><span>{children}</span>{right && <span {...stylex.props(s.labelRight)}>{right}</span>}</div>
+);
 
-function Stat({ label, value, tone }: { label: string; value: number; tone?: stylex.StyleXStyles }) {
-  return (
-    <div {...stylex.props(s.stat)}>
-      <dt {...stylex.props(s.capsLabel)}>{label}</dt>
-      <dd {...stylex.props(s.statValue, tone)}>{value}</dd>
-    </div>
-  );
-}
-
-function Meta({ k, v }: { k: string; v: string }) {
-  return (
-    <div {...stylex.props(s.footCell)}>
-      <dt {...stylex.props(s.capsLabel)}>{k}</dt>
-      <dd {...stylex.props(s.footValue)}>{v}</dd>
-    </div>
-  );
-}
-
-function Group({ label, tone, rows, onAsk, folded = false }: {
-  label: (p: { n: string }) => string;
-  tone?: stylex.StyleXStyles;
-  rows: Screened[];
-  onAsk: (f: Fact) => void;
-  folded?: boolean;
-}) {
+function Group({ label, tone, rows, onAsk, folded = false }: { label: (p: { n: string }) => string; tone?: stylex.StyleXStyles; rows: Screened[]; onAsk: (f: Fact) => void; folded?: boolean }) {
   const [open, setOpen] = useState(!folded);
   if (!rows.length) return null;
   return (
-    <tbody {...stylex.props(s.tbody)}>
-      <tr {...stylex.props(s.groupTr)}>
+    <tbody {...stylex.props(s.phoneBlock)}>
+      <tr {...stylex.props(s.phoneBlock)}>
         <td colSpan={5} {...stylex.props(s.groupCell)}>
           <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} {...stylex.props(s.groupBtn)}>
             <span {...stylex.props(s.dot, tone ?? s.plainBg)} />
@@ -431,70 +294,45 @@ function Group({ label, tone, rows, onAsk, folded = false }: {
           </button>
         </td>
       </tr>
-      {open && rows.map((r) => <Row key={r.program.id} r={r} onAsk={onAsk} />)}
+      {open && rows.map((r) => {
+        const [name, what] = P[r.program.id];
+        const apply = applyLink(r.program.id);
+        const need = r.chance === "maybe" ? r.needs[0] : undefined;
+        const status = r.program.status === "open" ? m.benefits_any_status() : m.benefits_depends_short();
+        return (
+          <tr key={r.program.id} {...stylex.props(s.tr)}>
+            <td {...stylex.props(s.td, s.first)}>
+              <span {...stylex.props(s.name)}>{name()}</span>
+              <span {...stylex.props(s.phoneOnly, s.sub)}>{what()}</span>
+              <span {...stylex.props(s.phoneOnly, s.sub)}>{reason(r)} · {status}</span>
+            </td>
+            <td {...stylex.props(s.td, s.deskOnly, s.faint)}>{what()}</td>
+            <td {...stylex.props(s.td, s.deskOnly, s.why, need && s.faint)}>
+              {need ? <button type="button" onClick={() => onAsk(need)} {...stylex.props(s.textBtn, s.underline)}>{reason(r)}</button> : reason(r)}
+            </td>
+            <td {...stylex.props(s.td, s.deskOnly, s.faint)}>{status}</td>
+            <td {...stylex.props(s.td, s.last, s.right)}>
+              {apply && <a href={localHref(apply)} target="_blank" rel="noopener noreferrer" {...stylex.props(s.link, s.apply)}>{m.benefits_apply_site()} ↗</a>}
+            </td>
+          </tr>
+        );
+      })}
     </tbody>
-  );
-}
-
-function Row({ r, onAsk }: { r: Screened; onAsk: (f: Fact) => void }) {
-  const p = P[r.program.id];
-  const apply = applyLink(r.program.id);
-  const need = r.chance === "maybe" ? r.needs[0] : undefined;
-  const status = r.program.status === "open" ? m.benefits_any_status() : m.benefits_depends_short();
-  return (
-    <tr {...stylex.props(s.tr)}>
-      <td {...stylex.props(s.td, s.first)}>
-        <span {...stylex.props(s.name)}>{p.name()}</span>
-        <span {...stylex.props(s.phoneOnly, s.sub)}>{p.what()}</span>
-        <span {...stylex.props(s.phoneOnly, s.sub)}>{reason(r)} · {status}</span>
-      </td>
-      <td {...stylex.props(s.td, s.deskOnly, s.faint)}>{p.what()}</td>
-      <td {...stylex.props(s.td, s.deskOnly, s.why, need && s.faint)}>
-        {need ? (
-          <button type="button" onClick={() => onAsk(need)} {...stylex.props(s.textBtn, s.underline)}>{reason(r)}</button>
-        ) : (
-          reason(r)
-        )}
-      </td>
-      <td {...stylex.props(s.td, s.deskOnly, s.faint)}>{status}</td>
-      <td {...stylex.props(s.td, s.last, s.right)}>
-        {apply && (
-          <a href={localHref(apply)} target="_blank" rel="noopener noreferrer" {...stylex.props(s.link, s.apply)}>
-            {m.benefits_apply_site()} ↗
-          </a>
-        )}
-      </td>
-    </tr>
   );
 }
 
 function Question({ fact, h, onDone, onSkip }: { fact: Fact; h: Household; onDone: (h: Household) => void; onSkip: () => void }) {
   switch (fact) {
-    case "household":
-    case "ages":
-      return <People h={h} onDone={onDone} onSkip={onSkip} />;
-    case "income":
-      return (
-        <Amount initial={h.totalMonthly} zero={m.benefits_no_income()} onSkip={onSkip}
-          onDone={(n) => onDone({ ...h, totalMonthly: n, totalIsEarned: n === 0 ? false : h.totalIsEarned })} />
-      );
-    case "careCost":
-      return <Amount initial={h.careCost} zero={m.benefits_none()} onSkip={onSkip} onDone={(n) => onDone({ ...h, careCost: n })} />;
-    case "earned":
-      return <Choices options={YES_NO} onSkip={onSkip} onPick={(v) => onDone({ ...h, totalIsEarned: v })} />;
-    case "housing":
-      return (
-        <Choices options={HOUSING} onSkip={onSkip}
-          onPick={(v) => onDone({ ...h, housing: v, rentKind: v === "nycha" ? "nycha" : v === "rent" ? h.rentKind : undefined })} />
-      );
-    case "rentKind":
-      return <Choices options={RENT_KIND} onSkip={onSkip} onPick={(v) => onDone({ ...h, rentKind: v, housing: h.housing ?? "rent" })} />;
-    default:
-      return <Choices options={YES_NO} onSkip={onSkip} onPick={(v) => onDone(answerYesNo(h, fact, v))} />;
+    case "household": case "ages": return <People h={h} onDone={onDone} onSkip={onSkip} />;
+    case "income": return <Amount initial={h.totalMonthly} zero={m.benefits_no_income()} onSkip={onSkip} onDone={(n) => onDone({ ...h, totalMonthly: n, totalIsEarned: n === 0 ? false : h.totalIsEarned })} />;
+    case "careCost": return <Amount initial={h.careCost} zero={m.benefits_none()} onSkip={onSkip} onDone={(n) => onDone({ ...h, careCost: n })} />;
+    case "earned": return <Choices options={YES_NO} onSkip={onSkip} onPick={(v) => onDone({ ...h, totalIsEarned: v })} />;
+    case "housing": return <Choices options={HOUSING} onSkip={onSkip} onPick={(v) => onDone({ ...h, housing: v, rentKind: v === "nycha" ? "nycha" : v === "rent" ? h.rentKind : undefined })} />;
+    case "rentKind": return <Choices options={RENT_KIND} onSkip={onSkip} onPick={(v) => onDone({ ...h, rentKind: v, housing: h.housing ?? "rent" })} />;
+    default: return <Choices options={YES_NO} onSkip={onSkip} onPick={(v) => onDone(answerYesNo(h, fact, v))} />;
   }
 }
 
-/** Keys 1–9 pick an option and Escape skips, unless the person is typing in a field. */
 function useKeys(onKey: (n: number) => void, onSkip: () => void) {
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
@@ -508,6 +346,10 @@ function useKeys(onKey: (n: number) => void, onSkip: () => void) {
   }, [onKey, onSkip]);
 }
 
+const Skip = ({ onSkip }: { onSkip: () => void }) => (
+  <button type="button" onClick={onSkip} {...stylex.props(s.textBtn, s.skip)}>{m.benefits_skip()} <span {...stylex.props(s.deskOnlyInline)}>· Esc</span></button>
+);
+
 function Choices<T>({ options, onPick, onSkip }: { options: [T, () => string][]; onPick: (v: T) => void; onSkip: () => void }) {
   useKeys((i) => options[i] && onPick(options[i][0]), onSkip);
   return (
@@ -515,21 +357,12 @@ function Choices<T>({ options, onPick, onSkip }: { options: [T, () => string][];
       <div {...stylex.props(s.stack)}>
         {options.map(([v, label], i) => (
           <button key={String(v)} type="button" onClick={() => onPick(v)} {...stylex.props(s.option)}>
-            <kbd {...stylex.props(s.key)}>{i + 1}</kbd>
-            {label()}
+            <kbd {...stylex.props(s.key)}>{i + 1}</kbd>{label()}
           </button>
         ))}
       </div>
       <Skip onSkip={onSkip} />
     </>
-  );
-}
-
-function Skip({ onSkip }: { onSkip: () => void }) {
-  return (
-    <button type="button" onClick={onSkip} {...stylex.props(s.textBtn, s.skip)}>
-      {m.benefits_skip()} <span {...stylex.props(s.deskOnlyInline)}>· Esc</span>
-    </button>
   );
 }
 
@@ -541,15 +374,7 @@ function Amount({ initial, zero, onDone, onSkip }: { initial?: number; zero: str
     <form onSubmit={(e) => { e.preventDefault(); if (n !== undefined) onDone(n); }}>
       <label {...stylex.props(s.amount)}>
         <span {...stylex.props(s.faint)}>$</span>
-        <input
-          autoFocus
-          inputMode="numeric"
-          autoComplete="off"
-          aria-label={m.benefits_per_month()}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          {...stylex.props(s.input)}
-        />
+        <input autoFocus inputMode="numeric" autoComplete="off" aria-label={m.benefits_per_month()} value={text} onChange={(e) => setText(e.target.value)} {...stylex.props(s.input)} />
         <span {...stylex.props(s.faint)}>{m.benefits_per_month()}</span>
       </label>
       <div {...stylex.props(s.pair)}>
@@ -566,41 +391,29 @@ function People({ h, onDone, onSkip }: { h: Household; onDone: (h: Household) =>
     (h.people.length ? h.people : START.people).map((p) => ({ ...p, text: p.age === undefined ? "" : String(p.age) })),
   );
   useKeys(() => {}, onSkip);
-  const relName = (p: Person) =>
-    p.rel === "self" ? m.benefits_you() : (REL_ADD.find(([r]) => r === p.rel)?.[1] ?? m.benefits_rel_other)();
-  const done = () => onDone({ ...h, people: people.map(({ text, ...p }) => ({ ...p, age: readAge(text) })) });
+  const relName = (p: Person) => p.rel === "self" ? m.benefits_you() : (REL_ADD.find(([r]) => r === p.rel)?.[1] ?? m.benefits_rel_other)();
   return (
-    <form onSubmit={(e) => { e.preventDefault(); done(); }}>
+    <form onSubmit={(e) => { e.preventDefault(); onDone({ ...h, people: people.map(({ text, ...p }) => ({ ...p, age: readAge(text) })) }); }}>
       <div {...stylex.props(s.ruleTop)}>
         {people.map((p, i) => (
           <div key={i} {...stylex.props(s.person)}>
             <span {...stylex.props(s.personName)}>
               {relName(p)}
-              {p.rel !== "self" && (
-                <button type="button" onClick={() => setPeople(people.filter((_, j) => j !== i))} {...stylex.props(s.textBtn, s.remove)}>
-                  {m.benefits_remove()}
-                </button>
-              )}
+              {p.rel !== "self" && <button type="button" onClick={() => setPeople(people.filter((_, j) => j !== i))} {...stylex.props(s.textBtn, s.remove)}>{m.benefits_remove()}</button>}
             </span>
             <input
-              autoFocus={i === people.length - 1}
-              inputMode="numeric"
-              autoComplete="off"
-              placeholder={m.benefits_age()}
-              aria-label={`${relName(p)} · ${m.benefits_age()}`}
-              value={p.text}
-              onChange={(e) => setPeople(people.map((q, j) => (j === i ? { ...q, text: e.target.value } : q)))}
+              autoFocus={i === people.length - 1} inputMode="numeric" autoComplete="off"
+              placeholder={m.benefits_age()} aria-label={`${relName(p)} · ${m.benefits_age()}`}
+              value={p.text} onChange={(e) => setPeople(people.map((q, j) => (j === i ? { ...q, text: e.target.value } : q)))}
               {...stylex.props(s.ageInput)}
             />
           </div>
         ))}
       </div>
       <div {...stylex.props(s.addRow)}>
-        {/* One spouse or partner: the button goes once one is added. */}
         {REL_ADD.filter(([rel]) => rel !== "spouse" || !people.some((x) => x.rel === "spouse")).map(([rel, label]) => (
           <button key={rel} type="button" onClick={() => setPeople([...people, { rel, text: "" }])} {...stylex.props(part.btn, part.raised, s.add)}>
-            <span aria-hidden>+</span>
-            {label()}
+            <span aria-hidden>+</span>{label()}
           </button>
         ))}
       </div>
@@ -616,43 +429,26 @@ const hair = { borderBottomWidth: layout.hairline, borderBottomStyle: "solid", b
 const focus = { outline: { default: "none", ":focus-visible": `${shape.focus} solid ${color.ice}` }, outlineOffset: shape.focusOffset } as const;
 const bare = { borderWidth: 0, backgroundColor: "transparent", fontFamily: t.family, cursor: "pointer", ...focus } as const;
 const hover = { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } };
-const PANE = "460px";
 
 const s = stylex.create({
-  // The Enter key's mark, shown only where there is a keyboard.
   enter: { display: { default: "inline", [media.noHover]: "none" } },
-  // Prose here reads better with proportional figures and hyphens; numbers that line up opt back in.
   root: {
-    fontFeatureSettings: '"cv11", "ss01"',
-    height: "100%",
-    display: "grid",
-    gridTemplateColumns: { default: `${PANE} minmax(0, 1fr)`, [media.phone]: "minmax(0, 1fr)" },
+    fontFeatureSettings: '"cv11", "ss01"', height: "100%", display: "grid",
+    gridTemplateColumns: { default: "460px minmax(0, 1fr)", [media.phone]: "minmax(0, 1fr)" },
     gridTemplateRows: { default: "minmax(0, 1fr)", [media.phone]: "auto minmax(0, 1fr)" },
-    // Two panes on the window, a gutter apart (edge to edge on a phone).
-    gap: { default: shape.gutter, [media.phone]: 0 },
-    padding: { default: shape.gutter, [media.phone]: 0 },
-    backgroundColor: color.window,
+    gap: { default: shape.gutter, [media.phone]: 0 }, padding: { default: shape.gutter, [media.phone]: 0 }, backgroundColor: color.window,
   },
-  phoneTabs: {
-    display: { default: "none", [media.phone]: "flex" }, alignItems: "center", gap: "4px", paddingInline: space.s4, paddingBlock: space.s2,
-    backgroundColor: color.panel,
-  },
-  phoneHidden: { display: { default: null, [media.phone]: "none" } },
+  phoneTabs: { display: { default: "none", [media.phone]: "flex" }, alignItems: "center", gap: "4px", paddingInline: space.s4, paddingBlock: space.s2, backgroundColor: color.panel },
   deskOnly: { display: { default: null, [media.phone]: "none" } },
   deskOnlyInline: { display: { default: "inline", [media.phone]: "none" } },
   phoneOnly: { display: { default: "none", [media.phone]: "block" } },
+  phoneBlock: { display: { default: null, [media.phone]: "block" } },
   push: { marginLeft: "auto" },
   hidden: { display: "none" },
-
-  pane: {
-    display: "flex", flexDirection: "column", minHeight: 0, backgroundColor: color.panel,
-    borderRadius: { default: shape.radiusLg, [media.phone]: 0 }, boxShadow: { default: depth.pane, [media.phone]: null }, overflow: "hidden",
-  },
+  pane: { display: "flex", flexDirection: "column", minHeight: 0, backgroundColor: color.panel, borderRadius: { default: shape.radiusLg, [media.phone]: 0 }, boxShadow: { default: depth.pane, [media.phone]: null }, overflow: "hidden" },
+  resultsMin: { minWidth: 0 },
   paneIn: { flex: 1, overflowY: "auto", paddingInline: { default: space.s6, [media.phone]: space.s4 }, paddingBlock: `${space.s6} ${space.s4}` },
-  label: {
-    display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: space.s3, marginBottom: space.s3,
-    fontSize: t.xs, fontWeight: t.w500, color: color.fg3, "::first-letter": { textTransform: "uppercase" },
-  },
+  label: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: space.s3, marginBottom: space.s3, fontSize: t.xs, fontWeight: t.w500, color: color.fg3, "::first-letter": { textTransform: "uppercase" } },
   labelRight: { letterSpacing: 0, textTransform: "none", fontWeight: t.w400, fontSize: t.sm },
   q: { fontSize: t.xl, fontWeight: t.w500, letterSpacing: t.trackTitle, lineHeight: t.lhTight, margin: 0, color: color.fg, textWrap: "balance" },
   hint: { fontSize: t.sm, color: color.fg3, marginBlock: `${space.s1} 0` },
@@ -664,120 +460,55 @@ const s = stylex.create({
     backgroundColor: { default: color.well, ":hover": color.raise }, boxShadow: depth.card, color: color.fg, fontSize: t.lg, textAlign: "left",
     transform: { default: null, ":active": "scale(0.99)" },
   },
-  // Each button is as wide as its label and the row wraps, so a long label ("Spouse or partner",
-  // "Esposo/a o pareja") never breaks inside its box; on a phone they stack full width.
   addRow: { display: "flex", flexWrap: "wrap", flexDirection: { default: "row", [media.phone]: "column" }, gap: space.s2, marginTop: space.s3 },
-  add: {
-    fontSize: t.md, minHeight: layout.touch, width: { default: "auto", [media.phone]: "100%" }, flex: { default: "1 1 auto", [media.phone]: "none" },
-    justifyContent: { default: "center", [media.phone]: "flex-start" }, whiteSpace: "nowrap", gap: space.s2, paddingInline: space.s4,
-  },
-  key: {
-    display: { default: "grid", [media.phone]: "none" }, placeItems: "center", width: "20px", height: "20px", flex: "none",
-    borderRadius: shape.radius, borderWidth: shape.border, borderStyle: "solid", borderColor: color.edge2, color: color.fg3, fontSize: t.xs, fontFamily: t.family,
-  },
+  add: { fontSize: t.md, minHeight: layout.touch, width: { default: "auto", [media.phone]: "100%" }, flex: { default: "1 1 auto", [media.phone]: "none" }, justifyContent: { default: "center", [media.phone]: "flex-start" }, whiteSpace: "nowrap", gap: space.s2, paddingInline: space.s4 },
+  key: { display: { default: "grid", [media.phone]: "none" }, placeItems: "center", width: "20px", height: "20px", flex: "none", borderRadius: shape.radius, borderWidth: shape.border, borderStyle: "solid", borderColor: color.edge2, color: color.fg3, fontSize: t.xs, fontFamily: t.family },
   skip: { marginTop: space.s2, minHeight: layout.touch, paddingInline: 0 },
   textBtn: { ...bare, color: color.fg3, fontSize: t.sm, paddingInline: 0, minHeight: layout.touch },
   underline: { textDecorationLine: "underline", textUnderlineOffset: "3px", minHeight: 0, color: "inherit", textAlign: "left" },
-  amount: {
-    display: "flex", alignItems: "center", gap: space.s2, marginTop: space.s4, paddingInline: space.s3,
-    borderRadius: shape.radiusMd, borderWidth: shape.border, borderStyle: "solid", borderColor: color.edge2, backgroundColor: color.well,
-  },
-  input: {
-    flex: 1, minWidth: 0, height: "52px", borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontSize: t.xl,
-    fontFamily: t.family, fontVariantNumeric: "tabular-nums", outline: "none",
-  },
+  amount: { display: "flex", alignItems: "center", gap: space.s2, marginTop: space.s4, paddingInline: space.s3, borderRadius: shape.radiusMd, borderWidth: shape.border, borderStyle: "solid", borderColor: color.edge2, backgroundColor: color.well },
+  input: { flex: 1, minWidth: 0, height: "52px", borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontSize: t.xl, fontFamily: t.family, fontVariantNumeric: "tabular-nums", outline: "none" },
   pair: { display: "flex", gap: space.s2, marginTop: space.s3 },
-  primary: {
-    ...bare, flex: 1, minHeight: "44px", paddingInline: space.s4, borderRadius: shape.round, cornerShape: "round", backgroundColor: color.solid, color: color.onSolid,
-    fontSize: t.md, fontWeight: t.w600, opacity: { default: 1, ":disabled": 0.35 },
-  },
-  secondary: {
-    ...bare, flex: 1, minHeight: "44px", paddingInline: space.s4, borderRadius: shape.round, cornerShape: "round", borderWidth: shape.border, borderStyle: "solid", borderColor: color.edge2,
-    color: color.fg, fontSize: t.md, backgroundColor: hover,
-  },
+  primary: { ...bare, flex: 1, minHeight: "44px", paddingInline: space.s4, borderRadius: shape.round, cornerShape: "round", backgroundColor: color.solid, color: color.onSolid, fontSize: t.md, fontWeight: t.w600, opacity: { default: 1, ":disabled": 0.35 } },
+  secondary: { ...bare, flex: 1, minHeight: "44px", paddingInline: space.s4, borderRadius: shape.round, cornerShape: "round", borderWidth: shape.border, borderStyle: "solid", borderColor: color.edge2, color: color.fg, fontSize: t.md, backgroundColor: hover },
   personName: { display: "flex", alignItems: "center", gap: space.s3, minWidth: 0 },
   person: { display: "grid", gridTemplateColumns: "1fr 88px", alignItems: "center", gap: space.s2, minHeight: "52px", ...hair, color: color.fg, fontSize: t.lg },
-  ageInput: {
-    height: "36px", width: "88px", paddingInline: space.s2, borderRadius: shape.radius, borderWidth: shape.border, borderStyle: "solid", borderColor: color.edge2,
-    backgroundColor: color.well, color: color.fg, fontSize: t.touchInput, fontFamily: t.family, textAlign: "right",
-    fontVariantNumeric: "tabular-nums", ...focus,
-  },
+  ageInput: { height: "36px", width: "88px", paddingInline: space.s2, borderRadius: shape.radius, borderWidth: shape.border, borderStyle: "solid", borderColor: color.edge2, backgroundColor: color.well, color: color.fg, fontSize: t.touchInput, fontFamily: t.family, textAlign: "right", fontVariantNumeric: "tabular-nums", ...focus },
   remove: { fontSize: t.sm, textDecorationLine: "underline", textUnderlineOffset: "3px" },
   answers: { marginTop: space.s8 },
   kv: { display: "grid", gridTemplateColumns: "110px 1fr auto", alignItems: "center", gap: space.s2, minHeight: { default: "36px", [media.phone]: layout.touch }, ...hair, fontSize: t.sm, color: color.fg },
   faint: { color: color.fg3 },
   link: { color: "inherit", textDecoration: "none", ...focus },
-  foot: {
-    display: "grid", gridTemplateColumns: "auto auto minmax(0, 1fr)", margin: 0, flex: "none",
-    borderTopWidth: layout.hairline, borderTopStyle: "solid", borderTopColor: color.rule,
-  },
-  footCell: {
-    paddingBlock: space.s2, paddingInline: { default: space.s6, [media.phone]: space.s4 },
-  },
+  foot: { display: "grid", gridTemplateColumns: "auto auto minmax(0, 1fr)", margin: 0, flex: "none", borderTopWidth: layout.hairline, borderTopStyle: "solid", borderTopColor: color.rule },
+  footCell: { paddingBlock: space.s2, paddingInline: { default: space.s6, [media.phone]: space.s4 } },
   capsLabel: { fontSize: t.xs, fontWeight: t.w500, color: color.fg3, whiteSpace: "nowrap", "::first-letter": { textTransform: "uppercase" } },
   footValue: { margin: 0, fontSize: t.sm, color: color.fg, whiteSpace: "nowrap" },
-  bar: {
-    ...bare, display: { default: "none", [media.phone]: "flex" }, justifyContent: "space-between", alignItems: "center", flex: "none",
-    height: "56px", paddingInline: space.s4, backgroundColor: color.solid, color: color.onSolid, fontSize: t.lg, fontWeight: t.w600,
-  },
-
-  results: { display: "flex", flexDirection: "column", minWidth: 0, minHeight: 0, backgroundColor: color.panel, borderRadius: { default: shape.radiusLg, [media.phone]: 0 }, boxShadow: { default: depth.pane, [media.phone]: null }, overflow: "hidden" },
+  bar: { ...bare, display: { default: "none", [media.phone]: "flex" }, justifyContent: "space-between", alignItems: "center", flex: "none", height: "56px", paddingInline: space.s4, backgroundColor: color.solid, color: color.onSolid, fontSize: t.lg, fontWeight: t.w600 },
   strip: { display: { default: "flex", [media.phone]: "none" }, margin: 0, flex: "none", ...hair },
-  stat: {
-    paddingBlock: space.s3, paddingInline: space.s6, minWidth: "150px",
-  },
+  stat: { paddingBlock: space.s3, paddingInline: space.s6, minWidth: "150px" },
   statValue: { margin: 0, fontSize: t.xl, fontWeight: t.w600, fontVariantNumeric: "tabular-nums", color: color.fg },
   estimate: { marginBlock: 0, marginLeft: "auto", alignSelf: "center", paddingInline: space.s6, fontSize: t.sm, color: color.fg3 },
-  better: { color: color.better },
-  typical: { color: color.typical },
-  betterBg: { backgroundColor: color.better },
-  typicalBg: { backgroundColor: color.typical },
-  plainBg: { backgroundColor: color.fg3 },
-  tabs: {
-    display: "flex", gap: "2px", flex: "none", overflowX: "auto", scrollbarWidth: "none",
-    paddingInline: { default: space.s5, [media.phone]: space.s3 }, paddingBlock: space.s2, ...hair,
-  },
-  tab: {
-    ...bare, position: "relative", paddingBlock: "5px", paddingInline: "11px", borderRadius: shape.round, cornerShape: "round", whiteSpace: "nowrap", fontSize: t.md,
-    color: { default: color.fg3, ":hover": color.fg2 }, backgroundColor: hover,
-  },
-  tabOn: {
-    color: { default: color.fg, ":hover": color.fg },
-    backgroundColor: { default: color.select, ":hover": color.select }, boxShadow: depth.lift,
-  },
+  better: { color: color.better }, typical: { color: color.typical },
+  betterBg: { backgroundColor: color.better }, typicalBg: { backgroundColor: color.typical }, plainBg: { backgroundColor: color.fg3 },
+  tabs: { display: "flex", gap: "2px", flex: "none", overflowX: "auto", scrollbarWidth: "none", paddingInline: { default: space.s5, [media.phone]: space.s3 }, paddingBlock: space.s2, ...hair },
+  tab: { ...bare, position: "relative", paddingBlock: "5px", paddingInline: "11px", borderRadius: shape.round, cornerShape: "round", whiteSpace: "nowrap", fontSize: t.md, color: { default: color.fg3, ":hover": color.fg2 }, backgroundColor: hover },
+  tabOn: { color: { default: color.fg, ":hover": color.fg }, backgroundColor: { default: color.select, ":hover": color.select }, boxShadow: depth.lift },
   tableWrap: { flex: 1, overflowY: "auto", minHeight: 0 },
   table: { width: "100%", borderCollapse: "collapse", fontSize: t.md, tableLayout: "fixed", display: { default: null, [media.phone]: "block" } },
-  thead: { display: { default: null, [media.phone]: "none" } },
-  colgroup: { display: { default: null, [media.phone]: "none" } },
-  tbody: { display: { default: null, [media.phone]: "block" } },
-  groupTr: { display: { default: null, [media.phone]: "block" } },
   cProgram: { width: { default: "20%", [media.phone]: "auto" } },
   cWhat: { width: { default: "21%", [media.phone]: "0" } },
   cWhy: { width: { default: "30%", [media.phone]: "0" } },
   cStatus: { width: { default: "11%", [media.phone]: "0" } },
   cApply: { width: { default: "18%", [media.phone]: "132px" } },
-  th: {
-    position: "sticky", top: 0, zIndex: 1, backgroundColor: color.panel, textAlign: "left", paddingBlock: space.s2, paddingInline: space.s3, "::first-letter": { textTransform: "uppercase" } ,
-    fontSize: t.xs, fontWeight: t.w500, color: color.fg3, whiteSpace: "nowrap", ...hair,
-  },
+  th: { position: "sticky", top: 0, zIndex: 1, backgroundColor: color.panel, textAlign: "left", paddingBlock: space.s2, paddingInline: space.s3, "::first-letter": { textTransform: "uppercase" }, fontSize: t.xs, fontWeight: t.w500, color: color.fg3, whiteSpace: "nowrap", ...hair },
   first: { paddingLeft: { default: space.s6, [media.phone]: space.s4 } },
   last: { paddingRight: { default: space.s6, [media.phone]: space.s4 } },
   right: { textAlign: "right" },
   groupCell: { padding: 0, backgroundColor: color.panel, display: { default: null, [media.phone]: "block" }, ...hair },
-  groupBtn: {
-    ...bare, display: "flex", alignItems: "center", gap: space.s2, width: "100%", height: "32px",
-    paddingInline: { default: space.s6, [media.phone]: space.s4 }, color: color.fg3,
-    fontSize: t.xs, fontWeight: t.w500, "::first-letter": { textTransform: "uppercase" },
-  },
+  groupBtn: { ...bare, display: "flex", alignItems: "center", gap: space.s2, width: "100%", height: "32px", paddingInline: { default: space.s6, [media.phone]: space.s4 }, color: color.fg3, fontSize: t.xs, fontWeight: t.w500, "::first-letter": { textTransform: "uppercase" } },
   dot: { width: "8px", height: "8px", flex: "none" },
-  tr: {
-    backgroundColor: hover,
-    display: { default: null, [media.phone]: "grid" }, gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "center", ...hair,
-  },
-  // Cells wrap instead of cutting words off: on a 1280-wide screen the table is narrow, and "Tax refund
-  // for working peo…" or a clipped apply link reads as broken.
-  td: { height: { default: "40px", [media.phone]: "auto" }, paddingBlock: { default: space.s1, [media.phone]: space.s3 }, paddingInline: space.s3,
-    borderBottomWidth: { default: layout.hairline, [media.phone]: 0 }, borderBottomStyle: "solid", borderBottomColor: color.rule, whiteSpace: "normal", overflowWrap: "break-word", color: color.fg },
+  tr: { backgroundColor: hover, display: { default: null, [media.phone]: "grid" }, gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "center", ...hair },
+  td: { height: { default: "40px", [media.phone]: "auto" }, paddingBlock: { default: space.s1, [media.phone]: space.s3 }, paddingInline: space.s3, borderBottomWidth: { default: layout.hairline, [media.phone]: 0 }, borderBottomStyle: "solid", borderBottomColor: color.rule, whiteSpace: "normal", overflowWrap: "break-word", color: color.fg },
   name: { fontWeight: t.w500, fontSize: { default: t.md, [media.phone]: t.lg } },
   sub: { fontSize: t.sm, color: color.fg3, marginTop: space.s0 },
   why: { color: color.fg2, fontVariantNumeric: "tabular-nums" },

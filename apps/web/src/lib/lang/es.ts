@@ -2,7 +2,7 @@
 // ADR 0037's Spanish table (renta, queja, desalojo, dueño, barrio, cuadra, metro) and the words New
 // Yorkers type for the same things (alquiler, casero, violación, tren, subway). Patterns run over
 // the normalized search: lower case, no accents, no ¿ or ¡, padded with spaces.
-import type { Phrasebook, Rule } from "./phrasebook";
+import type { Phrasebook, Rule } from "./index";
 
 const r = (re: string, to: string): Rule => [new RegExp(` ${re} `, "g"), to];
 

@@ -10,6 +10,7 @@
 //
 // Thresholds are Google's "good" lines (LCP 2.5 s, INP 200 ms, CLS 0.1). This reports; it fails nothing.
 import { chromium, type Page } from "@playwright/test";
+import { appendSummary, median, openThrottledPhone, PHONE } from "./lib";
 
 const origin = (process.argv[2] ?? "").replace(/\/$/, "");
 const arg = (k: string) => {
@@ -22,11 +23,6 @@ if (!/^https?:\/\//.test(origin)) {
   console.log("usage: bun scripts/perf/phone.ts <origin> [--runs N] [--only name]");
   process.exit(2);
 }
-
-/** Lighthouse's mobile profile: Moto G Power, slow 4G, 4x CPU. */
-const PHONE = { width: 412, height: 823, dpr: 1.75, cpu: 4, rttMs: 150, downKbps: 1638.4, upKbps: 750 };
-const UA =
-  "Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36 Chrome-Lighthouse PierInternal";
 
 interface Probe {
   ttfb: number;
@@ -268,23 +264,7 @@ const PAGES: { name: string; path: string; act: (p: Page) => Promise<void> }[] =
 async function measure(path: string, act: (p: Page) => Promise<void>, shot?: string): Promise<Probe> {
   const browser = await chromium.launch({ args: ["--disable-dev-shm-usage"] });
   try {
-    const ctx = await browser.newContext({
-      viewport: { width: PHONE.width, height: PHONE.height },
-      deviceScaleFactor: PHONE.dpr,
-      isMobile: true,
-      hasTouch: true,
-      userAgent: UA,
-    });
-    const p = await ctx.newPage();
-    const cdp = await ctx.newCDPSession(p);
-    await cdp.send("Emulation.setCPUThrottlingRate", { rate: PHONE.cpu });
-    await cdp.send("Network.enable");
-    await cdp.send("Network.emulateNetworkConditions", {
-      offline: false,
-      latency: PHONE.rttMs,
-      downloadThroughput: (PHONE.downKbps * 1024) / 8,
-      uploadThroughput: (PHONE.upKbps * 1024) / 8,
-    });
+    const { page: p } = await openThrottledPhone(browser);
     await p.addInitScript(OBSERVE);
     console.log(`  opening ${path}`);
     await p.goto(origin + path, { waitUntil: "load", timeout: 90_000 });
@@ -299,7 +279,6 @@ async function measure(path: string, act: (p: Page) => Promise<void>, shot?: str
   }
 }
 
-const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!;
 const out = process.env.PHONE_OUT ?? ".";
 const rows: string[] = [];
 const notes: string[] = [];
@@ -367,12 +346,5 @@ const table = [
 ].join("\n");
 console.log(table);
 await Bun.write(`${out}/phone.json`, JSON.stringify(all, null, 1));
-const summary = process.env.GITHUB_STEP_SUMMARY;
-if (summary)
-  await Bun.write(
-    summary,
-    `${await Bun.file(summary)
-      .text()
-      .catch(() => "")}\n### Phone vitals\n\n${table}\n`,
-  );
+await appendSummary("Phone vitals", table);
 process.exit(0); // a dropped run can leave a browser open

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { polarityOf, dirWeight } from "../src/standouts/relevance";
+import { polarityOf, dirWeight } from "../src/standouts/scan";
 import { pctOf, robustZ, scanLevel, type MeasureIn, type Place } from "../src/standouts/scan";
 
 // A seeded generator, so the null run is the same every time.

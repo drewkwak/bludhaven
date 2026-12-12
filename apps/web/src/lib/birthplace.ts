@@ -43,11 +43,7 @@ export interface BirthplaceSet {
  * beside people words (BIRTH_RE), never alone.
  */
 export const COUNTRIES: readonly { key: string; iso: string; re: RegExp }[] = [
-  {
-    key: "dominican-republic",
-    iso: "DO",
-    re: /\b(dominican(s| republic)?|dominican[oa]s?|rep[uú]blica dominicana|quisqueyan[oa]s?)\b/i,
-  },
+  { key: "dominican-republic", iso: "DO", re: /\b(dominican(s| republic)?|dominican[oa]s?|rep[uú]blica dominicana|quisqueyan[oa]s?)\b/i },
   { key: "china", iso: "CN", re: /\b(china|chinese|chin[oa]s?)\b/i },
   { key: "jamaica", iso: "JM", re: /\b(jamaica|jamaicans?|jamaiquin[oa]s?)\b/i },
   { key: "mexico", iso: "MX", re: /\b(mexico|méxico|mexicans?|mexican[oa]s?)\b/i },
@@ -55,11 +51,7 @@ export const COUNTRIES: readonly { key: string; iso: string; re: RegExp }[] = [
   { key: "ecuador", iso: "EC", re: /\b(ecuador|ecuadorians?|ecuadoreans?|ecuatorian[oa]s?)\b/i },
   { key: "bangladesh", iso: "BD", re: /\b(bangladesh|bangladeshis?|bengalis?|banglades[ií]e?s?|bangladeshíes)\b/i },
   { key: "haiti", iso: "HT", re: /\b(haiti|haití|haitians?|haitian[oa]s?)\b/i },
-  {
-    key: "trinidad-and-tobago",
-    iso: "TT",
-    re: /\b(trinidad( and| y) tobago|trinidad|trinidadians?|trinis?|trinitenses?)\b/i,
-  },
+  { key: "trinidad-and-tobago", iso: "TT", re: /\b(trinidad( and| y) tobago|trinidad|trinidadians?|trinis?|trinitenses?)\b/i },
   { key: "india", iso: "IN", re: /\b(india|indians?|indi[oa]s de la india|hind[uú]es)\b/i },
   { key: "russia", iso: "RU", re: /\b(russia|rusia|russians?|rus[oa]s?)\b/i },
   { key: "colombia", iso: "CO", re: /\b(colombia|colombians?|colombian[oa]s?)\b/i },
@@ -82,11 +74,7 @@ export const COUNTRIES: readonly { key: string; iso: string; re: RegExp }[] = [
   { key: "yemen", iso: "YE", re: /\b(yemen|yemenis?|yemen[ií]e?s?)\b/i },
   { key: "israel", iso: "IL", re: /\b(israel|israelis?|israel[ií]e?s?)\b/i },
   { key: "ireland", iso: "IE", re: /\b(ireland|irlanda|irish|irlandes[ae]s?|irlandés)\b/i },
-  {
-    key: "united-kingdom",
-    iso: "GB",
-    re: /\b(united kingdom|uk|britain|reino unido|british|brits?|brit[aá]nic[oa]s?|england|english)\b/i,
-  },
+  { key: "united-kingdom", iso: "GB", re: /\b(united kingdom|uk|britain|reino unido|british|brits?|brit[aá]nic[oa]s?|england|english)\b/i },
   { key: "germany", iso: "DE", re: /\b(germany|alemania|germans?|aleman(es|as?)|alemán)\b/i },
   { key: "france", iso: "FR", re: /\b(france|francia|french|frances[ae]s|francés)\b/i },
   { key: "greece", iso: "GR", re: /\b(greece|grecia|greeks?|grieg[oa]s?)\b/i },
@@ -103,11 +91,7 @@ export const COUNTRIES: readonly { key: string; iso: string; re: RegExp }[] = [
   { key: "cuba", iso: "CU", re: /\b(cuba|cubans?|cuban[oa]s?)\b/i },
   { key: "barbados", iso: "BB", re: /\b(barbados|barbadians?|bajans?|barbadens[ea]s?)\b/i },
   { key: "grenada", iso: "GD", re: /\b(grenada|grenadians?|granadin[oa]s?)\b/i },
-  {
-    key: "st-vincent-and-the-grenadines",
-    iso: "VC",
-    re: /\b(st\.? vincent|saint vincent|vincentians?|san vicente)\b/i,
-  },
+  { key: "st-vincent-and-the-grenadines", iso: "VC", re: /\b(st\.? vincent|saint vincent|vincentians?|san vicente)\b/i },
   { key: "brazil", iso: "BR", re: /\b(brazil|brasil|brazilians?|brasileñ[oa]s?)\b/i },
   { key: "argentina", iso: "AR", re: /\b(argentina|argentinians?|argentines?|argentin[oa]s?)\b/i },
   { key: "chile", iso: "CL", re: /\b(chile|chileans?|chilen[oa]s?)\b/i },

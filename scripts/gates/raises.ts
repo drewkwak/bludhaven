@@ -7,10 +7,17 @@ export type Budget = { js: number; css: number; font: number; total: number };
 export type Budgets = { routes: Record<string, Budget>; lazyChunk: number };
 export type Raise = { reason?: string; routes?: Record<string, Partial<Budget>>; lazyChunk?: number };
 
+export const MAX_RAISES = 5;
+
 const KEYS = ["js", "css", "font", "total"] as const;
+const round1 = (n: number) => Math.round(n * 10) / 10;
 
 /** The base with every raise added. A raise for a route the base lacks is an error. */
 export function withRaises(base: Budgets, raises: [string, Raise][]): Budgets {
+  if (raises.length > MAX_RAISES)
+    throw new Error(
+      `budget-raises has ${raises.length} files (max ${MAX_RAISES}); fold them into budgets.json and delete them`,
+    );
   const routes = Object.fromEntries(Object.entries(base.routes).map(([r, b]) => [r, { ...b }]));
   let lazyChunk = base.lazyChunk;
   for (const [file, x] of raises) {
@@ -18,9 +25,9 @@ export function withRaises(base: Budgets, raises: [string, Raise][]): Budgets {
     for (const [r, add] of Object.entries(x.routes ?? {})) {
       const b = routes[r];
       if (!b) throw new Error(`${file}: ${r} is not a route in budgets.json`);
-      for (const k of KEYS) b[k] += add[k] ?? 0;
+      for (const k of KEYS) b[k] = round1(b[k] + (add[k] ?? 0));
     }
-    lazyChunk += x.lazyChunk ?? 0;
+    lazyChunk = round1(lazyChunk + (x.lazyChunk ?? 0));
   }
   return { routes, lazyChunk };
 }

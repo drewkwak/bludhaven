@@ -40,9 +40,9 @@ jobs:
     env: { SEED: "${{ github.run_id }}" }
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get install -y -qq jq >/dev/null
-      - uses: oven-sh/setup-bun@v2
-        with: { bun-version: 1.3.8 }
+        with: { fetch-depth: 1 }
+      - uses: ./.github/actions/setup
+        with: { install: "false" }
       - name: Find the origins
         id: o
         env:

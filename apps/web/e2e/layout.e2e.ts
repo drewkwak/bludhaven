@@ -68,56 +68,46 @@ for (const size of SIZES) {
     test.describe(`${size.width}×${size.height}, ${state.name}`, () => {
       test.use({ viewport: size });
 
-      test("the map footer keeps Flat/3D on screen and nothing in it overlaps", async ({
+      test("top bar, side panel and map footer fit without clipping or overlap", async ({
         page,
       }) => {
         await open(page, state.path);
-        await mapReady(page);
-        const row = strip(page);
-        const view = page.getByRole("group", { name: "View", exact: true });
-        await expect(view).toBeInViewport({ ratio: 1 });
-        const [rb, vb] = [await row.boundingBox(), await view.boundingBox()];
-        expect(vb!.x + vb!.width).toBeLessThanOrEqual(rb!.x + rb!.width + 0.5);
-        expect(vb!.x).toBeGreaterThanOrEqual(rb!.x - 0.5);
-        expect(await rowProblems(row)).toEqual([]);
-      });
 
-      test("the top bar fits, and no chip in it is cut off", async ({
-        page,
-      }) => {
-        await open(page, state.path);
-        const top = page.getByRole("banner").first();
-        await expect(top).toBeInViewport();
-        const tb = await top.boundingBox();
-        expect(tb!.x + tb!.width).toBeLessThanOrEqual(size.width + 0.5);
-        expect(await rowProblems(top)).toEqual([]);
-        expect(await clipped(top)).toEqual([]);
-      });
+        await test.step("the top bar fits, and no chip in it is cut off", async () => {
+          const top = page.getByRole("banner").first();
+          await expect(top).toBeInViewport();
+          const tb = await top.boundingBox();
+          expect(tb!.x + tb!.width).toBeLessThanOrEqual(size.width + 0.5);
+          expect(await rowProblems(top)).toEqual([]);
+          expect(await clipped(top)).toEqual([]);
+        });
 
-      test("the side panel fits", async ({ page }) => {
-        await open(page, state.path);
-        const side = page.getByRole("complementary", { name: "Dossier" });
-        await expect(side).toBeVisible();
-        // Wait for the dossier itself, not its loading skeleton.
-        await expect(side).toContainText(state.path === "/?explore=1" ? "New York City" : "Census tract 269");
-        const sb = await side.boundingBox();
-        expect(sb!.x + sb!.width).toBeLessThanOrEqual(size.width + 0.5);
-        expect(sb!.y + sb!.height).toBeLessThanOrEqual(size.height + 0.5);
-        expect(await clipped(side)).toEqual([]);
-        // No screenshot here: the dossier's words change with the data, and the place pages already
-        // compare them. The checks above are what keep the panel inside the window.
-      });
-
-      test("no side panel scrolls sideways", async ({ page }) => {
-        await open(page, state.path);
-        const side = page.getByRole("complementary", { name: "Dossier" });
-        await expect(side).toContainText(state.path === "/?explore=1" ? "New York City" : "Census tract 269");
-        for (const panel of [side]) {
-          if (!(await panel.isVisible())) continue;
+        await test.step("the side panel fits and does not scroll sideways", async () => {
+          const side = page.getByRole("complementary", { name: "Dossier" });
+          await expect(side).toBeVisible();
+          // Wait for the dossier itself, not its loading skeleton.
+          await expect(side).toContainText(state.path === "/?explore=1" ? "New York City" : "Census tract 269");
+          const sb = await side.boundingBox();
+          expect(sb!.x + sb!.width).toBeLessThanOrEqual(size.width + 0.5);
+          expect(sb!.y + sb!.height).toBeLessThanOrEqual(size.height + 0.5);
+          expect(await clipped(side)).toEqual([]);
           // scrollWidth counts content past the edge even where the panel hides it.
-          const [sw, cw] = await panel.evaluate((el) => [el.scrollWidth, el.clientWidth]);
+          const [sw, cw] = await side.evaluate((el) => [el.scrollWidth, el.clientWidth]);
           expect(sw, "content wider than the panel").toBeLessThanOrEqual(cw + 1);
-        }
+          // No screenshot here: the dossier's words change with the data, and the place pages already
+          // compare them. The checks above are what keep the panel inside the window.
+        });
+
+        await test.step("the map footer keeps Flat/3D on screen and nothing in it overlaps", async () => {
+          await mapReady(page);
+          const row = strip(page);
+          const view = page.getByRole("group", { name: "View", exact: true });
+          await expect(view).toBeInViewport({ ratio: 1 });
+          const [rb, vb] = [await row.boundingBox(), await view.boundingBox()];
+          expect(vb!.x + vb!.width).toBeLessThanOrEqual(rb!.x + rb!.width + 0.5);
+          expect(vb!.x).toBeGreaterThanOrEqual(rb!.x - 0.5);
+          expect(await rowProblems(row)).toEqual([]);
+        });
       });
     });
   }

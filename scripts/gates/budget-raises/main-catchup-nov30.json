@@ -1,7 +1,0 @@
-{
-  "reason": "Main went over after several PRs landed at once (Nov 30 03:50Z: / JS 255.2/255, total 288.9/288; /b total 189.1/189). A catch-up so unrelated PRs aren't blocked; the real cut (lazy-loading cameras, 3D, layers and Ask out of /) follows.",
-  "routes": {
-    "/": { "js": 1, "total": 2 },
-    "/b/$bbl": { "total": 1 }
-  }
-}

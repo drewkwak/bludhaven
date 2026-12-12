@@ -1,9 +1,4 @@
-// The panel beside the street cleaning map (ADR 0033). It leads with one answer: how long a car can
-// stay on the curb picked on the map, or else on the curb nearby that lasts longest, with the other
-// side of that block. Under it, today across the city (cleaning on or suspended, the next day off),
-// the spot (location, address or a corner like "1st Ave & E 17th St"), and the curbs around it
-// grouped by move-by time, longest first. Picking one lights its curb on the map. The search box's
-// question ("is my car ok near Stuyvesant Town") arrives as `q` and is looked up once.
+// Panel beside the street cleaning map (ADR 0033): picked/nearest block, city status, and spot finder.
 import { useEffect, useRef, useState } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { part, useGlide } from "@bludhaven/ui";
@@ -12,98 +7,47 @@ import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { AspSide } from "@bludhaven/schema/asp";
-import {
-  addDays,
-  aspVerdict,
-  clock,
-  daysOff,
-  dayWord,
-  metresTo,
-  rulesText,
-  sideWord,
-  streetName,
-  ASP_DOT_URL,
-  type AspVerdict,
-  type AspWindow,
-  type NyTime,
-} from "../../lib/asp";
+import { addDays, aspVerdict, clock, daysOff, dayWord, metresTo, rulesText, sideWord, streetName, ASP_DOT_URL, type AspVerdict, type AspWindow, type NyTime } from "../../lib/asp";
 import { m as msg } from "../../paraglide/messages.js";
 import { curbStateUntil, horizons } from "../../lib/curbs";
 import { parkPlace } from "../../lib/parkPlace";
 import { localHref } from "../../lib/i18n";
 import type { Boot } from "../../lib/boot";
 import { findSpot, type Spot } from "./load";
-import { useNyNow } from "./now";
-import { pickCurb, setCurbView, useCurbView } from "./store";
+import { cap, locateUser, pickCurb, setCurbView, useCurbView, useNyNow } from "./store";
 
-/** How far from the map's middle a curb counts as the block there, metres. */
 const NEAR_M = 200;
-/** A day off this far ahead or nearer is named. */
 const OFF_DAYS = 62;
+const OPP: Record<string, string> = { N: "S", S: "N", E: "W", W: "E" };
+const SKELETON = ["a", "b", "c"] as const;
 
-const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1);
-
-export default function ParkPanel({
-  boot,
-  q,
-  at,
-  onGo,
-}: {
-  boot: Boot;
-  /** The question typed in the search box, if any. */
-  q?: string;
-  /** The map's center, once it's close enough to show curbs. */
-  at?: [number, number];
-  onGo: (lon: number, lat: number) => void;
-}) {
+export default function ParkPanel({ boot, q, at, onGo }: { boot: Boot; q?: string; at?: [number, number]; onGo: (lon: number, lat: number) => void }) {
   const v = useCurbView();
   const now = useNyNow();
   const glide = useGlide("li");
-  const first = q
-    ? (parkPlace(q) ?? (/^\s*(alternate|street|asp|parking|park|is|can|where|my|the)\b/i.test(q) ? "" : q))
-    : "";
+  const first = q ? (parkPlace(q) ?? (/^\s*(alternate|street|asp|parking|park|is|can|where|my|the)\b/i.test(q) ? "" : q)) : "";
   const [text, setText] = useState(first);
   const [note, setNote] = useState<string | null>(null);
   const [place, setPlace] = useState<string | null>(null);
   const [which, setWhich] = useState<Spot[]>([]);
   const [busy, setBusy] = useState(false);
-  const go = (s: Spot) => {
-    setWhich([]);
-    setNote(null);
-    setPlace(s.label);
-    onGo(s.lon, s.lat);
-  };
+
+  const go = (s: Spot) => { setWhich([]); setNote(null); setPlace(s.label); onGo(s.lon, s.lat); };
   const find = async (raw: string) => {
     const typed = raw.trim();
     if (!typed) return;
-    setBusy(true);
-    setNote(null);
-    setWhich([]);
+    setBusy(true); setNote(null); setWhich([]);
     const f = await findSpot(boot, typed);
     setBusy(false);
     if ("spot" in f) return go(f.spot);
-    if ("which" in f) {
-      setWhich(f.which);
-      return setNote(msg.side_park_many_boros({ place: typed }));
-    }
-    if ("street" in f) return setNote(msg.side_park_which_part({ place: typed }));
-    setNote(msg.side_park_not_found({ place: typed }));
+    if ("which" in f) { setWhich(f.which); return setNote(msg.side_park_many_boros({ place: typed })); }
+    setNote("street" in f ? msg.side_park_which_part({ place: typed }) : msg.side_park_not_found({ place: typed }));
   };
-  const locate = () => {
-    if (!("geolocation" in navigator)) return setNote(msg.side_park_no_geo());
-    setNote(msg.side_park_finding_you());
-    navigator.geolocation.getCurrentPosition(
-      (p) => go({ lon: p.coords.longitude, lat: p.coords.latitude, label: msg.side_park_you() }),
-      () => setNote(msg.side_park_geo_denied()),
-      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 30_000 },
-    );
-  };
-  // While the panel is open it carries the picked curb's answer; the map's own card stays away.
+
   useEffect(() => {
     setCurbView({ panel: true });
     return () => setCurbView({ panel: false });
   }, []);
-  // The place in the question typed in the search box, looked up once.
   const asked = useRef(false);
   useEffect(() => {
     if (asked.current || !first) return;
@@ -111,12 +55,12 @@ export default function ParkPanel({
     void find(first);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [first]);
+
   const near = !!at && !v.far;
-  // The colors follow the map's, which follow its time buttons.
   const until = now ? (horizons(now).find((h) => h.id === v.horizon)?.at ?? now) : null;
-  // One block: the curb picked on the map, else the one nearest the map's middle, and the other side of it.
   const base = v.picked ?? (near ? nearest(v.sides, at[0], at[1]) : null);
   const pair = base ? sidesOf(base, v.sides) : [];
+
   return (
     <section aria-label={msg.side_park_title()} {...stylex.props(p.panel)}>
       {!near ? (
@@ -126,11 +70,8 @@ export default function ParkPanel({
           <p {...stylex.props(p.note)}>{msg.side_park_zoom_in()}</p>
         </div>
       ) : v.loading || !now ? (
-        // The answer's final shape, filling in.
         <div aria-hidden="true" {...stylex.props(p.head)}>
-          {SKELETON.map((w) => (
-            <span key={w} {...stylex.props(p.skel, SKEL_W[w])} />
-          ))}
+          {SKELETON.map((w) => <span key={w} {...stylex.props(p.skel, SKEL_W[w])} />)}
         </div>
       ) : !base ? (
         <div {...stylex.props(p.head)}>
@@ -140,36 +81,21 @@ export default function ParkPanel({
         </div>
       ) : (
         <div {...stylex.props(p.head)}>
-          <span {...stylex.props(p.kicker)}>
-            {place && !v.picked ? msg.side_park_near({ place }) : msg.side_park_this_block()}
-          </span>
+          <span {...stylex.props(p.kicker)}>{place && !v.picked ? msg.side_park_near({ place }) : msg.side_park_this_block()}</span>
           <h2 {...stylex.props(p.big)}>{streetName(base[2])}</h2>
           <p {...stylex.props(p.note)}>{msg.side_park_between({ from: streetName(base[3]), to: streetName(base[4]) })}</p>
           <ul {...glide.on} {...stylex.props(part.rows, p.list, glide.box)}>
             {glide.layer}
-            {pair.map(([sd, side]) => (
-              <Side key={sd} sd={sd} side={side} now={now} until={until ?? now} on={!!side && v.picked === side} />
-            ))}
+            {pair.map(([sd, side]) => <Side key={sd} sd={sd} side={side} now={now} until={until ?? now} on={!!side && v.picked === side} />)}
           </ul>
           <p {...stylex.props(p.hint)}>{msg.side_park_drag()}</p>
         </div>
       )}
       {now ? <Today now={now} withCity={near} /> : null}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void find(text);
-        }}
-        {...stylex.props(p.form)}
-      >
+      <form onSubmit={(e) => { e.preventDefault(); void find(text); }} {...stylex.props(p.form)}>
         <input
-          id="park-q"
-          aria-label={msg.side_park_input()}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder={msg.side_park_input_hint()}
-          autoComplete="off"
-          enterKeyHint="search"
+          id="park-q" aria-label={msg.side_park_input()} value={text} onChange={(e) => setText(e.target.value)}
+          placeholder={msg.side_park_input_hint()} autoComplete="off" enterKeyHint="search"
           {...stylex.props(part.input, p.input)}
         />
         <button type="submit" disabled={busy || !text.trim()} {...stylex.props(part.btn, part.raised, p.button)}>
@@ -177,9 +103,8 @@ export default function ParkPanel({
         </button>
         <button
           type="button"
-          onClick={locate}
-          aria-label={msg.side_park_use_location()}
-          title={msg.side_park_use_location()}
+          onClick={() => locateUser(setNote, (lon, lat) => go({ lon, lat, label: msg.side_park_you() }))}
+          aria-label={msg.side_park_use_location()} title={msg.side_park_use_location()}
           {...stylex.props(part.btn, part.raised, p.button, p.iconButton)}
         >
           <svg aria-hidden="true" viewBox="0 0 16 16" {...stylex.props(p.icon)}>
@@ -189,85 +114,48 @@ export default function ParkPanel({
           </svg>
         </button>
       </form>
-      {note ? (
-        <p role="status" {...stylex.props(p.note)}>
-          {note}
-        </p>
-      ) : null}
+      {note ? <p role="status" {...stylex.props(p.note)}>{note}</p> : null}
       {which.length ? (
         <div {...stylex.props(p.which)}>
-          {which.map((s) => (
-            <button key={s.label} type="button" onClick={() => go(s)} {...stylex.props(part.btn, part.raised)}>
-              {s.label}
-            </button>
-          ))}
+          {which.map((s) => <button key={s.label} type="button" onClick={() => go(s)} {...stylex.props(part.btn, part.raised)}>{s.label}</button>)}
         </div>
       ) : null}
     </section>
   );
 }
 
-const SKELETON = ["a", "b", "c"] as const;
-
-/** Today across the city in a few words. */
 function cityWords(now: NyTime): string {
   const off = daysOff(now.day, 1)[0];
   return off ? msg.side_park_off_today({ name: off.name }) : now.dow === 0 ? msg.side_park_sunday() : msg.side_park_on_today();
 }
 
-/** "Monday 9 AM", "midnight tonight": when a window starts, said the way a driver would. */
 function whenWords(w: AspWindow, now: NyTime): string {
   if (w.start === 0) {
-    // A window from midnight ends the night before: "midnight tonight", not "tomorrow midnight".
     const eve = addDays(w.day, -1);
     return eve === now.day ? msg.side_park_when_tonight() : msg.side_park_when_night({ day: dayWord(eve, now.day) });
   }
   return msg.side_park_at({ day: dayWord(w.day, now.day), time: clock(w.start) });
 }
 
-/** "Fine until Monday 9 AM", "Move now · cleaning till 10:30 AM", "Fine for 2+ weeks". */
 function stayWords(v: AspVerdict, now: NyTime): string {
   if (v.kind === "move") return msg.side_park_move_by({ time: clock(v.until.end) });
   return v.next ? msg.side_park_fine_until({ when: whenWords(v.next, now) }) : msg.side_park_two_weeks();
 }
 
-/** The other side of a curb's block, if it has a cleaning sign. */
-function across(side: AspSide, sides: readonly AspSide[]): AspSide | null {
-  const opp: Record<string, string> = { N: "S", S: "N", E: "W", W: "E" };
-  const want = opp[side[5]];
-  const k = [side[3], side[4]].sort().join("|");
-  if (!want) return null;
-  return sides.find((s) => s[1] === side[1] && s[2] === side[2] && s[5] === want && [s[3], s[4]].sort().join("|") === k) ?? null;
-}
-
-/** Today across the city: cleaning on or suspended, the next day off, and DOT for snow. */
 function Today({ now, withCity }: { now: NyTime; withCity: boolean }) {
   const off = daysOff(now.day, OFF_DAYS);
   const today = off[0]?.day === now.day ? off[0] : null;
   const next = off.find((d) => d.day !== now.day);
   return (
     <div {...stylex.props(p.today)}>
-      {withCity ? (
-        <span {...stylex.props(p.status)}>
-          <i aria-hidden="true" {...stylex.props(p.dot, today ? p.dotGood : p.dotTypical)} />
-          {cityWords(now)}
-        </span>
-      ) : null}
+      {withCity ? <span {...stylex.props(p.status)}><i aria-hidden="true" {...stylex.props(p.dot, today ? p.dotGood : p.dotTypical)} />{cityWords(now)}</span> : null}
       {today?.meters ? <span {...stylex.props(p.status)}>{msg.side_park_meters_off()}</span> : null}
-      {next ? (
-        <span {...stylex.props(p.status)}>
-          <i aria-hidden="true" {...stylex.props(p.dot, p.dotGood)} />
-          {msg.side_park_next_off({ day: dayWord(next.day, now.day), name: next.name })}
-        </span>
-      ) : null}
-      <a href={localHref(ASP_DOT_URL)} rel="noopener" target="_blank" {...stylex.props(part.btn, part.quiet)}>
-        {msg.side_park_emergency()}
-      </a>
+      {next ? <span {...stylex.props(p.status)}><i aria-hidden="true" {...stylex.props(p.dot, p.dotGood)} />{msg.side_park_next_off({ day: dayWord(next.day, now.day), name: next.name })}</span> : null}
+      <a href={localHref(ASP_DOT_URL)} rel="noopener" target="_blank" {...stylex.props(part.btn, part.quiet)}>{msg.side_park_emergency()}</a>
     </div>
   );
 }
 
-/** The curb nearest a point. */
 function nearest(sides: readonly AspSide[], lon: number, lat: number): AspSide | null {
   let best: AspSide | null = null;
   let bm = NEAR_M;
@@ -278,25 +166,24 @@ function nearest(sides: readonly AspSide[], lon: number, lat: number): AspSide |
   return best;
 }
 
-/** Both sides of a curb's block, north before south and east before west, with null where no sign is. */
 function sidesOf(side: AspSide, sides: readonly AspSide[]): [string, AspSide | null][] {
-  const other = across(side, sides);
-  const opp: Record<string, string> = { N: "S", S: "N", E: "W", W: "E" };
-  const os = opp[side[5]];
+  const os = OPP[side[5]];
+  const k = [side[3], side[4]].sort().join("|");
+  const other = os ? (sides.find((s) => s[1] === side[1] && s[2] === side[2] && s[5] === os && [s[3], s[4]].sort().join("|") === k) ?? null) : null;
   const both: [string, AspSide | null][] = os ? [[side[5], side], [os, other]] : [[side[5], side]];
   return both.sort((a, b) => "NSEW".indexOf(a[0]) - "NSEW".indexOf(b[0]));
 }
 
-/** One side of the block: how long a car can stay there. */
 function Side({ sd, side, now, until, on }: { sd: string; side: AspSide | null; now: NyTime; until: NyTime; on: boolean }) {
   const name = cap(sideWord(sd));
-  if (!side)
+  if (!side) {
     return (
       <li {...stylex.props(part.row, p.side, p.sideNone)}>
         <span {...stylex.props(p.sideName)}>{name}</span>
         <span {...stylex.props(p.sideRule)}>{msg.side_park_no_sign_here()}</span>
       </li>
     );
+  }
   const v = aspVerdict(side[6], now);
   return (
     <li data-glide="">
@@ -312,30 +199,13 @@ function Side({ sd, side, now, until, on }: { sd: string; side: AspSide | null; 
 }
 
 const p = stylex.create({
-  panel: {
-    display: "flex",
-    flexDirection: "column",
-    gap: space.s4,
-    paddingBlock: space.s4,
-    paddingInline: space.s4,
-    color: color.fg,
-  },
+  panel: { display: "flex", flexDirection: "column", gap: space.s4, paddingBlock: space.s4, paddingInline: space.s4, color: color.fg },
   head: { display: "flex", flexDirection: "column", gap: space.s1 },
   kicker: { fontSize: t.sm, color: color.fg3 },
   big: { margin: 0, fontSize: t.xl, fontWeight: t.w600, letterSpacing: t.trackTitle, lineHeight: t.lhTight },
   note: { margin: 0, fontSize: t.sm, color: color.fg2, lineHeight: t.lh },
   today: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.s2 },
-  status: {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: space.s2,
-    minHeight: layout.rowCompact,
-    paddingInline: space.s3,
-    fontSize: t.sm,
-    color: color.fg2,
-    backgroundColor: color.well,
-    borderRadius: shape.radius,
-  },
+  status: { display: "inline-flex", alignItems: "center", gap: space.s2, minHeight: layout.rowCompact, paddingInline: space.s3, fontSize: t.sm, color: color.fg2, backgroundColor: color.well, borderRadius: shape.radius },
   dot: { display: "inline-block", flexShrink: 0, width: space.s2, height: space.s2, borderRadius: shape.round, cornerShape: "round" },
   dotGood: { backgroundColor: color.better },
   dotTypical: { backgroundColor: color.typical },
@@ -355,15 +225,5 @@ const p = stylex.create({
   sideWhen: { flexShrink: 0, textAlign: "end", fontSize: t.md, fontWeight: t.w600 },
   hint: { margin: 0, marginTop: space.s1, fontSize: t.sm, color: color.fg3 },
 });
-
-const SKEL_W = stylex.create({
-  a: { width: "70%" },
-  b: { width: "55%" },
-  c: { width: "62%" },
-});
-
-const TONE_FG = stylex.create({
-  0: { color: color.worse },
-  1: { color: color.typical },
-  2: { color: color.better },
-});
+const SKEL_W = stylex.create({ a: { width: "70%" }, b: { width: "55%" }, c: { width: "62%" } });
+const TONE_FG = stylex.create({ 0: { color: color.worse }, 1: { color: color.typical }, 2: { color: color.better } });

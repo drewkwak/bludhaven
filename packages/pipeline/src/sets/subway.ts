@@ -12,13 +12,13 @@
 // elevator availability, extra journey time, above-ground track length) and refuses to publish
 // when a number is far off.
 import { mkdir } from "node:fs/promises";
-import { createHash } from "node:crypto";
 import { config, paths } from "../config";
+import { getJson, sh } from "../io/fetch";
+import { num, parseCsv, round, str } from "../io/fields";
 import { log } from "../log";
+import { hash8, openStore, PUB, publishSet } from "../publish/publish";
 import { subwayAreas } from "./areas.split";
-import { hash8, openStore, publishDataset, PUB } from "../publish/publish";
-import { parseCsv, secs, type Table } from "./transit";
-import { routeLines } from "./subwayMap";
+import { secs, type Table } from "./transit";
 
 export const SUBWAY_SOURCES = {
   stations: { id: "39hk-dx4f", name: "MTA Subway Stations" },
@@ -51,18 +51,73 @@ const fromM = (x: number, y: number): [number, number] => [
 ];
 
 type Row = Record<string, unknown>;
-const s = (v: unknown): string =>
-  v == null
-    ? ""
-    : typeof v === "string"
-      ? v
-      : typeof v === "number" || typeof v === "boolean"
-        ? String(v)
-        : JSON.stringify(v);
-const n = (v: unknown) => {
-  const x = Number(s(v));
-  return s(v).trim() !== "" && Number.isFinite(x) ? x : null;
-};
+type P = [number, number];
+const s = (v: unknown): string => (v == null ? "" : str(v) || JSON.stringify(v));
+const n = num;
+
+/** Metres off the line a vertex may sit and still be dropped. */
+export const SIMPLIFY_M = 6;
+const COVER_M = 40;
+
+/** Douglas-Peucker on metre coordinates. */
+export function simplify(pts: P[], tol: number): P[] {
+  if (pts.length < 3) return pts;
+  const keep = new Uint8Array(pts.length);
+  keep[0] = keep[pts.length - 1] = 1;
+  const stack: [number, number][] = [[0, pts.length - 1]];
+  while (stack.length) {
+    const [a, b] = stack.pop()!;
+    const [x0, y0] = pts[a]!, [x1, y1] = pts[b]!;
+    const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy) || 1;
+    let best = -1, bd = tol;
+    for (let i = a + 1; i < b; i++) {
+      const [x, y] = pts[i]!;
+      const d = Math.abs(dy * x - dx * y + x1 * y0 - y1 * x0) / len;
+      if (d > bd) { bd = d; best = i; }
+    }
+    if (best > 0) { keep[best] = 1; stack.push([a, best], [best, b]); }
+  }
+  return pts.filter((_, i) => keep[i]);
+}
+
+/** Each route's weekday track as simplified lines of [lon, lat], deduplicating overlaps. */
+export function routeLines(feed: { trips: Table; shapes: Table; calendar: Table }): Record<string, P[][]> {
+  const weekday = new Set(feed.calendar.filter((c) => c.monday === "1").map((c) => c.service_id!));
+  const shapesOf = new Map<string, Set<string>>();
+  for (const t of feed.trips) {
+    if (!t.shape_id || (weekday.size && !weekday.has(t.service_id!))) continue;
+    const r = t.route_id!.replace(/^([0-9A-Z])X$/, "$1");
+    (shapesOf.get(r) ?? shapesOf.set(r, new Set()).get(r)!).add(t.shape_id);
+  }
+  const pts = new Map<string, [number, number, number][]>();
+  for (const r of feed.shapes)
+    (pts.get(r.shape_id!) ?? pts.set(r.shape_id!, []).get(r.shape_id!)!).push([Number(r.shape_pt_sequence), Number(r.shape_pt_lon), Number(r.shape_pt_lat)]);
+  const out: Record<string, P[][]> = {};
+  for (const [route, ids] of [...shapesOf].sort(([a], [b]) => a.localeCompare(b))) {
+    const lines = [...ids].map((id) => (pts.get(id) ?? []).sort((a, b) => a[0] - b[0]).map(([, lon, lat]) => toM(lon, lat))).filter((l) => l.length > 1).sort((a, b) => b.length - a.length);
+    const cell = (x: number, y: number) => `${Math.floor(x / COVER_M)}|${Math.floor(y / COVER_M)}`;
+    const drawn = new Set<string>();
+    const near = (x: number, y: number) => {
+      const cx = Math.floor(x / COVER_M), cy = Math.floor(y / COVER_M);
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) if (drawn.has(`${cx + dx}|${cy + dy}`)) return true;
+      return false;
+    };
+    const kept: P[][] = [];
+    for (const l of lines) {
+      let run: P[] = [];
+      const flush = () => { if (run.length > 1) kept.push(run); run = []; };
+      for (let i = 0; i < l.length; i++) {
+        const p = l[i]!;
+        if (near(p[0], p[1])) { if (run.length) { run.push(p); flush(); } }
+        else { if (!run.length && i > 0) run.push(l[i - 1]!); run.push(p); }
+      }
+      flush();
+      for (const p of l) drawn.add(cell(p[0], p[1]));
+    }
+    out[route] = kept.map((l) => simplify(l, SIMPLIFY_M).map(([x, y]) => fromM(x, y)));
+  }
+  return out;
+}
 
 // ---- The schedule: trains above ground, and late-night service ----------------------------------
 
@@ -418,24 +473,11 @@ export function checkTotals(t: Totals): string[] {
   return bad;
 }
 
-const round = (v: number, d: number) => Math.round(v * 10 ** d) / 10 ** d;
-
 // ---- Pulls -----------------------------------------------------------------------------------
-
-const headers = (): Record<string, string> =>
-  config.socrata.appToken ? { "X-App-Token": config.socrata.appToken } : {};
-async function getJson<T>(u: URL): Promise<T> {
-  for (let attempt = 0; ; attempt++) {
-    const res = await fetch(u, { headers: headers(), signal: AbortSignal.timeout(180_000) }).catch((e) => e as Error);
-    if (!(res instanceof Error) && res.ok) return (await res.json()) as T;
-    if (attempt >= 4) throw new Error(`${String(u).slice(0, 200)}: ${res instanceof Error ? res.message : res.status}`);
-    await Bun.sleep(3000 * 2 ** attempt);
-  }
-}
 
 /** Every row of a SoQL query on the state's portal, paged, kept under raw/subway by its query. */
 async function soql(id: string, params: Record<string, string>): Promise<{ rows: Row[]; stamp: string }> {
-  const meta = await getJson<{ rowsUpdatedAt: number }>(new URL(`${config.socrata.nysDomain}/api/views/${id}.json`));
+  const meta = await getJson<{ rowsUpdatedAt: number }>(new URL(`${config.socrata.nysDomain}/api/views/${id}.json`), { timeoutMs: 180_000 });
   const stamp = new Date(meta.rowsUpdatedAt * 1000).toISOString().slice(0, 10);
   const dir = paths.raw("subway", id);
   await mkdir(dir, { recursive: true });
@@ -447,7 +489,7 @@ async function soql(id: string, params: Record<string, string>): Promise<{ rows:
     for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
     u.searchParams.set("$limit", "50000");
     u.searchParams.set("$offset", String(offset));
-    const page = await getJson<Row[]>(u);
+    const page = await getJson<Row[]>(u, { timeoutMs: 180_000 });
     rows.push(...page);
     if (page.length < 50000) break;
   }
@@ -459,7 +501,7 @@ async function soql(id: string, params: Record<string, string>): Promise<{ rows:
 const maxOf = async (id: string, col: string) => {
   const u = new URL(`${config.socrata.nysDomain}/resource/${id}.json`);
   u.searchParams.set("$select", `max(${col}) AS m`);
-  const [r] = await getJson<{ m?: string }[]>(u);
+  const [r] = await getJson<{ m?: string }[]>(u, { timeoutMs: 180_000 });
   if (!r?.m) throw new Error(`subway: ${id} has no ${col}`);
   return r.m.slice(0, 10);
 };
@@ -477,13 +519,12 @@ async function readGtfs(): Promise<{ feed: Feed; stamp: string }> {
   const res = await fetch(config.transit.gtfsSubway, { signal: AbortSignal.timeout(300_000) });
   if (!res.ok) throw new Error(`gtfs: HTTP ${res.status}`);
   const body = new Uint8Array(await res.arrayBuffer());
-  const sha = createHash("sha256").update(body).digest("hex").slice(0, 12);
+  const sha = hash8(body);
   const out = `${dir}/${sha}`;
   if (!(await Bun.file(`${out}/shapes.txt`).exists())) {
     await mkdir(out, { recursive: true });
     await Bun.write(`${dir}/${sha}.zip`, body);
-    const p = Bun.spawn(["unzip", "-o", "-q", `${dir}/${sha}.zip`, "-d", out], { stdout: "pipe", stderr: "pipe" });
-    if ((await p.exited) !== 0) throw new Error(`gtfs: unzip failed: ${await new Response(p.stderr).text()}`);
+    await sh(["unzip", "-o", "-q", `${dir}/${sha}.zip`, "-d", out], { quiet: true });
   }
   const t = async (name: string) => parseCsv(await Bun.file(`${out}/${name}`).text());
   const info = (await Bun.file(`${out}/feed_info.txt`).exists()) ? await t("feed_info.txt") : [];
@@ -706,21 +747,9 @@ export async function buildSubway() {
   const mapBody = JSON.stringify(map);
   const mapRel = `subwayfacts/${hash8(mapBody)}/map.json`;
   if (!(await store.exists(PUB + mapRel))) await store.put(PUB + mapRel, mapBody, "application/json");
-  const v = await publishDataset(store, {
+  const v = await publishSet(store, {
     dataset: "subwayfacts",
-    refreshed_at: new Date().toISOString(),
-    source_updated_at: {
-      gtfs_subway: gtfs,
-      stations: st.stamp,
-      elevators: el.stamp,
-      journey: jr.stamp,
-      ridership: rd.stamp,
-    },
-    watermark: null,
-    inputs: {},
-    years: {},
-    breaks: {},
-    cubes: {},
+    source_updated_at: { gtfs_subway: gtfs, stations: st.stamp, elevators: el.stamp, journey: jr.stamp, ridership: rd.stamp },
     files: { index: rel, map: mapRel, ...(await subwayAreas(store, index)) },
     headline: { complexes: Object.keys(complexes).length, track_cells: cells, weekday_riders: riders },
     changes: {

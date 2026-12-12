@@ -1,4 +1,0 @@
-{
-  "reason": "Ask's flags in the root loader (whether the analysis recipes run here, ADR 0039), so the search box can send finding questions to them; about 0.1 KB on every route, and /catalog sat at 191.7 of 191.7. The finding check itself loads with the question (lib/questions is lazy).",
-  "routes": { "/catalog": { "total": 1 } }
-}

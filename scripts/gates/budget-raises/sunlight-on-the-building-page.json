@@ -1,4 +1,0 @@
-{
-  "reason": "ADR 0025 (#230): the Sunlight box under the building summary (top and ground floors' winter sun and the nearest approved new building, in words, with no toggling), the #sunlight landing and the planned-building types. The ghost drawing, the plan tiles, the sun maths and the panel stay in lazy chunks. /b measured 148.3 and 180.4 against 148 and 180.",
-  "routes": { "/b/$bbl": { "js": 1, "total": 1 } }
-}

@@ -11,44 +11,11 @@ import { nameParts } from "./placeNames";
 
 /** Each word's short form, as the MTA writes station names: "Street" is St, "Avenue" is Av. */
 const SHORT: Record<string, string> = {
-  STREET: "ST",
-  STR: "ST",
-  STS: "ST",
-  AVENUE: "AV",
-  AVE: "AV",
-  AVS: "AV",
-  SQUARE: "SQ",
-  BOULEVARD: "BLVD",
-  PARKWAY: "PKWY",
-  PKY: "PKWY",
-  CENTER: "CTR",
-  CENTRE: "CTR",
-  HEIGHTS: "HTS",
-  ROAD: "RD",
-  PLACE: "PL",
-  JUNCTION: "JCT",
-  PK: "PARK",
-  FORT: "FT",
-  MOUNT: "MT",
-  TURNPIKE: "TPKE",
-  PLZ: "PLAZA",
-  SAINT: "ST",
-  EAST: "E",
-  WEST: "W",
-  NORTH: "N",
-  SOUTH: "S",
-  TERMINAL: "TERM",
-  HALL: "HALL",
-  AIRPORT: "AIRPORT",
-  FIRST: "1",
-  SECOND: "2",
-  THIRD: "3",
-  FOURTH: "4",
-  FIFTH: "5",
-  SIXTH: "6",
-  SEVENTH: "7",
-  EIGHTH: "8",
-  NINTH: "9",
+  STREET: "ST", STR: "ST", STS: "ST", AVENUE: "AV", AVE: "AV", AVS: "AV", SQUARE: "SQ", BOULEVARD: "BLVD",
+  PARKWAY: "PKWY", PKY: "PKWY", CENTER: "CTR", CENTRE: "CTR", HEIGHTS: "HTS", ROAD: "RD", PLACE: "PL",
+  JUNCTION: "JCT", PK: "PARK", FORT: "FT", MOUNT: "MT", TURNPIKE: "TPKE", PLZ: "PLAZA", SAINT: "ST",
+  EAST: "E", WEST: "W", NORTH: "N", SOUTH: "S", TERMINAL: "TERM", HALL: "HALL", AIRPORT: "AIRPORT",
+  FIRST: "1", SECOND: "2", THIRD: "3", FOURTH: "4", FIFTH: "5", SIXTH: "6", SEVENTH: "7", EIGHTH: "8", NINTH: "9",
 };
 const DROP = new Set(["THE", "AND"]);
 
@@ -119,13 +86,7 @@ export function oneStop(hits: readonly StationHit[]): boolean {
   return hits.every((h) => Math.abs(h.row[3] - x) < SAME_STOP && Math.abs(h.row[4] - y) < SAME_STOP);
 }
 
-const COUNTY_BORO: Record<string, string> = {
-  "061": "Manhattan",
-  "005": "Bronx",
-  "047": "Brooklyn",
-  "081": "Queens",
-  "085": "Staten Island",
-};
+const COUNTY_BORO: Record<string, string> = { "061": "Manhattan", "005": "Bronx", "047": "Brooklyn", "081": "Queens", "085": "Staten Island" };
 /** Whether the text is one of the neighborhoods an NTA name joins with a hyphen, read as station names are. */
 export function namesNeighborhood(text: string, ntaNames: readonly string[]): boolean {
   const typed = stationWords(text);

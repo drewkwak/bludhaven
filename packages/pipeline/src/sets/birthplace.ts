@@ -1,78 +1,169 @@
-// Where New Yorkers born abroad were born: the Census Bureau's American Community Survey table B05006
-// (place of birth for the foreign-born population), read from the Census Data API with its labels, so a
-// vintage that renames or adds a country needs no code change. Three reads:
-//   now      2020–2024 5-year, by 2020 tract, summed to NTAs; boroughs are the five counties.
-//   earlier  2015–2019 5-year (no years shared with now), 2010 tracts carried onto 2020 tracts by land share.
-//   series   1-year estimates, 2005 on (no standard 2020 1-year). The city is read as a Census place:
-//            the Bureau withholds a county's 1-year table when its sample is small (Staten Island most
-//            years, the Bronx in some), so a borough can be null where the city is not.
-// Counts of people only, never a person. A country's count in a small place is often smaller than its
-// margin of error; the set keeps each margin so the app can say "too few to measure" instead of a number.
-import { mkdir } from "node:fs/promises";
-import { createHash } from "node:crypto";
-import { decodeDataset, decodeRoot } from "@bludhaven/schema";
+// Where New Yorkers born abroad were born: ACS table B05006 from the Census Data API, with labels.
+// Reads 2020-2024 5-year (by 2020 tract rolled up to NTA), 2015-2019 5-year (2010 tracts crosswalked
+// by land share), and 2005+ 1-year city/borough series.
 import { config, paths } from "../config";
-import { Duck, q } from "../duck";
+import { censusApiJson, censusApiKey, censusNum, loadTractRelationship, ntaOfTracts, NYC_COUNTIES } from "../io/census";
 import { log } from "../log";
-import { openStore, publishDataset, putHashed, PUB } from "../publish/publish";
-import type { Store } from "../publish/store";
-import { NYC_COUNTIES, parseTractRelationship } from "./acs";
-import {
-  closure,
-  isLabels,
-  isRows,
-  linesOf,
-  NYC_PLACE,
-  parseApi,
-  parsePop,
-  placeRow,
-  rollUp,
-  TABLE,
-  type EM,
-  type Line,
-  type PlaceRow,
-  type Read,
-  type Rows,
-} from "./birthplace.table";
+import { openStore, publishSet, putHashed, readGeoIds } from "../publish/publish";
 
+export const TABLE = "B05006";
+/** The city as a Census place (state 36, place 51000). */
+export const NYC_PLACE = "3651000";
 export const BIRTH_YEAR = 2024;
 export const BIRTH_THEN = 2019;
 export const BIRTH_FIRST_1YR = 2005;
-async function fetchBody(url: string, name: string): Promise<Uint8Array> {
-  let why = "";
-  for (let attempt = 0; attempt < 4; attempt++) {
-    const res = await fetch(url, { signal: AbortSignal.timeout(300_000) }).catch((e: unknown) => new Error(String(e)));
-    if (!(res instanceof Error) && res.ok && !res.redirected) return new Uint8Array(await res.arrayBuffer());
-    why = res instanceof Error ? res.message : `HTTP ${res.status}`;
-    await Bun.sleep(2000 * 2 ** attempt);
-  }
-  throw new Error(`${name}: ${why}`);
+
+const REGION_RE =
+  /^(Europe|Asia|Africa|Oceania|Americas|Latin America|Northern America|Caribbean|Central America|South America|(Northern|Western|Southern|Eastern|Middle|South Central|South Eastern|Central) (Europe|Asia|Africa)|Australia and New Zealand Subregion|Melanesia|Micronesia|Polynesia)$/i;
+const SPLIT_RE = /^China$/;
+const OTHER_RE = /^Other\b|\bn\.e\.c\.?/i;
+const LINE_RE = new RegExp(`^${TABLE}_(\\d{3})E$`);
+
+export interface Line { line: string; kind: "total" | "country" | "other"; key: string; name: string; region: string }
+export type Labels = Record<string, { label: string }>;
+export type EM = [number | null, number | null];
+export type Read = Map<string, EM>;
+export type Cell = string | null;
+export type Rows = Cell[][];
+export interface PlaceRow { pop: EM; fb: EM; c: Record<string, EM> }
+
+/** "Estimate!!Total:!!Asia:!!Eastern Asia:!!China:" -> ["Asia", "Eastern Asia", "China"]; null when no total. */
+export function pathOf(label: string): string[] | null {
+  const parts = label.split("!!").map((p) => p.replace(/:$/, "").trim());
+  const t = parts.findIndex((p) => /^Total$/i.test(p));
+  return t < 0 ? null : parts.slice(t + 1);
 }
 
-/** A Data API answer, cached under raw/ with its hash; an error page is never cached. */
-async function cached(dir: string, name: string, url: string): Promise<unknown> {
-  await mkdir(dir, { recursive: true });
-  const file = `${dir}/${name}`;
-  if (!(await Bun.file(file).exists())) {
-    const body = await fetchBody(url, name);
-    JSON.parse(new TextDecoder().decode(body)) as unknown;
-    await Bun.write(file, body);
-    await Bun.write(`${file}.sha256`, createHash("sha256").update(body).digest("hex") + "\n");
-  }
-  return JSON.parse(await Bun.file(file).text()) as unknown;
+/** "Bosnia and Herzegovina" -> "bosnia-and-herzegovina"; brackets and accents dropped. */
+export const countryKey = (name: string) =>
+  name.replace(/\([^)]*\)/g, "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+const cleanName = (name: string) =>
+  name.replace(/\s*\([^)]*\)/g, "").replace(/^China, excluding Hong Kong and Taiwan$/, "China").trim();
+
+/** Which lines of B05006 to read: total, each country's own line, and each region's remainder. */
+export function linesOf(labels: Labels): Line[] {
+  const all = Object.entries(labels).flatMap(([v, { label }]) => {
+    const line = LINE_RE.exec(v)?.[1];
+    const p = pathOf(label);
+    return line !== undefined && p ? [{ line, p }] : [];
+  });
+  const hasParts = (p: string[], i: number) => all.some((x) => x.p.length > i + 1 && x.p[i] === p[i]);
+  return all
+    .flatMap(({ line, p }): Line[] => {
+      if (!p.length) return [{ line, kind: "total", key: "total", name: "Total", region: "" }];
+      const i0 = p.findIndex((x) => !REGION_RE.test(x));
+      if (i0 < 0) return [];
+      const i = SPLIT_RE.test(cleanName(p[i0] ?? "")) && (p.length > i0 + 1 || hasParts(p, i0)) ? i0 + 1 : i0;
+      if (i !== p.length - 1) return [];
+      const region = p[0] === "Americas" ? (p[1] ?? "Americas") : (p[0] ?? "");
+      const name = cleanName(p[i] ?? "");
+      if (OTHER_RE.test(name)) return [{ line, kind: "other", key: `other-${countryKey(p[i - 1] ?? region)}`, name, region }];
+      return [{ line, kind: "country", key: countryKey(name), name, region }];
+    })
+    .sort((a, b) => a.line.localeCompare(b.line));
 }
+
+function geoIdOf(head: Cell[]): (r: Cell[]) => string {
+  const st = head.indexOf("state"), co = head.indexOf("county"), tr = head.indexOf("tract"), pl = head.indexOf("place");
+  if (st < 0 || (co < 0 && pl < 0)) throw new Error(`${TABLE}: no state, county or place column`);
+  const cell = (r: Cell[], i: number) => r[i] ?? "";
+  if (pl >= 0) return (r) => cell(r, st) + cell(r, pl);
+  if (tr >= 0) return (r) => cell(r, st) + cell(r, co) + cell(r, tr);
+  return (r) => cell(r, st) + cell(r, co);
+}
+
+/** Sum estimates; the margin is the root of the summed squares (the Bureau's approximation). */
+export function addEM(parts: EM[]): EM {
+  let e: number | null = 0, m2: number | null = 0;
+  for (const [pe, pm] of parts) {
+    e = e === null || pe === null ? null : e + pe;
+    m2 = m2 === null || pm === null ? null : m2 + pm ** 2;
+  }
+  return [e, m2 === null ? null : Math.round(Math.sqrt(m2))];
+}
+
+/** A Data API answer (header row, then rows) to geo id -> line key -> [E, M]. */
+export function parseApi(json: Rows, lines: Line[]): Map<string, Read> {
+  const [head = [], ...rows] = json;
+  const idOf = geoIdOf(head);
+  const cols = lines.map((l) => ({ key: l.key, e: head.indexOf(`${TABLE}_${l.line}E`), m: head.indexOf(`${TABLE}_${l.line}M`) }));
+  const miss = cols.find((c) => c.e < 0);
+  if (miss) throw new Error(`${TABLE}: no column for ${miss.key}`);
+  const out = new Map<string, Read>();
+  for (const r of rows) {
+    const read: Read = new Map();
+    for (const c of cols) {
+      const v: EM = [censusNum(r[c.e]), c.m >= 0 ? censusNum(r[c.m]) : null];
+      const prev = read.get(c.key);
+      read.set(c.key, prev ? addEM([prev, v]) : v);
+    }
+    out.set(idOf(r), read);
+  }
+  return out;
+}
+
+/** Population (B01003) per geography from a Data API answer. */
+export function parsePop(json: Rows): Map<string, EM> {
+  const [head = [], ...rows] = json;
+  const idOf = geoIdOf(head);
+  const e = head.indexOf("B01003_001E"), m = head.indexOf("B01003_001M");
+  return new Map(rows.map((r): [string, EM] => [idOf(r), [censusNum(r[e]), m >= 0 ? censusNum(r[m]) : null]]));
+}
+
+/** Sum reads into parents (tracts into NTAs, counties into the city), each weighted. */
+export function rollUp(rows: Map<string, Read>, parentOf: (id: string) => [string, number][] | undefined): Map<string, Read> {
+  type Acc = { e: number; m2: number; nullE: boolean; nullM: boolean };
+  const acc = new Map<string, Map<string, Acc>>();
+  for (const [id, read] of rows)
+    for (const [p, w] of parentOf(id) ?? []) {
+      const a = acc.get(p) ?? acc.set(p, new Map()).get(p)!;
+      for (const [k, [e, m]] of read) {
+        const x = a.get(k) ?? { e: 0, m2: 0, nullE: false, nullM: false };
+        if (e === null) x.nullE = true; else x.e += e * w;
+        if (m === null) x.nullM = true; else x.m2 += (m * w) ** 2;
+        a.set(k, x);
+      }
+    }
+  return new Map(
+    [...acc].map(([p, a]) => [
+      p,
+      new Map([...a].map(([k, x]): [string, EM] => [k, [x.nullE ? null : Math.round(x.e), x.nullM ? null : Math.round(Math.sqrt(x.m2))]])),
+    ]),
+  );
+}
+
+/** How far the countries and remainders fall short of (or over) the total, as a share of it. */
+export function closure(read: Read, lines: Line[]): number {
+  const total = read.get("total")?.[0] ?? 0;
+  if (total <= 0) return 0;
+  const keys = new Set(lines.filter((l) => l.kind !== "total").map((l) => l.key));
+  return Math.abs([...keys].reduce((a, k) => a + (read.get(k)?.[0] ?? 0), 0) - total) / total;
+}
+
+export function placeRow(read: Read | undefined, pop: EM | undefined, index: Map<string, number>): PlaceRow | undefined {
+  if (!read) return undefined;
+  const c: Record<string, EM> = {};
+  for (const [k, v] of read) {
+    const i = index.get(k);
+    if (i !== undefined && v[0] !== null && v[0] > 0) c[i] = v;
+  }
+  return { pop: pop ?? [null, null], fb: read.get("total") ?? [null, null], c };
+}
+
+export const isRows = (u: unknown): u is Rows =>
+  Array.isArray(u) && u.every((r) => Array.isArray(r) && r.every((c) => c === null || typeof c === "string"));
+export const isLabels = (u: unknown): u is { variables: Labels } =>
+  typeof u === "object" && u !== null && "variables" in u && typeof u.variables === "object" && u.variables !== null;
+
+interface Vintage { lines: Line[]; reads: Map<string, Read>; pops: Map<string, EM>; input: string }
+type Parents = (id: string) => [string, number][] | undefined;
+const wholeCity: Parents = () => [["nyc", 1]];
 
 async function rowsAt(dir: string, name: string, url: string): Promise<Rows> {
-  const u = await cached(dir, name, url);
+  const u = await censusApiJson(dir, name, url);
   if (!isRows(u)) throw new Error(`${name}: not a Data API table`);
   return u;
-}
-
-interface Vintage {
-  lines: Line[];
-  reads: Map<string, Read>;
-  pops: Map<string, EM>;
-  input: string;
 }
 
 function whereOf(level: "tract" | "county" | "city"): (readonly [string, string])[] {
@@ -83,98 +174,49 @@ function whereOf(level: "tract" | "county" | "city"): (readonly [string, string]
 }
 
 async function vintage(year: number, survey: "acs5" | "acs1", level: "tract" | "county" | "city"): Promise<Vintage> {
-  const key = config.census.apiKey;
-  if (key === undefined || key === "") throw new Error("set CENSUS_API_KEY (the Data API refuses keyless calls)");
+  const k = `key=${encodeURIComponent(censusApiKey())}`;
   const dir = paths.raw("acs", String(year), survey);
   const base = `${config.census.api}/${year}/acs/${survey}`;
-  const k = `key=${encodeURIComponent(key)}`;
-  const meta = await cached(dir, `${TABLE.toLowerCase()}-labels.json`, `${base}/groups/${TABLE}.json?${k}`);
+  const meta = await censusApiJson(dir, `${TABLE.toLowerCase()}-labels.json`, `${base}/groups/${TABLE}.json?${k}`);
   if (!isLabels(meta)) throw new Error(`${TABLE} ${year}: no labels`);
   const lines = linesOf(meta.variables);
   if (!lines.some((l) => l.kind === "total") || lines.filter((l) => l.kind === "country").length < 40)
     throw new Error(`${TABLE} ${year}: only ${lines.length} lines read from the labels`);
-  const reads = new Map<string, Read>(),
-    pops = new Map<string, EM>();
+  const reads = new Map<string, Read>(), pops = new Map<string, EM>();
   for (const [name, w] of whereOf(level)) {
-    for (const [id, r] of parseApi(
-      await rowsAt(dir, `${TABLE.toLowerCase()}-${name}.json`, `${base}?get=group(${TABLE})&${w}&${k}`),
-      lines,
-    ))
+    for (const [id, r] of parseApi(await rowsAt(dir, `${TABLE.toLowerCase()}-${name}.json`, `${base}?get=group(${TABLE})&${w}&${k}`), lines))
       reads.set(id, r);
-    for (const [id, v] of parsePop(
-      await rowsAt(dir, `b01003-${name}.json`, `${base}?get=B01003_001E,B01003_001M&${w}&${k}`),
-    ))
+    for (const [id, v] of parsePop(await rowsAt(dir, `b01003-${name}.json`, `${base}?get=B01003_001E,B01003_001M&${w}&${k}`)))
       pops.set(id, v);
   }
   return { lines, reads, pops, input: dir.replace(paths.raw(), "raw") };
 }
 
-type Parents = (id: string) => [string, number][] | undefined;
-const wholeCity: Parents = () => [["nyc", 1]];
-
-/** Sum each parent's population the same way as its reads. */
 function rollPop(pops: Map<string, EM>, parentOf: Parents): Map<string, EM> {
   const wrap = new Map([...pops].map(([k, v]): [string, Read] => [k, new Map([["pop", v]])]));
   return new Map([...rollUp(wrap, parentOf)].map(([k, r]): [string, EM] => [k, r.get("pop") ?? [null, null]]));
 }
 
-/** Rows for every parent, sorted by id. */
 function rowsOf(reads: Map<string, Read>, pops: Map<string, EM>, index: Map<string, number>): Record<string, PlaceRow> {
-  return Object.fromEntries(
-    [...reads.keys()].sort().flatMap((k) => {
-      const r = placeRow(reads.get(k), pops.get(k), index);
-      return r ? [[k, r]] : [];
-    }),
-  );
+  return Object.fromEntries([...reads.keys()].sort().flatMap((k) => { const r = placeRow(reads.get(k), pops.get(k), index); return r ? [[k, r]] : []; }));
 }
 
-/** The index of each country the vintage also has; keys it spells differently fall away (their people stay in its total). */
-const sharedIndex = (index: Map<string, number>, v: Vintage) =>
-  new Map([...index].filter(([k]) => v.lines.some((l) => l.key === k)));
+const sharedIndex = (index: Map<string, number>, v: Vintage) => new Map([...index].filter(([k]) => v.lines.some((l) => l.key === k)));
 
-/** Each 2020 tract's NTA: the NTA polygon holding a point on the tract's surface (as the acs set does). */
-async function ntaOfTracts(): Promise<Map<string, string>> {
-  const d = await Duck.open();
-  await d.spatial();
-  const rows = await d.all<{ tract: string; nta: string }>(`
-    WITH t AS (SELECT geo_id, ST_PointOnSurface(geom) p FROM ST_Read(${q(paths.work("tiles", "tract-2020.geojsons"))})),
-         n AS (SELECT geo_id, geom FROM ST_Read(${q(paths.work("tiles", "nta-2020.geojsons"))}))
-    SELECT t.geo_id tract, any_value(n.geo_id) nta FROM t JOIN n ON ST_Contains(n.geom, t.p) GROUP BY 1`);
-  d.close();
-  return new Map(rows.map((r) => [r.tract, r.nta]));
-}
-
-/** 2010 tract -> its 2020 tracts' NTAs, each with the share of the 2010 tract's land. */
 async function ntaOf2010(tractIds: Set<string>, ntaOf: Map<string, string>): Promise<Parents> {
-  const dir = paths.raw("census", "rel2020");
-  const relFile = `${dir}/tab20_tract20_tract10_natl.txt`;
-  if (!(await Bun.file(relFile).exists())) {
-    await mkdir(dir, { recursive: true });
-    await Bun.write(
-      relFile,
-      await fetchBody(
-        `${config.census.relationships}/rel2020/tract/tab20_tract20_tract10_natl.txt`,
-        "tract relationship file",
-      ),
-    );
-  }
+  const { rel } = await loadTractRelationship();
   const up = new Map<string, Map<string, number>>();
-  for (const [t20, parts] of parseTractRelationship(await Bun.file(relFile).text())) {
+  for (const [t20, parts] of rel) {
     const n = tractIds.has(t20) ? ntaOf.get(t20) : undefined;
     if (n === undefined) continue;
     for (const [t10, w] of parts) {
-      const m = up.get(t10) ?? new Map<string, number>();
-      up.set(t10, m);
+      const m = up.get(t10) ?? up.set(t10, new Map()).get(t10)!;
       m.set(n, (m.get(n) ?? 0) + w);
     }
   }
-  return (id) => {
-    const m = up.get(id);
-    return m ? [...m] : undefined;
-  };
+  return (id) => { const m = up.get(id); return m ? [...m] : undefined; };
 }
 
-/** The 2015–2019 vintage on today's neighborhoods, boroughs and city; undefined when it can't be read. */
 async function readEarlier(index: Map<string, number>, tractIds: Set<string>, ntaOf: Map<string, string>) {
   try {
     const t = await vintage(BIRTH_THEN, "acs5", "tract");
@@ -199,7 +241,6 @@ async function readEarlier(index: Map<string, number>, tractIds: Set<string>, nt
   }
 }
 
-/** Year by year for the city (as a place) and the boroughs (null where withheld). */
 async function readSeries(index: Map<string, number>) {
   const out: { year: number; borough: Record<string, PlaceRow>; city: PlaceRow }[] = [];
   for (let y = BIRTH_FIRST_1YR; y <= BIRTH_YEAR; y++) {
@@ -218,51 +259,28 @@ async function readSeries(index: Map<string, number>) {
   return out;
 }
 
-/** The countries most New Yorkers were born in first, remainders last; stops a build whose lines don't add up. */
 function countriesOf(now: Vintage, cityNow: Read) {
   const gap = closure(cityNow, now.lines);
   if (gap > 0.002)
-    throw new Error(
-      `${TABLE}: countries and remainders miss the city's total by ${(gap * 100).toFixed(2)}%; a region read as a country?`,
-    );
+    throw new Error(`${TABLE}: countries and remainders miss the city's total by ${(gap * 100).toFixed(2)}%; a region read as a country?`);
   const fb = cityNow.get("total")?.[0] ?? 0;
   if (fb < 2_500_000 || fb > 3_700_000)
     throw new Error(`${TABLE}: ${fb} New Yorkers born abroad is outside 2.5M–3.7M; wrong table?`);
   const byKey = new Map<string, Line>();
   for (const l of now.lines) if (l.kind !== "total" && !byKey.has(l.key)) byKey.set(l.key, l);
   const list = [...byKey.values()]
-    .map((l) => ({
-      key: l.key,
-      name: l.name,
-      region: l.region,
-      other: l.kind === "other",
-      n: cityNow.get(l.key)?.[0] ?? 0,
-    }))
+    .map((l) => ({ key: l.key, name: l.name, region: l.region, other: l.kind === "other", n: cityNow.get(l.key)?.[0] ?? 0 }))
     .sort((a, b) => Number(a.other) - Number(b.other) || b.n - a.n);
   return { fb, list };
 }
 
-async function tractIdsOf(store: Store): Promise<Set<string>> {
-  const J = (b: Uint8Array | undefined): unknown => JSON.parse(new TextDecoder().decode(b));
-  const root = decodeRoot(J(await store.get(PUB + "manifest.json")));
-  const geoRef = root.datasets.geo;
-  if (!geoRef) throw new Error("no geo dataset");
-  const ids = decodeDataset(J(await store.get(PUB + geoRef.manifest))).ids?.["tract-2020"];
-  const list = ids === undefined ? undefined : J(await store.get(PUB + ids));
-  if (!Array.isArray(list)) throw new Error("no 2020 tract ids");
-  return new Set(list.filter((x): x is string => typeof x === "string"));
-}
-
 export async function buildBirthplace() {
   const store = openStore();
-  const tractIds = await tractIdsOf(store);
+  const tractIds = new Set(await readGeoIds(store, "tract-2020"));
   const now = await vintage(BIRTH_YEAR, "acs5", "tract");
   const nowCounty = await vintage(BIRTH_YEAR, "acs5", "county");
   const ntaOf = await ntaOfTracts();
-  const toNta: Parents = (id) => {
-    const n = tractIds.has(id) ? ntaOf.get(id) : undefined;
-    return n === undefined ? undefined : [[n, 1]];
-  };
+  const toNta: Parents = (id) => { const n = tractIds.has(id) ? ntaOf.get(id) : undefined; return n === undefined ? undefined : [[n, 1]]; };
   const cityNow = rollUp(nowCounty.reads, wholeCity).get("nyc") ?? new Map<string, EM>();
   const { fb, list: countries } = countriesOf(now, cityNow);
   const index = new Map(countries.map((c, i) => [c.key, i]));
@@ -273,7 +291,6 @@ export async function buildBirthplace() {
     name: `American Community Survey ${BIRTH_YEAR - 4}–${BIRTH_YEAR} 5-year estimates, ${TABLE}`,
     vintage: `${BIRTH_YEAR} 5-year`,
     years: `${BIRTH_YEAR - 4}–${BIRTH_YEAR}`,
-    /** Every row's numbers are [estimate, 90% margin of error]; a country's index is its place in this list. */
     countries: countries.map(({ key, name, region, other }) => ({ key, name, region, ...(other ? { other } : {}) })),
     nta: rowsOf(rollUp(now.reads, toNta), rollPop(now.pops, toNta), index),
     borough: rowsOf(nowCounty.reads, nowCounty.pops, index),
@@ -283,36 +300,15 @@ export async function buildBirthplace() {
   };
   const setRel = await putHashed(store, "sets", "birthplace", "json", JSON.stringify(set));
   const named = countries.filter((c) => !c.other);
-  log(
-    `birthplace: ${fb.toLocaleString("en-US")} New Yorkers born abroad, ${countries.length} countries and remainders, ${Object.keys(set.nta).length} NTAs, ${series.length} 1-year vintages`,
-  );
-  log(
-    `birthplace: top ten ${named
-      .slice(0, 10)
-      .map((c) => `${c.name} ${c.n.toLocaleString("en-US")}`)
-      .join(", ")}`,
-  );
-  const v = await publishDataset(store, {
+  log(`birthplace: ${fb.toLocaleString("en-US")} New Yorkers born abroad, ${countries.length} countries and remainders, ${Object.keys(set.nta).length} NTAs, ${series.length} 1-year vintages`);
+  log(`birthplace: top ten ${named.slice(0, 10).map((c) => `${c.name} ${c.n.toLocaleString("en-US")}`).join(", ")}`);
+  const v = await publishSet(store, {
     dataset: "birthplace",
-    refreshed_at: new Date().toISOString(),
     source_updated_at: { birthplace: set.vintage },
-    watermark: null,
     inputs: { now: now.input, counties: nowCounty.input, ...(earlier ? { earlier: earlier.input } : {}) },
-    years: {},
-    breaks: {},
-    cubes: {},
     files: { set: setRel },
-    headline: {
-      vintage: set.vintage,
-      foreign_born: fb,
-      population: cityPop?.[0] ?? null,
-      countries: named.length,
-      ntas: Object.keys(set.nta).length,
-    },
-    changes: {
-      kind: "publish",
-      summary: `Where New Yorkers born abroad were born (ACS ${set.vintage}), by neighborhood`,
-    },
+    headline: { vintage: set.vintage, foreign_born: fb, population: cityPop?.[0] ?? null, countries: named.length, ntas: Object.keys(set.nta).length },
+    changes: { kind: "publish", summary: `Where New Yorkers born abroad were born (ACS ${set.vintage}), by neighborhood` },
   });
   log(`birthplace: ${v}`);
 }

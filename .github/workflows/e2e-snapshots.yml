@@ -18,14 +18,12 @@ jobs:
     env: { CI: "true", WRANGLER_SEND_METRICS: "false" }
     steps:
       - uses: actions/checkout@v4
-      # setup-bun unpacks a zip; Playwright's image has no unzip.
-      - run: apt-get update -qq && apt-get install -y -qq unzip >/dev/null
-      - uses: oven-sh/setup-bun@v2
-        with: { bun-version: 1.3.8 }
-      - run: scripts/install.sh
+        with: { fetch-depth: 1 }
+      - uses: ./.github/actions/setup
+        with: { playwright-bun: "true" }
       - working-directory: apps/web
-        run: bun run routes && E2E=1 bunx vite build
-      - run: E2E_SKIP_BUILD=1 bunx playwright test -c apps/web --update-snapshots=changed --retries=0 || true
+        run: bun run routes && E2E=1 bun run build
+      - run: E2E_SKIP_BUILD=1 ./node_modules/.bin/playwright test -c apps/web --update-snapshots=changed --retries=0 || true
       - name: Commit the changed screenshots
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"

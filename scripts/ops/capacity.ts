@@ -6,33 +6,16 @@
 // read is reported as unavailable, not as a failure.
 //
 //   CLOUDFLARE_ACCOUNT_ID=… CLOUDFLARE_API_TOKEN=… bun scripts/ops/capacity.ts [zone name]
-const account = process.env.CLOUDFLARE_ACCOUNT_ID;
-const token = process.env.CLOUDFLARE_API_TOKEN;
+import { cfEnv, createCfClient } from "../lib/cf";
+
+const env = cfEnv();
 const zoneName = process.argv[2] ?? process.env.ZONE_NAME ?? "";
-if (!account || !token) {
+if (!env) {
   console.log("usage: CLOUDFLARE_ACCOUNT_ID=… CLOUDFLARE_API_TOKEN=… bun scripts/ops/capacity.ts [zone name]");
   process.exit(2);
 }
-const API = "https://api.cloudflare.com/client/v4";
-const auth = { authorization: `Bearer ${token}` };
-
-async function rest(path: string): Promise<{ ok: boolean; status: number; result?: unknown; errors?: unknown }> {
-  const r = await fetch(`${API}${path}`, { headers: auth }).catch(() => undefined);
-  if (!r) return { ok: false, status: 0 };
-  const j = (await r.json().catch(() => ({}))) as { success?: boolean; result?: unknown; errors?: unknown };
-  return { ok: r.ok && j.success !== false, status: r.status, result: j.result, errors: j.errors };
-}
-async function gql<T>(
-  query: string,
-  variables: Record<string, unknown>,
-): Promise<{ data?: T; errors?: { message: string }[] }> {
-  const r = await fetch(`${API}/graphql`, {
-    method: "POST",
-    headers: { ...auth, "content-type": "application/json" },
-    body: JSON.stringify({ query, variables }),
-  });
-  return (await r.json().catch(() => ({ errors: [{ message: `HTTP ${r.status}` }] }))) as never;
-}
+const { account } = env;
+const { rest, gql, zone: lookupZone } = createCfClient(env.account, env.token);
 const n = (x: number) => Math.round(x).toLocaleString("en-US");
 const ms = (us: number) => `${(us / 1000).toFixed(1)} ms`;
 const unavailable = (what: string, why: unknown) =>
@@ -63,14 +46,11 @@ else unavailable("Workers account settings", settings.status);
 
 let zoneId = "";
 if (zoneName) {
-  const z = await rest(`/zones?name=${encodeURIComponent(zoneName)}`);
-  const zone = Array.isArray(z.result)
-    ? (z.result[0] as { id: string; plan?: { name?: string } } | undefined)
-    : undefined;
-  if (zone) {
-    zoneId = zone.id;
-    console.log(`Zone ${zoneName}: plan ${zone.plan?.name ?? "?"}`);
-  } else unavailable(`Zone ${zoneName}`, z.status);
+  const z = await lookupZone(zoneName);
+  if (z) {
+    zoneId = z.id;
+    console.log(`Zone ${zoneName}: plan ${z.plan?.name ?? "?"}`);
+  } else unavailable(`Zone ${zoneName}`, "not found");
 }
 
 // Workers: the day by Worker and outcome, then the busiest hour of the app Workers.
@@ -343,5 +323,3 @@ else {
     console.log(`  gateway: ${JSON.stringify(Object.fromEntries(keep.filter((k) => k in g).map((k) => [k, g[k]])))}`);
   }
 }
-
-export {};

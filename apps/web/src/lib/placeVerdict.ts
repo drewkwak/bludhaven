@@ -9,6 +9,7 @@
 import { acsValue, count, type AcsSet, type MeasureRef, type Query } from "@bludhaven/schema";
 import { m } from "../paraglide/messages.js";
 import { andList } from "./andList";
+import { FIPS_TO_BORO_CODE } from "./geo";
 import { BUSY_RATIO, jobsPerResident, MIN_DENOMINATOR } from "./per";
 import { isResidentialNta } from "./view";
 import { median } from "./math";
@@ -356,11 +357,9 @@ export function placeVerdictOf(query: Query): { topic: string; ids: string[]; bo
   return t && ids.length && ids.length === query.entities.length - 1 ? { topic: t.key, ids } : undefined;
 }
 
-/** NTA code prefixes by county FIPS. */
-const NTA_PREFIX: Record<string, string> = { "36005": "BX", "36047": "BK", "36061": "MN", "36081": "QN", "36085": "SI" };
 /** A borough's residential neighborhoods, from the places file's NTA ids. */
 export const boroughNtas = (fips: string, nta: Record<string, unknown>) =>
-  Object.keys(nta).filter((id) => id.startsWith(NTA_PREFIX[fips] ?? "--") && isResidentialNta(id));
+  Object.keys(nta).filter((id) => id.startsWith(FIPS_TO_BORO_CODE[fips] ?? "--") && isResidentialNta(id));
 
 /** The rent topic's call: the place's median rent against the typical neighborhood's, and its standing. */
 export function rentSide(ratio: number, pct: number): Side {

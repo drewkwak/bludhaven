@@ -141,9 +141,6 @@ export interface DateHeaping {
   excess_share: number;
 }
 
-/** Days of the month whose records are a default, not a real date (empty when none). */
-export const heapedDays = (q: DatasetQuality | undefined): readonly number[] => q?.dates?.heaped_days ?? [];
-
 /** pub/quality.json: every dataset's issues in one file, for the report and the ops page. */
 export interface QualityReport {
   version: number;
@@ -155,7 +152,7 @@ export interface QualityReport {
 /** ACS guidance: a coefficient of variation over 30% is low reliability; such areas are not ranked. */
 export const QUALITY_CV_MAX = 0.3;
 /** ACS margins are at 90%. */
-export const ACS_Z = 1.645;
+const ACS_Z = 1.645;
 /** The coefficient of variation of an estimate from its 90% margin of error. */
 export const cvOf = (value: number | null | undefined, moe: number | null | undefined) =>
   value == null || moe == null || value <= 0 ? null : moe / ACS_Z / value;

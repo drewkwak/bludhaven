@@ -9,5 +9,4 @@ export interface Problem {
   status: number;
   detail?: string;
 }
-export const MAX_LIST = 500;
 export const MAX_QUERY_CHARS = 100;

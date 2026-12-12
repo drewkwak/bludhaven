@@ -1,4 +1,0 @@
-{
-  "reason": "Dec 7: / measured 389.3 against 389.2 after the borough compare and need-stack route rules (#849). The readers themselves load on a search (lib/needStack); the first view keeps only the two dynamic imports and the compare rows in askLocal.",
-  "routes": { "/": { "js": 1, "total": 1 } }
-}

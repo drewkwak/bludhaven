@@ -18,7 +18,7 @@ import { blockOf, laneSum, monthIndex, type BlockFile } from "@bludhaven/schema/
 import type { NetworkFile, NetworkIndex } from "@bludhaven/schema/owners";
 import { nameKeys } from "@bludhaven/schema/businesses";
 import { log } from "../log";
-import { openStore, publishDataset, PUB } from "../publish/publish";
+import { openStore, publishSet, PUB, readPubJson } from "../publish/publish";
 import { pool } from "../publish/pool";
 import type { Store } from "../publish/store";
 
@@ -137,7 +137,7 @@ export function rankNetworks(nets: Map<string, NetTotals>) {
 }
 
 export async function buildLandlords(store: Store = openStore(), now = new Date()) {
-  const json = async <T>(p: string) => { const b = await store.get(PUB + p); return b ? (JSON.parse(new TextDecoder().decode(b)) as T) : undefined; };
+  const json = <T>(p: string) => readPubJson<T>(store, p);
   const root = decodeRoot(await json("manifest.json"));
   if (!root.datasets.owners || !root.datasets.buildings) return log("landlords: needs the owners and buildings datasets");
   const owners = decodeDataset(await json(root.datasets.owners.manifest));
@@ -199,17 +199,12 @@ export async function buildLandlords(store: Store = openStore(), now = new Date(
   for (const [b, t] of boroTop) await store.put(`${PUB}${base}boro/${b}.json`, JSON.stringify({ v: 1, top: t }), "application/json");
   await store.put(`${PUB}${base}dist.json`, JSON.stringify({ v: 1, min_homes: MIN_HOMES, dist }), "application/json");
   log(`landlords: ${nets.size.toLocaleString()} networks, ${ranked.toLocaleString()} with ${MIN_HOMES}+ homes ranked, ${names.size} names files`);
-  await publishDataset(store, {
+  await publishSet(store, {
     dataset: "landlords",
     refreshed_at: now.toISOString(),
-    source_updated_at: {},
-    watermark: null,
     inputs: { owners: root.datasets.owners.version, buildings: root.datasets.buildings.version },
-    years: {},
-    breaks: {},
-    cubes: {},
     files: { top: `${base}top.json`, dist: `${base}dist.json`, stats: `${base}stats/`, worst: `${base}worst/`, lots: `${base}lots/`, names: `${base}names/`, boros: `${base}boro/` },
     headline: { networks: nets.size, ranked, measures: [...LANDLORD_MEASURES], min_homes: MIN_HOMES, window_months: WINDOW_MONTHS },
     changes: { kind: "publish", summary: `Landlords ranked: ${ranked.toLocaleString("en-US")} owner networks with ${MIN_HOMES} or more homes, by housing-code record over ${WINDOW_MONTHS} months` },
-  } as never);
+  });
 }

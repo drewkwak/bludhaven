@@ -123,7 +123,7 @@ function localPub(): Plugin {
 export const OPTIMIZE = [
   "react", "react-dom", "react-dom/client", "react/jsx-runtime", "react/jsx-dev-runtime",
   "@tanstack/react-router", "@tanstack/react-virtual", "@stylexjs/stylex",
-  "maplibre-gl", "pmtiles", "d3-scale", "d3-shape", "effect", "web-vitals",
+  "maplibre-gl", "pmtiles", "d3-scale", "d3-shape", "web-vitals",
 ];
 
 export default defineConfig(({ command }) => ({
@@ -148,13 +148,13 @@ export default defineConfig(({ command }) => ({
     ),
     // Messages compile to one typed function per string (ADR 0037); each page ships only the ones it
     // calls. Options live in project.inlang/paraglide.config.js, shared with the `i18n` script.
-    // The dev server uses one module per language instead: the local Worker runtime loads every
-    // module it is handed, and thousands of per-message files push it past several GB and crash it.
+    // Dev and E2E use one module per language instead: the local Worker runtime loads every module
+    // it is handed, and thousands of per-message files slow down builds and can OOM workerd.
     // Production builds keep per-message files so pages still ship only the strings they use.
     paraglideVitePlugin({
       project: resolve(__dirname, "project.inlang"),
       outdir: resolve(__dirname, "src/paraglide"),
-      outputStructure: command === "serve" ? "locale-modules" : "message-modules",
+      outputStructure: command === "serve" || Boolean(process.env.E2E) ? "locale-modules" : "message-modules",
     }),
     stylex.vite({ runtimeInjection: false, useCSSLayers: true, devMode: "full" }),
     tanstackStart(),

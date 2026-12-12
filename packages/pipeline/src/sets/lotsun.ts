@@ -1,5 +1,5 @@
 // The lotsun set: every lot's direct sun on the shortest and longest day, floor by floor, worked out
-// ahead with the building page's own code (apps/web .../hologram/lotsun.ts), so the home report's sun
+// ahead with the shared sun math (@bludhaven/schema/lotsun), so the home report's sun
 // line shows at once instead of after the browser downloads the 3D view and works it out.
 //
 // Inputs are two published sets, buildings (the lots and their points) and footprints (the buildings
@@ -7,13 +7,9 @@
 // the city takes about half an hour across a laptop's cores: run it on the Mac after sets:footprints.
 import { cpus } from "node:os";
 import { fileURLToPath } from "node:url";
+import { LOTSUN_FORMAT, type LotSun, type LotSunDays } from "@bludhaven/schema/lotsun";
 import { log } from "../log";
-import { hash8, openStore, publishDataset, PUB } from "../publish/publish";
-import {
-  LOTSUN_FORMAT,
-  type LotSun,
-  type LotSunDays,
-} from "../../../../apps/web/src/features/dossier/stage/hologram/lotsun";
+import { hash8, openStore, publishSet, PUB, readPubJson } from "../publish/publish";
 import type { WorkIn, WorkOut } from "./lotsun.work";
 
 /** Block files handed to a worker at a time: neighbors, so its cell cache keeps hitting. */
@@ -27,15 +23,12 @@ export const lotSunDays = (now = new Date()): LotSunDays => {
 
 export async function buildLotSun(opts: { force?: boolean; limit?: number } = {}) {
   const store = openStore();
-  const J = <T>(b: Uint8Array | undefined) => (b ? (JSON.parse(new TextDecoder().decode(b)) as T) : undefined);
-  const root = J<{ datasets: Record<string, { version: string; manifest: string }> }>(
-    await store.get(`${PUB}manifest.json`),
-  );
+  const root = await readPubJson<{ datasets: Record<string, { version: string; manifest: string }> }>(store, "manifest.json");
   const inputs = { buildings: root?.datasets.buildings, footprints: root?.datasets.footprints };
   if (!inputs.buildings || !inputs.footprints)
     throw new Error("lotsun: needs the buildings and footprints sets published first");
   const files = async (m: { manifest: string }) =>
-    J<{ files: Record<string, string> }>(await store.get(PUB + m.manifest))!.files;
+    (await readPubJson<{ files: Record<string, string> }>(store, m.manifest))!.files;
   const lotsDir = (await files(inputs.buildings)).lots!;
   const cellsDir = (await files(inputs.footprints)).cells!;
   const days = lotSunDays();
@@ -44,7 +37,7 @@ export async function buildLotSun(opts: { force?: boolean; limit?: number } = {}
   const key = `${LOTSUN_FORMAT}|${inputs.footprints.version}|${days.winter.slice(0, 4)}`;
 
   const last = root?.datasets.lotsun
-    ? J<{ inputs?: Record<string, string> }>(await store.get(PUB + root.datasets.lotsun.manifest))
+    ? await readPubJson<{ inputs?: Record<string, string> }>(store, root.datasets.lotsun.manifest)
     : undefined;
   if (!opts.force && last?.inputs?.key === key) {
     log(`lotsun: buildings and footprints unchanged since the last build; nothing to do (--force rebuilds)`);
@@ -120,15 +113,9 @@ export async function buildLotSun(opts: { force?: boolean; limit?: number } = {}
   );
   await Promise.all(writes);
 
-  const v = await publishDataset(store, {
+  const v = await publishSet(store, {
     dataset: "lotsun",
-    refreshed_at: new Date().toISOString(),
-    source_updated_at: {},
-    watermark: null,
     inputs: { key, buildings: inputs.buildings.version, footprints: inputs.footprints.version },
-    years: {},
-    breaks: {},
-    cubes: {},
     files: { lots: `${base}lots/` },
     headline: { lots, blocks, floors, noBuilding: none, winter: days.winter, summer: days.summer },
     changes: {

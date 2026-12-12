@@ -3,43 +3,19 @@
 // (how much of the tract is NYCHA land, and how far the tract is from the nearest development).
 // Follow-up questions ("rent around NYCHA") are answered from these relations in the browser.
 import { mkdir } from "node:fs/promises";
-import { createHash } from "node:crypto";
-import { config, paths } from "../config";
-import { Duck, q } from "../duck";
+import { paths } from "../config";
+import { q, withSpatial } from "../duck";
 import { latestBoundaries } from "../geo/fetch";
+import { pullSocrataFile, sh } from "../io/fetch";
 import { log } from "../log";
-import { openStore, publishDataset, putHashed, PUB } from "../publish/publish";
-import { viewMeta } from "../sources/socrata/meta";
-
-async function pull(id: string, kind: "geojson" | "json") {
-  const meta = await viewMeta(id);
-  const stamp = new Date(meta.rowsUpdatedAt * 1000).toISOString().slice(0, 10);
-  const dir = paths.raw("socrata", id);
-  await mkdir(dir, { recursive: true });
-  const file = `${dir}/${stamp}.${kind}`;
-  if (!(await Bun.file(file).exists())) {
-    const res = await fetch(`${config.socrata.domain}/resource/${id}.${kind}?$limit=50000`);
-    if (!res.ok) throw new Error(`${id}: HTTP ${res.status}`);
-    const body = new Uint8Array(await res.arrayBuffer());
-    await Bun.write(file, body);
-    await Bun.write(`${file}.sha256`, createHash("sha256").update(body).digest("hex") + "\n");
-  }
-  return { file, stamp };
-}
-
-async function sh(cmd: string[]) {
-  const p = Bun.spawn(cmd, { stdout: "pipe", stderr: "pipe" });
-  const [err, code] = await Promise.all([new Response(p.stderr).text(), p.exited]);
-  if (code !== 0) throw new Error(`${cmd[0]} failed: ${err.slice(-1500)}`);
-}
+import { openStore, publishSet, putHashed, readPubJson } from "../publish/publish";
 
 export async function buildNycha() {
-  const shapes = await pull("phvi-damg", "geojson");
-  const book = await pull("evjd-dqpz", "json");
+  const shapes = await pullSocrataFile("phvi-damg", "geojson", { $limit: "50000" });
+  const book = await pullSocrataFile("evjd-dqpz", "json", { $limit: "50000" });
   const b = await latestBoundaries();
-  const d = await Duck.open();
-  await d.spatial();
   const store = openStore();
+  await withSpatial(async (d) => {
 
   await d.run(`CREATE TEMP TABLE dev AS
     SELECT tds_num AS id, developmen AS name, CASE upper(borough) WHEN 'MANHATTAN' THEN 'Manhattan' WHEN 'BRONX' THEN 'Bronx' WHEN 'BROOKLYN' THEN 'Brooklyn' WHEN 'QUEENS' THEN 'Queens' ELSE 'Staten Island' END AS borough, program, ST_MakeValid(geom) AS geom
@@ -86,16 +62,11 @@ export async function buildNycha() {
     tracts: Object.fromEntries(rel.filter((t) => t.dist < 99999).map((t) => [t.id, [Math.round(t.share * 1000) / 1000, Math.round(t.dist), t.near]])),
   };
   const setRel = await putHashed(store, "sets", "nycha", "json", JSON.stringify(set));
-  const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json"))));
-  const v = await publishDataset(store, {
+  const root = await readPubJson<{ datasets: Record<string, unknown> }>(store, "manifest.json");
+  const v = await publishSet(store, {
     dataset: "nycha",
-    refreshed_at: new Date().toISOString(),
     source_updated_at: { "phvi-damg": shapes.stamp, "evjd-dqpz": book.stamp },
-    watermark: null,
     inputs: { shapes: shapes.file.replace(paths.raw(), "raw"), book: book.file.replace(paths.raw(), "raw") },
-    years: {},
-    breaks: {},
-    cubes: {},
     tiles: { nycha: { url: tilesRel.replace(/\.pmtiles$/, "") + "/{z}/{x}/{y}.mvt", minzoom: 9, maxzoom: 15 } },
     files: { set: setRel },
     headline: {
@@ -103,8 +74,8 @@ export async function buildNycha() {
       apartments: devs.reduce((a, x) => a + (x.apts ?? 0), 0),
       population: devs.reduce((a, x) => a + (x.pop ?? 0), 0),
     },
-    changes: { kind: "publish", summary: root.datasets.nycha ? "NYCHA developments refreshed" : `${devs.length} NYCHA developments published` },
+    changes: { kind: "publish", summary: root?.datasets.nycha ? "NYCHA developments refreshed" : `${devs.length} NYCHA developments published` },
   });
   log(`nycha: ${devs.length} developments, ${Object.keys(set.tracts).length} tracts within a mile; ${v}`);
-  d.close();
+  });
 }

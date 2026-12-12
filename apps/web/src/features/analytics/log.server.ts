@@ -1,5 +1,4 @@
-// The question log and product events (C12, ADR 0017), written to Workers Analytics Engine.
-// Without the bindings (local work, forks) every write is dropped, like real-user vitals.
+// Question log and product events (C12, ADR 0017), written to Workers Analytics Engine.
 import { env } from "cloudflare:workers";
 import {
   EVENT_BLOBS, EVENTS_PER_BEACON, QUESTION_BLOBS, QUESTION_DOUBLES,
@@ -9,75 +8,37 @@ import { coarsePlace, normalizeQuestion, redact } from "./redact";
 import { kindOf, parseEvents } from "./shape";
 import { sha256 } from "../../lib/hash";
 
-interface LogEnv {
-  QUESTIONS?: AnalyticsEngineDataset;
-  EVENTS?: AnalyticsEngineDataset;
-  /** Optional: mixed into the daily session hash, so the hash can't be recomputed from a cookie alone. */
-  ANALYTICS_SALT?: string;
-}
+interface LogEnv { QUESTIONS?: AnalyticsEngineDataset; EVENTS?: AnalyticsEngineDataset; ANALYTICS_SALT?: string; }
 const e = () => env as unknown as LogEnv;
 
-
-/** A hash of the Ask session that changes every UTC day (ADR 0017): groups a day, follows no one. */
 export async function sessionHash(sid: string | undefined, now = new Date()): Promise<string> {
   if (!sid) return "";
-  const day = now.toISOString().slice(0, 10);
-  return (await sha256(`${sid}|${day}|${e().ANALYTICS_SALT ?? ""}`)).slice(0, 12);
+  return (await sha256(`${sid}|${now.toISOString().slice(0, 10)}|${e().ANALYTICS_SALT ?? ""}`)).slice(0, 12);
 }
 
-/** The Ask session id from the request's cookie, if it has one (never set here). */
 export const sidOf = (req: Request) => /(?:^|;\s*)bh_s=([a-f0-9-]{36})/.exec(req.headers.get("cookie") ?? "")?.[1];
-
-/** A random id for a question's row (AskAnswer.how.qid); unrelated to the visitor. */
 export const newQid = () => crypto.randomUUID().replace(/-/g, "").slice(0, 16);
 
 const GRAMMAR_KEYS = ["op", "e", "m", "t", "norm", "layers", "lens", "rank", "cat", "level", "dollars", "steps", "year", "from"];
-
-/** The grammar call from an answer's serialized search, without the place. */
 export function grammarOf(search: Record<string, string | number> | undefined): string {
   if (!search) return "";
-  const out: string[] = [];
-  for (const k of GRAMMAR_KEYS) {
-    const v = search[k];
-    if (v === undefined || v === "") continue;
-    // Steps name sets, measures and datasets, never a place ("s.nycha~m.rent.around.0").
-    out.push(`${k}=${String(v).slice(0, 80)}`);
-  }
-  return out.join(";").slice(0, 400);
+  return GRAMMAR_KEYS.flatMap((k) => search[k] === undefined || search[k] === "" ? [] : [`${k}=${String(search[k]).slice(0, 80)}`]).join(";").slice(0, 400);
 }
 
-/** The answer's place at tract grain or coarser: the focus, else the first selection. */
 export function placeOf(search: Record<string, string | number> | undefined): string {
   if (!search) return "";
-  const f = coarsePlace(search.focus ? String(search.focus) : undefined);
-  if (f) return f;
-  return coarsePlace(String(search.sel ?? "").split(",")[0]);
+  return coarsePlace(search.focus ? String(search.focus) : undefined) || coarsePlace(String(search.sel ?? "").split(",")[0]);
 }
 
 const SHORT: Record<string, string> = { "@cf/cloudflare/clef-flash": "clef-flash", "meta/muse-ember-1.0": "muse-ember" };
 const modelsOf = (ms: string[]) => ms.map((m) => SHORT[m] ?? m.split("/").pop()!).join(">").slice(0, 120);
 
 export interface QuestionRow {
-  q: string;
-  outcome: QuestionOutcome;
-  route: QuestionRoute;
-  reason?: string;
-  template?: string;
-  grammar?: string;
-  place?: string;
-  models?: string[];
-  session?: string;
-  qid?: string;
-  via?: AskVia | "";
-  deep?: boolean;
-  version?: string;
-  ms?: number;
-  cost?: number;
-  units?: number;
-  followups?: number;
+  q: string; outcome: QuestionOutcome; route: QuestionRoute; reason?: string; template?: string; grammar?: string;
+  place?: string; models?: string[]; session?: string; qid?: string; via?: AskVia | ""; deep?: boolean;
+  version?: string; ms?: number; cost?: number; units?: number; followups?: number;
 }
 
-/** The row as Analytics Engine stores it: blobs and doubles in C12 order. Redacts here. */
 export function questionPoint(r: QuestionRow): AnalyticsEngineDataPoint {
   const display = redact(r.q);
   const vals: Record<QuestionBlob, string> = {
@@ -93,7 +54,6 @@ export function logQuestion(r: QuestionRow) {
   try { e().QUESTIONS?.writeDataPoint(questionPoint(r)); } catch (err) { console.error("question log failed", String(err)); }
 }
 
-/** What became of an Ask answer, for the log. why: the reason a fallback answered instead. */
 export function outcomeOf(a: AskAnswer, why?: string): { outcome: QuestionOutcome; reason: string } {
   if (a.refusal) return { outcome: "refused", reason: a.refusal };
   if (why && ["empty", "month", "day", "session", "ip"].includes(why)) return { outcome: "capped", reason: why };
@@ -102,36 +62,26 @@ export function outcomeOf(a: AskAnswer, why?: string): { outcome: QuestionOutcom
   return { outcome: "unanswered", reason: why ?? "no_match" };
 }
 
-/** POST /api/v1/events: page views and key clicks; typed questions the browser answered go to the log. */
 export async function eventsResponse(req: Request): Promise<Response> {
   const text = await req.text();
   if (text.length > 16_384) return new Response(null, { status: 413 });
-  let beacon;
-  let raw: unknown;
+  let beacon, raw: unknown;
   try { raw = JSON.parse(text); beacon = parseEvents(raw); } catch { beacon = undefined; }
   if (!beacon) {
-    // The shape of what was refused, never its values: which kinds, and whether the envelope was ours.
     const r = raw as { p?: unknown; d?: unknown; e?: { k?: unknown }[] } | undefined;
     const kinds = Array.isArray(r?.e) ? r.e.slice(0, EVENTS_PER_BEACON).map(kindOf).join(",") : "none";
     console.warn("events: refused", { route: typeof r?.p === "string" && /^(\/|\/[a-z]{1,12}|\/[a-z]\/:id|other)$/.test(r.p) ? r.p : "?", device: r?.d === "phone" || r?.d === "desktop" ? r.d : "?", kinds });
     return new Response(null, { status: 400 });
   }
-  // Counts only, never the values: a sign in the logs that the browser sent something the check refuses.
   if (beacon.dropped.length) console.warn("events: dropped", beacon.dropped.join(","), "kept", beacon.e.length);
   const session = await sessionHash(sidOf(req));
   const ds = e().EVENTS;
   for (const [i, ev] of beacon.e.entries()) {
     if (ev.k === "question") {
-      // An address search keeps only its tract (ADR 0017); its words are never stored.
-      const q = ev.path === "address" ? "[address]" : ev.q;
-      logQuestion({ q, outcome: "answered", route: ev.path, place: ev.place, session, via: "typed" });
+      logQuestion({ q: ev.path === "address" ? "[address]" : ev.q, outcome: "answered", route: ev.path, place: ev.place, session, via: "typed" });
       continue;
     }
-    // On view and from events the qid column holds the tab's random visit id (analytics/track.ts).
-    // An area visit is a bare count by neighborhood: no session hash, so it joins nothing (ADR 0030).
     const vals: Record<EventBlob, string> = { kind: ev.k, route: beacon.p, device: beacon.d, detail: ev.x ?? "", qid: ev.qid ?? "", session: ev.k === "area" ? "" : session };
-    // double2: the event's place in its beacon, so a visit's page views read in order (they share
-    // the beacon's arrival time).
     try { ds?.writeDataPoint({ indexes: [ev.k], blobs: EVENT_BLOBS.map((k) => vals[k]), doubles: [1, i] }); } catch { /* dropped */ }
   }
   return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });

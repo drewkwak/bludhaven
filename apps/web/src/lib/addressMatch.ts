@@ -1,6 +1,7 @@
 // Whether a geocoder's answer is the address that was typed. NYC's GeoSearch answers every query,
 // falling back to the nearest street it knows ("123 Main St" comes back as 719 Main Street, Roosevelt
 // Island), so a candidate counts only when its house number and street are the ones asked for.
+import { stripOrdinal } from "./text";
 
 const WORDS: Record<string, string> = {
   st: "street",
@@ -36,7 +37,7 @@ const tokens = (s: string) =>
     .replace(/[^a-z0-9\s]/g, " ")
     .split(/\s+/)
     .filter(Boolean)
-    .map((t) => WORDS[t] ?? t.replace(/^(\d+)(st|nd|rd|th)$/, "$1"));
+    .map((t) => WORDS[t] ?? stripOrdinal(t));
 const num = (s: string) => s.replace(/[\s-]/g, "").toLowerCase();
 
 /** The borough a typed address names, if it names one. */

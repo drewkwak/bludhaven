@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { open, quiet } from "./helpers";
+import { open } from "./helpers";
 
 // No page and no panel scrolls sideways. A grid list with an auto column once grew to the width of a
 // one-line note, and the home dossier could be scrolled 750 px to the right. Every page is checked at
@@ -27,7 +27,6 @@ const PAGES: [string, string][] = [
   ["the places list", "/places"],
 ];
 
-
 /** The window and each scrolling box whose content is wider than the box. */
 function sideways(page: Page) {
   return page.evaluate(() => {
@@ -45,39 +44,50 @@ function sideways(page: Page) {
   });
 }
 
-// Wider laptops only add room, so the phone and the narrowest laptop stand for them.
+/** Parts of the legend-and-timeline row that extend below the window's bottom edge. */
+function timelineCut(page: Page) {
+  return page.getByRole("region", { name: "Legend and timeline" }).evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const out: string[] = [];
+    if (box.bottom > innerHeight + 1) out.push(`the row ends at ${Math.round(box.bottom)} px in ${innerHeight}`);
+    for (const c of el.querySelectorAll<HTMLElement>("button, canvas"))
+      if (c.getBoundingClientRect().bottom > Math.min(box.bottom, innerHeight) + 1)
+        out.push(`${c.getAttribute("aria-label") ?? c.tagName.toLowerCase()} ends at ${Math.round(c.getBoundingClientRect().bottom)} px`);
+    return out;
+  });
+}
+
+// Wider laptops only add room, so the phone and the narrowest laptop stand for sideways checks.
+// At 1280×800 workspace pages also check that the legend/timeline fits above the window's bottom
+// in the same navigation, avoiding duplicate open() calls.
 for (const size of SIZES.slice(0, 2))
   test.describe(`${size.width}×${size.height}`, () => {
     test.use({ viewport: size });
     for (const [name, path] of PAGES)
       test(`${name} does not scroll sideways`, async ({ page }) => {
         await open(page, path);
-        await quiet(page);
-        expect(await sideways(page)).toEqual([]);
+        await test.step("no horizontal overflow", async () => {
+          expect(await sideways(page)).toEqual([]);
+        });
+        if (size.width >= 1280 && path.startsWith("/?")) {
+          await test.step("the timeline fits above the window's bottom", async () => {
+            expect(await timelineCut(page)).toEqual([]);
+          });
+        }
       });
   });
 
 // The legend and timeline under the map sit in a row of their own. When the legend took a second
 // line, the year axis and the play buttons ran off the bottom of the window (1440 × 900). The
-// first-timer guide at "/" has no timeline, so it is left out.
+// first-timer guide at "/" has no timeline, so it is left out (1280 × 800 is checked above).
 const WORKSPACE = PAGES.filter(([, path]) => path.startsWith("/?"));
-for (const size of SIZES.filter((x) => x.width >= 1280 && x.width <= 1440))
+for (const size of SIZES.filter((x) => x.width === 1440))
   test.describe(`${size.width}×${size.height}`, () => {
     test.use({ viewport: size });
     for (const [name, path] of WORKSPACE)
       test(`${name}: the timeline fits above the window's bottom`, async ({ page }) => {
         await open(page, path);
-        await quiet(page);
-        const cut = await page.getByRole("region", { name: "Legend and timeline" }).evaluate((el) => {
-          const box = el.getBoundingClientRect();
-          const out: string[] = [];
-          if (box.bottom > innerHeight + 1) out.push(`the row ends at ${Math.round(box.bottom)} px in ${innerHeight}`);
-          for (const c of el.querySelectorAll<HTMLElement>("button, canvas"))
-            if (c.getBoundingClientRect().bottom > Math.min(box.bottom, innerHeight) + 1)
-              out.push(`${c.getAttribute("aria-label") ?? c.tagName.toLowerCase()} ends at ${Math.round(c.getBoundingClientRect().bottom)} px`);
-          return out;
-        });
-        expect(cut).toEqual([]);
+        expect(await timelineCut(page)).toEqual([]);
       });
   });
 
@@ -88,7 +98,6 @@ test.describe("390×844", () => {
   test.use({ viewport: PHONE });
   test("the legend's Count / Change switch wraps instead of running off", async ({ page }) => {
     await open(page, "/?level=nta&sel=nta%3ABK0401%2Cnta%3ABK0402&layers=dob%2Cboro");
-    await page.waitForLoadState("networkidle");
     // On a phone the switch waits behind Key details, so the map keeps the screen.
     await page.getByRole("button", { name: "Key details" }).click();
     const seg = page.getByRole("group", { name: "Show" });

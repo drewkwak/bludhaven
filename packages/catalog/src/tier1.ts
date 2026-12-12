@@ -16,9 +16,11 @@ export interface DatasetInfo {
   cat?: string;
 }
 
-const NYC = (id: string) => `https://data.cityofnewyork.us/d/${id}`;
-const NYS = (id: string) => `https://data.ny.gov/d/${id}`;
-const OPEN = "NYC Open Data, attribution requested";
+export const NYC = (id: string) => `https://data.cityofnewyork.us/d/${id}`;
+export const NYS = (id: string) => `https://data.ny.gov/d/${id}`;
+export const NYS_HEALTH = (id: string) => `https://health.data.ny.gov/d/${id}`;
+export const OPEN = "NYC Open Data, attribution requested";
+export const NY_OPEN = "NY Open Data, attribution requested";
 
 export const TIER1_DATASETS: Record<string, DatasetInfo> = {
   rent: {
@@ -29,23 +31,23 @@ export const TIER1_DATASETS: Record<string, DatasetInfo> = {
   },
   hpd: {
     id: "hpd", name: "HPD housing code violations", source: "NYC Department of Housing Preservation and Development",
-    sourceUrl: "https://data.cityofnewyork.us/d/wvxf-dwi5", geography: "Census tracts", cadence: "Daily", licence: "NYC Open Data, attribution requested",
+    sourceUrl: NYC("wvxf-dwi5"), geography: "Census tracts", cadence: "Daily", licence: OPEN,
   },
   evictions: {
     id: "evictions", name: "Evictions", source: "NYC Department of Investigation, city marshals",
-    sourceUrl: "https://data.cityofnewyork.us/d/6z8x-wfk4", geography: "Census tracts", cadence: "Daily", licence: "NYC Open Data, attribution requested",
+    sourceUrl: NYC("6z8x-wfk4"), geography: "Census tracts", cadence: "Daily", licence: OPEN,
   },
   "311": {
-    id: "311", name: "311 service requests", source: "NYC 311", sourceUrl: "https://data.cityofnewyork.us/d/erm2-nwe9",
-    geography: "ZIP codes", cadence: "Daily", licence: "NYC Open Data, attribution requested",
+    id: "311", name: "311 service requests", source: "NYC 311", sourceUrl: NYC("erm2-nwe9"),
+    geography: "ZIP codes", cadence: "Daily", licence: OPEN,
   },
   affordable: {
     id: "affordable", name: "Affordable housing production", source: "NYC Department of Housing Preservation and Development (Housing New York)",
-    sourceUrl: "https://data.cityofnewyork.us/d/hg8x-zxpr", geography: "Census tracts", cadence: "Quarterly", licence: "NYC Open Data, attribution requested",
+    sourceUrl: NYC("hg8x-zxpr"), geography: "Census tracts", cadence: "Quarterly", licence: OPEN,
   },
   dob: {
     id: "dob", name: "DOB NOW building permits", source: "NYC Department of Buildings",
-    sourceUrl: "https://data.cityofnewyork.us/d/rbx6-tga4", geography: "Census tracts", cadence: "Daily", licence: "NYC Open Data, attribution requested",
+    sourceUrl: NYC("rbx6-tga4"), geography: "Census tracts", cadence: "Daily", licence: OPEN,
   },
   dcwp: {
     id: "dcwp", name: "Business licenses", source: "NYC Department of Consumer and Worker Protection (Issued Licenses)",
@@ -54,7 +56,7 @@ export const TIER1_DATASETS: Record<string, DatasetInfo> = {
   },
   cannabis: {
     id: "cannabis", name: "Cannabis licenses", source: "NYS Office of Cannabis Management (Current OCM Licenses)",
-    sourceUrl: NYS("jskf-tt3q"), geography: "ZIPs", cadence: "Daily", licence: "NY Open Data, attribution requested", domain: "business",
+    sourceUrl: NYS("jskf-tt3q"), geography: "ZIPs", cadence: "Daily", licence: NY_OPEN, domain: "business",
     notes: "Current licenses in the five boroughs by issue month and license type. The source has no coordinates, so ZIP is the finest level. No entity or contact names are kept.",
   },
   nypd: {
@@ -114,7 +116,7 @@ export const TIER1_DATASETS: Record<string, DatasetInfo> = {
   },
   subway: {
     id: "subway", name: "Subway ridership", source: "Metropolitan Transportation Authority (Subway Hourly Ridership)",
-    sourceUrl: NYS("5wq4-mkjj"), geography: "Census tracts, NTAs, ZIPs (by station)", cadence: "Weekly", licence: "NY Open Data, attribution requested", domain: "transit",
+    sourceUrl: NYS("5wq4-mkjj"), geography: "Census tracts, NTAs, ZIPs (by station)", cadence: "Weekly", licence: NY_OPEN, domain: "transit",
     notes: "Entries by month and payment method, summed over the station complexes in each area. Since 2020.",
   },
   rodents: {
@@ -151,7 +153,7 @@ export const TIER1_DATASETS: Record<string, DatasetInfo> = {
   },
   liquor: {
     id: "liquor", name: "Liquor licenses", source: "NYS Liquor Authority (Current Active Licenses)",
-    sourceUrl: NYS("9s3h-dpkz"), geography: "ZIPs", cadence: "Daily", licence: "NY Open Data, attribution requested", domain: "business",
+    sourceUrl: NYS("9s3h-dpkz"), geography: "ZIPs", cadence: "Daily", licence: NY_OPEN, domain: "business",
     notes: "Licenses active today in the five boroughs, by license type (a snapshot: the file leaves most original issue dates blank). ZIP only: the file has no usable coordinates. No licensee names are kept.",
   },
   ecb: {
@@ -206,7 +208,7 @@ export const TIER1_DATASETS: Record<string, DatasetInfo> = {
   },
   geo: {
     id: "geo", name: "Boundaries", source: "NYC Department of City Planning; Census TIGER/Line",
-    sourceUrl: "https://data.cityofnewyork.us/d/63ge-mke6", geography: "Tracts, NTAs, ZIPs, boroughs", cadence: "With each census", licence: "Public domain / attribution requested",
+    sourceUrl: NYC("63ge-mke6"), geography: "Tracts, NTAs, ZIPs, boroughs", cadence: "With each census", licence: "Public domain / attribution requested",
   },
 };
 

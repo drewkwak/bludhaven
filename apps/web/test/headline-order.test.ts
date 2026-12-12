@@ -5,24 +5,10 @@ import { pickHeadlines } from "../src/features/dossier/headlineSun";
 import { diverse } from "../src/features/dossier/headlines";
 import { lifeOf } from "../src/features/dossier/life";
 import { monthIndex, type Lot } from "@bludhaven/schema/building";
+import { lot as baseLot } from "./helpers";
 
 const END = monthIndex(2026, 11);
-const lot = (x: Partial<Lot> = {}): Lot =>
-  ({
-    a: "1 EXAMPLE PLACE",
-    z: "10009",
-    t: null,
-    u: 343,
-    ut: 343,
-    y: 1952,
-    f: 16,
-    c: "D4",
-    lu: "2",
-    lon: null,
-    lat: null,
-    e: {},
-    ...x,
-  });
+const lot = (x: Partial<Lot> = {}): Lot => baseLot({ u: 343, ut: 343, y: 1952, f: 16, c: "D4", ...x });
 const base = (x: Partial<HomeFacts> = {}): HomeFacts => ({ bbl: "1005510001", lot: lot(), end: END, ...x });
 const score = (f: HomeFacts, key: string) => candidates(f).find((h) => h.key === key)!.score;
 const h = (key: string, tag: string, s: number): Headline => ({

@@ -3,6 +3,7 @@
 // is then drawn from URL state, never from the question text.
 import { MAX_SEL, type Lens, type Relation, type SetId, type Step, type ViewSearch } from "@bludhaven/schema";
 import type { Places } from "./data";
+import { norm } from "./text";
 import { isResidentialNta } from "./view";
 
 export interface Parsed {
@@ -90,8 +91,6 @@ export const ALIASES: Record<string, string> = {
   "el barrio": "east harlem", "spanish harlem": "east harlem", "barrio chino": "chinatown", loisaida: "lower east side",
   harlem: "harlem", "stuy town": "stuyvesant town", stuytown: "stuyvesant town", bk: "brooklyn", "the bronx": "bronx", "staten": "staten island", si: "staten island",
 };
-
-const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 
 let ntaIndex: { key: string; id: string; name: string; part: string; center: [number, number] }[] | undefined;
 // Built once per place list: a different list (another test's fixture) gets its own index.

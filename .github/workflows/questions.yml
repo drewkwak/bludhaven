@@ -25,19 +25,14 @@ jobs:
       AWS_DEFAULT_REGION: auto
     steps:
       - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-        with: { bun-version: 1.3.8 }
-      - run: scripts/install.sh
+        with: { fetch-depth: 1 }
+      - uses: ./.github/actions/setup
       - name: Build the report
         run: bun scripts/analytics/report.ts "bludhaven-web${{ vars.WORKER_SUFFIX || '-staging' }}" 7 --out "$RUNNER_TEMP/questions" --quiet
-      - name: R2 credentials from the API token
-        # An R2 S3 key pair is the token's id and the SHA-256 of the token (spike C).
-        run: |
-          id=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify | jq -r .result.id)
-          secret=$(printf %s "$CLOUDFLARE_API_TOKEN" | sha256sum | cut -d' ' -f1)
-          echo "::add-mask::$id"
-          echo "::add-mask::$secret"
-          { echo "AWS_ACCESS_KEY_ID=$id"; echo "AWS_SECRET_ACCESS_KEY=$secret"; echo "R2_ENDPOINT=https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com"; } >> "$GITHUB_ENV"
+      - uses: ./.github/actions/r2-creds
+        with:
+          cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          cloudflare-account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - name: Publish to the bucket (private, under ops/)
         run: |
           for f in latest.json latest.md; do

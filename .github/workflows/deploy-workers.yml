@@ -2,10 +2,10 @@
 # (production, by hand or on a v* tag). Each run reads its values from one GitHub environment, so
 # staging and production never share a bucket, a Worker name or a search-engine switch by accident.
 #
-# Order: the tile and share-image Workers first (the app binds to both, and a binding to a missing
-# Worker fails the deploy), each only when its code changed, because Workers Cache is kept per
-# version; then the app. Every version is stamped with the commit it was built from, which is how
-# the next run knows what changed (scripts/deploy/changed.sh).
+# Order: the tile, share-image and cron Workers deploy in parallel with building the app (the app
+# binds to tiles and og at deploy time, not during vite build), each only when its code changed,
+# because Workers Cache is kept per version; then the app deploys. Every version is stamped with
+# the commit it was built from, which is how the next run knows what changed (scripts/deploy/changed.sh).
 #
 # Environment variables: R2_BUCKET, D1_DATABASE_ID, D1_DATABASE_NAME, AI_GATEWAY, and optionally
 # SITE_ORIGIN, INDEXING, SITE_VERIFY, CUSTOM_DOMAIN, OG_WORKER, DATA_FROM_BUCKET (production: where pub/ is
@@ -25,13 +25,14 @@ on:
       worker_suffix: { type: string, default: "", description: "-staging, or empty for production" }
       tiles: { type: boolean, default: false, description: Deploy the tile Worker even if unchanged }
       data: { type: boolean, default: false, description: Copy pub/ from DATA_FROM_BUCKET first }
+      ref: { type: string, default: "", description: Optional commit SHA or ref to check out }
     outputs:
       url: { description: The deployed app's origin, value: "${{ jobs.deploy.outputs.url }}" }
 permissions: { contents: read }
 jobs:
   deploy:
     runs-on: ubuntu-24.04
-    # A deploy takes about 6 minutes. Without a limit a stalled step holds the deploy queue for the
+    # A deploy takes about 4-6 minutes. Without a limit a stalled step holds the deploy queue for the
     # runner's 6 hours (run 46326725991 hung on the bucket step and blocked two later deploys).
     timeout-minutes: 30
     environment:
@@ -69,13 +70,11 @@ jobs:
       SHARED_DATA: ${{ vars.SHARED_DATA }}
       RELEASE_DAILY: ${{ vars.RELEASE_DAILY }}
     steps:
-      # A deploy from main ships main as it is now, not the commit that triggered it: push events can
-      # arrive late (a GitHub outage delivered them minutes apart), and the deploy group keeps only
-      # one pending run, so an older commit's run could otherwise go out last and roll a site back.
+      # A deploy from main ships main as it is now unless an explicit ref (CI-verified SHA) is given.
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # changed.sh diffs against the commit each Worker runs
-          ref: ${{ github.ref == 'refs/heads/main' && 'main' || '' }}
+          fetch-depth: 50 # changed.sh diffs recent commits and unshallows on demand if older
+          ref: ${{ inputs.ref || (github.ref == 'refs/heads/main' && 'main' || '') }}
       # The commit actually checked out, which each Worker version is stamped with (changed.sh).
       - name: Commit being deployed
         run: echo "DEPLOY_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
@@ -93,36 +92,35 @@ jobs:
             if [ -n "$INDEXING" ] && [ -z "$SITE_ORIGIN" ]; then echo "::error::INDEXING=on needs SITE_ORIGIN"; exit 1; fi
           fi
           echo "$TARGET: bucket $R2_BUCKET, Workers *$WORKER_SUFFIX, domain ${CUSTOM_DOMAIN:-workers.dev}, indexing ${INDEXING:-off}"
-      - uses: oven-sh/setup-bun@v2
-        with: { bun-version: 1.3.8 }
-      - run: scripts/install.sh
+      - uses: ./.github/actions/setup
       - name: Create the bucket if it is missing
-        # stdin closed and a time limit on each call, so a prompt or a stalled API call fails here in
-        # a minute instead of hanging. Only a "not found" answer creates the bucket; any other error
-        # (a timeout, a bad token) fails the step rather than trying to create a bucket that exists.
+        # Fast REST API check (avoids wrangler startup overhead); only HTTP 404 creates the bucket.
         timeout-minutes: 4
         run: |
-          set +e
-          out=$(timeout 90 bunx wrangler r2 bucket info "$R2_BUCKET" </dev/null 2>&1); code=$?
-          set -e
-          if [ $code -eq 0 ]; then echo "bucket $R2_BUCKET exists"; exit 0; fi
-          if [ $code -eq 124 ]; then echo "::error::wrangler r2 bucket info took over 90 s"; exit 1; fi
-          if ! printf %s "$out" | grep -qiE 'not (be )?found|does not exist|10006'; then
-            printf '%s\n' "$out" | tail -5; echo "::error::could not read bucket $R2_BUCKET"; exit 1
+          code=$(curl -s --max-time 30 -o /tmp/r2-bucket.json -w '%{http_code}' \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/r2/buckets/$R2_BUCKET")
+          if [ "$code" = 200 ]; then echo "bucket $R2_BUCKET exists"; exit 0; fi
+          if [ "$code" = 404 ]; then
+            timeout 90 bunx wrangler r2 bucket create "$R2_BUCKET" </dev/null
+            exit 0
           fi
-          timeout 90 bunx wrangler r2 bucket create "$R2_BUCKET" </dev/null
+          head -c 500 /tmp/r2-bucket.json || true
+          echo "::error::could not read bucket $R2_BUCKET (HTTP $code)"
+          exit 1
+      - name: R2 credentials for data copy
+        if: inputs.data && vars.DATA_FROM_BUCKET != '' && vars.DATA_FROM_BUCKET != vars.R2_BUCKET
+        uses: ./.github/actions/r2-creds
+        with:
+          cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          cloudflare-account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - name: Copy the published data
         if: inputs.data
-        # R2's S3 key pair is the API token's id and the SHA-256 of the token (spike C). pub/ only:
-        # state/ is the refresh job's working set and stays with the bucket that refreshes.
+        # pub/ only: state/ is the refresh job's working set and stays with the bucket that refreshes.
         run: |
           test -n "$DATA_FROM_BUCKET" || { echo "::error::set DATA_FROM_BUCKET to copy data"; exit 1; }
           [ "$DATA_FROM_BUCKET" != "$R2_BUCKET" ] || { echo "::notice::production shares $R2_BUCKET; nothing to copy"; exit 0; }
-          id=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify | jq -r .result.id)
-          secret=$(printf %s "$CLOUDFLARE_API_TOKEN" | sha256sum | cut -d' ' -f1)
-          echo "::add-mask::$id"; echo "::add-mask::$secret"
-          export AWS_ACCESS_KEY_ID=$id AWS_SECRET_ACCESS_KEY=$secret AWS_DEFAULT_REGION=auto
-          aws s3 sync --only-show-errors --delete --endpoint-url "https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com" \
+          aws s3 sync --only-show-errors --delete --endpoint-url "$R2_ENDPOINT" \
             "s3://$DATA_FROM_BUCKET/pub" "s3://$R2_BUCKET/pub"
           echo "copied pub/ from $DATA_FROM_BUCKET"
       - name: Write the Wrangler configs
@@ -139,47 +137,86 @@ jobs:
           fi
           echo "tiles=$tiles" >> "$GITHUB_OUTPUT"; echo "og=$og" >> "$GITHUB_OUTPUT"
           echo "tile Worker: deploy=$tiles; share-image Worker: deploy=$og"
-      - name: Deploy the tile Worker
-        if: steps.changed.outputs.tiles == 'true'
-        working-directory: apps/tiles
-        run: bunx wrangler deploy -c wrangler.local.jsonc --message "$DEPLOY_SHA"
-      - name: Deploy the share-image Worker
-        # It may fail on its own without holding the app back: the app binds whichever version is
-        # live, and share images fall back to the default card. On Nov 30 Cloudflare's API kept
-        # refusing this upload (code 10002, then a malformed response), and staging missed two
-        # app deploys behind it. A failure is flagged below and the next deploy tries it again.
-        id: og
-        if: steps.changed.outputs.og == 'true'
-        continue-on-error: true
-        working-directory: apps/og
-        run: bunx wrangler deploy -c wrangler.local.jsonc --message "$DEPLOY_SHA"
-      - name: Flag a share-image Worker that did not deploy
-        if: steps.og.outcome == 'failure'
-        run: |
-          echo "::warning::The share-image Worker did not deploy; the app goes ahead and share images stay on the version already live."
-          echo "Share-image Worker not deployed in this run (see the step above); the next deploy retries it." >> "$GITHUB_STEP_SUMMARY"
-      - name: Deploy the refresh scheduler
-        # Staging only: Cron Triggers that start refresh.yml (apps/cron). Its token is a fine-grained
-        # GitHub token for this repository with Actions read and write; it goes up as a Worker
-        # secret with the version, like Ask's.
-        if: inputs.environment == 'staging' && inputs.worker_suffix == '-staging'
-        working-directory: apps/cron
+      - name: Build app and deploy auxiliary Workers in parallel
         env:
+          DEPLOY_TILES: ${{ steps.changed.outputs.tiles }}
+          DEPLOY_OG: ${{ steps.changed.outputs.og }}
+          DEPLOY_CRON: ${{ inputs.environment == 'staging' && inputs.worker_suffix == '-staging' }}
           REFRESH_DISPATCH_TOKEN: ${{ secrets.REFRESH_DISPATCH_TOKEN }}
+          WRANGLER_CONFIG: wrangler.local.jsonc
         run: |
-          if [ -z "$REFRESH_DISPATCH_TOKEN" ]; then echo "::notice::REFRESH_DISPATCH_TOKEN is not set; the refresh scheduler is not deployed"; exit 0; fi
-          secrets=$(mktemp)
-          jq -n 'env | {REFRESH_DISPATCH_TOKEN}' > "$secrets"
-          bunx wrangler deploy -c wrangler.local.jsonc --message "$DEPLOY_SHA" --secrets-file "$secrets"
-          shred -u "$secrets" 2>/dev/null || true
-          # The token must reach the workflow: a wrong or expired one would only show at the next cron.
-          code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $REFRESH_DISPATCH_TOKEN" -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/workflows/refresh.yml")
-          [ "$code" = 200 ] || { echo "::error::REFRESH_DISPATCH_TOKEN cannot read refresh.yml (HTTP $code)"; exit 1; }
-          echo "refresh scheduler deployed; its token reads refresh.yml"
-      - name: Build the app
-        run: bun run --cwd apps/web routes && bun run build
-        env: { WRANGLER_CONFIG: wrangler.local.jsonc }
+          set -uo pipefail
+          logdir=$(mktemp -d)
+          trap 'rm -rf "$logdir"' EXIT
+
+          # 1. Build the app (runs concurrently with tiles, og and cron deploys).
+          (bun run --cwd apps/web routes && bun run build) >"$logdir/build.log" 2>&1 &
+          pid_build=$!
+
+          # 2. Deploy the tile Worker if changed.
+          pid_tiles=""
+          if [ "$DEPLOY_TILES" = true ]; then
+            (cd apps/tiles && bunx wrangler deploy -c wrangler.local.jsonc --message "$DEPLOY_SHA") >"$logdir/tiles.log" 2>&1 &
+            pid_tiles=$!
+          fi
+
+          # 3. Deploy the share-image Worker if changed (soft failure: never blocks the app).
+          pid_og=""
+          if [ "$DEPLOY_OG" = true ]; then
+            (cd apps/og && bunx wrangler deploy -c wrangler.local.jsonc --message "$DEPLOY_SHA") >"$logdir/og.log" 2>&1 &
+            pid_og=$!
+          fi
+
+          # 4. Deploy the refresh scheduler (staging only, when REFRESH_DISPATCH_TOKEN is set).
+          pid_cron=""
+          if [ "$DEPLOY_CRON" = true ]; then
+            (
+              if [ -z "$REFRESH_DISPATCH_TOKEN" ]; then
+                echo "::notice::REFRESH_DISPATCH_TOKEN is not set; the refresh scheduler is not deployed"
+                exit 0
+              fi
+              cd apps/cron
+              secrets=$(mktemp)
+              jq -n 'env | {REFRESH_DISPATCH_TOKEN}' > "$secrets"
+              bunx wrangler deploy -c wrangler.local.jsonc --message "$DEPLOY_SHA" --secrets-file "$secrets"
+              status=$?
+              shred -u "$secrets" 2>/dev/null || true
+              [ "$status" = 0 ] || exit "$status"
+              code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $REFRESH_DISPATCH_TOKEN" -H "Accept: application/vnd.github+json" \
+                "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/workflows/refresh.yml")
+              [ "$code" = 200 ] || { echo "::error::REFRESH_DISPATCH_TOKEN cannot read refresh.yml (HTTP $code)"; exit 1; }
+              echo "refresh scheduler deployed; its token reads refresh.yml"
+            ) >"$logdir/cron.log" 2>&1 &
+            pid_cron=$!
+          fi
+
+          fail=0
+          wait "$pid_build"; rc=$?
+          echo "::group::Build the app (exit $rc)"; cat "$logdir/build.log"; echo "::endgroup::"
+          [ "$rc" = 0 ] || fail=1
+
+          if [ -n "$pid_tiles" ]; then
+            wait "$pid_tiles"; rc=$?
+            echo "::group::Deploy the tile Worker (exit $rc)"; cat "$logdir/tiles.log"; echo "::endgroup::"
+            [ "$rc" = 0 ] || fail=1
+          fi
+
+          if [ -n "$pid_og" ]; then
+            wait "$pid_og"; rc=$?
+            echo "::group::Deploy the share-image Worker (exit $rc)"; cat "$logdir/og.log"; echo "::endgroup::"
+            if [ "$rc" != 0 ]; then
+              echo "::warning::The share-image Worker did not deploy; the app goes ahead and share images stay on the version already live."
+              echo "Share-image Worker not deployed in this run (see the log above); the next deploy retries it." >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+
+          if [ -n "$pid_cron" ]; then
+            wait "$pid_cron"; rc=$?
+            echo "::group::Deploy the refresh scheduler (exit $rc)"; cat "$logdir/cron.log"; echo "::endgroup::"
+            [ "$rc" = 0 ] || fail=1
+          fi
+
+          exit "$fail"
       - name: Deploy the app Worker
         id: web
         working-directory: apps/web
@@ -230,17 +267,16 @@ jobs:
           else [ -n "$robots" ] || { echo "::error::indexing is off but the page has no noindex header"; fail=1; }; fi
           echo "indexing: ${robots:-allowed}"
           exit ${fail:-0}
+      - name: R2 credentials for asset archive
+        if: always() && steps.web.outcome == 'success'
+        uses: ./.github/actions/r2-creds
+        with:
+          cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          cloudflare-account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          max-concurrent: "32"
       - name: Keep this build's files for tabs opened on it
         if: always() && steps.web.outcome == 'success'
         # Hashed names never change, so nothing is overwritten with other bytes and nothing is
         # deleted: a tab opened before the next deploy still loads its code-split chunks (server.ts
-        # serves /assets/ misses from app/assets/). A few MB a build. This build's own files ship
-        # with the Worker, so this runs after it is live. Only names the bucket doesn't
-        # have yet are sent (scripts/deploy/assets.sh keeps an index; a sync listed the whole folder).
-        run: |
-          id=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify | jq -r .result.id)
-          secret=$(printf %s "$CLOUDFLARE_API_TOKEN" | sha256sum | cut -d' ' -f1)
-          echo "::add-mask::$id"; echo "::add-mask::$secret"
-          export AWS_ACCESS_KEY_ID=$id AWS_SECRET_ACCESS_KEY=$secret AWS_DEFAULT_REGION=auto
-          aws configure set default.s3.max_concurrent_requests 32
-          R2_ENDPOINT="https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com" scripts/deploy/assets.sh apps/web/dist/client/assets
+        # serves /assets/ misses from app/assets/). Only names the bucket doesn't have yet are sent.
+        run: scripts/deploy/assets.sh apps/web/dist/client/assets

@@ -6,7 +6,7 @@ import { STATIC_PAGES } from "../src/features/seo/crawl";
 import { viewPath, viewSeo } from "../src/features/seo/view";
 import { prefixed, robotsTxt, shardLocs, sitemapIndex, SITEMAP_MAX, urlset } from "../src/features/seo/crawl";
 import { localPath } from "../src/lib/i18n";
-import { getLocale, overwriteGetLocale, type Locale } from "../src/paraglide/runtime.js";
+import { resetTestLocale, setTestLocale as as } from "./helpers";
 import { directoryOf } from "../src/features/seo/directory";
 import { blockNeighbors, placeLinks } from "../src/features/dossier/links";
 import { parseSearch, serializeSearch } from "@bludhaven/schema";
@@ -18,9 +18,7 @@ import type { Places } from "../src/lib/data";
 // oxlint-disable-next-line typescript/no-explicit-any
 type LdNode = Record<string, any>;
 
-const urlLocale = getLocale;
-const as = (l: Locale) => overwriteGetLocale(() => l);
-afterEach(() => overwriteGetLocale(urlLocale));
+afterEach(resetTestLocale);
 
 const prod: Site = { origin: "https://example.org", index: true };
 const staging: Site = { origin: "https://staging.example.org", index: false };

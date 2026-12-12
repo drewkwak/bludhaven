@@ -1,4 +1,0 @@
-{
-  "reason": "The legend under the parking map says what the curb colors mean for the time picked (now, or a later time), so it reads the time buttons' choice from the parking store.",
-  "routes": { "/": { "js": 1, "total": 1 } }
-}

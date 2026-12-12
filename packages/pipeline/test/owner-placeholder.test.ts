@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { Duck } from "../src/duck";
-import { NO_OWNER, sqlNoOwner } from "../src/owners/placeholder";
+import { NO_OWNER, sqlNoOwner } from "../src/owners/resolve";
 
 const placeholders = [
   "NAME NOT ON FILE",

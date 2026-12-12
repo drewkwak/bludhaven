@@ -17,6 +17,16 @@ export interface Series {
 
 const DASH = { solid: undefined, dashed: "4 3", dotted: "1 3" } as const;
 
+function useSvgWidth(initial = 320) {
+  const ref = useRef<SVGSVGElement | null>(null);
+  const [w, setW] = useState(initial);
+  const setRef = (el: SVGSVGElement | null) => {
+    ref.current = el;
+    if (el && Math.abs(el.clientWidth - w) > 2) setW(el.clientWidth);
+  };
+  return { ref, w, setRef };
+}
+
 /** A line chart over years with an optional band, gap hatching and a hover crosshair. */
 export function TrendChart({
   years, series, band, current, baseline, format, height = 150, gaps = [], onPick, summary,
@@ -32,8 +42,7 @@ export function TrendChart({
   onPick?: (year: number) => void;
   summary: string;
 }) {
-  const ref = useRef<SVGSVGElement>(null);
-  const [w, setW] = useState(320);
+  const { ref, w, setRef } = useSvgWidth();
   const [hover, setHover] = useState<number | null>(null);
   const pad = { l: 4, r: 4, t: 8, b: 20 };
   const all = [...series.flatMap((s) => s.values), ...(band ? [...band.lo, ...band.hi] : [])].filter((v): v is number => v != null);
@@ -75,10 +84,7 @@ export function TrendChart({
         ))}
         {band ? <span {...stylex.props(s.key)}><i {...stylex.props(s.bandKey)} />{band.label}</span> : null}
       </div>
-      <svg ref={(el) => {
-        (ref as { current: SVGSVGElement | null }).current = el;
-        if (el && Math.abs(el.clientWidth - w) > 2) setW(el.clientWidth);
-      }} width="100%" height={height} role="img" aria-label={summary} {...stylex.props(s.svg)}
+      <svg ref={setRef} width="100%" height={height} role="img" aria-label={summary} {...stylex.props(s.svg)}
         onPointerMove={(e) => setHover(pick(e.clientX))} onPointerLeave={() => setHover(null)}
         onClick={(e) => { const yr = pick(e.clientX); if (yr != null) onPick?.(yr); }}>
         <defs>
@@ -132,8 +138,7 @@ export function Histogram({
   summary: string;
   height?: number;
 }) {
-  const ref = useRef<SVGSVGElement>(null);
-  const [w, setW] = useState(320);
+  const { ref, w, setRef } = useSvgWidth();
   const drag = useRef<number | null>(null);
   const [lo, hi] = useMemo(() => {
     const all = [...cityValues].sort((a, b) => a - b);
@@ -158,10 +163,7 @@ export function Histogram({
   const bw = w / bins;
   return (
     <figure {...stylex.props(s.fig)}>
-      <svg ref={(el) => {
-        (ref as { current: SVGSVGElement | null }).current = el;
-        if (el && Math.abs(el.clientWidth - w) > 2) setW(el.clientWidth);
-      }} width="100%" height={height} role="img" aria-label={summary} tabIndex={0} {...stylex.props(s.svg, s.brushable)}
+      <svg ref={setRef} width="100%" height={height} role="img" aria-label={summary} tabIndex={0} {...stylex.props(s.svg, s.brushable)}
         onPointerDown={(e) => {
           (e.currentTarget as Element).setPointerCapture(e.pointerId);
           drag.current = at(e.clientX);
@@ -204,8 +206,7 @@ export function Histogram({
 export function RankStrip({ values, mine, format, onPick, height = 34 }: {
   values: { id: string; v: number; name: string }[]; mine?: string; format: (v: number) => string; onPick?: (id: string) => void; height?: number;
 }) {
-  const ref = useRef<SVGSVGElement>(null);
-  const [w, setW] = useState(320);
+  const { ref, w, setRef } = useSvgWidth();
   const [hover, setHover] = useState<{ id: string; v: number; name: string } | null>(null);
   const vs = values.map((d) => d.v);
   const x = scaleLinear().domain([Math.min(...vs), Math.max(...vs)]).range([4, w - 4]);
@@ -213,10 +214,7 @@ export function RankStrip({ values, mine, format, onPick, height = 34 }: {
   const show = hover ?? me;
   return (
     <div>
-      <svg ref={(el) => {
-        (ref as { current: SVGSVGElement | null }).current = el;
-        if (el && Math.abs(el.clientWidth - w) > 2) setW(el.clientWidth);
-      }} width="100%" height={height} {...stylex.props(s.svg)} role="img" aria-label={`${values.length} neighborhoods`}
+      <svg ref={setRef} width="100%" height={height} {...stylex.props(s.svg)} role="img" aria-label={`${values.length} neighborhoods`}
         onPointerMove={(e) => {
           const b = ref.current!.getBoundingClientRect();
           const v = x.invert(e.clientX - b.left);

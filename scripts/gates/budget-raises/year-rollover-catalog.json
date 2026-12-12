@@ -1,4 +1,0 @@
-{
-  "reason": "Dec 4: /catalog measured 157.8 against 157.6 on main after #739, which reads the axis year in New York time (lib/calendar nyYear, Intl.DateTimeFormat) instead of a hard-coded 2026 and draws axes that start before 2000. Full dataset names and agencies stay in the lazy details chunk, not the first view.",
-  "routes": { "/catalog": { "js": 1, "total": 1 } }
-}

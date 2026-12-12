@@ -1,6 +1,6 @@
 // Requests that retry through a stalled body or a dropped connection (lotfacts publishes, Nov 30).
 import { expect, test } from "bun:test";
-import { ok, patiently, quarters } from "../src/sets/flood";
+import { ok, patiently, quarters } from "../src/sets/floodmap";
 
 test("a failure while reading the body is tried again", async () => {
   let n = 0;

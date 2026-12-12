@@ -10,5 +10,9 @@ name=$1; shift
 v=$(bunx wrangler deployments list --name "$name" --json 2>/dev/null | jq -r 'last.versions | max_by(.percentage).version_id // empty' 2>/dev/null)
 [ -n "$v" ] || { echo true; exit 0; }
 sha=$(bunx wrangler versions view "$v" --name "$name" --json 2>/dev/null | jq -r '.annotations["workers/message"] // empty' 2>/dev/null)
-[[ "$sha" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$sha^{commit}" 2>/dev/null || { echo true; exit 0; }
+[[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo true; exit 0; }
+if ! git cat-file -e "$sha^{commit}" 2>/dev/null; then
+  git fetch --unshallow --quiet 2>/dev/null || true
+fi
+git cat-file -e "$sha^{commit}" 2>/dev/null || { echo true; exit 0; }
 git diff --quiet "$sha" HEAD -- "$@" && echo false || echo true

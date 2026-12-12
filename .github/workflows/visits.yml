@@ -8,7 +8,7 @@ on:
       hours: { description: "Hours to look back", required: false, default: "24" }
   push:
     branches: ["claude/**"]
-    paths: [scripts/ops/visits.ts, scripts/ops/visits-sql.ts, apps/web/src/features/visits/sql.ts, .github/workflows/visits.yml]
+    paths: [scripts/ops/visits.ts, scripts/ops/visits-sql.ts, scripts/lib/cf.ts, apps/web/src/features/visits/sql.ts, .github/workflows/visits.yml]
 concurrency: { group: "visits-${{ github.ref }}", cancel-in-progress: true }
 permissions: { contents: read }
 jobs:
@@ -18,8 +18,9 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-        with: { bun-version: 1.3.8 }
+        with: { fetch-depth: 1 }
+      - uses: ./.github/actions/setup
+        with: { install: "false" }
       - name: Visits
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

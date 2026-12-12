@@ -55,7 +55,6 @@ licences). See [CONTRIBUTING.md](CONTRIBUTING.md).
 | [docs/adr/](docs/adr/) | Decision records |
 | [docs/production.md](docs/production.md) | Staging and production deploys, custom domains, indexing |
 | [CHANGELOG.md](CHANGELOG.md) | App releases |
-| [DATA-NOTES.md](DATA-NOTES.md) | Quirks of individual datasets |
 
 ## Repository layout
 

@@ -14,7 +14,7 @@
 //   then for each year, in order: u16 value[nAreas], u16 moe[nAreas], u8 flags[nAreas], pad to 2
 // Values and margins are whole units (dollars). 65535 means no value.
 
-export const CUBE_VERSION = 1;
+const CUBE_VERSION = 1;
 export const NO_VALUE = 65535;
 export const BASES = ["real-all", "real-rent", "nominal"] as const;
 export type Basis = (typeof BASES)[number];
@@ -32,7 +32,7 @@ export const CubeFlag = {
 } as const;
 
 /** Flags that keep an area out of a rank. Top-coded areas still rank, as ties at the cap. */
-export const RANK_HOLD = CubeFlag.noEstimate | CubeFlag.unreliable | CubeFlag.held;
+const RANK_HOLD = CubeFlag.noEstimate | CubeFlag.unreliable | CubeFlag.held;
 /** Whether an area with these flags may be ranked (C13, ADR 0019). */
 export const rankable = (flags: number) => (flags & RANK_HOLD) === 0;
 
@@ -114,4 +114,3 @@ export function decodeCube(input: ArrayBuffer | Uint8Array): Cube {
 
 export const toU16 = (v: number | null | undefined) =>
   v == null || !Number.isFinite(v) ? NO_VALUE : Math.max(0, Math.min(NO_VALUE - 1, Math.round(v)));
-export const fromU16 = (v: number) => (v === NO_VALUE ? null : v);

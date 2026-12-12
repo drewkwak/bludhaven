@@ -1,4 +1,0 @@
-{
-  "reason": "The Skyline turns, tilts and zooms, names a column on hover and asks on click, with a key for what height means.",
-  "routes": { "/": { "js": 1, "total": 1 } }
-}

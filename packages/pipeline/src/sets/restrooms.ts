@@ -6,7 +6,7 @@
 // aren't built yet and are left out; ones marked closed stay, marked, so the map can say so.
 import { log } from "../log";
 import { restroomAreas } from "./areas.split";
-import { openStore, publishDataset, putHashed } from "../publish/publish";
+import { openStore, publishSet, putHashed } from "../publish/publish";
 import {
   parseHours,
   RESTROOM_ACCESS,
@@ -118,15 +118,10 @@ export async function buildRestrooms(opts: { json?: string; asOf?: string } = {}
   const read = rows.filter((r) => r[7]).length;
   const store = openStore();
   const rel = await putHashed(store, "sets", "restrooms", "json", JSON.stringify(set));
-  const v = await publishDataset(store, {
+  const v = await publishSet(store, {
     dataset: "restrooms",
-    refreshed_at: new Date().toISOString(),
     source_updated_at: { restrooms: src.stamp },
-    watermark: null,
     inputs: { restrooms: PUBLIC_RESTROOMS },
-    years: {},
-    breaks: {},
-    cubes: {},
     files: { set: rel, ...(await restroomAreas(store, rows)) },
     headline: { restrooms: rows.length, operational: open, hours_read: read },
     changes: {

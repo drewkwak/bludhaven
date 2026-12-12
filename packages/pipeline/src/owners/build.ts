@@ -1,39 +1,100 @@
-// bun pipeline owners:build. Owner networks (ADR 0013): one JSON file per network under
-// pub/owners/<set>/n/, and a lot index under pub/owners/<set>/lots/. <set> is a hash of the inputs
-// and the rules, so a rebuild from the same inputs writes nothing.
-//
-// People's names are hashed here with a salt drawn for this run and never stored, so the hashes
-// mean nothing outside this process. Only organizations, addresses and lots are written.
+// bun pipeline owners:pull & owners:build. HPD registrations/contacts pull, input loaders, and
+// owner networks (ADR 0013): one JSON file per network under pub/owners/<set>/n/ and a lot index
+// under pub/owners/<set>/lots/. People's names are hashed with a per-run salt and never stored.
 import { createHash, randomBytes } from "node:crypto";
+import { mkdir, readdir } from "node:fs/promises";
 import { CITY_FRAME, cityXY, networkShard, NETWORKS_FORMAT, type NetworkFile, type NetworkIndex, type NetworkKey, type NetworkLot } from "@bludhaven/schema/owners";
-import { config } from "../config";
-import { Duck } from "../duck";
+import { lotRaw, pullCsv, rowsUpdatedAt } from "../buildings/pull";
+import { config, paths } from "../config";
+import { q, withDuck, type Duck } from "../duck";
+import { SQL_BBL10 } from "../io/fields";
 import { log } from "../log";
 import { pool } from "../publish/pool";
-import { openStore, publishDataset, PUB, readControl } from "../publish/publish";
-import { loadContacts, loadFacts, ownersRaw, plutoFile } from "./load";
-import { HPD_CONTACTS, HPD_REGISTRATIONS } from "./pull";
+import { openStore, PUB, publishSet, readControl, readPubJson } from "../publish/publish";
 import { ACRIS, readDeeds } from "./acris";
-import { resolve, RULES, type LotFact, type Network } from "./resolve";
+import { resolve, RULES, sqlNoOwner, type Contact, type LotFact, type Network } from "./resolve";
 
-/** Lots listed in a network file; `n` and `at` keep the whole network. */
 const LOT_CAP = 1500;
 const KEY_CAP = 400;
 const ORG_CAP = 400;
+
+export const ownersRaw = (...p: string[]) => paths.raw("owners", ...p);
+
+export const HPD_REGISTRATIONS = {
+  id: "tesw-yqqr",
+  file: "registrations.csv",
+  select: "registrationid, buildingid, boroid, block, lot, bin, housenumber, streetname, zip, lastregistrationdate, registrationenddate",
+  order: "registrationid",
+} as const;
+
+/** No title, no apartment-level detail beyond the business address's unit, which the build drops. */
+export const HPD_CONTACTS = {
+  id: "feu5-w2e2",
+  file: "contacts.csv",
+  select: "registrationcontactid, registrationid, type, contactdescription, corporationname, firstname, middleinitial, lastname, businesshousenumber, businessstreetname, businessapartment, businesscity, businessstate, businesszip",
+  order: "registrationcontactid",
+} as const;
+
+export async function pullOwners(opts: { force?: boolean } = {}) {
+  await mkdir(ownersRaw(), { recursive: true });
+  for (const t of [HPD_REGISTRATIONS, HPD_CONTACTS]) {
+    try {
+      const stamp = await rowsUpdatedAt(t.id);
+      const meta = ownersRaw(`${t.id}.meta.json`);
+      const prev = (await Bun.file(meta).exists()) ? ((await Bun.file(meta).json()) as { rowsUpdatedAt: number }) : undefined;
+      if (!opts.force && prev?.rowsUpdatedAt === stamp && (await Bun.file(ownersRaw(t.file)).exists())) {
+        log(`owners/${t.id}: unchanged, skipped`);
+        continue;
+      }
+      const t0 = performance.now();
+      const n = await pullCsv(t.id, [{ $select: t.select, $order: t.order }], ownersRaw(t.file));
+      await Bun.write(meta, JSON.stringify({ rowsUpdatedAt: stamp, pulledAt: new Date().toISOString() }));
+      log(`owners/${t.id}: ${n.toLocaleString()} rows in ${((performance.now() - t0) / 1000).toFixed(0)} s`);
+    } catch (e) {
+      log(`owners/${t.id}: pull failed, skipped (${String(e).slice(0, 300)})`);
+    }
+  }
+}
+
+export async function plutoFile() {
+  const dir = lotRaw("pluto");
+  const f = (await readdir(dir).catch(() => [] as string[])).filter((x) => /^\d{4}-\d{2}-\d{2}\.csv$/.test(x)).sort().pop();
+  return f ? { file: `${dir}/${f}`, asOf: f.slice(0, 10) } : undefined;
+}
+
+export async function loadFacts(d: Duck, file: string) {
+  const rows = await d.all<LotFact>(`SELECT ${SQL_BBL10("bbl")} bbl, nullif(upper(trim(address)), '') a, nullif(trim(zipcode), '') z,
+      CASE WHEN NOT ${sqlNoOwner("ownername")} THEN upper(trim(ownername)) END o, TRY_CAST(unitsres AS INT) u, CAST(TRY_CAST(landuse AS INT) AS VARCHAR) lu,
+      nullif(upper(trim(bldgclass)), '') c, TRY_CAST(longitude AS DOUBLE) lon, TRY_CAST(latitude AS DOUBLE) lat
+    FROM read_csv(${q(file)}, header=true, all_varchar=true)
+    QUALIFY row_number() OVER (PARTITION BY bbl ORDER BY address NULLS LAST) = 1`);
+  return new Map(rows.filter((r) => /^[1-5]\d{9}$/.test(r.bbl)).map((r) => [r.bbl, r]));
+}
+
+/** Contacts on registrations that are current: ended less than RULES.currentDays ago. */
+export async function loadContacts(d: Duck, regs: string, contacts: string) {
+  const asOf = await d.one<{ d: string | null }>(`SELECT max(TRY_CAST(lastregistrationdate AS DATE))::VARCHAR d FROM read_csv(${q(regs)}, header=true, all_varchar=true)`);
+  const rows = await d.all<Contact>(`
+    WITH r AS (
+      SELECT registrationid reg, trim(boroid) || lpad(CAST(TRY_CAST(block AS INT) AS VARCHAR), 5, '0') || lpad(CAST(TRY_CAST(lot AS INT) AS VARCHAR), 4, '0') bbl
+      FROM read_csv(${q(regs)}, header=true, all_varchar=true)
+      WHERE TRY_CAST(registrationenddate AS DATE) >= current_date - INTERVAL ${RULES.currentDays} DAY
+    )
+    SELECT r.bbl, r.reg, c.type, nullif(trim(c.corporationname), '') corp, nullif(trim(c.firstname), '') first, nullif(trim(c.lastname), '') last,
+      nullif(trim(c.businesshousenumber), '') house, nullif(trim(c.businessstreetname), '') street, nullif(trim(c.businesszip), '') zip
+    FROM read_csv(${q(contacts)}, header=true, all_varchar=true) c JOIN r ON r.reg = c.registrationid
+    WHERE c.type IN ('HeadOfficer', 'IndividualOwner', 'CorporateOwner', 'JointOwner') AND regexp_matches(r.bbl, '^[1-5]\\d{9}$')`);
+  return { rows, asOf: asOf?.d ?? null };
+}
 
 export const networkId = (anchor: string) => createHash("sha256").update(`network:${anchor}`).digest("hex").slice(0, 10);
 
 /** The published file for one network. Person keys keep only their kind and count. */
 export function networkFile(n: Network, facts: Map<string, LotFact>, asOf: NetworkFile["asOf"]): NetworkFile {
-  // Keys in the file: every org and shown address, and person keys as anonymous entries.
   const keys = n.keys.slice(0, KEY_CAP);
   const at = new Map(keys.map((k, i) => [k.key, i]));
   const via = new Map<string, number[]>();
-  for (const k of keys) for (const b of k.lots) {
-    let v = via.get(b);
-    if (!v) via.set(b, (v = []));
-    v.push(at.get(k.key)!);
-  }
+  for (const k of keys) for (const b of k.lots) (via.get(b) ?? via.set(b, []).get(b)!).push(at.get(k.key)!);
   const orgAt = new Map(n.orgs.slice(0, ORG_CAP).map(([o], i) => [o, i]));
   const boroughs: Record<string, number> = {};
   let units = 0;
@@ -87,17 +148,12 @@ export async function buildOwners() {
   const set = await digest([pluto.file, regs, contacts, ...(hasDeeds ? [deedFile] : [])]);
   const base = `owners/${set}/`;
   const store = openStore();
-  // Same inputs and rules as the published version: nothing to do (the daily refresh runs this).
   const cur = await readControl(store, "owners");
   if (cur && !cur.paused) {
-    const m = await store.get(`${PUB}manifests/owners/${cur.current}.json`);
-    const h = m ? (JSON.parse(new TextDecoder().decode(m)) as { headline?: { set?: string } }).headline : undefined;
-    if (h?.set === set) return log(`owners: set ${set} is already current`);
+    const m = await readPubJson<{ headline?: { set?: string } }>(store, `manifests/owners/${cur.current}.json`);
+    if (m?.headline?.set === set) return log(`owners: set ${set} is already current`);
   }
-  const d = await Duck.open();
-  const facts = await loadFacts(d, pluto.file);
-  const c = await loadContacts(d, regs, contacts);
-  d.close();
+  const { facts, c } = await withDuck(async (d) => ({ facts: await loadFacts(d, pluto.file), c: await loadContacts(d, regs, contacts) }));
   const salt = randomBytes(32);
   const hash = (s: string) => createHash("sha256").update(salt).update(s).digest("base64url").slice(0, 22);
   const deeds = hasDeeds ? await readDeeds(deedFile) : [];
@@ -117,14 +173,11 @@ export async function buildOwners() {
     unitsIn += f.units;
     for (const b of r.networks[i]!.lots) {
       const sh = networkShard(b);
-      let m = index.get(sh);
-      if (!m) index.set(sh, (m = {}));
-      m[b] = [f.id, f.name, f.n, f.units];
+      (index.get(sh) ?? index.set(sh, {}).get(sh)!)[b] = [f.id, f.name, f.n, f.units];
     }
   }
   if (await store.exists(PUB + done)) log(`owners: set ${set} already written`);
   else {
-    // R2 puts are latency-bound: one at a time, 11,880 files took ~50 minutes in Actions.
     let bytes = 0, put = 0;
     await pool(files, async (f) => {
       const body = JSON.stringify(f);
@@ -139,15 +192,10 @@ export async function buildOwners() {
   }
 
   const top = files.slice(0, 25).map((f) => [f.id, f.name, f.n, f.units]);
-  const v = await publishDataset(store, {
+  const v = await publishSet(store, {
     dataset: "owners",
-    refreshed_at: new Date().toISOString(),
     source_updated_at: { [HPD_REGISTRATIONS.id]: c.asOf ?? "", "64uk-42ks": pluto.asOf, ...(hasDeeds ? { [ACRIS.master]: acrisAsOf ?? "" } : {}) },
-    watermark: null,
     inputs: { [HPD_REGISTRATIONS.id]: "raw/owners", [HPD_CONTACTS.id]: "raw/owners", ...(hasDeeds ? { [ACRIS.master]: "raw/owners", [ACRIS.parties]: "raw/owners", [ACRIS.legals]: "raw/owners" } : {}) },
-    years: {},
-    breaks: {},
-    cubes: {},
     headline: { set, networks: files.length, lots: lotsIn, units: unitsIn, largest: r.stats.largest, eligible: r.stats.eligible, keys: r.stats.keys,
       droppedAddresses: r.stats.droppedAddresses, droppedBroad: r.stats.droppedBroad, asOf, top },
     files: { networks: `${base}n/`, lots: `${base}lots/`, city: `${base}city.svg` },

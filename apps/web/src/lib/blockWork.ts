@@ -2,6 +2,8 @@
 // with DOB job filings (work planned) or permits issued (work cleared to start) in recent months, by
 // how far each lot sits from the building. Pure: the panel loads the block file.
 import { monthOf, type Lot } from "@bludhaven/schema/building";
+import { monthName as fmtMonth } from "./format";
+import { metres as distM } from "./geo";
 
 export interface WorkRow { bbl: string; a: string | null; u: number | null; m: number | null; filings: number; permits: number; last: number }
 export interface BlockWork { here?: WorkRow; rows: WorkRow[]; lots: number; from: number; to: number }
@@ -15,8 +17,7 @@ const sumFrom = (packed: number[] | undefined, from: number, to: number) => {
 /** Metres between two lot centres (equirectangular; a block is small enough). */
 export function metres(a: Pick<Lot, "lon" | "lat">, b: Pick<Lot, "lon" | "lat">): number | null {
   if (a.lon == null || a.lat == null || b.lon == null || b.lat == null) return null;
-  const k = Math.cos((((a.lat + b.lat) / 2) * Math.PI) / 180);
-  return Math.hypot((a.lon - b.lon) * 111_320 * k, (a.lat - b.lat) * 110_540);
+  return distM(a.lat, a.lon, b.lat, b.lon);
 }
 
 /** Filings and permits in months from..to on every lot of the block, the building's own first, then nearest first. */
@@ -32,4 +33,4 @@ export function blockWork(lots: Record<string, Lot>, bbl: string, from: number, 
   return { here, rows, lots: Object.keys(lots).length, from, to };
 }
 
-export const monthName = (m: number) => { const { year, month } = monthOf(m); return new Date(Date.UTC(year, month - 1, 15)).toLocaleString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }); };
+export const monthName = (m: number) => { const { year, month } = monthOf(m); return fmtMonth(year, month); };

@@ -1,8 +1,5 @@
 // Hand-configured datasets added after tier 1 (packages/pipeline/src/sources/points/expansion.ts).
-import type { DatasetInfo } from "./tier1";
-
-const NYC = (id: string) => `https://data.cityofnewyork.us/d/${id}`;
-const OPEN = "NYC Open Data, attribution requested";
+import { NYC, OPEN, type DatasetInfo } from "./tier1";
 
 export const EXPANSION_DATASETS: Record<string, DatasetInfo> = {
   places: {
@@ -79,13 +76,13 @@ export const EXPANSION_DATASETS: Record<string, DatasetInfo> = {
   },
   projects: {
     id: "projects", name: "Construction jobs and housing projects", source: "NYC DOB job filings; City Planning Housing Database; HPD",
-    sourceUrl: "https://data.cityofnewyork.us/d/w9ak-ipjd", geography: "Tax blocks, NTAs", cadence: "Daily (DOB), twice a year (Housing Database)", licence: "NYC Open Data, attribution requested",
+    sourceUrl: NYC("w9ak-ipjd"), geography: "Tax blocks, NTAs", cadence: "Daily (DOB), twice a year (Housing Database)", licence: OPEN,
     domain: "buildings",
     notes: "Each DOB job filed in three years, by block, and the largest housing projects per neighborhood over five.",
   },
   hpdopen: {
     id: "hpdopen", name: "Open HPD violations, named", source: "NYC Department of Housing Preservation and Development",
-    sourceUrl: "https://data.cityofnewyork.us/d/wvxf-dwi5", geography: "Buildings (BBL)", cadence: "Daily", licence: "NYC Open Data, attribution requested",
+    sourceUrl: NYC("wvxf-dwi5"), geography: "Buildings (BBL)", cadence: "Daily", licence: OPEN,
     domain: "housing",
     notes: "Each building's worst open violations, class C first, in HPD's words.",
   },
@@ -97,37 +94,37 @@ export const EXPANSION_DATASETS: Record<string, DatasetInfo> = {
   },
   lotrecords: {
     id: "lotrecords", name: "Building records, named", source: "NYC HPD, DOB, ECB/OATH, DOF, DOHMH and the Department of Investigation (marshals)",
-    sourceUrl: "https://data.cityofnewyork.us/d/wvxf-dwi5", geography: "Buildings (BBL)", cadence: "Daily", licence: "NYC Open Data, attribution requested",
+    sourceUrl: NYC("wvxf-dwi5"), geography: "Buildings (BBL)", cadence: "Daily", licence: OPEN,
     domain: "housing",
     notes: "The records behind each building's counts over the last three years: HPD violations and complaints, housing court cases, evictions, bedbugs, rodent inspections, DOB and ECB violations, and sales. Names of people are never included.",
   },
   lotstatus: {
     id: "lotstatus", name: "Building status: energy grade, landmark, vacate orders, sheds, facade, boilers, elevators, lead lines", source: "NYC DOB, HPD, LPC, DOHMH, DEP and the Mayor's Office of Climate and Environmental Justice",
-    sourceUrl: "https://data.cityofnewyork.us/d/xubg-57si", geography: "Buildings (BBL)", cadence: "Weekly", licence: "NYC Open Data, attribution requested",
+    sourceUrl: NYC("xubg-57si"), geography: "Buildings (BBL)", cadence: "Weekly", licence: OPEN,
     domain: "housing",
     notes: "For each tax lot, what the city's records say about the building now: its Local Law 84 ENERGY STAR score and the Local Law 33 letter it implies, LPC landmark or historic district status with its construction date, style and original use, HPD vacate orders, sidewalk sheds still permitted, the latest facade (FISP) filing, boiler and elevator inspections, registered cooling towers, HPD's Alternative Enforcement, Underlying Conditions and Heat Sensor programs, the Speculation Watch List and Certification of No Harassment list, the latest certificate of occupancy with its legal homes, DEP's water service line material, J-51 and 421-a tax breaks on DOF's latest roll (both require rent stabilization for rentals while they run; condo units fold into their building's billing lot), and the 2015 street tree census's trees for the lot. A shed is up while DOB shows a shed permit issued and not yet expired. Names of people are never included.",
   },
   placenames: {
     id: "placenames", name: "Place names for search", source: "NYC Office of Technology and Innovation (CommonPlace) and the Landmarks Preservation Commission",
-    sourceUrl: "https://data.cityofnewyork.us/d/t95h-5fsr", geography: "Places (point and BBL)", cadence: "Daily", licence: "NYC Open Data, attribution requested",
+    sourceUrl: NYC("t95h-5fsr"), geography: "Places (point and BBL)", cadence: "Daily", licence: OPEN,
     domain: "housing",
     notes: "The names people call places by: CommonPlace's points of interest (airports, parks, schools, housing developments, landmarks), LPC's individual landmarks by their designated name, and a short list of everyday short names (JFK, Stuy Town, Grand Central) tied to the official names. A complex carries its member buildings' tax lots. Places only, no people.",
   },
   violence: {
     id: "violence", name: "Murders and shootings, as points", source: "New York City Police Department (Complaint Data and Shooting Incident Data)",
-    sourceUrl: "https://data.cityofnewyork.us/d/5ucz-vwe8", geography: "Points (NYPD's generalized location)", cadence: "Quarterly", licence: "NYC Open Data, attribution requested",
+    sourceUrl: NYC("5ucz-vwe8"), geography: "Points (NYPD's generalized location)", cadence: "Quarterly", licence: OPEN,
     domain: "safety",
     notes: "Each murder complaint and each shooting incident since 2016 at the point NYPD publishes, which NYPD already moves to the nearest intersection or mid-block. Kept to four decimals and to the month. Each carries its precinct, 2020 tract and NTA, inside or outside, and a plain kind of place (street, home, public housing, business). A shooting carries whether someone died and how many people were shot. A fatal shooting is usually also a murder complaint. No victim or suspect details are kept.",
   },
   lotdeeds: {
     id: "lotdeeds", name: "Sales and mortgages since 2003", source: "NYC Department of Finance, ACRIS",
-    sourceUrl: "https://data.cityofnewyork.us/d/bnx9-e6tj", geography: "Buildings (BBL)", cadence: "Weekly", licence: "NYC Open Data, attribution requested",
+    sourceUrl: NYC("bnx9-e6tj"), geography: "Buildings (BBL)", cadence: "Weekly", licence: OPEN,
     domain: "housing",
     notes: "For each tax lot, the deeds (with price) and the mortgages and mortgage agreements (with amount) recorded in ACRIS since 2003, newest first. A deed that covers several lots has one price for all of them, and each lot says how many shared it. A deed of $1,000 or less is a transfer without a real price. Condo unit deeds fold into their building's billing lot as a count and a two-year median price. Only ACRIS's master and lot tables are read: no party is named.",
   },
   businesses: {
     id: "businesses", name: "Businesses by name", source: "NYC DOHMH and DCWP",
-    sourceUrl: "https://data.cityofnewyork.us/d/43nn-pn8j", geography: "Businesses (address and BBL)", cadence: "Daily", licence: "NYC Open Data, attribution requested",
+    sourceUrl: NYC("43nn-pn8j"), geography: "Businesses (address and BBL)", cadence: "Daily", licence: OPEN,
     domain: "business",
     notes: "Restaurant grades and violations, and DCWP licenses, inspections and complaints, by business name. No individuals.",
   },
@@ -145,7 +142,7 @@ export const EXPANSION_DATASETS: Record<string, DatasetInfo> = {
   },
   subwaycrime: {
     id: "subwaycrime", name: "Crime in the subway, by station and line", source: "NYPD Complaint Data (historic and year to date); MTA hourly ridership",
-    sourceUrl: "https://data.cityofnewyork.us/d/qgea-i56i", geography: "Subway station complexes", cadence: "Yearly", licence: "NYC Open Data terms of use",
+    sourceUrl: NYC("qgea-i56i"), geography: "Subway station complexes", cadence: "Yearly", licence: "NYC Open Data terms of use",
     domain: "safety",
     notes: "NYPD complaints whose place is the subway, for the last full year: the seven major felonies (and the violent four), each matched to the station complex NYPD names, with rides a year from recent average weekday and weekend entries. Lines add up their stations.",
   },

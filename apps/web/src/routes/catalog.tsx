@@ -1,18 +1,15 @@
 // /catalog: every live dataset with its coverage, source, cadence and licence.
-import { part } from "@bludhaven/ui";
 import * as stylex from "@stylexjs/stylex";
-import { ThemeSwitch } from "../features/shell/ThemeSwitch";
-import { Logo } from "../features/brand/Logo";
 import { createFileRoute } from "@tanstack/react-router";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
-import { layout } from "@bludhaven/ui/tokens/space.stylex";
-import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
+import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { geoCadence, LAYER_INFO } from "@bludhaven/catalog";
 import { getCatalog, PINNED } from "../lib/boot";
 import { BootError } from "../lib/BootError";
 import { freshText, licenceText } from "../lib/freshness";
 import { graph, seoHead, siteOf } from "../features/seo/head";
+import { DocFrame, DocTitle, doc } from "../features/shell/DocPage";
 import { getLocale, intlLocale, localHref } from "../lib/i18n";
 import { nyYear } from "../lib/calendar";
 import { m } from "../paraglide/messages.js";
@@ -33,94 +30,72 @@ export const Route = createFileRoute("/catalog")({
   component: Catalog,
 });
 
-
 function Catalog() {
   const res = Route.useLoaderData();
   if (!res.ok) return <BootError error={res.error} missing={res.missing} />;
-  // Rent first, then the datasets people ask about most, then the rest by name.
   const rank = (id: string) => (id === "rent" ? -1 : PINNED.includes(id) ? PINNED.indexOf(id) : PINNED.length);
   const ds = [...res.rows].sort((a, b) => rank(a.dataset) - rank(b.dataset) || a.name.localeCompare(b.name));
-  // The axis ends this year in New York, hatched as partial (read per render: a Worker outlives New Year's).
   const NOW = nyYear();
-  // The axis starts in 2000, or earlier at a five-year mark when a dataset reaches back further, so
-  // no year is drawn outside its bar.
   const first = Math.min(...ds.flatMap((d) => d.years.filter((y) => y <= NOW)));
   const AXIS0 = Math.min(2000, Math.floor((Number.isFinite(first) ? first : 2000) / 5) * 5);
+  const span = NOW - AXIS0 + 1;
   const ticks = Array.from({ length: Math.floor((NOW - AXIS0) / 5) + 1 }, (_, i) => AXIS0 + i * 5);
   return (
-    <div {...stylex.props(s.page, part.docPage)}>
-      <header {...stylex.props(s.top, part.docTop)}>
-        <a href={localHref("/")} {...stylex.props(s.brand)}><Logo /></a>
-        <span {...stylex.props(s.crumb)}>{m.app_catalog()}</span>
-        <ThemeSwitch corner />
-      </header>
-      <main {...stylex.props(part.doc, s.main)}>
-        <h1 {...stylex.props(s.h1)}>{m.app_catalog()}</h1>
-        <p {...stylex.props(s.lede)}>{m.app_catalog_lede({ count: ds.length, n: ds.length.toLocaleString(intlLocale()) })}</p>
-        <div {...stylex.props(s.axis)} aria-hidden="true">
-          <span />
-          <div {...stylex.props(s.ticks)}>
-            {ticks.map((y) => (
-              <span key={y} {...stylex.props(s.tick)} style={{ left: `${((y - AXIS0) / (NOW - AXIS0 + 1)) * 100}%` }}>{y}</span>
-            ))}
-          </div>
+    <DocFrame crumb={m.app_catalog()} width="wide">
+      <DocTitle title={m.app_catalog()} lede={m.app_catalog_lede({ count: ds.length, n: ds.length.toLocaleString(intlLocale()) })} />
+      <div {...stylex.props(s.axis)} aria-hidden="true">
+        <span />
+        <div {...stylex.props(s.ticks)}>
+          {ticks.map((y) => (
+            <span key={y} {...stylex.props(s.tick)} style={{ left: `${((y - AXIS0) / span) * 100}%` }}>{y}</span>
+          ))}
         </div>
-        {ds.map((d) => {
-          const years = d.years;
-          // The rows carry the publisher's English; another language takes the layer's own name and note.
-          const layer = getLocale() === "en" ? undefined : LAYER_INFO[d.dataset];
-          const href = d.dataset === "rent" ? "/" : LAYER_INFO[d.dataset] ? `/?rail=1&layers=rent,${d.dataset},boro` : null;
-          return (
-            <section key={d.dataset} id={d.dataset} {...stylex.props(s.row)}>
-              <div>
-                <h2 {...stylex.props(s.h2)}>{href ? <a href={localHref(href)} {...stylex.props(s.a)}>{layer?.name ?? d.name}</a> : (layer?.name ?? d.name)}</h2>
-                <div {...stylex.props(s.sub)}>{layer?.sub || geoCadence(d.geography ?? "", d.cadence ?? "")}</div>
-              </div>
-              <div {...stylex.props(s.bar)} role="img" aria-label={m.app_catalog_years({ years: years.join(", ") })}>
-                {years.filter((y) => y >= AXIS0 && y <= NOW).map((y) => (
-                  <span key={y} {...stylex.props(s.yr, y === NOW && s.partial)} style={{ left: `${((y - AXIS0) / (NOW - AXIS0 + 1)) * 100}%`, width: `${100 / (NOW - AXIS0 + 1)}%` }} />
-                ))}
-              </div>
-              <div {...stylex.props(s.src)}>
-                {d.sourceUrl ? <a href={localHref(d.sourceUrl)} target="_blank" rel="noreferrer" {...stylex.props(s.srcA)}>{d.source}</a> : <span>{d.source}</span>}
-                <div {...stylex.props(s.sub)}>{d.licence ? `${licenceText(d.licence)} · ` : ""}{freshText(d.refreshed_at, d.source_at).text}</div>
-              </div>
-            </section>
-          );
-        })}
-        <p {...stylex.props(s.credit)}>
-          {m.app_catalog_scan_credit()}{" "}
-          <a
-            href="https://sketchfab.com/3d-models/statue-of-liberty-bronze-model-5b9aa58d51624f01b9009b52379bf18a" // secrets-allow
-            target="_blank"
-            rel="noreferrer"
-            {...stylex.props(s.srcA)}
-          >
-            Statue Of Liberty Bronze Model
-          </a>{" "}
-          · jerryfisher ·{" "}
-          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="license noreferrer" {...stylex.props(s.srcA)}>
-            CC BY 4.0
-          </a>
-        </p>
-      </main>
-    </div>
+      </div>
+      {ds.map((d) => {
+        const layer = getLocale() === "en" ? undefined : LAYER_INFO[d.dataset];
+        const href = d.dataset === "rent" ? "/" : LAYER_INFO[d.dataset] ? `/?rail=1&layers=rent,${d.dataset},boro` : null;
+        return (
+          <section key={d.dataset} id={d.dataset} {...stylex.props(s.row)}>
+            <div>
+              <h2 {...stylex.props(s.h2)}>{href ? <a href={localHref(href)} {...stylex.props(s.a)}>{layer?.name ?? d.name}</a> : (layer?.name ?? d.name)}</h2>
+              <div {...stylex.props(s.sub)}>{layer?.sub || geoCadence(d.geography ?? "", d.cadence ?? "")}</div>
+            </div>
+            <div {...stylex.props(s.bar)} role="img" aria-label={m.app_catalog_years({ years: d.years.join(", ") })}>
+              {d.years.filter((y) => y >= AXIS0 && y <= NOW).map((y) => (
+                <span key={y} {...stylex.props(s.yr, y === NOW && s.partial)} style={{ left: `${((y - AXIS0) / span) * 100}%`, width: `${100 / span}%` }} />
+              ))}
+            </div>
+            <div {...stylex.props(s.src)}>
+              {d.sourceUrl ? <a href={localHref(d.sourceUrl)} target="_blank" rel="noreferrer" {...stylex.props(doc.a, s.srcA)}>{d.source}</a> : <span>{d.source}</span>}
+              <div {...stylex.props(s.sub)}>{d.licence ? `${licenceText(d.licence)} · ` : ""}{freshText(d.refreshed_at, d.source_at).text}</div>
+            </div>
+          </section>
+        );
+      })}
+      <p {...stylex.props(s.credit)}>
+        {m.app_catalog_scan_credit()}{" "}
+        <a
+          href="https://sketchfab.com/3d-models/statue-of-liberty-bronze-model-5b9aa58d51624f01b9009b52379bf18a" // secrets-allow
+          target="_blank"
+          rel="noreferrer"
+          {...stylex.props(doc.a, s.srcA)}
+        >
+          Statue Of Liberty Bronze Model
+        </a>{" "}
+        · jerryfisher ·{" "}
+        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="license noreferrer" {...stylex.props(doc.a, s.srcA)}>
+          CC BY 4.0
+        </a>
+      </p>
+    </DocFrame>
   );
 }
 
 const s = stylex.create({
-  page: { height: "100%", overflow: "auto", backgroundColor: color.panel },
-  top: { height: layout.cmd, display: "flex", alignItems: "center", gap: "24px", paddingInline: "16px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, position: "sticky", top: 0, backgroundColor: color.panel, zIndex: 1 },
-  brand: { display: "flex", alignItems: "center", gap: "10px", fontWeight: t.w600, fontSize: "15px", color: color.fg, textDecoration: "none" },
-  crumb: { color: color.fg3, fontSize: t.sm },
-  main: { maxWidth: "1040px", marginInline: "auto", paddingInline: "20px", paddingBlock: "32px 64px" },
-  h1: { fontSize: t.xl, fontWeight: t.w600, letterSpacing: t.trackTitle, marginBlock: "0 6px" },
-  lede: { color: color.fg2, fontSize: t.lg, lineHeight: t.lhLede, marginBlock: "0 20px" },
   axis: { display: { default: "grid", [media.phone]: "none" }, gridTemplateColumns: "260px minmax(0,1fr) 300px", gap: "24px", height: "20px" },
   ticks: { position: "relative", fontSize: t.sm, color: color.fg3, fontVariantNumeric: "tabular-nums" },
   tick: { position: "absolute", transform: "translateX(-50%)" },
-  row: { display: "grid", gridTemplateColumns: { default: "260px minmax(0,1fr) 300px", [media.phone]: "1fr" }, gap: { default: "24px", [media.phone]: "8px" },
-    alignItems: "center", paddingBlock: "16px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
+  row: { display: "grid", gridTemplateColumns: { default: "260px minmax(0,1fr) 300px", [media.phone]: "1fr" }, gap: { default: "24px", [media.phone]: "8px" }, alignItems: "center", paddingBlock: "16px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   h2: { fontSize: t.lg, fontWeight: t.w500, margin: 0 },
   sub: { fontSize: t.sm, color: color.fg3, marginTop: "2px" },
   a: { color: color.fg, textDecoration: "none", ":hover": { textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" } },
@@ -129,6 +104,5 @@ const s = stylex.create({
   partial: { backgroundColor: "transparent", backgroundImage: `repeating-linear-gradient(-45deg, ${color.fg3} 0 1px, transparent 1px 4px)` },
   src: { fontSize: t.md, color: color.fg2 },
   credit: { fontSize: t.sm, color: color.fg3, marginBlock: "32px 0", paddingTop: "16px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
-  // Set in running text, so it carries a quiet underline, not color alone (WCAG 1.4.1).
-  srcA: { color: color.fg, textDecoration: "underline", textDecorationColor: { default: color.rule2, ":hover": color.fg2 }, textUnderlineOffset: "3px" },
+  srcA: { color: color.fg, textDecorationColor: { default: color.rule2, ":hover": color.fg2 } },
 });

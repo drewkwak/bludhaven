@@ -1,12 +1,13 @@
 // W2.C: shapes for every geography, served tile by tile (C3). One PMTiles file per geography and
 // vintage, one vector layer named "geo", features carrying only geo_id and name.
 // Also writes each layer's ID list (the order cubes use) and the label and place index files.
-import { mkdir } from "node:fs/promises";
+import { mkdir, readdir } from "node:fs/promises";
 import { config, paths } from "../config";
-import { Duck, q } from "../duck";
+import { q, withSpatial } from "../duck";
 import { latestBoundaries } from "../geo/fetch";
+import { sh } from "../io/fetch";
 import { log } from "../log";
-import { openStore, publishDataset, putHashed } from "../publish/publish";
+import { openStore, publishSet, putHashed } from "../publish/publish";
 
 const GPKG = () => q(`${config.rentMapDir}/boundaries.gpkg`);
 
@@ -18,19 +19,11 @@ interface Layer {
   flags: string[];
 }
 
-async function sh(cmd: string[]) {
-  const p = Bun.spawn(cmd, { stdout: "pipe", stderr: "pipe" });
-  const [out, err, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
-  if (code !== 0) throw new Error(`${cmd[0]} failed (${code}): ${err.slice(-2000)}`);
-  return out + err;
-}
-
 export async function buildGeo() {
   const b = await latestBoundaries();
-  const d = await Duck.open();
-  await d.spatial();
   const work = paths.work("tiles");
   await mkdir(work, { recursive: true });
+  await withSpatial(async (d) => {
 
   await d.run(`CREATE TEMP TABLE boro AS SELECT
       CASE borocode WHEN '1' THEN '36061' WHEN '2' THEN '36005' WHEN '3' THEN '36047' WHEN '4' THEN '36081' ELSE '36085' END AS geo_id,
@@ -91,7 +84,6 @@ export async function buildGeo() {
 
   // Basemap: a Protomaps extract of the city (OpenStreetMap data, ODbL), if one has been fetched.
   // `pmtiles extract https://build.protomaps.com/<date>.pmtiles .data/raw/protomaps/nyc-<date>.pmtiles --bbox=-74.27,40.48,-73.68,40.93 --maxzoom=15`
-  const { readdir } = await import("node:fs/promises");
   const pm = (await readdir(paths.raw("protomaps")).catch(() => [] as string[])).filter((f) => f.endsWith(".pmtiles")).sort().pop();
   if (pm) {
     const body = new Uint8Array(await Bun.file(paths.raw("protomaps", pm)).arrayBuffer());
@@ -135,20 +127,15 @@ export async function buildGeo() {
     JSON.stringify(labels.map((l) => [l.k === "borough" ? 1 : 0, l.n.replace(/\s*\(.*\)$/, ""), r5(l.x), r5(l.y)])));
   log(`places: ${places.length}; labels: ${labels.length}; ${ntaName.size} NTAs`);
 
-  const version = await publishDataset(store, {
+  const version = await publishSet(store, {
     dataset: "geo",
-    refreshed_at: new Date().toISOString(),
     source_updated_at: Object.fromEntries(Object.entries(b).map(([k, f]) => [k, f.split("/").pop()!.slice(0, 10)])),
-    watermark: null,
     inputs: { ...Object.fromEntries(Object.entries(b).map(([k, f]) => [k, f.replace(config.dataDir + "/", "")])), gpkg: "rent-map/boundaries.gpkg" },
-    years: {},
-    breaks: {},
-    cubes: {},
     tiles,
     ids,
     files: { places: placesRel, labels: labelsRel },
     changes: { kind: "publish", summary: `${Object.keys(tiles).length} boundary layers built` },
   });
   log(`geo published: ${version}`);
-  d.close();
+  });
 }

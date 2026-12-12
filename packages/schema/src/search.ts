@@ -8,14 +8,13 @@ import { parseChain, serializeChain, type Chain } from "./chain";
 
 export const LENSES = ["amount", "change"] as const;
 export type Lens = (typeof LENSES)[number];
-export const VIEWS = ["map", "chart", "table"] as const;
+const VIEWS = ["map", "chart", "table"] as const;
 export type View = (typeof VIEWS)[number];
 /** Layer ids: "rent", "boro", or any dataset id in the catalog (validated by the app). */
-export const LAYERS = ["rent", "boro"] as const;
 export type LayerId = string;
 /** Tier 1 ids are short ("hpd"); tier 2 ids are hyphenated slugs up to 32 characters ("dob-safety-violations"). */
 export const LAYER_RE = /^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/;
-export const SEL_KINDS = ["tract", "nta", "zip", "borough", "bbl", "nycha"] as const;
+const SEL_KINDS = ["tract", "nta", "zip", "borough", "bbl", "nycha"] as const;
 export type SelKind = (typeof SEL_KINDS)[number];
 
 /** Named sets a question can build on (C7). */
@@ -44,7 +43,7 @@ export type Step =
 
 const X_RE = /^[a-z0-9_-]{1,48}$/;
 
-export function parseSteps(v: unknown): Step[] {
+function parseSteps(v: unknown): Step[] {
   if (typeof v !== "string" || !v) return [];
   const out: Step[] = [];
   for (const part of v.split("~").slice(0, 6)) {
@@ -62,7 +61,7 @@ export function parseSteps(v: unknown): Step[] {
 }
 const stepStr = (s: Step) =>
   s.kind === "set" ? `s.${s.set}` : s.kind === "measure" ? `m.${s.measure}.${s.rel}.${s.ref}` : `w.${s.dataset}.${s.cmp}${s.x ? `.${s.x}` : ""}`;
-export const serializeSteps = (steps: Step[]) => steps.map(stepStr).join("~");
+const serializeSteps = (steps: Step[]) => steps.map(stepStr).join("~");
 
 /** The join step of a question, if it has one. */
 export const whereStep = (steps: Step[]) => steps.find((s): s is Extract<Step, { kind: "where" }> => s.kind === "where");

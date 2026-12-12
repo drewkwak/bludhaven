@@ -1,9 +1,0 @@
-{
-  "reason": "#111 (ADR 0019, the mark follows the measure, and license-plate readers): / +4 KB JS and total for the encoding choice, the Cells/Faded/Both switch, the fade and 3 x 3 two-variable keys, the hover lines, and the camera layer switch, Ask route and camera words; the hex cells and math, the cameras' code, key and card, and the count panel are lazy chunks. /b +1 JS and total, and /t and /compare +1 total, for the shared C7 enc key, the derived fade and two-variable colors, and the camera classes in the one StyleX sheet; each measured within 0.3 KB of its cap after merging main.",
-  "routes": {
-    "/": { "js": 4, "total": 4 },
-    "/b/$bbl": { "js": 1, "total": 1 },
-    "/t/$geoid": { "total": 1 },
-    "/compare": { "total": 1 }
-  }
-}

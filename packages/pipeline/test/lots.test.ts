@@ -1,7 +1,7 @@
 // ADR 0020: lots against buildings like them.
 import { describe, expect, test } from "bun:test";
 import { bandOf, eraOf, groupOf, measureOf, slug, widenGroups, type LotData, type LotRow } from "../src/lots/peers";
-import { scanLots } from "../src/standouts/lots";
+import { scanLots } from "../src/standouts/run";
 
 /** A peer group of `n` lots with 20 homes built in 1930 in Brooklyn, and counts from `f`. */
 function data(n: number, f: (i: number, year: number) => number): LotData {

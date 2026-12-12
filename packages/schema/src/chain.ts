@@ -14,7 +14,7 @@ export type ChainGrain = (typeof CHAIN_GRAINS)[number];
  * `raw` the plain count or value, `res` per 10,000 residents, `homes` per 1,000 homes, `km2` per
  * square kilometer of land.
  */
-export const CHAIN_NORMS = ["d", "raw", "res", "homes", "km2"] as const;
+const CHAIN_NORMS = ["d", "raw", "res", "homes", "km2"] as const;
 export type ChainNorm = (typeof CHAIN_NORMS)[number];
 
 /**
@@ -23,10 +23,10 @@ export type ChainNorm = (typeof CHAIN_NORMS)[number];
  * first n; `above` and `below` compare with the city rate (the median for a median measure); `any`
  * and `none` read the raw count.
  */
-export const KEEPS = ["show", "ge", "le", "top", "bottom", "above", "below", "any", "none"] as const;
+const KEEPS = ["show", "ge", "le", "top", "bottom", "above", "below", "any", "none"] as const;
 export type Keep = (typeof KEEPS)[number];
 /** Keep rules that need a value. */
-export const VALUED: readonly Keep[] = ["ge", "le", "top", "bottom"];
+const VALUED: readonly Keep[] = ["ge", "le", "top", "bottom"];
 
 export interface ChainStep {
   measure: MeasureRef;
@@ -91,14 +91,14 @@ export function stepStr(s: ChainStep): string {
   return s.norm === "d" ? m : `${m}:${s.norm}`;
 }
 
-export function parseScope(v: unknown): ChainScope {
+function parseScope(v: unknown): ChainScope {
   if (typeof v !== "string") return { kind: "city" };
   const [kind, id] = v.split(":");
   if (kind === "borough" && id && BOROUGH_RE.test(id)) return { kind, id };
   if (kind === "nta" && id && NTA_RE.test(id)) return { kind, id };
   return { kind: "city" };
 }
-export const scopeStr = (s: ChainScope) => (s.kind === "city" ? "" : `${s.kind}:${s.id}`);
+const scopeStr = (s: ChainScope) => (s.kind === "city" ? "" : `${s.kind}:${s.id}`);
 
 /**
  * The chain in raw search params, or undefined when they hold none. Steps past the fourth, steps

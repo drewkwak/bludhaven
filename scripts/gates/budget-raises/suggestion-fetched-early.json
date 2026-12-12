@@ -1,4 +1,0 @@
-{
-  "reason": "The address suggestion Enter would open has its building page fetched while the list shows (lib/instantLinks preloadPage): Enter to building page went from about 830 ms to 150 ms with a 500 ms server. About 0.2 KB; / measured 333.7 against 333.8 locally.",
-  "routes": { "/": { "js": 1, "total": 1 } }
-}

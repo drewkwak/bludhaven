@@ -1,4 +1,0 @@
-{
-  "reason": "#575, comparisons by name hold every part of each neighborhood: the Where chip names them as typed (Astoria vs Harlem), a compare is framed on the map in explore mode, and the selection cap is a shared constant. / measured 288.5 against 288.3.",
-  "routes": { "/": { "js": 0.5, "total": 0.5 } }
-}

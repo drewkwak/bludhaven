@@ -1,13 +1,11 @@
 import { afterEach, expect, test } from "bun:test";
 import { judgedCompare, localRoute, type LocalCtx } from "../src/lib/askLocal";
+import { resetFetch, servePub } from "./helpers";
 
 // A judgment asked of two places ("is Bushwick vs Greenpoint safe", or the follow-up "compare to
 // Greenpoint") opens the side by side on that judgment's measures, and a "where" turn after a
 // judgment maps its measure by tract inside the place (QA-282, QA-283). Served from a stub bucket.
-const real = globalThis.fetch;
-afterEach(() => {
-  globalThis.fetch = real;
-});
+afterEach(resetFetch);
 const places = {
   tract: {
     "36047000100": ["Census tract 1", "BK0401", "Brooklyn", -73.92, 40.7],
@@ -23,13 +21,7 @@ const places = {
   zip: {},
 };
 const files: Record<string, unknown> = { "geo/places.json": places };
-const serve = () => {
-  globalThis.fetch = (async (u: string | URL) => {
-    const m = /\/pub\/(.*)$/.exec(String(u));
-    const body = m ? files[m[1]!] : undefined;
-    return body ? Response.json(body) : new Response("", { status: 404 });
-  }) as typeof fetch;
-};
+const serve = () => servePub(files);
 const ds = (name: string) => ({ version: "v", manifest: `manifests/${name}.json` });
 const ctx = {
   boot: {

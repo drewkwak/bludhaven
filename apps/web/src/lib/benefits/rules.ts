@@ -1,10 +1,66 @@
-// The benefits rules: one function per program, read from the city's screening guide (see
-// tables.ts). A rule never guesses: when a fact it needs is unanswered it returns "maybe" and names
-// the facts that would settle it, so the next question can be the one that matters most.
+// The benefits rules: one function per program, read from the city's screening guide (NYC
+// Benefits Screening Guide 1.47.0, Sept 2026). A rule never guesses: when a fact it needs is
+// unanswered it returns "maybe" and names the facts that would settle it, so the next question
+// can be the one that matters most.
 import type { Fact, Household, IncomeKind, Person, Rel } from "./facts";
 import { REGULATED } from "./facts";
-import * as T from "./tables";
-import { limitFor, type Limits, type Source } from "./tables";
+
+// ---- income limits & thresholds (formerly tables.ts) ----------------------------------------
+
+export interface Source {
+  /** Rule id in the city's guide (S2_R007 is SNAP). */
+  rule: string;
+  /** When the city last changed this rule's numbers, as the guide states it. */
+  updated: string;
+  guide: "1.47.0";
+}
+
+/** Limits for household sizes 1 to 8, index 0 = 1 person. Monthly unless `per` says year. */
+export interface Limits {
+  per: "month" | "year";
+  sizes: readonly number[];
+  src: Source;
+}
+
+const G = "1.47.0" as const;
+const lim = (per: Limits["per"], rule: string, updated: string, sizes: number[]): Limits => ({
+  per, sizes, src: { rule, updated, guide: G },
+});
+
+/** Look up a household size; sizes past 8 grow by the last step, as the federal tables do. */
+export function limitFor(t: Limits, size: number): number {
+  const s = t.sizes;
+  if (size <= s.length) return s[Math.max(0, size - 1)]!;
+  const step = s[s.length - 1]! - s[s.length - 2]!;
+  return s[s.length - 1]! + step * (size - s.length);
+}
+
+export const SNAP_200 = lim("month", "S2_R007", "2026-09", [2660, 3607, 4553, 5500, 6447, 7393, 8340, 9287]);
+export const SNAP_150 = lim("month", "S2_R007", "2026-09", [1995, 2705, 3415, 4125, 4835, 5545, 6255, 6965]);
+export const SNAP_130 = lim("month", "S2_R007", "2026-09", [1729, 2345, 2960, 3575, 4191, 4806, 5421, 6037]);
+export const HEAP = lim("month", "S2_R019", "2026-02-20", [3473, 4542, 5611, 6680, 7749, 8818, 9018, 9218]);
+export const WIC = lim("year", "S2_R022", "2025-07-03", [29526, 40034, 50542, 61050, 71558, 82066, 92574, 103082]);
+export const FAIR_FARES = lim("year", "S2_R034", "2026-09-30", [23940, 32460, 40980, 49500, 58020, 66540, 75060, 83580]);
+export const MEDICAID_PREGNANT_INFANT = lim("year", "S2_R038", "2026-04-23", [35591, 48258, 60924, 73590, 86257, 98923, 111590, 124256]);
+export const MEDICAID_19_20 = lim("year", "S2_R038", "2026-04-23", [24738, 33542, 42346, 51150, 59954, 68758, 77562, 86366]);
+export const MEDICAID_CHILD = lim("year", "S2_R038", "2026-04-23", [24579, 33326, 42073, 50820, 59568, 68315, 77062, 85809]);
+export const MEDICAID_ADULT = lim("year", "S2_R038", "2026-04-23", [22025, 29864, 37702, 45540, 53379, 61217, 69056, 76894]);
+export const ESSENTIAL_PLAN = lim("year", "S2_R058", "2026-06-18", [31920, 43280, 54640, 66000, 77360, 88720, 100080, 111440]);
+export const LIFELINE = lim("year", "S2_R043", "2025-05-05", [21128, 28553, 35978, 43403, 50828, 58253, 65678, 73103]);
+export const SUMMER_EBT = lim("month", "S2_R062", "2026-07", [2413, 3261, 4109, 4957, 5805, 6653, 7501, 8349]);
+export const CHILD_CARE_VOUCHER = lim("month", "S2_R040", "2026-06", [6435, 6435, 7949.74, 9463.97, 10978.2, 12492.44, 12776.36, 13060.28]);
+export const CASH_NEED_FAMILY = lim("month", "S2_R010", "2023-08", [460.1, 574.5, 789, 951.7, 1119.7, 1238.2, 1357.7, 1455.2]);
+export const CASH_NEED_ADULTS = lim("month", "S2_R010", "2023-08", [398.1, 541.5, 675, 813.7, 955.7, 1063.2, 1214.7, 1330.2]);
+const CASH_WORK_DISREGARD = 150;
+const EITC = { married: [26214, 57554, 64430, 68675], single: [19104, 50434, 57310, 61555], investment: 11950, src: { rule: "S2_R006", updated: "2026-03", guide: G } as Source };
+const CTC = { minIncome: 2500, maxSingle: 200000, maxMarried: 400000, src: { rule: "S2_R004", updated: "2023-03", guide: G } as Source };
+const FREE_TAX_PREP = { limit: 68000, withDependents: 97000, src: { rule: "S2_R039", updated: "2026-03", guide: G } as Source };
+const RENT_FREEZE = { limit: 50000, seniorAge: 62, src: { rule: "S2_R015", updated: "2022-02", guide: G } as Source };
+const T = {
+  SNAP_200, SNAP_150, SNAP_130, HEAP, WIC, FAIR_FARES, MEDICAID_PREGNANT_INFANT, MEDICAID_19_20,
+  MEDICAID_CHILD, MEDICAID_ADULT, ESSENTIAL_PLAN, LIFELINE, SUMMER_EBT, CHILD_CARE_VOUCHER,
+  CASH_NEED_FAMILY, CASH_NEED_ADULTS, CASH_WORK_DISREGARD, EITC, CTC, FREE_TAX_PREP, RENT_FREEZE,
+};
 
 export type Chance = "likely" | "maybe" | "unlikely";
 
@@ -41,27 +97,9 @@ export interface Program {
 }
 
 export type ProgramId =
-  | "snap"
-  | "cashAssistance"
-  | "heap"
-  | "wic"
-  | "summerEbt"
-  | "medicaid"
-  | "childHealthPlus"
-  | "essentialPlan"
-  | "eitc"
-  | "childTaxCredit"
-  | "careTaxCredit"
-  | "freeTaxPrep"
-  | "threeK"
-  | "preK"
-  | "childCareVoucher"
-  | "fairFares"
-  | "mtaReducedFare"
-  | "lifeline"
-  | "scrie"
-  | "drie"
-  | "idnyc";
+  | "snap" | "cashAssistance" | "heap" | "wic" | "summerEbt" | "medicaid" | "childHealthPlus" | "essentialPlan"
+  | "eitc" | "childTaxCredit" | "careTaxCredit" | "freeTaxPrep" | "threeK" | "preK" | "childCareVoucher"
+  | "fairFares" | "mtaReducedFare" | "lifeline" | "scrie" | "drie" | "idnyc";
 
 // ---- reading the facts ----------------------------------------------------------------------
 
@@ -177,13 +215,7 @@ function cashAssistance(h: Household): Result {
     h.people.filter((p) => p.incomes?.some((i) => EARNED.includes(i.kind))).length || (earned > 0 ? 1 : 0);
   const counted = Math.max(0, earned - T.CASH_WORK_DISREGARD * workers) + (total - earned);
   const limit = limitFor(need, size(h));
-  const why: Why = {
-    k: counted < limit ? "under" : "over",
-    amount: Math.round(counted),
-    limit,
-    per: "month",
-    size: size(h),
-  };
+  const why: Why = { k: counted < limit ? "under" : "over", amount: Math.round(counted), limit, per: "month", size: size(h) };
   return counted < limit ? ok(why) : no(why);
 }
 
@@ -294,14 +326,7 @@ function eitc(h: Household): Result {
   const limit = table[kids]!;
   const annual = earnedMonthly * 12;
   const invest = (monthlyIncome(h, ["investment", "rental"]) ?? 0) * 12;
-  const why: Why = {
-    k: annual <= limit ? "under" : "over",
-    amount: Math.round(annual),
-    limit,
-    per: "year",
-    size: kids,
-    of: "kids",
-  };
+  const why: Why = { k: annual <= limit ? "under" : "over", amount: Math.round(annual), limit, per: "year", size: kids, of: "kids" };
   if (annual <= limit && invest <= T.EITC.investment)
     return hd && !agesKnown(h) && kids === 0 ? maybe(["ages"], why) : ok(why);
   return no(why);
@@ -341,13 +366,7 @@ function freeTaxPrep(h: Household): Result {
   const annual = m * 12;
   const deps = h.people.some((p) => p.rel === "child" || p.rel === "stepchild" || p.rel === "fosterchild");
   const limit = deps ? T.FREE_TAX_PREP.withDependents : T.FREE_TAX_PREP.limit;
-  const why: Why = {
-    k: annual <= limit ? "under" : "over",
-    amount: Math.round(annual),
-    limit,
-    per: "year",
-    size: size(h),
-  };
+  const why: Why = { k: annual <= limit ? "under" : "over", amount: Math.round(annual), limit, per: "year", size: size(h) };
   return annual <= limit ? ok(why) : no(why);
 }
 
@@ -418,13 +437,7 @@ function rentFreeze(
   if (m === undefined) open.push("income");
   if (open.length) return maybe(open, ...(unsure ? [{ k: "checkRent" } as const] : []));
   const annual = (m! - left) * 12;
-  const why: Why = {
-    k: annual <= T.RENT_FREEZE.limit ? "under" : "over",
-    amount: Math.round(annual),
-    limit: T.RENT_FREEZE.limit,
-    per: "year",
-    size: size(h),
-  };
+  const why: Why = { k: annual <= T.RENT_FREEZE.limit ? "under" : "over", amount: Math.round(annual), limit: T.RENT_FREEZE.limit, per: "year", size: size(h) };
   if (annual > T.RENT_FREEZE.limit) return no(why);
   return unsure ? maybe([], { k: "checkRent" }, why) : ok({ k: "regulated" }, why);
 }

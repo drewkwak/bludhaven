@@ -5,9 +5,10 @@
 // Shipped as one file per NTA plus an index with the citywide worst intersections.
 import { mkdir, readdir } from "node:fs/promises";
 import { config, paths } from "../config";
-import { Duck, q } from "../duck";
+import { q, withSpatial } from "../duck";
+import { getJson } from "../io/fetch";
 import { log } from "../log";
-import { hash8, openStore, publishDataset, PUB } from "../publish/publish";
+import { hash8, openStore, publishSet, PUB, readPubJson } from "../publish/publish";
 import { BIKE_CLASSES, BIKE_ID, pullBikeRoutes } from "./bikelanes";
 import { ASP_CORNER_SHARDS, cornerKey, cornerShard, type AspCorners } from "@bludhaven/schema/asp";
 
@@ -146,17 +147,6 @@ export const total = (x: Intersection, from = 0) => {
 /** Ranks by people killed, then injured, then crashes (worst first). */
 export const worstFirst = (a: number[], b: number[]) => b[2]! - a[2]! || b[1]! - a[1]! || b[0]! - a[0]!;
 
-const headers = (): Record<string, string> => (config.socrata.appToken ? { "X-App-Token": config.socrata.appToken } : {});
-
-async function getJson<T>(u: URL): Promise<T> {
-  for (let attempt = 0; ; attempt++) {
-    const res = await fetch(u, { headers: headers(), signal: AbortSignal.timeout(600_000) }).catch((e) => e as Error);
-    if (!(res instanceof Error) && res.ok) return (await res.json()) as T;
-    if (attempt >= 4) throw new Error(`${u.pathname}: ${res instanceof Error ? res.message : res.status}`);
-    await Bun.sleep(3000 * 2 ** attempt);
-  }
-}
-
 /** A year's grouped rows, cached; years before last year are pulled once. */
 async function pullYear(year: number): Promise<Raw[]> {
   const dir = paths.raw("intersections", COLLISIONS_ID);
@@ -183,35 +173,34 @@ export async function buildIntersections() {
   for (let y = FIRST_YEAR; y <= thisYear; y++) addYear(all, y, await pullYear(y));
   log(`intersections: ${foldBlankBoroughs(all).toLocaleString("en-US")} blank-borough street pairs folded into their borough`);
 
-  // Place each geocoded intersection in an NTA.
+  // Place each geocoded intersection in an NTA and find nearby bike routes.
   const list = [...all.values()];
   const work = paths.work("intersections");
   await mkdir(work, { recursive: true });
   const pts = `${work}/points.csv`;
   await Bun.write(pts, "i,lon,lat\n" + list.map((x, i) => (x.ngeo ? `${i},${x.slon / x.ngeo},${x.slat / x.ngeo}` : "")).filter(Boolean).join("\n"));
-  const d = await Duck.open();
-  await d.spatial();
-  await d.run(`CREATE TEMP TABLE poly AS SELECT geo_id, geom FROM ST_Read(${q(paths.work("tiles", "nta-2020.geojsons"))})`);
-  const placed = await d.all<{ i: number; nta: string }>(`
-    SELECT p.i, any_value(n.geo_id) nta FROM read_csv(${q(pts)}, header = true) p JOIN poly n ON ST_Contains(n.geom, ST_Point(p.lon, p.lat)) GROUP BY 1`);
-  // The best bike facility within BIKE_NEAR_M of each intersection, from the latest DOT bike routes pull (sets:bikelanes).
-  const bikeOf = new Map<number, [string, number | null]>();
   const bikeDir = paths.raw("socrata", BIKE_ID);
   // Pulled here too, so a runner that never ran sets:bikelanes doesn't publish an empty bike field (Nov 30, 1623Z).
   await pullBikeRoutes().catch((e: unknown) => log(`intersections: bike routes pull failed (${e instanceof Error ? e.message : String(e)}); using the latest on disk`));
   const bikeFile = (await readdir(bikeDir).catch(() => [] as string[])).filter((f) => f.endsWith(".geojson")).sort().pop();
-  if (bikeFile) {
-    const sp = (g: string) => `ST_Transform(${g}, 'EPSG:4326', 'EPSG:2263', always_xy := true)`;
-    await d.run(`CREATE TEMP TABLE seg AS SELECT facilitycl c, year(TRY_CAST(instdate AS TIMESTAMP)) y, ${sp("geom")} g
-      FROM ST_Read(${q(`${bikeDir}/${bikeFile}`)}) WHERE geom IS NOT NULL AND coalesce(status, 'Current') = 'Current' AND ret_date IS NULL`);
-    const near = await d.all<{ i: number; c: string; y: number | null }>(`
-      SELECT p.i, arg_min(s.c, ${BIKE_RANK_SQL}) c, arg_min(s.y, ${BIKE_RANK_SQL}) y
-      FROM (SELECT i, ${sp("ST_Point(lon, lat)")} g FROM read_csv(${q(pts)}, header = true)) p
-      JOIN seg s ON ST_DWithin(p.g, s.g, ${Math.round(BIKE_NEAR_M / 0.3048)}) GROUP BY 1`);
-    for (const r of near) bikeOf.set(Number(r.i), [r.c, r.y == null ? null : Number(r.y)]);
-    log(`intersections: ${bikeOf.size.toLocaleString()} within ${BIKE_NEAR_M} m of a bike route (${bikeFile})`);
-  } else log("intersections: no bike routes pulled (run sets:bikelanes first); bike facility left empty");
-  d.close();
+  const bikeOf = new Map<number, [string, number | null]>();
+  const placed = await withSpatial(async (d) => {
+    await d.run(`CREATE TEMP TABLE poly AS SELECT geo_id, geom FROM ST_Read(${q(paths.work("tiles", "nta-2020.geojsons"))})`);
+    const placed = await d.all<{ i: number; nta: string }>(`
+      SELECT p.i, any_value(n.geo_id) nta FROM read_csv(${q(pts)}, header = true) p JOIN poly n ON ST_Contains(n.geom, ST_Point(p.lon, p.lat)) GROUP BY 1`);
+    if (bikeFile) {
+      const sp = (g: string) => `ST_Transform(${g}, 'EPSG:4326', 'EPSG:2263', always_xy := true)`;
+      await d.run(`CREATE TEMP TABLE seg AS SELECT facilitycl c, year(TRY_CAST(instdate AS TIMESTAMP)) y, ${sp("geom")} g
+        FROM ST_Read(${q(`${bikeDir}/${bikeFile}`)}) WHERE geom IS NOT NULL AND coalesce(status, 'Current') = 'Current' AND ret_date IS NULL`);
+      const near = await d.all<{ i: number; c: string; y: number | null }>(`
+        SELECT p.i, arg_min(s.c, ${BIKE_RANK_SQL}) c, arg_min(s.y, ${BIKE_RANK_SQL}) y
+        FROM (SELECT i, ${sp("ST_Point(lon, lat)")} g FROM read_csv(${q(pts)}, header = true)) p
+        JOIN seg s ON ST_DWithin(p.g, s.g, ${Math.round(BIKE_NEAR_M / 0.3048)}) GROUP BY 1`);
+      for (const r of near) bikeOf.set(Number(r.i), [r.c, r.y == null ? null : Number(r.y)]);
+      log(`intersections: ${bikeOf.size.toLocaleString()} within ${BIKE_NEAR_M} m of a bike route (${bikeFile})`);
+    } else log("intersections: no bike routes pulled (run sets:bikelanes first); bike facility left empty");
+    return placed;
+  });
   const ntaOf = new Map(placed.map((p) => [Number(p.i), p.nta]));
   // The rest of the blank boroughs come from where the crashes are.
   for (const [i, nta] of ntaOf) if (list[i]!.boro === "?" && NTA_BORO[nta.slice(0, 2)]) list[i]!.boro = NTA_BORO[nta.slice(0, 2)]!;
@@ -236,7 +225,7 @@ export async function buildIntersections() {
   }
 
   const store = openStore();
-  const base = `intersections/${hash8(new TextEncoder().encode(JSON.stringify([stamp, list.length, ranked.slice(0, 50).map((r) => r.t), bikeFile ?? null, bikeOf.size, "corners-v1"])))}/`;
+  const base = `intersections/${hash8(JSON.stringify([stamp, list.length, ranked.slice(0, 50).map((r) => r.t), bikeFile ?? null, bikeOf.size, "corners-v1"]))}/`;
   for (const [n, rs] of byNta) await store.put(`${PUB}${base}nta/${n}.json`, JSON.stringify(rs.map((r) => enc(r.x, r.i))), "application/json");
   const corners = cornersOfPairs(list);
   await Promise.all(corners.map((c, i) => store.put(`${PUB}${base}corners/${i}.json`, JSON.stringify(c), "application/json")));
@@ -261,19 +250,14 @@ export async function buildIntersections() {
   };
   await store.put(`${PUB}${base}index.json`, JSON.stringify(index), "application/json");
 
-  const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json")))) as { datasets: Record<string, unknown> };
-  const v = await publishDataset(store, {
+  const root = await readPubJson<{ datasets: Record<string, unknown> }>(store, "manifest.json");
+  const v = await publishSet(store, {
     dataset: "intersections",
-    refreshed_at: new Date().toISOString(),
     source_updated_at: index.as_of,
-    watermark: null,
     inputs: { [COLLISIONS_ID]: paths.raw("intersections", COLLISIONS_ID).replace(paths.raw(), "raw") },
-    years: {},
-    breaks: {},
-    cubes: {},
     files: { index: `${base}index.json`, nta: `${base}nta/`, corners: `${base}corners/` },
     headline: totals,
-    changes: { kind: "publish", summary: root.datasets.intersections ? `Collisions by intersection refreshed (${stamp})` : `${totals.intersections.toLocaleString("en-US")} intersections with their crashes since ${FIRST_YEAR}` },
+    changes: { kind: "publish", summary: root?.datasets.intersections ? `Collisions by intersection refreshed (${stamp})` : `${totals.intersections.toLocaleString("en-US")} intersections with their crashes since ${FIRST_YEAR}` },
   });
   log(`intersections: ${totals.intersections} intersections, ${totals.placed} placed in an NTA; ${v}`);
 }

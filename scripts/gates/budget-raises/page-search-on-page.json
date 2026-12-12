@@ -1,4 +1,0 @@
-{
-  "reason": "Page search answers on the page (PR #637): / measured 361.0 against 360.3 total and /t/$geoid 194.7 against 194.7. Searches the steps can't answer fall back to the page they were typed on, handed-over questions keep Searching up until answered, and example questions fill the box instead of sending. The building page's section check loads on the first search only.",
-  "routes": { "/": { "js": 0.5, "total": 1 }, "/t/$geoid": { "total": 0.5 } }
-}

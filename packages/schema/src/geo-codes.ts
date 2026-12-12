@@ -1,6 +1,15 @@
-// C2: the geography codes the client needs at run time, with no schema runtime, so importing them
-// never pulls Effect into the browser bundle. geo.ts re-exports all of it.
-import type { GeoType } from "./geo";
+// C2: geography types and the short codes the URL uses for them.
+
+export type GeoType =
+  | "block_group"
+  | "tract"
+  | "puma"
+  | "sub_borough"
+  | "zip"
+  | "nta"
+  | "neighborhood"
+  | "borough"
+  | "city";
 
 /** URL `level` codes (C7) and the C2 geo_type each one maps to. */
 export const LEVELS = {
@@ -14,9 +23,6 @@ export const LEVELS = {
 } as const satisfies Record<string, GeoType>;
 export type Level = keyof typeof LEVELS;
 
-export const levelOf = (g: GeoType): Level | undefined =>
-  (Object.entries(LEVELS) as [Level, GeoType][]).find(([, v]) => v === g)?.[0];
-
 export const BOROUGHS = {
   "36005": { code: 2, name: "Bronx" },
   "36047": { code: 3, name: "Brooklyn" },
@@ -24,7 +30,6 @@ export const BOROUGHS = {
   "36081": { code: 4, name: "Queens" },
   "36085": { code: 5, name: "Staten Island" },
 } as const;
-export type CountyFips = keyof typeof BOROUGHS;
+type CountyFips = keyof typeof BOROUGHS;
 
-export const boroughOfGeoid = (geoid: string) =>
-  BOROUGHS[geoid.slice(0, 5) as CountyFips]?.name;
+export const boroughOfGeoid = (geoid: string) => BOROUGHS[geoid.slice(0, 5) as CountyFips]?.name;

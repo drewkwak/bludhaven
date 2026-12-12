@@ -8,6 +8,7 @@ import type { Decision } from "../features/search/route";
 import { answersWhen, timeAsked } from "./askFit";
 import { readCat } from "./subwayCrime";
 import { cuisineOf, readCuisineCat } from "./cuisines";
+import { FIPS_TO_BORO_NAME as BOROUGHS } from "./geo";
 import { indicatorName } from "./health";
 
 /**
@@ -151,8 +152,6 @@ const RANKED_UNITS: Record<string, string> = {
   precincts: "police precincts (NYPD precincts)",
   intersections: "street intersections",
 };
-
-const BOROUGHS: Record<string, string> = { "36061": "Manhattan", "36005": "the Bronx", "36047": "Brooklyn", "36081": "Queens", "36085": "Staten Island" };
 
 /** What one building's own answers show (features/place/QueryPanel), by their set and category. */
 function lotRecordWords(dataset: string, cat: string | undefined): string | undefined {

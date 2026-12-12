@@ -12,15 +12,16 @@
 // weekly (DEEDS_EVERY_DAYS), like lotstatus: every build rewrites every block file.
 import { appendFile, mkdir, rm } from "node:fs/promises";
 import { blockOf } from "@bludhaven/schema/building";
-import { config, paths } from "../config";
-import { Duck, q } from "../duck";
-import { log } from "../log";
 import { get } from "../buildings/pull";
-import { openStore, publishDataset, PUB, readControl } from "../publish/publish";
+import { config, paths } from "../config";
+import { q, withDuck } from "../duck";
+import { pullSocrataRows, type Want } from "../io/fetch";
+import { str } from "../io/fields";
+import { log } from "../log";
+import { pool } from "../publish/pool";
+import { isFresh, openStore, publishLotBlocks, readPubJson } from "../publish/publish";
 import { assertExpected, type Expectations } from "../quality/expect";
 import { refPath } from "../sources/points/refs";
-import { contentHash } from "./lotfacts";
-import { pull, str, type Want } from "./projects";
 
 export const DEEDS = {
   master: "bnx9-e6tj",
@@ -185,22 +186,19 @@ async function pullMaster(since: string, file: string) {
 async function pullLegals(ids: string[], file: string) {
   const batches: string[][] = [];
   for (let i = 0; i < ids.length; i += BATCH) batches.push(ids.slice(i, i + BATCH));
-  let next = 0,
-    done = 0;
-  await Promise.all(
-    Array.from({ length: PARALLEL }, async () => {
-      while (next < batches.length) {
-        const b = batches[next++]!;
-        const rows = await json<Record<string, string>>(DEEDS.legals, {
-          $select: "document_id, borough, block, lot",
-          $where: `document_id in(${b.map((i) => `'${i.replace(/[^0-9A-Z_]/gi, "")}'`).join(",")})`,
-          $limit: "50000",
-        });
-        if (rows.length) await appendFile(file, rows.map((r) => JSON.stringify(r)).join("\n") + "\n");
-        if (++done % 1000 === 0)
-          log(`  deeds: lots for ${done.toLocaleString()} of ${batches.length.toLocaleString()} batches`);
-      }
-    }),
+  let done = 0;
+  await pool(
+    batches,
+    async (b) => {
+      const rows = await json<Record<string, string>>(DEEDS.legals, {
+        $select: "document_id, borough, block, lot",
+        $where: `document_id in(${b.map((i) => `'${i.replace(/[^0-9A-Z_]/gi, "")}'`).join(",")})`,
+        $limit: "50000",
+      });
+      if (rows.length) await appendFile(file, rows.map((r) => JSON.stringify(r)).join("\n") + "\n");
+      if (++done % 1000 === 0) log(`  deeds: lots for ${done.toLocaleString()} of ${batches.length.toLocaleString()} batches`);
+    },
+    PARALLEL,
   );
 }
 
@@ -226,30 +224,23 @@ export async function pullDeeds(opts: { force?: boolean } = {}) {
   if (!ids.length) return;
   await pullLegals(ids, lFile);
 
-  const d = await Duck.open();
-  const bbl = `borough::VARCHAR || lpad(try_cast(block AS INTEGER)::VARCHAR, 5, '0') || lpad(try_cast(lot AS INTEGER)::VARCHAR, 4, '0')`;
-  await d.run(`CREATE TABLE m AS SELECT document_id doc, doc_type type, document_date signed,
-      recorded_datetime recorded, coalesce(try_cast(document_amt AS DOUBLE), 0) amount, percent_trans pct
-    FROM read_json(${q(mFile)}, format='newline_delimited', columns={document_id:'VARCHAR', doc_type:'VARCHAR',
-      document_date:'VARCHAR', document_amt:'VARCHAR', recorded_datetime:'VARCHAR', percent_trans:'VARCHAR'})`);
-  await d.run(`CREATE TABLE l AS SELECT DISTINCT document_id doc, ${bbl} bbl
-    FROM read_json(${q(lFile)}, format='newline_delimited', columns={document_id:'VARCHAR', borough:'VARCHAR', block:'VARCHAR', lot:'VARCHAR'})
-    WHERE regexp_full_match(${bbl}, '[1-5][0-9]{9}')`);
-  const through = (await d.one<{ t: string | null }>(`SELECT max(recorded) t FROM m`))?.t ?? since;
-  const newDocs = have
-    ? `SELECT * FROM read_parquet(${q(docsFile)}) WHERE doc NOT IN (SELECT doc FROM m) UNION ALL `
-    : "";
-  const newLots = have
-    ? `SELECT * FROM read_parquet(${q(lotsFile)}) WHERE doc NOT IN (SELECT doc FROM m) UNION ALL `
-    : "";
-  await d.run(
-    `COPY (${newDocs}SELECT DISTINCT ON (doc) * FROM m ORDER BY doc) TO ${q(docsFile + ".tmp")} (FORMAT parquet)`,
-  );
-  await d.run(`COPY (${newLots}SELECT * FROM l ORDER BY doc) TO ${q(lotsFile + ".tmp")} (FORMAT parquet)`);
-  const n = await d.one<{ docs: number; lots: number }>(
-    `SELECT (SELECT count(*) FROM read_parquet(${q(docsFile + ".tmp")}))::INT docs, (SELECT count(*) FROM read_parquet(${q(lotsFile + ".tmp")}))::INT lots`,
-  );
-  d.close();
+  const { through, n } = await withDuck(async (d) => {
+    const bbl = `borough::VARCHAR || lpad(try_cast(block AS INTEGER)::VARCHAR, 5, '0') || lpad(try_cast(lot AS INTEGER)::VARCHAR, 4, '0')`;
+    await d.run(`CREATE TABLE m AS SELECT document_id doc, doc_type type, document_date signed,
+        recorded_datetime recorded, coalesce(try_cast(document_amt AS DOUBLE), 0) amount, percent_trans pct
+      FROM read_json(${q(mFile)}, format='newline_delimited', columns={document_id:'VARCHAR', doc_type:'VARCHAR',
+        document_date:'VARCHAR', document_amt:'VARCHAR', recorded_datetime:'VARCHAR', percent_trans:'VARCHAR'})`);
+    await d.run(`CREATE TABLE l AS SELECT DISTINCT document_id doc, ${bbl} bbl
+      FROM read_json(${q(lFile)}, format='newline_delimited', columns={document_id:'VARCHAR', borough:'VARCHAR', block:'VARCHAR', lot:'VARCHAR'})
+      WHERE regexp_full_match(${bbl}, '[1-5][0-9]{9}')`);
+    const through = (await d.one<{ t: string | null }>(`SELECT max(recorded) t FROM m`))?.t ?? since;
+    const newDocs = have ? `SELECT * FROM read_parquet(${q(docsFile)}) WHERE doc NOT IN (SELECT doc FROM m) UNION ALL ` : "";
+    const newLots = have ? `SELECT * FROM read_parquet(${q(lotsFile)}) WHERE doc NOT IN (SELECT doc FROM m) UNION ALL ` : "";
+    await d.run(`COPY (${newDocs}SELECT DISTINCT ON (doc) * FROM m ORDER BY doc) TO ${q(docsFile + ".tmp")} (FORMAT parquet)`);
+    await d.run(`COPY (${newLots}SELECT * FROM l ORDER BY doc) TO ${q(lotsFile + ".tmp")} (FORMAT parquet)`);
+    const n = await d.one<{ docs: number; lots: number }>(`SELECT (SELECT count(*) FROM read_parquet(${q(docsFile + ".tmp")}))::INT docs, (SELECT count(*) FROM read_parquet(${q(lotsFile + ".tmp")}))::INT lots`);
+    return { through, n };
+  });
   await Bun.write(docsFile, Bun.file(docsFile + ".tmp"));
   await Bun.write(lotsFile, Bun.file(lotsFile + ".tmp"));
   await rm(docsFile + ".tmp");
@@ -302,22 +293,18 @@ export function unitBilling(units: Record<string, unknown>[], pluto: Record<stri
 /** The unit -> billing lot table as parquet, or undefined (the one-billing-lot-per-block rule then stands alone). */
 async function condoTable() {
   try {
-    const units = await pull(CONDO_UNITS.id, CONDO_UNITS.want, (c) => `${c.unit} IS NOT NULL`);
-    const pluto = await pull(PLUTO_CONDO.id, PLUTO_CONDO.want, (c) => `${c.condo} IS NOT NULL`);
+    const units = await pullSocrataRows(CONDO_UNITS.id, CONDO_UNITS.want, (c) => `${c.unit} IS NOT NULL`);
+    const pluto = await pullSocrataRows(PLUTO_CONDO.id, PLUTO_CONDO.want, (c) => `${c.condo} IS NOT NULL`);
     const rows = unitBilling(units.rows, pluto.rows);
     if (!rows.length) throw new Error("no unit and billing lot pairs");
     const file = deedsDir("condo.ndjson");
     await Bun.write(file, rows.map(([unit, billing]) => JSON.stringify({ unit, billing })).join("\n") + "\n");
     const out = deedsDir("condo.parquet");
-    const d = await Duck.open();
-    await d.run(
-      `COPY (SELECT * FROM read_json(${q(file)}, format='newline_delimited', columns={unit:'VARCHAR', billing:'VARCHAR'})) TO ${q(out)} (FORMAT parquet)`,
+    await withDuck((d) =>
+      d.run(`COPY (SELECT * FROM read_json(${q(file)}, format='newline_delimited', columns={unit:'VARCHAR', billing:'VARCHAR'})) TO ${q(out)} (FORMAT parquet)`),
     );
-    d.close();
     await rm(file);
-    log(
-      `lotdeeds: ${rows.length.toLocaleString()} of ${units.rows.length.toLocaleString()} condo units placed on their billing lot (${CONDO_UNITS.id} ${units.stamp}, PLUTO ${pluto.stamp})`,
-    );
+    log(`lotdeeds: ${rows.length.toLocaleString()} of ${units.rows.length.toLocaleString()} condo units placed on their billing lot (${CONDO_UNITS.id} ${units.stamp}, PLUTO ${pluto.stamp})`);
     return out;
   } catch (e) {
     log(`lotdeeds: condo table (${CONDO_UNITS.id}) skipped: ${(e as Error).message.slice(0, 200)}`);
@@ -327,114 +314,53 @@ async function condoTable() {
 
 export async function buildLotDeeds(opts: { full?: boolean; accept?: boolean; force?: boolean } = {}) {
   const store = openStore();
-  const ctl = await readControl(store, "lotdeeds");
   await pullDeeds({ force: opts.force });
-  if (ctl && !opts.full && !opts.force) {
-    const m = await store.get(`${PUB}manifests/lotdeeds/${ctl.current}.json`);
-    const at = m ? (JSON.parse(new TextDecoder().decode(m)) as { refreshed_at?: string }).refreshed_at : undefined;
-    if (at && Date.now() - Date.parse(at) < DEEDS_EVERY_DAYS * 864e5) {
-      log(
-        `lotdeeds: published ${at.slice(0, 10)}, under ${DEEDS_EVERY_DAYS} days ago; pulled only (--full to publish)`,
-      );
-      return;
-    }
+  if (!opts.full && !opts.force) {
+    const fresh = await isFresh(store, "lotdeeds", DEEDS_EVERY_DAYS);
+    if (fresh) return log(`lotdeeds: published ${fresh.slice(0, 10)}, under ${DEEDS_EVERY_DAYS} days ago; pulled only (--full to publish)`);
   }
   const meta = (await Bun.file(deedsDir("meta.json")).json()) as { through: string };
   const today = new Date().toISOString().slice(0, 10);
-
   const condo = await condoTable();
-  const d = await Duck.open();
-  const rows = await d.all<DeedSqlRow>(
-    deedRowsSql(
-      { lots: deedsDir("lots.parquet"), docs: deedsDir("docs.parquet"), pluto: refPath("pluto_bbl"), condo },
-      today,
-    ),
-  );
   const last = String(Number(today.slice(0, 4)) - 1);
-  const salesLastYear = Number(
-    (
-      await d.one<{ n: number }>(
-        `SELECT count(*)::INT n FROM read_parquet(${q(deedsDir("docs.parquet"))}) WHERE type IN (${Object.keys(
-          DOC_KINDS,
-        )
-          .filter((t) => DOC_KINDS[t] === "sale")
-          .map(q)
-          .join(",")}) AND amount > ${NOMINAL} AND left(recorded, 4) = ${q(last)}`,
-      )
-    )?.n ?? 0,
-  );
-  d.close();
+  const { rows, salesLastYear } = await withDuck(async (d) => ({
+    rows: await d.all<DeedSqlRow>(deedRowsSql({ lots: deedsDir("lots.parquet"), docs: deedsDir("docs.parquet"), pluto: refPath("pluto_bbl"), condo }, today)),
+    salesLastYear: Number(
+      (await d.one<{ n: number }>(`SELECT count(*)::INT n FROM read_parquet(${q(deedsDir("docs.parquet"))}) WHERE type IN (${Object.keys(DOC_KINDS).filter((t) => DOC_KINDS[t] === "sale").map(q).join(",")}) AND amount > ${NOMINAL} AND left(recorded, 4) = ${q(last)}`))?.n ?? 0,
+    ),
+  }));
   const facts = assemble(rows);
   rows.length = 0;
 
   const count = (f: (x: DeedFact) => boolean) => [...facts.values()].filter(f).length;
-  const headline = {
-    lots: facts.size,
-    sale_lots: count((f) => !!f.sales),
-    debt_lots: count((f) => !!f.debt),
-    condo_buildings: count((f) => !!f.units),
-    sales_last_year: salesLastYear,
-  };
+  const headline = { lots: facts.size, sale_lots: count((f) => !!f.sales), debt_lots: count((f) => !!f.debt), condo_buildings: count((f) => !!f.units), sales_last_year: salesLastYear };
   log(`lotdeeds: headline ${JSON.stringify(headline)}`);
   assertExpected("lotdeeds", headline, DEEDS_EXPECT, opts.accept);
 
   const blocks = new Map<string, Record<string, DeedFact>>();
-  for (const [b, f] of [...facts].sort(([a], [c]) => a.localeCompare(c))) {
-    const k = blockOf(b);
-    const o = blocks.get(k) ?? {};
-    o[b] = f;
-    blocks.set(k, o);
-  }
-  const set = contentHash([meta.through], [...blocks]);
-  const base = `lotdeeds/${set}/`;
-  const list = [...blocks];
-  await Promise.all(
-    Array.from({ length: 16 }, async (_, w) => {
-      for (let i = w; i < list.length; i += 16)
-        await store.put(
-          `${PUB}${base}lots/${list[i]![0]}.json`,
-          JSON.stringify({ v: 1, lots: list[i]![1] }),
-          "application/json",
-        );
-    }),
-  );
+  for (const [b, f] of [...facts].sort(([a], [c]) => a.localeCompare(c)))
+    (blocks.get(blockOf(b)) ?? blocks.set(blockOf(b), {}).get(blockOf(b))!)[b] = f;
   const index = {
-    v: 1,
-    through: meta.through.slice(0, 10),
-    since: DEEDS.since.slice(0, 10),
-    kinds: DOC_KINDS,
-    nominal: NOMINAL,
-    per_lot: PER_LOT,
+    v: 1, through: meta.through.slice(0, 10), since: DEEDS.since.slice(0, 10), kinds: DOC_KINDS, nominal: NOMINAL, per_lot: PER_LOT,
     fields: {
       sales: "[date, price, lots on the deed (the price is for all of them), percent conveyed or null]",
       debt: "[date, amount, mortgage | agreement (a consolidation or modification: the total debt), lots on the document]; only documents over the nominal amount",
-      units:
-        "condo building: unit deeds since 2003, the latest, and the median single-unit price in the last two years (3+ sales)",
+      units: "condo building: unit deeds since 2003, the latest, and the median single-unit price in the last two years (3+ sales)",
     },
   };
-  await store.put(`${PUB}${base}index.json`, JSON.stringify(index), "application/json");
-  const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json")))) as {
-    datasets: Record<string, unknown>;
-  };
-  const v = await publishDataset(store, {
+  const root = await readPubJson<{ datasets: Record<string, unknown> }>(store, "manifest.json");
+  const v = await publishLotBlocks(store, {
     dataset: "lotdeeds",
-    refreshed_at: new Date().toISOString(),
+    blocks,
+    index,
+    head: [meta.through],
     source_updated_at: { [DEEDS.master]: meta.through, [DEEDS.legals]: meta.through },
-    watermark: null,
     inputs: { [DEEDS.master]: "warehouse/deeds/docs.parquet", [DEEDS.legals]: "warehouse/deeds/lots.parquet" },
-    years: {},
-    breaks: {},
-    cubes: {},
-    files: { index: `${base}index.json`, lots: `${base}lots/` },
     headline: { ...headline, blocks: blocks.size },
     changes: {
       kind: "publish",
-      summary: root.datasets.lotdeeds
-        ? "Sales and mortgages refreshed"
-        : `Sales and mortgages recorded since 2003 for ${facts.size.toLocaleString("en-US")} tax lots`,
+      summary: root?.datasets.lotdeeds ? "Sales and mortgages refreshed" : `Sales and mortgages recorded since 2003 for ${facts.size.toLocaleString("en-US")} tax lots`,
     },
   });
-  log(
-    `lotdeeds: ${facts.size.toLocaleString()} lots in ${blocks.size.toLocaleString()} blocks; ${JSON.stringify(headline)}; ${v}`,
-  );
+  log(`lotdeeds: ${facts.size.toLocaleString()} lots in ${blocks.size.toLocaleString()} blocks; ${JSON.stringify(headline)}; ${v}`);
 }

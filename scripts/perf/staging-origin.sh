@@ -11,8 +11,8 @@ url=${ORIGIN:-${main:+https://${main#https://}}}
 if [ -z "$url" ] && [ -n "${GH_TOKEN:-}" ]; then
   api() { curl -sfL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$REPO/$1"; }
   wf=$([ "$target" = production ] && echo deploy-production.yml || echo deploy.yml)
-  run=$(api "actions/workflows/$wf/runs?status=success&per_page=1" | jq -r '.workflow_runs[0].id // empty')
-  job=$(api "actions/runs/$run/jobs" | jq -r --arg t "$target" '.jobs[] | select(.name | test($t)) | .id' | head -1)
+  run=$(api "actions/workflows/$wf/runs?status=success&per_page=1" | bun -e 'const d = JSON.parse(await Bun.stdin.text()); console.log(d.workflow_runs?.[0]?.id ?? "");')
+  job=$(api "actions/runs/$run/jobs" | bun -e 'const t = new RegExp(process.argv[1]); const d = JSON.parse(await Bun.stdin.text()); console.log(d.jobs?.find((j) => t.test(j.name))?.id ?? "");' "$target")
   log=$(api "actions/jobs/$job/logs" || true)
   host=$(echo "$log" | grep -oE 'domain [a-z0-9.-]+\.[a-z]+' | grep -v 'workers.dev' | head -1 | cut -d' ' -f2 || true)
   url=${host:+https://$host}

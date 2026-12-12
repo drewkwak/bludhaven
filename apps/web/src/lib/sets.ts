@@ -1,7 +1,7 @@
 // Named sets (NYCHA developments) and the relations follow-up questions use. Thresholds are stated
 // once here and repeated in the dossier's method note.
 import { m as msg } from "../paraglide/messages.js";
-import type { DatasetManifest, Relation, SetId, Step } from "@bludhaven/schema";
+import type { DatasetManifest, Relation, Step } from "@bludhaven/schema";
 import { pubJson } from "./pub";
 
 export interface SetFile {
@@ -36,7 +36,6 @@ export function tractsFor(set: SetFile, rel: Relation, allTracts: string[]): Set
   return out;
 }
 
-export const SET_NAMES: Record<SetId, string> = { nycha: "NYCHA developments" };
 /** A join step in words: "Tracts with the most evictions", "Tracts where rent rose the most". */
 export function whereLabel(s: Extract<Step, { kind: "where" }>, name: string): string {
   if (s.dataset === "rent") {

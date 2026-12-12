@@ -11,9 +11,9 @@
 import { existsSync } from "node:fs";
 import { acsValue, decodeCube, decodeDataset, decodeRoot, LAYER_RE, NO_VALUE, type AcsSet, type DatasetManifest } from "@bludhaven/schema";
 import { config, paths } from "../config";
-import { Duck, q } from "../duck";
+import { q, withSpatial } from "../duck";
 import { log } from "../log";
-import { openStore, publishDataset, PUB } from "../publish/publish";
+import { openStore, publishSet, PUB, readPubJson } from "../publish/publish";
 
 
 /** Per area: dataset -> [year, count, count the year before, 1 when approximate]. */
@@ -83,20 +83,18 @@ async function tractZips(points: Record<string, [string, string, string, number,
   const src = existsSync(gpkg) ? { geom: "ST_Transform(geom, 'EPSG:4269', 'EPSG:4326', always_xy := true)", from: `ST_Read(${q(gpkg)}, layer='zcta_2020')` }
     : existsSync(tiles) ? { geom: "geom", from: `ST_Read(${q(tiles)})` } : undefined;
   if (!src) { log("around: no ZIP shapes, so ZIPs get only ZIP datasets"); return new Map(); }
-  const d = await Duck.open();
-  try {
-    await d.spatial();
+  return withSpatial(async (d) => {
     const vals = Object.entries(points).map(([id, t]) => `(${q(id)}, ${t[3]}, ${t[4]})`).join(",");
     await d.run(`CREATE TEMP TABLE pts AS SELECT * FROM (VALUES ${vals}) v(id, x, y)`);
     await d.run(`CREATE TEMP TABLE z AS SELECT geo_id, ST_MakeValid(${src.geom}) geom FROM ${src.from}`);
     const rows = await d.all<{ id: string; zip: string }>(`SELECT pts.id, z.geo_id zip FROM pts JOIN z ON ST_Contains(z.geom, ST_Point(pts.x, pts.y))`);
     return new Map(rows.map((r) => [r.id, r.zip]));
-  } finally { d.close(); }
+  });
 }
 
 export async function buildAround() {
   const store = openStore();
-  const json = async (p: string) => JSON.parse(new TextDecoder().decode(await store.get(PUB + p)));
+  const json = (p: string) => readPubJson(store, p);
   const root = decodeRoot(await json("manifest.json"));
   const geo = decodeDataset(await json(root.datasets.geo!.manifest));
   const places = (await json(geo.files!.places!)) as { tract: Record<string, [string, string, string, number, number]> };
@@ -172,17 +170,11 @@ export async function buildAround() {
       if (Object.keys(f.ds).length) await store.put(`${PUB}${dir}/rank/${level}/${area}.json`, JSON.stringify(f), "application/json");
   }
   log(`around: ${rows.tract.size} tracts, ${rows.nta.size} NTAs, ${rows.zip.size} ZIPs × ${used.length} datasets`);
-  await publishDataset(store, {
+  await publishSet(store, {
     dataset: "around",
-    refreshed_at: new Date().toISOString(),
-    source_updated_at: {},
-    watermark: null,
     inputs: Object.fromEntries(used.map((d) => [d, root.datasets[d]!.version])),
-    years: {},
-    breaks: {},
-    cubes: {},
     profiles: dir + "/",
     headline: { datasets: used, levels: ["tract", "nta", "zip"], rank: true },
     changes: { kind: "publish", summary: `What is in each tract, neighborhood and ZIP, from ${used.length} datasets` },
-  } as never);
+  });
 }

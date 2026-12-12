@@ -2,6 +2,7 @@
 // what counts as a valid amount, and the Checkout Session request the Worker sends. The page only
 // picks an amount and a frequency; Stripe's own Checkout page takes the card, so card details never
 // reach this site's code or servers.
+import { getLocale, localHref } from "../../lib/i18n";
 import { listedDatasets } from "../../lib/listed";
 
 /** The amounts offered on the page, in dollars. The middle one starts selected. */
@@ -87,6 +88,24 @@ export function checkoutForm(g: Gift, o: CheckoutOpts): URLSearchParams {
 /** Only ever send the visitor to Stripe's own Checkout host. */
 export const stripeCheckoutUrl = (u: unknown): string | undefined =>
   typeof u === "string" && /^https:\/\/checkout\.stripe\.com\/[^\s"'<>]+$/.test(u) ? u : undefined;
+
+/** Goes to Stripe's page for the gift; resolves false when the Worker could not start one. */
+export async function startCheckout(cents: number, every: Every): Promise<boolean> {
+  try {
+    const r = await fetch("/api/v1/donate", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ cents, every, lang: getLocale() }),
+    });
+    const x: unknown = await r.json().catch(() => null);
+    const url: unknown = typeof x === "object" && x !== null ? Reflect.get(x, "url") : undefined;
+    if (r.ok && typeof url === "string" && url.startsWith("https://checkout.stripe.com/")) {
+      location.assign(localHref(url));
+      return true;
+    }
+  } catch { /* caller shows its own note */ }
+  return false;
+}
 
 /** What the donate page says about the site: live datasets, the newest refresh, the latest few. */
 export interface DonateFacts {

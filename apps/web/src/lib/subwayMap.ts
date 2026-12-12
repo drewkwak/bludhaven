@@ -1,6 +1,7 @@
 // The Subway map layer (ADR 0033 addendum): the subway set's map file, each route's track and the
 // station complexes, turned into what the map draws. Lines carry their line color; stations carry
 // their index into the file, so a tap opens that station's next trains.
+import { metres as distM } from "./geo";
 import { bulletOf } from "./subway";
 
 type P = [number, number];
@@ -96,9 +97,8 @@ export function nearestStation(
 ): { id: string; name: string; lines: string; at: P; m: number; walk: number } | null {
   let best: StationRow | null = null;
   let bm = Infinity;
-  const k = Math.cos((at[1] * Math.PI) / 180);
   for (const s of stations) {
-    const m = Math.hypot((s[3] - at[0]) * 111_320 * k, (s[4] - at[1]) * 110_540);
+    const m = distM(at[1], at[0], s[4], s[3]);
     if (m < bm) [best, bm] = [s, m];
   }
   if (!best) return null;

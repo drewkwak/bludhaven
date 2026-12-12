@@ -11,6 +11,7 @@
 // Reports only; fails nothing.
 import { readdirSync, readFileSync } from "node:fs";
 import { chromium, type Page } from "@playwright/test";
+import { appendSummary, medianNullable as median, openThrottledPhone } from "./lib";
 
 const args = process.argv.slice(2);
 const arg = (k: string) => {
@@ -31,9 +32,6 @@ if (!origins.length) {
 }
 
 type Form = "phone" | "desktop";
-const PHONE = { width: 412, height: 823, dpr: 1.75, cpu: 4, rttMs: 150, downKbps: 1638.4, upKbps: 750 };
-const UA_PHONE =
-  "Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36 Chrome-Lighthouse PierInternal";
 
 // In every document, before the page's own code: the time of the last press (kept across a reload in
 // sessionStorage, so a press that reloads the page is still timed from the press) and the first
@@ -288,29 +286,10 @@ async function runJourney(origin: string, j: Journey, form: Form, out: Record<st
   }, Math.max(0, until - Date.now()) + 60_000);
   const browser = await chromium.launch({ args: ["--disable-dev-shm-usage"] });
   try {
-    const ctx = await browser.newContext(
+    const p =
       form === "phone"
-        ? {
-            viewport: { width: PHONE.width, height: PHONE.height },
-            deviceScaleFactor: PHONE.dpr,
-            isMobile: true,
-            hasTouch: true,
-            userAgent: UA_PHONE,
-          }
-        : { viewport: { width: 1440, height: 900 } },
-    );
-    const p = await ctx.newPage();
-    if (form === "phone") {
-      const cdp = await ctx.newCDPSession(p);
-      await cdp.send("Emulation.setCPUThrottlingRate", { rate: PHONE.cpu });
-      await cdp.send("Network.enable");
-      await cdp.send("Network.emulateNetworkConditions", {
-        offline: false,
-        latency: PHONE.rttMs,
-        downloadThroughput: (PHONE.downKbps * 1024) / 8,
-        uploadThroughput: (PHONE.upKbps * 1024) / 8,
-      });
-    }
+        ? (await openThrottledPhone(browser)).page
+        : await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
     await p.addInitScript(PROBE);
     let reqs = 0,
       bytes = 0;
@@ -382,10 +361,6 @@ async function runJourney(origin: string, j: Journey, form: Form, out: Record<st
   }
 }
 
-const median = (xs: (number | null)[]) => {
-  const v = xs.filter((x): x is number => x != null).sort((a, b) => a - b);
-  return v.length ? v[Math.floor(v.length / 2)]! : null;
-};
 const fmt = (n: number | null) => (n == null ? "–" : n >= 1000 ? `${(n / 1000).toFixed(1)} s` : `${n} ms`);
 
 /** Every run starts within this, so the job reports before its own time limit (40 minutes in CI). */
@@ -452,12 +427,5 @@ const table = [
   ...lines,
 ].join("\n");
 console.log(table);
-const summary = process.env.GITHUB_STEP_SUMMARY;
-if (summary)
-  await Bun.write(
-    summary,
-    `${await Bun.file(summary)
-      .text()
-      .catch(() => "")}\n### Waits\n\n${table}\n`,
-  );
+await appendSummary("Waits", table);
 process.exit(0);

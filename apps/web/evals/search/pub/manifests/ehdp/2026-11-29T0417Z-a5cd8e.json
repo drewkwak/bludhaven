@@ -1,15 +1,1 @@
-{
-  "schema_version": 1,
-  "dataset": "ehdp",
-  "version": "2026-11-29T0417Z-a5cd8e",
-  "refreshed_at": "2026-11-29T04:17:42.463Z",
-  "source_updated_at": { "ehdp": "2026-11-29" },
-  "watermark": null,
-  "inputs": { "ehdp": "raw/ehdp/2026-11-29" },
-  "years": {},
-  "breaks": {},
-  "cubes": {},
-  "headline": { "indicators": 264, "measures": 719 },
-  "changes": { "kind": "publish", "summary": "264 health and environment indicators from the Health Department" },
-  "files": { "index": "ehdp/6b4e4d43/index.json", "ind": "ehdp/6b4e4d43/ind/" }
-}
+{"schema_version":1,"dataset":"ehdp","version":"2026-11-29T0417Z-a5cd8e","refreshed_at":"2026-11-29T04:17:42.463Z","source_updated_at":{"ehdp":"2026-11-29"},"watermark":null,"inputs":{"ehdp":"raw/ehdp/2026-11-29"},"years":{},"breaks":{},"cubes":{},"headline":{"indicators":264,"measures":719},"changes":{"kind":"publish","summary":"264 health and environment indicators from the Health Department"},"files":{"index":"ehdp/6b4e4d43/index.json","ind":"ehdp/6b4e4d43/ind/"}}

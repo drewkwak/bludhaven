@@ -6,7 +6,7 @@
 // how long. Free of Effect: the browser imports the beacon types.
 
 /** What became of a question. capped: a cap or the empty pool kept the models from running. */
-export const QUESTION_OUTCOMES = ["answered", "refused", "unanswered", "capped", "error"] as const;
+const QUESTION_OUTCOMES = ["answered", "refused", "unanswered", "capped", "error"] as const;
 export type QuestionOutcome = (typeof QUESTION_OUTCOMES)[number];
 
 /**
@@ -14,7 +14,7 @@ export type QuestionOutcome = (typeof QUESTION_OUTCOMES)[number];
  * the command line read them in the browser: parse (a question the local parser understood),
  * compare ("Astoria vs LIC"), steps (a stacked question) and address (a geocoded address).
  */
-export const QUESTION_ROUTES = ["decision", "model", "cache", "fallback", "local", "parse", "compare", "steps", "address"] as const;
+const QUESTION_ROUTES = ["decision", "model", "cache", "fallback", "local", "parse", "compare", "steps", "address"] as const;
 export type QuestionRoute = (typeof QUESTION_ROUTES)[number];
 
 /** The question log's blobs, in storage order (blob1 is "text"). */

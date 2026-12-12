@@ -1,4 +1,0 @@
-{
-  "reason": "Main sat at 288.1 of 288 after the latest merges. Answers drawn by the shape of the data (ADR 0030) add the place-pin wiring to the map; the pin key, card and kinds data load in their own chunks with the answer.",
-  "routes": { "/": { "js": 1, "total": 2 } }
-}

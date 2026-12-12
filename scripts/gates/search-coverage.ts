@@ -5,8 +5,8 @@ import { join } from "node:path";
 import { COVERAGE, GRANDFATHERED } from "../../apps/web/evals/search/coverage";
 import { CASES } from "../../apps/web/evals/search/cases";
 
-/** The grandfathered datasets as of 2026-12-01. The list may only shrink. */
-const FROZEN = 24;
+/** The grandfathered datasets as of 2026-12-11. The list may only shrink. */
+const FROZEN = 22;
 
 const root = join(import.meta.dir, "../..");
 const src = join(root, "packages/pipeline/src");

@@ -11,7 +11,7 @@ import { localAnswer, nextViews, rankHeadline } from "../src/lib/answer";
 import type { EventFrame } from "../src/lib/eventFrame";
 import { measureWords, unitWord } from "../src/lib/measureWords";
 import { catName, isCatName } from "../src/lib/catNames";
-import { overwriteGetLocale, type Locale } from "../src/paraglide/runtime.js";
+import { resetTestLocale, setTestLocale as as } from "./helpers";
 
 const rats: AskDataset = {
   id: "rodents",
@@ -33,8 +33,7 @@ const cat: AskCatalog = {
   places: { tract: {}, nta: {}, borough: {} },
 };
 
-const as = (l: Locale) => overwriteGetLocale(() => l);
-afterEach(() => overwriteGetLocale(() => "en"));
+afterEach(resetTestLocale);
 
 /** A fake small model that answers with one form, then stops. */
 const answering =

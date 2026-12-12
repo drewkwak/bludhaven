@@ -4,27 +4,29 @@
 // Analytics Read, and prints nothing personal (the beacons hold none).
 //
 //   CLOUDFLARE_ACCOUNT_ID=… CLOUDFLARE_API_TOKEN=… bun scripts/perf/field.ts bludhaven-web-staging [days]
+import { cfEnv, createCfClient } from "../lib/cf";
+import { syncIssue } from "./issue";
+import { appendSummary } from "./lib";
+
 const dataset = (process.argv[2] ?? "").replace(/[^a-z0-9_]/gi, "_").replace(/(_vitals)?$/, "_vitals");
 const days = Math.max(1, Math.min(90, Number(process.argv[3] ?? 7)));
-const account = process.env.CLOUDFLARE_ACCOUNT_ID;
-const token = process.env.CLOUDFLARE_API_TOKEN;
-if (!process.argv[2] || !account || !token) {
+const env = cfEnv();
+if (!process.argv[2] || !env) {
   console.log("usage: CLOUDFLARE_ACCOUNT_ID=… CLOUDFLARE_API_TOKEN=… bun scripts/perf/field.ts <app Worker name> [days]");
   process.exit(2);
 }
-
-import { syncIssue } from "./issue";
+const cf = createCfClient(env.account, env.token);
 
 // Good / poor thresholds (web.dev). CLS is stored in thousandths.
 const GOOD: Record<string, [number, number]> = { LCP: [2500, 4000], INP: [200, 500], CLS: [100, 250], FCP: [1800, 3000], TTFB: [800, 1800] };
 const sql = `SELECT blob2 AS route, blob3 AS device, blob1 AS metric, quantileExactWeighted(0.75)(double1, _sample_interval) AS p75,
   SUM(_sample_interval) AS n FROM ${dataset} WHERE timestamp > NOW() - INTERVAL '${days}' DAY GROUP BY route, device, metric ORDER BY route, device, metric`;
-const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/analytics_engine/sql`, { method: "POST", headers: { authorization: `Bearer ${token}` }, body: sql });
+const r = await cf.sql<{ route: string; device: string; metric: string; p75: number; n: number }>(sql);
 if (!r.ok) {
-  console.log(`field: the SQL API answered ${r.status}: ${(await r.text()).slice(0, 300)}`);
+  console.log(`field: the SQL API answered ${r.status}: ${(r.error ?? "").slice(0, 300)}`);
   process.exit(1);
 }
-const { data } = (await r.json()) as { data: { route: string; device: string; metric: string; p75: number; n: number }[] };
+const { data } = r;
 const rows = new Map<string, Record<string, { p75: number; n: number }>>();
 for (const d of data) {
   const k = `${d.route} | ${d.device}`;
@@ -46,8 +48,8 @@ const table = [
 // First bytes by the server's state: a cold isolate has read nothing into memory yet.
 const sql2 = `SELECT blob2 AS route, blob6 AS isolate, quantileExactWeighted(0.75)(double1, _sample_interval) AS p75, SUM(_sample_interval) AS n
   FROM ${dataset} WHERE timestamp > NOW() - INTERVAL '${days}' DAY AND blob1 = 'TTFB' AND blob6 != '' GROUP BY route, isolate ORDER BY route, isolate`;
-const r2 = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/analytics_engine/sql`, { method: "POST", headers: { authorization: `Bearer ${token}` }, body: sql2 });
-const split = r2.ok ? ((await r2.json()) as { data: { route: string; isolate: string; p75: number; n: number }[] }).data : [];
+const r2 = await cf.sql<{ route: string; isolate: string; p75: number; n: number }>(sql2);
+const split = r2.ok ? r2.data : [];
 const ttfb = split.length
   ? ["", "First byte (TTFB) p75 by the server's isolate:", "", "| Route | Isolate | Views | TTFB |", "|---|---|---|---|",
     ...split.map((d) => `| \`${d.route}\` | ${d.isolate} | ${Math.round(Number(d.n))} | ${cell("TTFB", { p75: Number(d.p75) })} |`)].join("\n")
@@ -59,8 +61,8 @@ const sql3 = `SELECT blob2 AS route, blob9 AS at, blob3 AS device, blob7 AS targ
   quantileExactWeighted(0.75)(double1, _sample_interval) AS p75, AVG(double2) AS input, AVG(double3) AS handlers, AVG(double4) AS paint
   FROM ${dataset} WHERE timestamp > NOW() - INTERVAL '${days}' DAY AND blob1 = 'INP' AND blob7 != '' AND double1 > 200
   GROUP BY route, at, device, target, script ORDER BY n DESC LIMIT 20`;
-const r3 = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/analytics_engine/sql`, { method: "POST", headers: { authorization: `Bearer ${token}` }, body: sql3 });
-const taps = r3.ok ? ((await r3.json()) as { data: { route: string; at: string; device: string; target: string; script: string; n: number; p75: number; input: number; handlers: number; paint: number }[] }).data : [];
+const r3 = await cf.sql<{ route: string; at: string; device: string; target: string; script: string; n: number; p75: number; input: number; handlers: number; paint: number }>(sql3);
+const taps = r3.ok ? r3.data : [];
 const slow = taps.length
   ? ["", "Interactions over 200 ms, by what was tapped (average ms per part):", "", "| Route | On | Device | Target | Longest script | Count | INP p75 | Input delay | Handlers | Next paint |", "|---|---|---|---|---|---|---|---|---|---|",
     ...taps.map((d) => `| \`${d.route}\` | ${d.at ? `\`${d.at}\`` : "–"} | ${d.device} | \`${d.target}\` | ${d.script || "–"} | ${Math.round(Number(d.n))} | ${Math.round(Number(d.p75))} | ${Math.round(Number(d.input))} | ${Math.round(Number(d.handlers))} | ${Math.round(Number(d.paint))} |`)].join("\n")
@@ -70,8 +72,8 @@ const sql4 = `SELECT blob2 AS route, blob9 AS at, blob3 AS device, blob7 AS targ
   quantileExactWeighted(0.75)(double1, _sample_interval) AS p75
   FROM ${dataset} WHERE timestamp > NOW() - INTERVAL '${days}' DAY AND blob1 = 'CLS' AND blob7 != '' AND double1 > 100
   GROUP BY route, at, device, target ORDER BY n DESC LIMIT 20`;
-const r4 = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/analytics_engine/sql`, { method: "POST", headers: { authorization: `Bearer ${token}` }, body: sql4 });
-const jumps = r4.ok ? ((await r4.json()) as { data: { route: string; at: string; device: string; target: string; n: number; p75: number }[] }).data : [];
+const r4 = await cf.sql<{ route: string; at: string; device: string; target: string; n: number; p75: number }>(sql4);
+const jumps = r4.ok ? r4.data : [];
 const shifts = jumps.length
   ? ["", "Layout shifts over 0.1, by what moved:", "", "| Route | On | Device | What moved | Views | CLS p75 |", "|---|---|---|---|---|---|",
     ...jumps.map((d) => `| \`${d.route}\` | ${d.at ? `\`${d.at}\`` : "–"} | ${d.device} | \`${d.target}\` | ${Math.round(Number(d.n))} | ${(Number(d.p75) / 1000).toFixed(2)} |`)].join("\n")
@@ -95,7 +97,6 @@ if (process.env.FIELD_ISSUE === "1") {
   await syncIssue(misses.length ? "over" : "ok", body, process.env, FIELD_TITLE);
 }
 
-const summary = process.env.GITHUB_STEP_SUMMARY;
-if (summary && rows.size) await Bun.write(summary, `${await Bun.file(summary).text().catch(() => "")}\n### Core Web Vitals from real visits (${process.argv[2]})\n\n${table}${ttfb}${slow}${shifts}\n`);
+if (rows.size) await appendSummary(`Core Web Vitals from real visits (${process.argv[2]})`, `${table}${ttfb}${slow}${shifts}`);
 
 

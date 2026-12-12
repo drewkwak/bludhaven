@@ -1,5 +1,6 @@
 // Words as the reader sees them: lower case, accents and punctuation gone, each with where it sits,
 // so a pattern found in the text marks exactly the words it covers.
+import { normTight } from "../text";
 
 export interface Token {
   /** The word as normalized. */
@@ -9,15 +10,7 @@ export interface Token {
   end: number;
 }
 
-export const norm = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/['’]/g, "")
-    .replace(/[^a-z0-9 ]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+export const norm = normTight;
 
 export function tokens(s: string): Token[] {
   const out: Token[] = [];

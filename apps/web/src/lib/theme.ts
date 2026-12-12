@@ -14,7 +14,7 @@ import {
   type ReactNode,
 } from "react";
 import { createServerFn } from "@tanstack/react-start";
-import { readThemeCookie } from "./theme.server";
+import { getCookie } from "@tanstack/react-start/server";
 import { PALETTES, type Palette, type Scheme } from "@bludhaven/ui/tokens/ink";
 
 export type { Scheme };
@@ -27,7 +27,7 @@ export const asPick = (v: unknown): ThemePick => (v === "light" || v === "dark" 
 
 /** The reader's pick, read from the request's cookie on the server. */
 export const getThemePick = createServerFn({ method: "GET" }).handler(async () =>
-  asPick(readThemeCookie(THEME_COOKIE)),
+  asPick(getCookie(THEME_COOKIE)),
 );
 
 const deviceScheme = (): Scheme =>

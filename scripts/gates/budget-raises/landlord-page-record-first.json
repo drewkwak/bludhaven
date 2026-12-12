@@ -1,4 +1,0 @@
-{
-  "reason": "#392 (landlord pages on a phone): /o opens with a plain verdict on the landlord's record (portfolioVerdict) and lists its buildings on a phone in place of the wide proof sheet. That put /o/$id JS at 132.0 against 132. The page is opened on purpose from a building, never as the first view.",
-  "routes": { "/o/$id": { "js": 1, "total": 1 } }
-}

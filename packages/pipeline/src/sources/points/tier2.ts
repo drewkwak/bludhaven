@@ -17,10 +17,55 @@ import { resolve } from "node:path";
 import { config, paths } from "../../config";
 import { log } from "../../log";
 import { badCategoryName, cleanName, domainByName, fallbackCategory, fallbackDate, isArchived, portalCategoryOk, type PortalCol } from "./quality";
-import type { Loc, PointSource } from "./sources";
+import type { CompactTier2Detail } from "../../../../catalog/src/details";
+import { hydrateTier2Point, type CompactTier2Point, type Loc, type PointSource } from "./sources";
 
 type Col = PortalCol;
 export interface Tier2Detail { id: string; name: string; source: string; sourceUrl: string; geography: string; cadence: string; licence: string; domain: string; notes: string }
+
+export function compactTier2Point(s: PointSource): CompactTier2Point {
+  const part = s.parts[0]!;
+  return {
+    dataset: s.dataset,
+    id: part.id,
+    ...(part.portal === "nys" || part.portal === "nyshealth" ? { portal: part.portal } : {}),
+    ...(s.date ? { date: s.date.col } : {}),
+    loc: s.loc,
+    ...(s.cat ? { cat: s.cat } : {}),
+    ...(s.from !== 2000 ? { from: s.from } : {}),
+    ...(s.grain === "year" ? { grain: "year" as const } : {}),
+    ...(s.whole ? { whole: true as const } : {}),
+  };
+}
+
+export function compactTier2Detail(d: Tier2Detail): CompactTier2Detail {
+  const pid = d.sourceUrl.slice(d.sourceUrl.lastIndexOf("/") + 1);
+  const portal = d.sourceUrl.includes("health.data.ny.gov") ? "nyshealth" : d.sourceUrl.includes("data.ny.gov") ? "nys" : undefined;
+  return {
+    name: d.name,
+    source: d.source,
+    pid,
+    ...(portal ? { portal } : {}),
+    ...(d.geography === "ZIPs" ? { zip: true as const } : {}),
+    cadence: d.cadence,
+    notes: d.notes,
+  };
+}
+
+function hydrateDetailForRefine(id: string, d: CompactTier2Detail, domain: string): Tier2Detail {
+  const dom = d.portal === "nyshealth" ? config.socrata.nysHealthDomain : d.portal === "nys" ? config.socrata.nysDomain : config.socrata.domain;
+  return {
+    id,
+    name: d.name,
+    source: d.source,
+    sourceUrl: `${dom}/d/${d.pid}`,
+    geography: d.zip ? "ZIPs" : "Census tracts, NTAs, ZIPs",
+    cadence: d.cadence,
+    licence: d.portal ? "NY Open Data, attribution requested" : "NYC Open Data, attribution requested",
+    domain,
+    notes: d.notes,
+  };
+}
 
 export const PERSON = /(^|_)(first|last|middle|full)?_?name|middle_initial|initial$|liaison|owner|contact|phone|telephone|email|e_mail|address|street|house|apt|apartment|unit_no|respondent|applicant|permittee|licensee|filer|agent|perp|vic_|susp_|race|ethnic|gender|sex|age_group|dob$|birth|ssn|signature|website|url|fax|mailing|zip|city|state$|county/i;
 const LAT = /^(latitude|lat|gis_latitude|y_lat|.*_latitude|latitude_.*|lat_.*)$/i;
@@ -110,7 +155,7 @@ export async function generateTier2(csvPath: string) {
   const here = resolve(import.meta.dir);
   const prevKeys = new Map<string, string>();
   try {
-    for (const s of (await Bun.file(`${here}/tier2.points.gen.json`).json()) as PointSource[]) prevKeys.set(s.parts[0]!.id, s.dataset);
+    for (const s of (await Bun.file(`${here}/tier2.points.gen.json`).json()) as CompactTier2Point[]) prevKeys.set(s.id, s.dataset);
   } catch {}
   for (const k of prevKeys.values()) taken.add(k);
   const sources: PointSource[] = [];
@@ -175,9 +220,9 @@ export async function generateTier2(csvPath: string) {
   for (const s of sources) { const e = index.find((x) => x.id === s.dataset); if (e) e.name = s.name; }
   disambiguate(index);
   for (const e of index) { details[e.id]!.name = e.name; const s = sources.find((x) => x.dataset === e.id); if (s) s.name = e.name; }
-  await Bun.write(`${here}/tier2.points.gen.json`, JSON.stringify(sources, null, 1) + "\n");
+  await Bun.write(`${here}/tier2.points.gen.json`, JSON.stringify(sources.map(compactTier2Point)) + "\n");
   await Bun.write(`${cat}/tier2.index.gen.json`, JSON.stringify(index) + "\n");
-  await Bun.write(`${cat}/tier2.details.gen.json`, JSON.stringify(details, null, 1) + "\n");
+  await Bun.write(`${cat}/tier2.details.gen.json`, JSON.stringify(Object.fromEntries(Object.entries(details).map(([k, d]) => [k, compactTier2Detail(d)]))) + "\n");
   await Bun.write(paths.work("tier2-skipped.json"), JSON.stringify(skipped, null, 1));
   log(`tier 2: ${sources.length} sources, ${skipped.length} skipped`);
 }
@@ -225,9 +270,13 @@ export async function refineTier2(csvPath: string) {
   const inv = new Map(parseCsv(await Bun.file(csvPath).text()).map((r) => [r.id!, r]));
   const here = resolve(import.meta.dir);
   const catDir = resolve(config.root, "packages/catalog/src");
-  const sources = (await Bun.file(`${here}/tier2.points.gen.json`).json()) as PointSource[];
   const index = (await Bun.file(`${catDir}/tier2.index.gen.json`).json()) as { id: string; name: string; domain: string; tier: number; archived?: true }[];
-  const details = (await Bun.file(`${catDir}/tier2.details.gen.json`).json()) as Record<string, Tier2Detail>;
+  const byId = new Map(index.map((e) => [e.id, e]));
+  const sources = ((await Bun.file(`${here}/tier2.points.gen.json`).json()) as CompactTier2Point[]).map((c) => hydrateTier2Point(c, byId.get(c.dataset)?.name ?? c.dataset));
+  const rawDetails = (await Bun.file(`${catDir}/tier2.details.gen.json`).json()) as Record<string, CompactTier2Detail>;
+  const details: Record<string, Tier2Detail> = Object.fromEntries(
+    Object.entries(rawDetails).map(([k, d]) => [k, hydrateDetailForRefine(k, d, byId.get(k)?.domain ?? "government")]),
+  );
   let dropped = 0;
   for (const s of sources) {
     const r = inv.get(s.parts[0]!.id);
@@ -262,8 +311,8 @@ export async function refineTier2(csvPath: string) {
   for (const s of keptSources) { const e = keptIndex.find((x) => x.id === s.dataset); if (e) e.name = s.name; }
   disambiguate(keptIndex);
   for (const e of keptIndex) { details[e.id]!.name = e.name; const s = keptSources.find((x) => x.dataset === e.id); if (s) s.name = e.name; }
-  await Bun.write(`${here}/tier2.points.gen.json`, JSON.stringify(keptSources, null, 1) + "\n");
+  await Bun.write(`${here}/tier2.points.gen.json`, JSON.stringify(keptSources.map(compactTier2Point)) + "\n");
   await Bun.write(`${catDir}/tier2.index.gen.json`, JSON.stringify(keptIndex) + "\n");
-  await Bun.write(`${catDir}/tier2.details.gen.json`, JSON.stringify(details, null, 1) + "\n");
+  await Bun.write(`${catDir}/tier2.details.gen.json`, JSON.stringify(Object.fromEntries(Object.entries(details).map(([k, d]) => [k, compactTier2Detail(d)]))) + "\n");
   log(`tier 2 refined: ${dropped} category columns dropped, ${keptIndex.filter((e) => e.archived).length} archived, ${drop.size} duplicates dropped`);
 }

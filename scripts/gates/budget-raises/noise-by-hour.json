@@ -1,4 +1,0 @@
-{
-  "reason": "QA-374: a noise question about the day (morning, during the day) leads with the day figures and says 311 splits noise only into day and night. The day messages ship with the building page's noise answer. CI measured /b total at 230.8 against 230.7.",
-  "routes": { "/b/$bbl": { "total": 0.5 } }
-}

@@ -19,12 +19,12 @@
 import { mkdir, readdir } from "node:fs/promises";
 import { blockOf } from "@bludhaven/schema/building";
 import { paths } from "../config";
-import { Duck, q } from "../duck";
+import { q, withDuck } from "../duck";
+import { pullSocrataRows, sh } from "../io/fetch";
+import { bbl10, str } from "../io/fields";
 import { log } from "../log";
-import { openStore, publishDataset, PUB } from "../publish/publish";
+import { openStore, publishLotBlocks, readPubJson } from "../publish/publish";
 import { assertExpected, type Expectations } from "../quality/expect";
-import { contentHash } from "./lotfacts";
-import { pull, str } from "./projects";
 
 const API = process.env.FCC_BDC_API ?? "https://broadbandmap.fcc.gov/api/public/map";
 /** PLUTO (MapPLUTO's table on NYC Open Data). */
@@ -120,55 +120,35 @@ async function download(user: string, token: string): Promise<{ dir: string; as_
 
 /** The CSVs in a folder, unzipping any zips beside them (unzip on PATH, as tippecanoe and duckdb are). */
 async function csvsIn(dir: string): Promise<string[]> {
-  for (const f of await readdir(dir)) {
-    if (!/\.zip$/i.test(f)) continue;
-    const p = Bun.spawn(["unzip", "-o", "-q", `${dir}/${f}`, "-d", dir], { stderr: "pipe" });
-    if ((await p.exited) !== 0) throw new Error(`unzip ${f}: ${(await new Response(p.stderr).text()).slice(-300)}`);
-  }
+  for (const f of await readdir(dir))
+    if (/\.zip$/i.test(f)) await sh(["unzip", "-o", "-q", `${dir}/${f}`, "-d", dir], { quiet: true });
   return (await readdir(dir)).filter((f) => /\.csv$/i.test(f)).map((f) => `${dir}/${f}`);
 }
 
-/** Each NYC census block's offers from the FCC's CSVs, best download first. */
 export async function offersFrom(
   csvs: string[],
 ): Promise<{ byBlock: Map<string, Offer[]>; byGroup: Map<string, Offer[]>; byTract: Map<string, Offer[]>; brands: number }> {
-  const d = await Duck.open();
-  const counties = Object.values(COUNTY)
-    .map((c) => `'${STATE}${c}'`)
-    .join(", ");
-  // Residential and mixed locations in the five boroughs. Every satellite file covers every location,
-  // so the distinct locations across all files are the block's whole count.
-  await d.run(`CREATE TEMP TABLE a AS
-    SELECT CAST(block_geoid AS VARCHAR) cb, CAST(location_id AS VARCHAR) loc, trim(CAST(brand_name AS VARCHAR)) brand,
-      TRY_CAST(technology AS INT) tech, TRY_CAST(max_advertised_download_speed AS INT) down, TRY_CAST(max_advertised_upload_speed AS INT) up
-    FROM read_csv([${csvs.map(q).join(", ")}], union_by_name = true, all_varchar = true, header = true)
-    WHERE substr(CAST(block_geoid AS VARCHAR), 1, 5) IN (${counties}) AND business_residential_code IN ('R', 'X')`);
-  // Per block, per block group (the first 12 digits) and per tract (11): the fallbacks for a lot
-  // whose own block has no homes on the FCC's map. A superblock complex can be its own block group,
-  // with its addresses placed on a neighboring block, so the tract is the last step.
-  const per = async (len: 11 | 12 | 15) => {
-    const rows = await d.all<{ cb: string; brand: string; tech: number; down: number; up: number; pct: number }>(`
-      WITH k AS (SELECT substr(cb, 1, ${len}) cb, loc, brand, tech, down, up FROM a),
-        tot AS (SELECT cb, count(DISTINCT loc) n FROM k GROUP BY cb)
-      SELECT k.cb, brand, tech, max(down)::INT down, max(up)::INT up,
-        round(100.0 * count(DISTINCT loc) / any_value(tot.n))::INT pct
-      FROM k JOIN tot USING (cb)
-      WHERE tech NOT IN (${SATELLITE.join(", ")}) AND brand <> '' AND down > 0
-      GROUP BY k.cb, brand, tech
-      ORDER BY k.cb, down DESC, brand`);
-    const m = new Map<string, Offer[]>();
-    for (const o of rows) {
-      const list = m.get(o.cb) ?? [];
-      list.push([o.brand, o.tech, o.down, o.up, o.pct]);
-      m.set(o.cb, list);
-    }
-    return { m, brands: new Set(rows.map((o) => o.brand)) };
-  };
-  const block = await per(15);
-  const group = await per(12);
-  const tract = await per(11);
-  d.close();
-  return { byBlock: block.m, byGroup: group.m, byTract: tract.m, brands: block.brands.size };
+  return withDuck(async (d) => {
+    const counties = Object.values(COUNTY).map((c) => `'${STATE}${c}'`).join(", ");
+    await d.run(`CREATE TEMP TABLE a AS
+      SELECT CAST(block_geoid AS VARCHAR) cb, CAST(location_id AS VARCHAR) loc, trim(CAST(brand_name AS VARCHAR)) brand,
+        TRY_CAST(technology AS INT) tech, TRY_CAST(max_advertised_download_speed AS INT) down, TRY_CAST(max_advertised_upload_speed AS INT) up
+      FROM read_csv([${csvs.map(q).join(", ")}], union_by_name = true, all_varchar = true, header = true)
+      WHERE substr(CAST(block_geoid AS VARCHAR), 1, 5) IN (${counties}) AND business_residential_code IN ('R', 'X')`);
+    const per = async (len: 11 | 12 | 15) => {
+      const rows = await d.all<{ cb: string; brand: string; tech: number; down: number; up: number; pct: number }>(`
+        WITH k AS (SELECT substr(cb, 1, ${len}) cb, loc, brand, tech, down, up FROM a),
+          tot AS (SELECT cb, count(DISTINCT loc) n FROM k GROUP BY cb)
+        SELECT k.cb, brand, tech, max(down)::INT down, max(up)::INT up, round(100.0 * count(DISTINCT loc) / any_value(tot.n))::INT pct
+        FROM k JOIN tot USING (cb) WHERE tech NOT IN (${SATELLITE.join(", ")}) AND brand <> '' AND down > 0
+        GROUP BY k.cb, brand, tech ORDER BY k.cb, down DESC, brand`);
+      const m = new Map<string, Offer[]>();
+      for (const o of rows) (m.get(o.cb) ?? m.set(o.cb, []).get(o.cb)!).push([o.brand, o.tech, o.down, o.up, o.pct]);
+      return { m, brands: new Set(rows.map((o) => o.brand)) };
+    };
+    const [block, group, tract] = [await per(15), await per(12), await per(11)];
+    return { byBlock: block.m, byGroup: group.m, byTract: tract.m, brands: block.brands.size };
+  });
 }
 
 export async function buildBroadband(opts: { from?: string; accept?: boolean } = {}) {
@@ -186,86 +166,44 @@ export async function buildBroadband(opts: { from?: string; accept?: boolean } =
   const as_of = src.as_of ?? csvs.map((c) => asOfFromName(c)).find(Boolean) ?? null;
 
   const { byBlock, byGroup, byTract, brands } = await offersFrom(csvs);
-  // Each lot's census block, from PLUTO.
-  const pl = await pull(PLUTO_ID, { bbl: ["bbl"], cb: ["bctcb2020"] }, (c) => `${c.cb} IS NOT NULL`);
+  const pl = await pullSocrataRows(PLUTO_ID, { bbl: ["bbl"], cb: ["bctcb2020"] }, (c) => `${c.cb} IS NOT NULL`);
   const tax = new Map<string, { cb: Record<string, Offer[]>; lots: Record<string, string> }>();
-  let lots = 0;
-  let near = 0;
+  let lots = 0, near = 0;
   for (const r of pl.rows) {
-    const bbl = str(r.bbl).replace(/\.0+$/, "");
-    const cb = blockGeoid(r.cb);
-    if (!/^[1-5]\d{9}$/.test(bbl) || !cb) continue;
-    // The lot's own block, else its block group, else its tract (a shorter key: the page says "nearby").
-    const g = cb.slice(0, 12);
-    const tr = cb.slice(0, 11);
+    const bbl = bbl10(r.bbl), cb = blockGeoid(r.cb);
+    if (!bbl || !cb) continue;
+    const g = cb.slice(0, 12), tr = cb.slice(0, 11);
     const key = byBlock.has(cb) ? cb : byGroup.has(g) ? g : byTract.has(tr) ? tr : null;
     if (!key) continue;
     if (key.length < 15) near++;
-    const k = blockOf(bbl);
-    const t = tax.get(k) ?? { cb: {}, lots: {} };
+    const t = tax.get(blockOf(bbl)) ?? tax.set(blockOf(bbl), { cb: {}, lots: {} }).get(blockOf(bbl))!;
     t.cb[key] = (key.length === 15 ? byBlock : key.length === 12 ? byGroup : byTract).get(key)!;
     t.lots[bbl] = key;
-    tax.set(k, t);
     lots++;
   }
   const has = (tech: number) => [...byBlock.values()].filter((l) => l.some((o) => o[1] === tech && o[4] >= 50)).length;
-  const headline = {
-    lots,
-    blocks: byBlock.size,
-    fiber_blocks: has(50),
-    cable_blocks: has(40),
-    brands,
-    near_lots: near,
-  };
+  const headline = { lots, blocks: byBlock.size, fiber_blocks: has(50), cable_blocks: has(40), brands, near_lots: near };
   assertExpected("broadband", headline, BROADBAND_EXPECT, opts.accept);
 
   const store = openStore();
-  const list = [...tax].sort(([a], [b]) => a.localeCompare(b));
-  const set = contentHash([as_of ?? "", JSON.stringify(TECH)], list);
-  const base = `broadband/${set}/`;
-  await Promise.all(
-    Array.from({ length: 16 }, async (_, w) => {
-      for (let i = w; i < list.length; i += 16)
-        await store.put(
-          `${PUB}${base}lots/${list[i]![0]}.json`,
-          JSON.stringify({ v: 1, as_of, ...list[i]![1] }),
-          "application/json",
-        );
-    }),
-  );
-  const index = {
-    v: 1,
-    as_of,
-    source: "FCC National Broadband Map, fixed availability (Location Coverage), as providers report it",
-    tech: TECH,
-    offer: [
-      "brand",
-      "technology code",
-      "max advertised download, Mbps",
-      "max advertised upload, Mbps",
-      "percent of the census block's residential locations",
-    ],
-  };
-  await store.put(`${PUB}${base}index.json`, JSON.stringify(index), "application/json");
-  const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json")))) as {
-    datasets: Record<string, unknown>;
-  };
-  const v = await publishDataset(store, {
+  const root = await readPubJson<{ datasets: Record<string, unknown> }>(store, "manifest.json");
+  const v = await publishLotBlocks(store, {
     dataset: "broadband",
-    refreshed_at: new Date().toISOString(),
+    blocks: tax,
+    wrap: (b) => ({ v: 1, as_of, ...(b as object) }),
+    index: {
+      v: 1, as_of,
+      source: "FCC National Broadband Map, fixed availability (Location Coverage), as providers report it",
+      tech: TECH,
+      offer: ["brand", "technology code", "max advertised download, Mbps", "max advertised upload, Mbps", "percent of the census block's residential locations"],
+    },
+    head: [as_of ?? "", JSON.stringify(TECH)],
     source_updated_at: { fcc_bdc: as_of ?? "unknown", [PLUTO_ID]: pl.stamp },
-    watermark: null,
     inputs: { fcc_bdc: src.dir.replace(paths.raw(), "raw"), [PLUTO_ID]: `raw/projects/${PLUTO_ID}` },
-    years: {},
-    breaks: {},
-    cubes: {},
-    files: { index: `${base}index.json`, lots: `${base}lots/` },
     headline,
     changes: {
       kind: "publish",
-      summary: root.datasets.broadband
-        ? "Home internet providers refreshed"
-        : `Home internet providers on ${byBlock.size.toLocaleString("en-US")} census blocks`,
+      summary: root?.datasets.broadband ? "Home internet providers refreshed" : `Home internet providers on ${byBlock.size.toLocaleString("en-US")} census blocks`,
     },
   });
   log(`broadband: ${JSON.stringify(headline)}, as of ${as_of}; ${v}`);

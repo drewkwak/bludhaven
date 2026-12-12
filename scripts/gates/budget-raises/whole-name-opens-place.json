@@ -1,4 +1,0 @@
-{
-  "reason": "QA-232/233/237: a place's full name typed alone opens it with no written answer (never a business starting with it), and a problem in the asker's own home is a building question. CI measured /b at 162.0x against 162 after these; the name lookup and Ask's routing stay in lazy chunks.",
-  "routes": { "/b/$bbl": { "js": 1, "total": 1 } }
-}

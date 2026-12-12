@@ -7,10 +7,10 @@
 // table are never selected. A shooting with several victims is one point carrying a victim count.
 // A fatal shooting is usually also a murder complaint, so the two lists overlap: read one of them
 // at a time.
-import { Duck, q } from "../duck";
+import { q, withSpatial } from "../duck";
 import { log } from "../log";
 import { paths } from "../config";
-import { hash8, openStore, publishDataset, PUB } from "../publish/publish";
+import { hash8, openStore, publishSet, PUB, readPubJson } from "../publish/publish";
 import { assertExpected, type Expectations } from "../quality/expect";
 import { pull, str, type Want } from "./projects";
 
@@ -209,25 +209,21 @@ export const VIOLENCE_EXPECT: Expectations = {
 
 /** Puts each incident in its 2020 tract and NTA. */
 async function place(list: Incident[]) {
-  const d = await Duck.open();
-  await d.spatial();
-  for (const [level, tiles] of [
-    ["tract", "tract-2020"],
-    ["nta", "nta-2020"],
-  ] as const)
+  const rows = await withSpatial(async (d) => {
+    for (const [level, tiles] of [["tract", "tract-2020"], ["nta", "nta-2020"]] as const)
+      await d.run(
+        `CREATE TEMP TABLE poly_${level} AS SELECT geo_id, geom FROM ST_Read(${q(paths.work("tiles", `${tiles}.geojsons`))})`,
+      );
+    const pts = [...new Set(list.map((i) => `${i.x},${i.y}`))];
     await d.run(
-      `CREATE TEMP TABLE poly_${level} AS SELECT geo_id, geom FROM ST_Read(${q(paths.work("tiles", `${tiles}.geojsons`))})`,
+      `CREATE TEMP TABLE pts AS SELECT split_part(k, ',', 1)::DOUBLE x, split_part(k, ',', 2)::DOUBLE y FROM unnest([${pts.map((p) => `'${p}'`).join(",")}]) t(k)`,
     );
-  const pts = [...new Set(list.map((i) => `${i.x},${i.y}`))];
-  await d.run(
-    `CREATE TEMP TABLE pts AS SELECT split_part(k, ',', 1)::DOUBLE x, split_part(k, ',', 2)::DOUBLE y FROM unnest([${pts.map((p) => `'${p}'`).join(",")}]) t(k)`,
-  );
-  const rows = await d.all<{ x: number; y: number; tract: string | null; nta: string | null }>(
-    `SELECT p.x, p.y, any_value(a.geo_id) tract, any_value(b.geo_id) nta FROM pts p
-     LEFT JOIN poly_tract a ON ST_Contains(a.geom, ST_Point(p.x, p.y))
-     LEFT JOIN poly_nta b ON ST_Contains(b.geom, ST_Point(p.x, p.y)) GROUP BY ALL`,
-  );
-  d.close();
+    return d.all<{ x: number; y: number; tract: string | null; nta: string | null }>(
+      `SELECT p.x, p.y, any_value(a.geo_id) tract, any_value(b.geo_id) nta FROM pts p
+       LEFT JOIN poly_tract a ON ST_Contains(a.geom, ST_Point(p.x, p.y))
+       LEFT JOIN poly_nta b ON ST_Contains(b.geom, ST_Point(p.x, p.y)) GROUP BY ALL`,
+    );
+  });
   const at = new Map(rows.map((r) => [`${r.x},${r.y}`, r]));
   for (const i of list) {
     const g = at.get(`${i.x},${i.y}`);
@@ -300,23 +296,16 @@ export async function buildViolence(opts: { accept?: boolean } = {}) {
   const store = openStore();
   const rel = `violence/${hash8(body)}/index.json`;
   if (!(await store.exists(PUB + rel))) await store.put(PUB + rel, body, "application/json");
-  const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json")))) as {
-    datasets: Record<string, unknown>;
-  };
-  const v = await publishDataset(store, {
+  const root = await readPubJson<{ datasets: Record<string, unknown> }>(store, "manifest.json");
+  const v = await publishSet(store, {
     dataset: "violence",
-    refreshed_at: new Date().toISOString(),
     source_updated_at: as_of,
-    watermark: null,
     inputs: Object.fromEntries(Object.values(VIOLENCE_SOURCES).map((s) => [s.id, `raw/projects/${s.id}`])),
-    years: {},
-    breaks: {},
-    cubes: {},
     files: { index: rel },
     headline,
     changes: {
       kind: "publish",
-      summary: root.datasets.violence
+      summary: root?.datasets.violence
         ? "Murders and shootings refreshed"
         : `${murders.length.toLocaleString("en-US")} murders and ${shootings.length.toLocaleString("en-US")} shootings since ${VIOLENCE_FROM}, as points`,
     },

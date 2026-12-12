@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { USEFUL } from "../evals/ask/useful";
-import { commandLine, mapReady, open } from "./helpers";
+import { commandLine, mapReady, open, quiet } from "./helpers";
 
 // The fifty usefulness questions, typed into the ⌘K bar from the home page and sent with Enter, the
 // way a person asks them. Scoring the panels from queries sent straight to them once hid that the bar
@@ -71,7 +71,7 @@ for (const u of USEFUL.filter((x) => x.ctx !== "building" && !PLACE.has(x.n))) {
     const o = await outcome(page);
     expect(o.ask ?? "", `${u.q} fell to the nearest-data list`).not.toMatch(/Nearest data/i);
     expect(o.path !== "/" || o.query || !!o.ask, `${u.q}: ${JSON.stringify(o)}`).toBe(true);
-    await page.waitForTimeout(1500); // panels fill in after the URL moves; nothing marks "done"
+    await quiet(page); // wait for panel fetches triggered by the URL move to settle
     await readsClean(page, u.q);
   });
 }

@@ -2,8 +2,7 @@
 // cells it needs from the store and keeping the most recent ones, since neighboring blocks share them.
 import type { BlockFile } from "@bludhaven/schema/building";
 import { footCellKey, type FootCell } from "@bludhaven/schema/footprints";
-import type { LotSun, LotSunDays } from "../../../../apps/web/src/features/dossier/stage/hologram/lotsun";
-import { lotSunCells, lotSunOf } from "../../../../apps/web/src/features/dossier/stage/hologram/lotsunOf";
+import { lotSunCells, lotSunOf, type LotSun, type LotSunDays } from "@bludhaven/schema/lotsun";
 import { openStore, PUB } from "../publish/publish";
 
 export type WorkIn =

@@ -1,5 +1,4 @@
-// GET /poster.svg: the map picture for one view, drawn from the published tiles and cubes and kept
-// at the edge. Its URL names only hashed files, so a response never goes stale (immutable).
+// GET /poster.svg: map picture for one view from published tiles & cubes, cached at the edge.
 import { env } from "cloudflare:workers";
 import { decodeCube } from "@bludhaven/schema";
 import { readTile } from "../../../../tiles/src/handler";
@@ -12,10 +11,12 @@ import { decodeLayer } from "./mvt";
 
 async function gunzipIfNeeded(b: ArrayBuffer): Promise<Uint8Array> {
   const u = new Uint8Array(b);
-  if (u[0] !== 0x1f || u[1] !== 0x8b) return u;
-  return new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+  return u[0] === 0x1f && u[1] === 0x8b
+    ? new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer())
+    : u;
 }
 
+const pubBucket = () => (env as { PUB?: R2Bucket }).PUB;
 const rangeOf = (pub: R2Bucket) => (k: string, offset: number, length: number) =>
   timedRead(async () => {
     const b = await (await pub.get(k, { range: { offset, length } }))?.arrayBuffer();
@@ -23,7 +24,7 @@ const rangeOf = (pub: R2Bucket) => (k: string, offset: number, length: number) =
   }, `${k.slice(4)}/${offset}`);
 
 export async function tileBytes(path: string): Promise<Uint8Array | undefined> {
-  const pub = (env as { PUB?: R2Bucket }).PUB;
+  const pub = pubBucket();
   if (pub) {
     const t = await readTile(rangeOf(pub), "pub/", path);
     return t?.data ? gunzipIfNeeded(t.data) : undefined;
@@ -32,16 +33,11 @@ export async function tileBytes(path: string): Promise<Uint8Array | undefined> {
   return r.status === 200 ? gunzipIfNeeded(await r.arrayBuffer()) : undefined;
 }
 
-/**
- * Starts reading what leads to a tile (the archive's header and its directories), not the tile:
- * the reads a drawing would make first once it knows which tiles it needs. Never fails.
- */
 export function warmTile(path: string): void {
-  const pub = (env as { PUB?: R2Bucket }).PUB;
+  const pub = pubBucket();
   if (pub) readTile(rangeOf(pub), "pub/", path, true).catch(() => undefined);
 }
 
-/** Every tile at the set's zoom that touches the city's bounds. */
 async function tilesOf(set: TileSet, bounds: readonly number[]): Promise<Tile[]> {
   const n = 2 ** set.tz;
   const col = (lon: number) => Math.floor(worldX(lon, set.tz) / 512);
@@ -49,12 +45,10 @@ async function tilesOf(set: TileSet, bounds: readonly number[]): Promise<Tile[]>
   const jobs: Promise<Tile | undefined>[] = [];
   for (let x = Math.max(0, col(bounds[0]!)); x <= Math.min(n - 1, col(bounds[2]!)); x++)
     for (let y = Math.max(0, row(bounds[3]!)); y <= Math.min(n - 1, row(bounds[1]!)); y++)
-      jobs.push(
-        tileBytes(`${set.path}/${set.tz}/${x}/${y}.mvt`).then((b) => {
-          const layer = b ? decodeLayer(b, "geo") : undefined;
-          return layer ? { x, y, layer } : undefined;
-        }),
-      );
+      jobs.push(tileBytes(`${set.path}/${set.tz}/${x}/${y}.mvt`).then((b) => {
+        const layer = b ? decodeLayer(b, "geo") : undefined;
+        return layer ? { x, y, layer } : undefined;
+      }));
   return (await Promise.all(jobs)).filter((t): t is Tile => !!t);
 }
 
@@ -64,14 +58,7 @@ async function pubOk(path: string) {
   return r;
 }
 
-// The edge cache does nothing on workers.dev, so the isolate keeps the last few pictures too: most
-// visits ask for the same one (the landing view).
 const recent = new Map<string, string>();
-const remember = (key: string, svg: string) => {
-  recent.delete(key);
-  recent.set(key, svg);
-  if (recent.size > 6) recent.delete(recent.keys().next().value!);
-};
 const svgResponse = (svg: string) =>
   new Response(svg, { headers: { "content-type": "image/svg+xml", "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff" } });
 
@@ -92,11 +79,11 @@ export async function posterResponse(req: Request): Promise<Response> {
       tilesOf(p.area, p.bounds),
       tilesOf(p.land, p.bounds),
     ]);
-    // Never keep a picture of nothing: a missing tile set is an error, not an empty map.
     if (!area.length || !land.length) throw new Error("no tiles for this view");
-    const frame = classify(p.lens, p.breaks, ids, cur, base);
-    const svg = drawPoster({ z: p.z, box: posterBox(p.bounds, p.z), area: { tz: p.area.tz, tiles: area }, land: { tz: p.land.tz, tiles: land }, frame, lens: p.lens, boro: p.boro, ...(p.fade ? { fade: true } : {}), ...(p.neutral ? { neutral: true } : {}), ...(p.light ? { scheme: "light" as const } : {}) });
-    remember(url.search, svg);
+    const svg = drawPoster({ z: p.z, box: posterBox(p.bounds, p.z), area: { tz: p.area.tz, tiles: area }, land: { tz: p.land.tz, tiles: land }, frame: classify(p.lens, p.breaks, ids, cur, base), lens: p.lens, boro: p.boro, ...(p.fade ? { fade: true } : {}), ...(p.neutral ? { neutral: true } : {}), ...(p.light ? { scheme: "light" as const } : {}) });
+    recent.delete(url.search);
+    recent.set(url.search, svg);
+    if (recent.size > 6) recent.delete(recent.keys().next().value!);
     const res = svgResponse(svg);
     if (cache) await cache.put(req, res.clone()).catch(() => undefined);
     return res;

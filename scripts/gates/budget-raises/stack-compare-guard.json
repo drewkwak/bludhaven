@@ -1,4 +1,0 @@
-{
-  "reason": "Stacks (PR 847): the box's rule that leaves a comparison of two boroughs to Ask, never a stack, sits in the first view's route code.",
-  "routes": { "/": { "js": 1, "total": 1 } }
-}

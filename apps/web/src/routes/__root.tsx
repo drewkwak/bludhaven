@@ -19,7 +19,7 @@ import { trackFrom, trackView } from "../features/analytics/lazy";
 import { homeDescription, homeTitle, SITE_NAME } from "../features/seo/head";
 import { isChunkError, reloadOnce, watchStaleChunks } from "../lib/staleChunk";
 import { instantLinks, type LinkRouter } from "../lib/instantLinks";
-import { NavLine } from "../features/shell/NavLine";
+import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { getLocale, localHref } from "../lib/i18n";
 import { m } from "../paraglide/messages.js";
 import { getThemePick, ThemeProvider, type ThemePick } from "../lib/theme";
@@ -135,6 +135,14 @@ function Page({ pick, children }: { pick: ThemePick; children: ReactNode }) {
   );
 }
 
+function NavLine() {
+  const loading = useRouterState({ select: (x) => x.status === "pending" });
+  return loading ? <div aria-hidden="true" {...stylex.props(s.navTrack)}><div {...stylex.props(s.navBar)} /></div> : null;
+}
+
+const navShow = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
+const navSweep = stylex.keyframes({ from: { transform: "translateX(-100%)" }, to: { transform: "translateX(250%)" } });
+
 const s = stylex.create({
   // Follows the device unless the reader picked a theme (lib/theme): every color token is a
   // light-dark() pair resolved by this.
@@ -148,4 +156,6 @@ const s = stylex.create({
   link: { color: color.fg },
   code: { color: color.fg3, fontSize: type.xs, maxWidth: "60ch" },
   btn: { justifySelf: "start", borderWidth: 0, backgroundColor: "transparent", padding: 0, color: color.fg, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule2, minHeight: "24px" },
+  navTrack: { position: "fixed", top: 0, left: 0, right: 0, height: "2px", overflow: "hidden", zIndex: 50, pointerEvents: "none", opacity: 0, animationName: navShow, animationDuration: motion.fade, animationDelay: motion.press, animationFillMode: "forwards" },
+  navBar: { width: "40%", height: "100%", backgroundColor: color.fg2, animationName: navSweep, animationDuration: motion.working, animationIterationCount: "infinite", animationTimingFunction: "linear" },
 });

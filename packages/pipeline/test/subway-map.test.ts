@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { routeLines, simplify } from "../src/sets/subwayMap";
+import { routeLines, simplify } from "../src/sets/subway";
 
 const shape = (id: string, pts: [number, number][]) =>
   pts.map(([lon, lat], i) => ({

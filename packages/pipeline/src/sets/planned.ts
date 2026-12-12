@@ -6,8 +6,9 @@
 // only; DOB certificates of occupancy (pkdm-hqz6) to drop finished jobs; the Digital Tax Map's lot
 // outlines (i38t-6if2). Columns are chosen from each table's own list by name; owner, applicant and
 // filer columns are never on the lists.
+import { num, text as words } from "../io/fields";
 import { log } from "../log";
-import { hash8, openStore, publishDataset, PUB } from "../publish/publish";
+import { hash8, openStore, publishSet, PUB, readPubJson } from "../publish/publish";
 import { footCellKey, footCellOf, footXY, decodeRing, encodeRing, type FootCell } from "@bludhaven/schema/footprints";
 import { planTileKey, planTileOf, type PlanRow, type PlanStatus, type PlanTile } from "@bludhaven/schema/planned";
 import { area2 } from "./footprints";
@@ -72,14 +73,6 @@ export interface Plan {
   address: string | null;
 }
 
-const num = (v: unknown) => {
-  const n = Number.parseFloat(str(v).replace(/,/g, ""));
-  return Number.isFinite(n) ? n : null;
-};
-const words = (v: unknown, max: number) => {
-  const s = str(v).replace(/\s+/g, " ").trim();
-  return s ? s.slice(0, max) : null;
-};
 const addressOf = (r: Record<string, unknown>) =>
   [words(r.house, 20), words(r.street, 60)].filter(Boolean).join(" ") || null;
 /** The job number without DOB NOW's filing suffix ("B01249710-I1" -> "B01249710"). */
@@ -196,8 +189,6 @@ export function standing(cells: FootCell[], bbl: string, ring: [number, number][
   return top;
 }
 
-const J = <T>(b: Uint8Array | undefined) => (b ? (JSON.parse(new TextDecoder().decode(b)) as T) : undefined);
-
 export async function buildPlanned() {
   const today = new Date().toISOString().slice(0, 10);
   const nowRows = await pull(
@@ -252,16 +243,16 @@ export async function buildPlanned() {
   }
 
   const store = openStore();
-  const root = J<{ datasets: Record<string, { manifest: string }> }>(await store.get(`${PUB}manifest.json`));
+  const root = await readPubJson<{ datasets: Record<string, { manifest: string }> }>(store, "manifest.json");
   const fm = root?.datasets.footprints
-    ? J<{ files?: Record<string, string> }>(await store.get(PUB + root.datasets.footprints.manifest))
+    ? await readPubJson<{ files?: Record<string, string> }>(store, root.datasets.footprints.manifest)
     : undefined;
   const cellDir = fm?.files?.cells;
   const cellCache = new Map<string, Promise<FootCell | undefined>>();
   const cellAt = (ix: number, iy: number) => {
     const k = footCellKey(ix, iy);
     if (!cellCache.has(k))
-      cellCache.set(k, cellDir ? store.get(`${PUB}${cellDir}${k}.json`).then(J<FootCell>) : Promise.resolve(undefined));
+      cellCache.set(k, cellDir ? readPubJson<FootCell>(store, `${cellDir}${k}.json`) : Promise.resolve(undefined));
     return cellCache.get(k)!;
   };
 
@@ -294,15 +285,10 @@ export async function buildPlanned() {
 
   const base = `planned/${hash8(JSON.stringify([nowRows.stamp, bisRows.stamp, certs.stamp, kept, today]))}/`;
   for (const [k, t] of tiles) await store.put(`${PUB}${base}tiles/${k}.json`, JSON.stringify(t), "application/json");
-  const v = await publishDataset(store, {
+  const v = await publishSet(store, {
     dataset: "planned",
-    refreshed_at: new Date().toISOString(),
     source_updated_at: { [DOB_NOW_JOBS]: nowRows.stamp, [BIS_JOBS]: bisRows.stamp, [CERTS]: certs.stamp },
-    watermark: null,
     inputs: { planned: "raw/projects" },
-    years: {},
-    breaks: {},
-    cubes: {},
     files: { tiles: `${base}tiles/` },
     headline: {
       buildings: kept,

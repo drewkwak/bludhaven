@@ -22,7 +22,7 @@ interface Finding {
 
 function lint(): Finding[] {
   const p = Bun.spawnSync(
-    ["bunx", "oxlint", "--type-aware", "-c", CONFIG, "-f", "json", "apps", "packages", "scripts"],
+    ["./node_modules/.bin/oxlint", "--type-aware", "-c", CONFIG, "-f", "json", "apps", "packages", "scripts"],
     {
       stdout: "pipe",
       stderr: "pipe",
@@ -64,13 +64,16 @@ export function over(now: Counts, base: Counts): [string, string, number, number
   return out;
 }
 
-/** Sorted keys, so the baseline diffs cleanly. */
-const sorted = (c: Counts): Counts =>
-  Object.fromEntries(
-    Object.keys(c)
-      .sort()
-      .map((f) => [f, Object.fromEntries(Object.entries(c[f] ?? {}).sort(([a], [b]) => a.localeCompare(b)))]),
-  );
+/** Sorted keys, 1 file per line so diffs stay per-file while keeping the file compact. */
+export function formatBaseline(c: Counts): string {
+  const rows = Object.keys(c)
+    .sort()
+    .map((file) => {
+      const rules = Object.fromEntries(Object.entries(c[file] ?? {}).sort(([a], [b]) => a.localeCompare(b)));
+      return `  ${JSON.stringify(file)}: ${JSON.stringify(rules)}`;
+    });
+  return rows.length > 0 ? `{\n${rows.join(",\n")}\n}\n` : "{}\n";
+}
 
 if (import.meta.main) {
   const arg = process.argv[2];
@@ -93,7 +96,7 @@ if (import.meta.main) {
         console.log(`${rule}: ${n} findings, baseline ${b[rule] ?? 0}. Fix them rather than raising the baseline.`);
       process.exit(1);
     }
-    await Bun.write(BASELINE, `${JSON.stringify(sorted(now), null, 2)}\n`);
+    await Bun.write(BASELINE, formatBaseline(now));
     console.log(`ratchet: baseline written, ${findings.length} findings`);
     process.exit(0);
   }

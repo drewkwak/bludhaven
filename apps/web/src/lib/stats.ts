@@ -5,21 +5,12 @@
 import { groupName } from "./ntaName";
 import { NO_VALUE, type Cube } from "@bludhaven/schema";
 import type { Places } from "./data";
+import { BORO_FIPS } from "./geo";
+import { median as rawMedian, quantile as rawQuantile } from "./math";
 import type { Frame, Resolved } from "./view";
 
-export const median = (xs: number[]) => {
-  if (!xs.length) return null;
-  const s = [...xs].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
-};
-export const quantile = (xs: number[], p: number) => {
-  if (!xs.length) return null;
-  const s = [...xs].sort((a, b) => a - b);
-  const i = (s.length - 1) * p;
-  const lo = Math.floor(i);
-  return s[lo]! + (s[Math.min(lo + 1, s.length - 1)]! - s[lo]!) * (i - lo);
-};
+export const median = (xs: number[]) => (xs.length ? rawMedian(xs) : null);
+export const quantile = (xs: number[], p: number) => (xs.length ? rawQuantile([...xs].sort((a, b) => a - b), p) : null);
 
 export type FocusKind = "nta" | "borough";
 export interface Focus {
@@ -32,8 +23,6 @@ export interface Focus {
   boroughId: string;
   bbox?: [number, number, number, number];
 }
-
-const BORO_FIPS: Record<string, string> = { Manhattan: "36061", Bronx: "36005", Brooklyn: "36047", Queens: "36081", "Staten Island": "36085" };
 
 export function parseFocus(f: string | undefined, places: Places | undefined): Focus | undefined {
   if (!f || !places) return undefined;

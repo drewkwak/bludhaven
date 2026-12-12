@@ -4,7 +4,8 @@ import { STANDOUT_BAR, STANDOUT_SHOWN, isStandoutArea, type RootManifest, type D
 import { indexEntry, LAYER_INFO } from "@bludhaven/catalog";
 import { m } from "../paraglide/messages.js";
 import { loadManifest } from "./data";
-import { getLocale, intlLocale } from "./i18n";
+import { num, rate } from "./format";
+import { getLocale } from "./i18n";
 import { catName } from "./catNames";
 import { pubJson } from "./pub";
 
@@ -51,9 +52,7 @@ const live = (m: string | undefined) => !indexEntry(String(m ?? "").split(".")[0
 export const shownOf = (a: StandoutArea | null | undefined, skip: ReadonlySet<string> = new Set(), k = STANDOUT_SHOWN): Standout[] =>
   (a?.items ?? []).filter((s) => s.score >= STANDOUT_BAR && !skip.has(s.m) && live(s.m) && readable(s.label)).slice(0, k);
 
-const num = (n: number) => n.toLocaleString(intlLocale());
 const times = (r: number) => (r >= 10 ? num(Math.round(r)) : r.toFixed(1).replace(/\.0$/, ""));
-const rate = (r: number) => (r < 10 ? r.toFixed(1) : num(Math.round(r)));
 
 /** "noise (311 service requests)": a category first, its dataset after, lower case unless it starts with an acronym. */
 export function measureWords(label: string, measure?: string): string {

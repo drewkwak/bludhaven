@@ -1,57 +1,44 @@
-// /compare: two places as two dossiers around a map of their tracts. Each dossier opens with what
-// stands out about its place in plain sentences, then the measures that really differ, each with a
-// mark for the better and the worse; ties fold away under one line. The map in the middle carries
-// the verdict, and under it the buildings' own records month by month. Every row links to the
-// records behind it. Nothing animates on load; links answer hover with a quick fade.
+// /compare: side-by-side dossiers around a tract/flood map, verdict, and monthly building record strip.
 import * as stylex from "@stylexjs/stylex";
-import { themedSvg, useThemePick } from "../../lib/theme";
-import { ThemeSwitch } from "../shell/ThemeSwitch";
-import { Logo } from "../brand/Logo";
-import { Workspace } from "../dossier/stage/Workspace";
-import { askedNames, namesParam } from "../../lib/asked";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { count, usd } from "@bludhaven/schema/format";
+import type { FloodKind } from "@bludhaven/schema/floodmap";
 import { SlideGroup } from "@bludhaven/ui";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
-import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
-import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
+import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
+import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { lotOfBin } from "../../routes/compare";
-import { highlights, outcome, sectionMark, tournament, type Highlight, type Mark } from "./digest";
-import { femaOf, femaText, floodLede, safer, stormOf, stormText, type Flood } from "./flood";
-import { acsRentCap } from "../place/pumsRent";
-import { periodYear } from "./extras";
-import { entityStr, MAX_ENTITIES, type EntityRef } from "./grammar";
-import type { CompareEntity, CompareRow, CompareView, SchoolInfo } from "./data.server";
-import type { CompareMap } from "./map.server";
-import type { FloodKind } from "@bludhaven/schema/floodmap";
-import { walkMinutes } from "../../lib/subway";
-import { BackButton } from "../shell/BackButton";
-import { Share } from "../share/Share";
+import { askedNames, namesParam } from "../../lib/asked";
 import { localHref } from "../../lib/i18n";
-import { Rich } from "../../lib/rich";
-import { m as msg } from "../../paraglide/messages.js";
-import { andList, sameOwner } from "../owners/words";
-import { groupTitle, lowerFirst, measureLabel, presetTitle } from "./words";
 import { openPage } from "../../lib/instantLinks";
+import { Rich } from "../../lib/rich";
+import { walkMinutes as minutes } from "../../lib/subway";
+import { themedSvg, useThemePick } from "../../lib/theme";
+import { m as msg } from "../../paraglide/messages.js";
+import { lotOfBin } from "../../routes/compare";
+import { Logo } from "../brand/Logo";
+import { Workspace } from "../dossier/stage/Workspace";
+import { andList, sameOwner } from "../owners/words";
+import { acsRentCap } from "../place/pumsRent";
+import { Share } from "../share/Share";
+import { BackButton } from "../shell/BackButton";
+import { ThemeSwitch } from "../shell/ThemeSwitch";
+import type { CompareEntity, CompareMap, CompareRow, CompareView, SchoolInfo } from "./data.server";
+import { groupTitle, highlights, lowerFirst, measureLabel, outcome, presetTitle, rateText as rate, sectionMark, tournament, type Highlight, type Mark } from "./digest";
+import { periodYear } from "./extras";
+import { femaOf, femaText, floodLede, safer, stormOf, stormText, type Flood } from "./flood";
+import { entityStr, MAX_ENTITIES, type EntityRef } from "./grammar";
 
 const LETTERS = ["A", "B", "C", "D"];
 const REGISTRY = "https://criminaljustice.ny.gov/sex-offender-registry-search";
-
-const rate = (v: number) => (v >= 100 ? count(v) : v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v === 0 ? "0" : v.toFixed(2));
-/** A compare link: the entities, the addresses asked for (lib/asked), and the preset when not the default. */
 const compareHref = (es: EntityRef[], names: (string | undefined)[], m: string) => {
   const n = namesParam(names);
   return `/compare?${new URLSearchParams({ e: es.map(entityStr).join(","), ...(n ? { n } : {}), ...(m && m !== "home" ? { m } : {}) })}`;
 };
-const KIND: Record<string, () => string> = { lot: msg.side_cmp_kind_lot, tract: msg.side_cmp_kind_tract, nta: msg.side_cmp_kind_nta, zip: msg.side_cmp_kind_zip };
 
-/** Walking minutes the way the building page counts them (lib/subway: 80 m a minute, a quarter added
- * for streets that don't run straight), so the two pages agree (Nov 30: 3 min here, 4 there). */
-const minutes = walkMinutes;
-/** Two spellings of one owner ("EXAMPLE OWNER LLC" and "Example Owner, L.L.C."), as the building page reads them. */
+const KIND: Record<string, () => string> = { lot: msg.side_cmp_kind_lot, tract: msg.side_cmp_kind_tract, nta: msg.side_cmp_kind_nta, zip: msg.side_cmp_kind_zip };
 const AROUND = [
   { key: "station", label: msg.side_cmp_around_station, call: msg.side_cmp_call_station, walk: msg.side_cmp_walk_station },
   { key: "park", label: msg.side_cmp_around_park, call: msg.side_cmp_call_park, walk: msg.side_cmp_walk_park },
@@ -64,21 +51,27 @@ const FLOOD = [
 ] as const;
 const LEVEL = { es: msg.side_cmp_level_es, ms: msg.side_cmp_level_ms, hs: msg.side_cmp_level_hs } as const;
 const ZONE = { es: msg.side_cmp_zone_es, ms: msg.side_cmp_zone_ms, hs: msg.side_cmp_zone_hs } as const;
+const FLOOD_KEY: Record<FloodKind, () => string> = {
+  rain: msg.side_flood_key_rain, rain_deep: msg.side_flood_key_rain_deep, x500: msg.side_flood_key_x500, a100: msg.side_flood_key_a100, sandy: msg.side_flood_key_sandy,
+};
+const SCOPE = { building: msg.side_cmp_scope_building, tract: msg.side_cmp_scope_tract, nta: msg.side_cmp_scope_nta } as const;
+const CAVEAT = { building: msg.side_cmp_caveat_building, tract: msg.side_cmp_caveat_tract, nta: msg.side_cmp_caveat_nta } as const;
+export type CompareAt = "schools" | "flood" | "noise" | "safety";
+const AT_TITLE: Record<CompareAt, () => string> = { schools: msg.side_cmp_at_schools, flood: msg.side_cmp_at_flood, noise: msg.side_cmp_at_noise, safety: msg.side_cmp_at_safety };
+const AT_ROWS: Partial<Record<CompareAt, RegExp>> = { noise: /nois/i, safety: /crime|felon|shooting|assault|robber|safety/i };
 
-/** The pair being compared: the first place and one other. Rows and places are cut down to those two. */
 interface Pair { es: CompareEntity[]; idx: [number, number]; groups: { title: string; rows: CompareRow[] }[] }
 function pairOf(v: CompareView, other: number, first = 0): Pair {
   const idx: [number, number] = [first, other];
-  const es = v.entities.length >= 2 ? idx.map((i) => v.entities[i]!) : v.entities;
-  const cut = (r: CompareRow): CompareRow => ({ def: r.def, cells: v.entities.length >= 2 ? idx.map((i) => r.cells[i] ?? null) : r.cells });
-  return { es, idx, groups: v.groups.map((g) => ({ title: g.title, rows: g.rows.map(cut) })) };
+  const two = v.entities.length >= 2;
+  return {
+    es: two ? idx.map((i) => v.entities[i]!) : v.entities,
+    idx,
+    groups: v.groups.map((g) => ({ title: g.title, rows: g.rows.map((r) => ({ def: r.def, cells: two ? idx.map((i) => r.cells[i] ?? null) : r.cells })) })),
+  };
 }
-
-/** Every home at once, for the month-by-month strip. */
 const pairAll = (v: CompareView): Pair => ({ es: v.entities, idx: [0, 1], groups: v.groups });
-
 const dist = (x: CompareEntity | undefined, k: AroundKey) => x?.near?.[k]?.m ?? null;
-/** A distance gap counts when it is at least 150 m and a third of the longer walk. */
 function closer(es: CompareEntity[], k: AroundKey): number | null {
   if (es.length !== 2) return null;
   const a = dist(es[0], k), b = dist(es[1], k);
@@ -87,7 +80,6 @@ function closer(es: CompareEntity[], k: AroundKey): number | null {
 }
 const floodWin = (es: CompareEntity[], f: (typeof FLOOD)[number]) => (es.length === 2 ? safer(es[0]!.near?.flood ?? null, es[1]!.near?.flood ?? null, f.rank) : null);
 
-/** Every call between the two, as {section, label, who}: measures, walks and flood. */
 function calls(p: Pair) {
   const out: { section: string; label: string; who: number }[] = [];
   for (const g of p.groups) for (const r of g.rows) { const o = outcome(r); if (o.win != null) out.push({ section: g.title, label: measureLabel(r.def), who: o.win }); }
@@ -95,8 +87,6 @@ function calls(p: Pair) {
   for (const f of FLOOD) { const w = floodWin(p.es, f); if (w != null) out.push({ section: "Flood risk", label: lowerFirst(f.label()), who: w }); }
   return out;
 }
-
-/** Three or more homes: every pair scored the way the two-home verdict scores one (digest.ts tournament). */
 const roundRobin = (v: CompareView) =>
   tournament(v.entities.length, (i, j) => { const cs = calls(pairOf(v, j, i)); const a = cs.filter((c) => c.who === 0).length; return { a, b: cs.length - a }; });
 const markOf = (cs: { who: number }[]): Mark => {
@@ -106,10 +96,8 @@ const markOf = (cs: { who: number }[]): Mark => {
   return { kind: "lean", who: a > b ? 0 : 1, wins: Math.max(a, b), of: a + b };
 };
 
-/** What stands out for place i of the pair, as sentences that name the other place by its letter. */
 function standsOut(p: Pair, i: number, letters: string[]): Highlight[] {
-  const rows = p.groups.flatMap((g) => g.rows);
-  const hs = highlights(rows, letters, i, { worse: 9, better: 9 });
+  const hs = highlights(p.groups.flatMap((g) => g.rows), letters, i, { worse: 9, better: 9 });
   const j = 1 - i;
   for (const r of AROUND) {
     const w = closer(p.es, r.key);
@@ -127,23 +115,14 @@ function standsOut(p: Pair, i: number, letters: string[]): Highlight[] {
   return [...pick("worse", 3), ...pick("better", 2)];
 }
 
-/** The part of the page a question from Ask asked about, answered first. */
-export type CompareAt = "schools" | "flood" | "noise" | "safety";
-/** What the heading says the page leads with (QA-209). */
-const AT_TITLE: Record<CompareAt, () => string> = { schools: msg.side_cmp_at_schools, flood: msg.side_cmp_at_flood, noise: msg.side_cmp_at_noise, safety: msg.side_cmp_at_safety };
-/** A question about noise or safety opens the page led by the section holding its rows (QA-201). */
-const AT_ROWS: Partial<Record<CompareAt, RegExp>> = { noise: /nois/i, safety: /crime|felon|shooting|assault|robber|safety/i };
 const ledBy = (groups: Pair["groups"], at?: CompareAt) => {
   const re = at ? AT_ROWS[at] : undefined;
   const g = re ? groups.find((x) => x.rows.some((r) => re.test(r.def.label))) : undefined;
-  // Its asked rows first: "311 noise complaints" before the crashes in Streets.
   return g ? { g, lead: { ...g, rows: [...g.rows.filter((r) => re!.test(r.def.label)), ...g.rows.filter((r) => !re!.test(r.def.label))] } } : undefined;
 };
 
 export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string; m: string; at?: CompareAt }) {
-  const entities = v?.entities ?? [];
-  const refs = entities.map((x) => x.ref);
-  // The newest home is the one just added, so it is the one compared first.
+  const entities = v?.entities ?? [], refs = entities.map((x) => x.ref);
   const [other, setOther] = useState(Math.max(1, entities.length - 1));
   const vs = Math.min(other, Math.max(1, entities.length - 1));
   const p = v && entities.length ? pairOf(v, vs) : null;
@@ -151,9 +130,10 @@ export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string;
   const letters = two ? [LETTERS[0]!, LETTERS[vs]!] : ["A"];
   const names = askedNames(entities);
   const remove = (i: number) => compareHref(refs.filter((_, j) => j !== i), names.filter((_, j) => j !== i), m);
-  // Asked-for homes the city's files don't have (or a link that names none), said plainly instead of an empty box.
   const gone = !!v?.notFound?.length || (!!e && !entities.length);
-  const title = entities.length >= 2 ? msg.side_cmp_title({ names: entities.map((x) => x.title).join(msg.side_cmp_title_join()) }) : entities.length ? (at ? `${entities[0]!.title}: ${AT_TITLE[at]()}` : entities[0]!.title) : msg.side_cmp_title_none();
+  const title = entities.length >= 2
+    ? msg.side_cmp_title({ names: entities.map((x) => x.title).join(msg.side_cmp_title_join()) })
+    : entities.length ? (at ? `${entities[0]!.title}: ${AT_TITLE[at]()}` : entities[0]!.title) : msg.side_cmp_title_none();
 
   return (
     <Workspace
@@ -169,62 +149,53 @@ export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string;
               <i aria-hidden="true" {...stylex.props(s.slash)}>/</i><span>{msg.side_cmp_areas()} <b {...stylex.props(s.chipB)}>{msg.side_cmp_areas_v()}</b></span>
             </div>
           </div>
-          {/* "← Back" as on every other page (QA-217): on a phone this page has no drawer to close. */}
           <nav aria-label={msg.side_cmp_nav()} {...stylex.props(s.topNav)}>
-            <BackButton />
-            <ThemeSwitch />
-            <a href={localHref("/")} {...stylex.props(s.topLink)}>{msg.side_cmp_search()}</a>
+            <BackButton /><ThemeSwitch /><a href={localHref("/")} {...stylex.props(s.topLink)}>{msg.side_cmp_search()}</a>
           </nav>
         </header>
       }
       leftLabel={p?.es[0]?.title ?? msg.side_cmp_first_home()}
-      left={<>
-          {p ? <Dossier p={p} i={0} letters={letters} lotMonths={v!.lotMonths} remove={remove(0)} at={at} />
-            : <div {...stylex.props(s.addPanel)}>{gone ? <Gone gone={v?.notFound ?? []} raw={e} /> : null}<AddHome refs={refs} names={names} m={m} />{gone ? null : <p {...stylex.props(s.p)}>{msg.side_cmp_pick_two()}</p>}</div>}
-      </>}
+      left={p ? <Dossier p={p} i={0} letters={letters} lotMonths={v!.lotMonths} remove={remove(0)} at={at} />
+        : <div {...stylex.props(s.addPanel)}>{gone ? <Gone gone={v?.notFound ?? []} raw={e} /> : null}<AddHome refs={refs} names={names} m={m} />{gone ? null : <p {...stylex.props(s.p)}>{msg.side_cmp_pick_two()}</p>}</div>}
       midLabel={msg.side_cmp_map_verdict()}
       mid={<>
-          <MapStage v={v} p={p} letters={letters} two={two} pick={setOther}
-            bar={entities.length >= 1 && !(entities.length === 1 && at) ? <HomesBar es={entities} remove={remove} add={entities.length < MAX_ENTITIES ? <AddHome refs={refs} names={names} m={m} compact focus /> : null} /> : null} />
-          {two && p ? <Strip p={entities.length > 2 ? pairAll(v!) : p} letters={entities.length > 2 ? LETTERS.slice(0, entities.length) : letters} months={v!.lotMonths} to={v!.lotTo ?? null} /> : null}
+        <MapStage v={v} p={p} letters={letters} two={two} pick={setOther}
+          bar={entities.length >= 1 && !(entities.length === 1 && at) ? <HomesBar es={entities} remove={remove} add={entities.length < MAX_ENTITIES ? <AddHome refs={refs} names={names} m={m} compact focus /> : null} /> : null} />
+        {two && p ? <Strip p={entities.length > 2 ? pairAll(v!) : p} letters={entities.length > 2 ? LETTERS.slice(0, entities.length) : letters} months={v!.lotMonths} to={v!.lotTo ?? null} /> : null}
       </>}
       rightLabel={two ? p.es[1]!.title : entities.length ? msg.side_cmp_with_another() : msg.side_cmp_add_home()}
-      // An answer led by one part of a home (at=flood, schools, noise, safety) is not a comparison: no
-      // second-home column (QA-208). "Compare with another home" stays on the building's own page.
-      // One home: the box to add the second sits in the bar over the map, on the first screen of a phone too.
       right={entities.length === 1 && !gone ? null : <>
-          {gone && entities.length >= 1 ? <div {...stylex.props(s.addPanel)}><Gone gone={v!.notFound} /></div> : null}
-          {entities.length > 2 ? (
-            <SlideGroup role="tablist" aria-label={msg.side_cmp_tabs()} sx={s.tabs}>
-              {entities.slice(1).map((x, k) => (
-                <button key={x.key} role="tab" type="button" aria-selected={vs === k + 1} onClick={() => setOther(k + 1)} {...stylex.props(s.tab, vs === k + 1 && s.tabOn)}>
-                  <Letter l={LETTERS[k + 1]!} ghost={vs !== k + 1} /> {x.title}
-                </button>
-              ))}
-            </SlideGroup>
-          ) : null}
-          {two && p ? <Dossier p={p} i={1} letters={letters} lotMonths={v!.lotMonths} remove={remove(vs)} at={at} />
-            : entities.length ? <div {...stylex.props(s.addPanel)}><AddHome refs={refs} names={names} m={m} /><p {...stylex.props(s.p)}>{msg.side_cmp_add_second()}</p></div>
-            // One address box at a time: the second opens once the first is picked.
-            : <div {...stylex.props(s.addPanel)}><p {...stylex.props(s.p)}><Letter l="B" ghost /> {msg.side_cmp_second_home()}</p></div>}
+        {gone && entities.length >= 1 ? <div {...stylex.props(s.addPanel)}><Gone gone={v!.notFound} /></div> : null}
+        {entities.length > 2 ? (
+          <SlideGroup role="tablist" aria-label={msg.side_cmp_tabs()} sx={s.tabs}>
+            {entities.slice(1).map((x, k) => (
+              <button key={x.key} role="tab" type="button" aria-selected={vs === k + 1} onClick={() => setOther(k + 1)} {...stylex.props(s.tab, vs === k + 1 && s.tabOn)}>
+                <Letter l={LETTERS[k + 1]!} ghost={vs !== k + 1} /> {x.title}
+              </button>
+            ))}
+          </SlideGroup>
+        ) : null}
+        {two && p ? <Dossier p={p} i={1} letters={letters} lotMonths={v!.lotMonths} remove={remove(vs)} at={at} />
+          : entities.length ? <div {...stylex.props(s.addPanel)}><AddHome refs={refs} names={names} m={m} /><p {...stylex.props(s.p)}>{msg.side_cmp_add_second()}</p></div>
+          : <div {...stylex.props(s.addPanel)}><p {...stylex.props(s.p)}><Letter l="B" ghost /> {msg.side_cmp_second_home()}</p></div>}
       </>}
     />
   );
 }
 
-const FLOOD_KEY: Record<FloodKind, () => string> = {
-  rain: msg.side_flood_key_rain, rain_deep: msg.side_flood_key_rain_deep, x500: msg.side_flood_key_x500, a100: msg.side_flood_key_a100, sandy: msg.side_flood_key_sandy,
-};
-/** What the flood map's colors mean, under the map (a key over it would hide the shapes it explains). */
+const Letter = ({ l, ghost = false }: { l: string; ghost?: boolean }) => <span aria-hidden="true" {...stylex.props(s.letter, ghost && s.letterGhost)}>{l}</span>;
+const ToneSq = ({ tone }: { tone?: "better" | "worse" | null }) => (
+  <i aria-hidden={tone ? undefined : true} aria-label={tone ? (tone === "better" ? msg.side_cmp_better() : msg.side_cmp_worse()) : undefined}
+    {...stylex.props(s.sq, tone === "better" && s.sqGood, tone === "worse" && s.sqBad)} />
+);
+
 function FloodKey({ flood }: { flood: NonNullable<CompareMap["flood"]> }) {
   return (
     <div role="group" aria-label={msg.side_flood_key()} {...stylex.props(s.fkey)}>
       {flood.kinds.length ? flood.kinds.map((k) => (
         <span key={k.kind} {...stylex.props(s.fkeyItem)}>
           <svg aria-hidden="true" viewBox="0 0 12 12" {...stylex.props(s.fkeySw)}>
-            {k.hatch ? (
-              <g fill={k.fill}>{[-12, -6, 0, 6, 12].map((x) => <path key={x} d={`M${x} 12l12-12h2l-12 12z`} />)}</g>
-            ) : <rect width="12" height="12" fill={k.fill} />}
+            {k.hatch ? <g fill={k.fill}>{[-12, -6, 0, 6, 12].map((x) => <path key={x} d={`M${x} 12l12-12h2l-12 12z`} />)}</g> : <rect width="12" height="12" fill={k.fill} />}
           </svg>
           {FLOOD_KEY[k.kind]()}
         </span>
@@ -234,7 +205,6 @@ function FloodKey({ flood }: { flood: NonNullable<CompareMap["flood"]> }) {
   );
 }
 
-/** The homes a link asked for that the city's files don't have, named, with what to do instead. */
 function Gone({ gone, raw }: { gone: { title: string; why: string }[]; raw?: string }) {
   return (
     <div role="status" {...stylex.props(s.gone)}>
@@ -247,10 +217,7 @@ function Gone({ gone, raw }: { gone: { title: string; why: string }[]; raw?: str
   );
 }
 
-/** The homes compared, each with a plain way out, and one button to add another (Nov 30: the add box sat
- * at the foot of B's dossier, and Remove was small grey text). Above the map, never over it. */
 function HomesBar({ es, remove, add }: { es: CompareEntity[]; remove: (i: number) => string; add: ReactNode }) {
-  // With one home the page is waiting for the second, so its box is open.
   const [adding, setAdding] = useState(es.length === 1);
   return (
     <div role="group" aria-label={msg.side_cmp_bar()} {...stylex.props(s.bar)}>
@@ -263,37 +230,27 @@ function HomesBar({ es, remove, add }: { es: CompareEntity[]; remove: (i: number
         </span>
       ))}
       {add && !adding ? <button type="button" onClick={() => setAdding(true)} {...stylex.props(s.addBtn)}>{msg.side_cmp_add_btn()}</button> : null}
-      {/* The link carries the homes, and its preview card names them (apps/og compareCard). */}
       {es.length >= 2 ? <Share title={es.map((x) => x.title).join(" vs ")} text={msg.side_cmp_share_text({ names: es.map((x) => x.title).join(msg.side_cmp_title_join()) })} label={msg.side_cmp_share()} style={s.shareBtn} /> : null}
       {add && adding ? <div {...stylex.props(s.barAdd)}>{add}</div> : null}
     </div>
   );
 }
 
-const Letter = ({ l, ghost = false }: { l: string; ghost?: boolean }) => <span aria-hidden="true" {...stylex.props(s.letter, ghost && s.letterGhost)}>{l}</span>;
-
-/** A sentence with its numbers set in weight: the worse ones in the warning color. */
 function Sentence({ text, tone }: { text: string; tone: Highlight["tone"] }) {
   const parts = text.split(/(\d[\d,.]*(?:%| times| veces)?)/);
-  // Units ("12 months", "per 1,000 homes") are not findings, so they stay plain; neither are names with numbers in them ("311 noise complaints").
   const unit = (i: number) =>
     /^ (?:months?|mes(?:es)?)\b/.test(parts[i + 1] ?? "") || /(?:per|por cada) $/.test(parts[i - 1] ?? "") || parts[i] === "311";
   return <>{parts.map((x, i) => (i % 2 && !unit(i) ? <b key={i} {...stylex.props(s.n, tone === "worse" && s.nBad)}>{x}</b> : <span key={i}>{x}</span>))}. </>;
 }
 
 function Dossier({ p, i, letters, lotMonths, remove, at }: { p: Pair; i: number; letters: string[]; lotMonths: string[]; remove: string; at?: CompareAt }) {
-  const x = p.es[i]!;
-  const two = p.es.length === 2;
-  const other = two ? p.es[1 - i] : undefined;
+  const x = p.es[i]!, two = p.es.length === 2, other = two ? p.es[1 - i] : undefined;
   const facts = x.lot ? [x.lot.homes != null ? msg.side_cmp_homes({ n: x.lot.homes, count: count(x.lot.homes) }) : null, x.lot.year ? msg.side_cmp_built({ year: x.lot.year }) : null, x.lot.kind?.toLowerCase()].filter(Boolean).join(", ") : null;
-  const hs = two ? standsOut(p, i, letters) : [];
-  const led = ledBy(p.groups, at);
-  const lead = led?.lead;
+  const hs = two ? standsOut(p, i, letters) : [], led = ledBy(p.groups, at);
   return (
     <div {...stylex.props(s.dos)}>
       <div {...stylex.props(s.hd)}>
         <div {...stylex.props(s.hdRow)}>
-          {/* One home alone (an answer from the search box, QA-208): no letter and no Remove, which read as deleting what was asked. */}
           <span {...stylex.props(s.hdKind)}>{p.es.length > 1 ? <Letter l={letters[i]!} /> : null}{KIND[x.ref.kind]?.() ?? msg.side_cmp_kind_place()}</span>
           {p.es.length > 1 ? <a href={localHref(remove)} aria-label={msg.side_cmp_remove_named({ name: x.title })} {...stylex.props(s.remove)}>{msg.side_cmp_remove()}</a> : null}
         </div>
@@ -304,7 +261,7 @@ function Dossier({ p, i, letters, lotMonths, remove, at }: { p: Pair; i: number;
       </div>
       {at === "schools" ? (x.near ? <Schools x={x} /> : <NotRead label={msg.side_cmp_school_zones()} text={msg.side_cmp_unread_schools()} />) : null}
       {at === "flood" ? (x.near?.flood ? <FloodFirst x={x} /> : <NotRead label={msg.side_cmp_sec_flood()} text={msg.side_cmp_unread_flood()} />) : null}
-      {lead ? <DosSection g={lead} i={i} two={two} lotMonths={lotMonths} /> : null}
+      {led ? <DosSection g={led.lead} i={i} two={two} lotMonths={lotMonths} /> : null}
       {facts || hs.length ? (
         <p {...stylex.props(s.lede)}>
           {facts ? <>{facts.charAt(0).toUpperCase() + facts.slice(1)}. </> : null}
@@ -317,7 +274,6 @@ function Dossier({ p, i, letters, lotMonths, remove, at }: { p: Pair; i: number;
       <dl {...stylex.props(s.facts)}>
         {x.lot?.network || x.lot?.owner || x.lot?.ownerHidden ? (
           <div><dt {...stylex.props(s.dt)}>{msg.side_cmp_owner()}</dt><dd {...stylex.props(s.dd)}>
-            {/* The owner of record, as on the building page; the group's own name read as a second owner (Nov 30). */}
             {x.lot.owner ? <>{x.lot.owner}{x.lot.network && !sameOwner(x.lot.owner, x.lot.network.name) ? <span {...stylex.props(s.soft)}><Rich parts={msg.side_cmp_owner_part.parts({ n: x.lot.network.lots, count: count(x.lot.network.lots) })} tags={{ a: (c) => <a href={localHref(`/o/${x.lot!.network!.id}`)} {...stylex.props(s.a)}>{c}</a> }} /></span> : null}</>
               : x.lot.network ? <><a href={localHref(`/o/${x.lot.network.id}`)} {...stylex.props(s.a)}>{x.lot.network.name}</a><span {...stylex.props(s.soft)}>{msg.side_cmp_owner_group({ n: x.lot.network.lots, count: count(x.lot.network.lots) })}</span></>
               : <span {...stylex.props(s.soft)}>{msg.side_cmp_owner_small()}</span>}
@@ -351,33 +307,14 @@ function Dossier({ p, i, letters, lotMonths, remove, at }: { p: Pair; i: number;
   );
 }
 
-const SCOPE = { building: msg.side_cmp_scope_building, tract: msg.side_cmp_scope_tract, nta: msg.side_cmp_scope_nta } as const;
-/** The caveat naming a home's scope: "B’s tract stands out against it". */
-const CAVEAT = { building: msg.side_cmp_caveat_building, tract: msg.side_cmp_caveat_tract, nta: msg.side_cmp_caveat_nta } as const;
-
-/** Which home the asked-for measures favor, when one clearly does (two homes only). */
-function leader(p: Pair): number | null {
-  if (p.es.length !== 2) return null;
-  const cs = calls(p), a = cs.filter((c) => c.who === 0).length, b = cs.length - a;
-  return a === b ? null : a > b ? 0 : 1;
-}
-
-/**
- * The line that ties Worth knowing to the answer: a home that wins on what was asked but has a
- * standout against it says so plainly; otherwise it is what else is true of the place.
- */
 function worthLead(p: Pair, i: number, letters: string[]) {
-  const w = p.es[i]!.worth!;
-  const bad = w.items.some((x) => x.bad);
-  if (leader(p) === i) return bad ? msg.side_cmp_lead_win_bad({ letter: letters[i]! }) : msg.side_cmp_lead_win({ letter: letters[i]! });
+  const bad = p.es[i]!.worth!.items.some((x) => x.bad);
+  const cs = p.es.length === 2 ? calls(p) : [], a = cs.filter((c) => c.who === 0).length, b = cs.length - a;
+  const lead = p.es.length === 2 && a !== b ? (a > b ? 0 : 1) : null;
+  if (lead === i) return bad ? msg.side_cmp_lead_win_bad({ letter: letters[i]! }) : msg.side_cmp_lead_win({ letter: letters[i]! });
   return bad ? msg.side_cmp_lead_bad() : msg.side_cmp_lead();
 }
 
-/**
- * Worth knowing (ADR 0018, ADR 0020): what stands out about the building against buildings like it,
- * and about its tract against its borough, that the comparison didn't ask about. Strongest first,
- * by the standouts' own score; the strongest one against the home always shows. Each opens its records.
- */
 function Worth({ w, lead }: { w: NonNullable<CompareEntity["worth"]>; lead: string }) {
   const scopes = new Set(w.items.map((x) => x.scope));
   return (
@@ -402,21 +339,14 @@ function Worth({ w, lead }: { w: NonNullable<CompareEntity["worth"]>; lead: stri
   );
 }
 
-/** A section of a dossier: the rows that differ open, the rest folded under one line. */
 function DosSection({ g, i, two, lotMonths }: { g: { title: string; rows: CompareRow[] }; i: number; two: boolean; lotMonths: string[] }) {
   const open = g.rows.filter((r) => !two || outcome(r).differs);
   const folded = two ? g.rows.filter((r) => !outcome(r).differs) : [];
-  const c0 = g.rows.map((r) => r.cells[i]).find((c) => c);
-  const busy = g.rows.map((r) => r.cells[i]?.busy).find((b) => b);
-  const unit = !c0
-    ? ""
-    : c0.grain === "lot"
-      ? msg.side_cmp_last_12()
-      : c0.per != null
-        ? (c0.denom === "homes" ? msg.side_cmp_per_homes : msg.side_cmp_per_residents)({ area: c0.area.name })
-        : busy
-          ? msg.side_cmp_busy({ area: c0.area.name, n: count(Math.round(busy)) })
-          : c0.area.name;
+  const c0 = g.rows.map((r) => r.cells[i]).find(Boolean);
+  const busy = g.rows.map((r) => r.cells[i]?.busy).find(Boolean);
+  const unit = !c0 ? "" : c0.grain === "lot" ? msg.side_cmp_last_12()
+    : c0.per != null ? (c0.denom === "homes" ? msg.side_cmp_per_homes : msg.side_cmp_per_residents)({ area: c0.area.name })
+    : busy ? msg.side_cmp_busy({ area: c0.area.name, n: count(Math.round(busy)) }) : c0.area.name;
   return (
     <section {...stylex.props(s.sec)} aria-label={groupTitle(g.title)}>
       <div {...stylex.props(s.secHead)}><h2 {...stylex.props(s.h2)}>{groupTitle(g.title)}</h2><span {...stylex.props(s.secUnit)}>{unit}</span></div>
@@ -433,23 +363,20 @@ function DosSection({ g, i, two, lotMonths }: { g: { title: string; rows: Compar
 }
 
 function DosRow({ r, i, lotMonths, lotHead = false }: { r: CompareRow; i: number; lotMonths: string[]; lotHead?: boolean }) {
-  const c = r.cells[i];
-  const o = outcome(r);
-  const tone = o.win == null ? null : o.win === i ? "better" : "worse";
+  const c = r.cells[i], o = outcome(r), tone = o.win == null ? null : o.win === i ? "better" : "worse";
   const val = !c ? "–" : c.grain === "lot" || c.per == null ? (c.v != null ? count(c.v) : "–") : rate(c.per);
   const tip = c ? (c.grain === "lot" ? msg.side_cmp_tip_lot({ v: c.v ?? 0, window: c.window }) : msg.side_cmp_tip_area({ v: c.v != null ? count(c.v) : "–", area: c.area.name, window: c.window })) : undefined;
   const label = measureLabel(r.def);
   return (
     <a href={localHref(c?.href ?? undefined)} title={tip} {...stylex.props(s.row)}>
       <span {...stylex.props(s.rowLabel)}>{label}
-        {/* An area rate under "The building · last 12 months" says so: 204 heat problems read as this building's (Nov 30). */}
         {lotHead && c && c.grain !== "lot" ? <span {...stylex.props(s.rowScope)}>{c.per == null ? c.area.name : (c.denom === "homes" ? msg.side_cmp_row_per_homes : msg.side_cmp_row_per_residents)({ area: c.area.name })}</span> : null}</span>
       <span {...stylex.props(s.rowVal, tone === "worse" && s.nBad)}>{val}</span>
       <span {...stylex.props(s.rowAux)}>
         {c?.months ? <Spark v={c.months} bad={tone === "worse"} label={msg.side_cmp_by_month({ label, from: lotMonths[0] ?? "", to: lotMonths[11] ?? "" })} />
           : c?.pctile != null ? msg.side_cmp_pctile({ n: Math.min(99, Math.max(1, Math.round(c.pctile))) }) : ""}
       </span>
-      <i aria-label={tone ? (tone === "better" ? msg.side_cmp_better() : msg.side_cmp_worse()) : undefined} {...stylex.props(s.sq, tone === "better" && s.sqGood, tone === "worse" && s.sqBad)} />
+      <ToneSq tone={tone} />
     </a>
   );
 }
@@ -462,14 +389,12 @@ function Spark({ v, bad, label }: { v: number[]; bad: boolean; label: string }) 
 
 const prof = (v: number) => v.toFixed(2).replace(/0$/, "");
 const share = (v: number) => `${Math.round(v * 100)}%`;
-/** Zoned schools, walks and flood risk for one place, each marked when it clearly differs from the other. */
+
 function WhereItSits({ p, i, schools = true, flood = true }: { p: Pair; i: number; schools?: boolean; flood?: boolean }) {
-  const x = p.es[i]!;
-  const tone = (w: number | null) => (w == null ? null : w === i ? "better" : "worse");
+  const x = p.es[i]!, tone = (w: number | null) => (w == null ? null : w === i ? "better" : "worse");
   const rows: { label: string; body: ReactNode; tone: "better" | "worse" | null }[] = [];
   if (schools) for (const lv of ["es", "ms", "hs"] as const) {
-    const z = x.near!.schools.find((y) => y.level === lv);
-    const sc = z?.info[0];
+    const z = x.near!.schools.find((y) => y.level === lv), sc = z?.info[0];
     rows.push({ label: ZONE[lv](), tone: null, body: !z || !z.dbns.length ? <span {...stylex.props(s.soft)}>{z?.remark ?? msg.side_cmp_no_zoned()}</span>
       : sc ? <SchoolText sc={sc} hs={lv === "hs"} more={z.dbns.length - 1} /> : <>{z.dbns.join(", ")}</> });
   }
@@ -488,14 +413,13 @@ function WhereItSits({ p, i, schools = true, flood = true }: { p: Pair; i: numbe
         <div key={r.label} {...stylex.props(s.row, s.rowText)}>
           <span {...stylex.props(s.rowLabel)}>{r.label}</span>
           <span {...stylex.props(s.rowBody, r.tone === "worse" && s.nBad)}>{r.body}</span>
-          <i aria-label={r.tone ? (r.tone === "better" ? msg.side_cmp_better() : msg.side_cmp_worse()) : undefined} {...stylex.props(s.sq, r.tone === "better" && s.sqGood, r.tone === "worse" && s.sqBad)} />
+          <ToneSq tone={r.tone} />
         </div>
       ))}
     </section>
   );
 }
 
-/** The part a question asked about, when it couldn't be read: said where the answer would be, not left out. */
 const NotRead = ({ label, text }: { label: string; text: string }) => (
   <section {...stylex.props(s.sec)} aria-label={label}>
     <div {...stylex.props(s.secHead)}><h2 {...stylex.props(s.h2)}>{label}</h2></div>
@@ -503,34 +427,29 @@ const NotRead = ({ label, text }: { label: string; text: string }) => (
   </section>
 );
 
-/** A flood question, answered first (QA-88): FEMA's zone and the city's rainfall maps, in a sentence and a row each. */
 function FloodFirst({ x }: { x: CompareEntity }) {
-  const rows = FLOOD.map((f) => ({ label: f.label(), tx: f.text(x.near!.flood!) }));
   return (
     <section {...stylex.props(s.sec)} aria-label={msg.side_cmp_sec_flood()}>
       <div {...stylex.props(s.secHead)}><h2 {...stylex.props(s.h2)}>{msg.side_cmp_sec_flood()}</h2><span {...stylex.props(s.secUnit)}>{msg.side_cmp_flood_unit()}</span></div>
       <p {...stylex.props(s.lede, s.ledeTight)}>{floodLede(x.near!.flood!)}</p>
-      {rows.map((r) => (
-        <div key={r.label} {...stylex.props(s.row, s.rowText)}>
-          <span {...stylex.props(s.rowLabel)}>{r.label}</span>
-          <span {...stylex.props(s.rowBody)}>{r.tx.head}<span {...stylex.props(s.subLine)}>{r.tx.sub}</span></span>
-          <i aria-hidden="true" {...stylex.props(s.sq)} />
-        </div>
-      ))}
+      {FLOOD.map((f) => {
+        const tx = f.text(x.near!.flood!);
+        return (
+          <div key={f.key} {...stylex.props(s.row, s.rowText)}>
+            <span {...stylex.props(s.rowLabel)}>{f.label()}</span>
+            <span {...stylex.props(s.rowBody)}>{tx.head}<span {...stylex.props(s.subLine)}>{tx.sub}</span></span>
+            <ToneSq />
+          </div>
+        );
+      })}
     </section>
   );
 }
 
-/**
- * A school-zone question, answered first: the zoned schools by name with their walk and DOE's
- * School Quality Report results against similar schools, then the nearest schools it isn't zoned
- * for. Zones are the DOE's for this school year; high school is by application, so its zone is rare.
- */
 function Schools({ x }: { x: CompareEntity }) {
   const zs = x.near!.schools;
   const named = zs.filter((z) => z.info[0]).map((z) => {
-    const sc = z.info[0]!;
-    const level = LEVEL[z.level]().toLowerCase();
+    const sc = z.info[0]!, level = LEVEL[z.level]().toLowerCase();
     return sc.dist != null ? msg.side_cmp_school_named_walk({ name: sc.name, level, n: minutes(sc.dist) }) : msg.side_cmp_school_named({ name: sc.name, level });
   });
   return (
@@ -546,13 +465,13 @@ function Schools({ x }: { x: CompareEntity }) {
             <span {...stylex.props(s.rowLabel)}>{ZONE[z.level]()}</span>
             <span {...stylex.props(s.rowBody)}>{!z.dbns.length ? <span {...stylex.props(s.soft)}>{z.remark ?? msg.side_cmp_no_zoned()}</span>
               : z.info[0] ? <SchoolText sc={z.info[0]} hs={z.level === "hs"} more={z.dbns.length - 1} /> : <>{z.dbns.join(", ")}</>}</span>
-            <i aria-hidden="true" {...stylex.props(s.sq)} />
+            <ToneSq />
           </div>
           {z.nearby?.length ? (
             <div {...stylex.props(s.row, s.rowText)}>
               <span {...stylex.props(s.rowLabel, s.soft)}>{msg.side_cmp_nearby()}</span>
               <span {...stylex.props(s.rowBody)}>{z.nearby.map((sc) => <span key={sc.dbn} {...stylex.props(s.block)}><SchoolText sc={sc} hs={z.level === "hs"} more={0} /></span>)}</span>
-              <i aria-hidden="true" {...stylex.props(s.sq)} />
+              <ToneSq />
             </div>
           ) : null}
         </div>
@@ -572,8 +491,6 @@ function SchoolText({ sc, hs, more }: { sc: SchoolInfo; hs: boolean; more: numbe
   );
 }
 
-/** The homes compared, the verdict, and the map of their tracts with the places pinned. The verdict sits
- * above the map, never over it (Nov 30: on a phone and a 1024 px laptop the card hid the pins). */
 function MapStage({ v, p, letters, two, pick, bar }: { v: CompareView | null; p: Pair | null; letters: string[]; two: boolean; pick: (k: number) => void; bar: ReactNode }) {
   const themePick = useThemePick();
   const rr = v && v.entities.length > 2 ? roundRobin(v) : null;
@@ -581,42 +498,29 @@ function MapStage({ v, p, letters, two, pick, bar }: { v: CompareView | null; p:
   const cs = two && p ? calls(p) : [];
   const sections = two && p ? [...p.groups.map((g) => g.title), ...(p.es.some((x) => x.near) ? ["Getting around"] : []), ...(p.es.some((x) => x.near?.flood) ? ["Flood risk"] : [])] : [];
   const a = cs.filter((c) => c.who === 0), b = cs.filter((c) => c.who === 1);
-  const lead = b.length > a.length ? 1 : 0;
-  const win = lead ? b : a, lose = lead ? a : b;
-  // Counted the way the verdict below counts: measures, walks and flood maps, so "22 too close to
-  // call" never sits over "better on 2 of the 2" (QA-301).
+  const lead = b.length > a.length ? 1 : 0, win = lead ? b : a, lose = lead ? a : b;
   const both = (f: (x: CompareEntity) => unknown) => !!p && p.es.length === 2 && p.es.every((x) => f(x) != null);
-  const extra = AROUND.filter((r) => both((x) => dist(x, r.key))).length + (both((x) => x.near?.flood) ? FLOOD.length : 0);
-  const total = p ? p.groups.reduce((n, g) => n + g.rows.length, 0) + extra : 0;
-  const folded = Math.max(0, total - cs.length);
+  const total = p ? p.groups.reduce((n, g) => n + g.rows.length, 0) + AROUND.filter((r) => both((x) => dist(x, r.key))).length + (both((x) => x.near?.flood) ? FLOOD.length : 0) : 0;
+  const bad = cs.length && win.length > lose.length ? p?.es[lead]?.worth?.items.find((x) => x.bad) : undefined;
+  const apart = map && two && p ? (map.apart?.[p.idx[1]] ?? (p.idx[1] === 1 ? map.meters : null)) : null;
   return (
     <div {...stylex.props(s.mapCol)}>
       {bar}
       {two && p ? (
         <div {...stylex.props(s.verdict)}>
           {rr ? <AllHomes v={v!} rr={rr} shown={p.idx[1]} pick={pick} /> : null}
-          <div {...stylex.props(s.vk, !!rr && s.vkPair)}><span>{rr ? <Rich message={msg.side_cmp_letters} inputs={{}} tags={{ a: () => <Letter l={letters[0]!} />, b: () => <Letter l={letters[1]!} /> }} /> : msg.side_cmp_verdict()}</span><span>{msg.side_cmp_counts({ total, folded })}</span></div>
+          <div {...stylex.props(s.vk, !!rr && s.vkPair)}><span>{rr ? <Rich message={msg.side_cmp_letters} inputs={{}} tags={{ a: () => <Letter l={letters[0]!} />, b: () => <Letter l={letters[1]!} /> }} /> : msg.side_cmp_verdict()}</span><span>{msg.side_cmp_counts({ total, folded: Math.max(0, total - cs.length) })}</span></div>
           <p {...stylex.props(s.vp, !!rr && s.vpPair)}>
             {!cs.length ? msg.side_cmp_none_apart() : <>
               <Rich message={msg.side_cmp_reads_better} inputs={{ title: p.es[lead]!.title, win: win.length, n: cs.length }}
                 tags={{ letter: () => <Letter l={letters[lead]!} />, b: (c) => <b {...stylex.props(s.vb)}>{c}</b> }} />
-              {lose.length ? <>{" "}<Rich
-                parts={(lose.length > 3 ? msg.side_cmp_ahead_more : msg.side_cmp_ahead).parts({ title: p.es[1 - lead]!.title, list: andList(lose.slice(0, 3).map((c) => lowerFirst(c.label))), n: lose.length - 3 })}
-                tags={{ letter: () => <Letter l={letters[1 - lead]!} /> }} /></> : null}
+              {lose.length ? <>{" "}<Rich parts={(lose.length > 3 ? msg.side_cmp_ahead_more : msg.side_cmp_ahead).parts({ title: p.es[1 - lead]!.title, list: andList(lose.slice(0, 3).map((c) => lowerFirst(c.label))), n: lose.length - 3 })} tags={{ letter: () => <Letter l={letters[1 - lead]!} /> }} /></> : null}
             </>}
           </p>
-          {/* A renter's lens on a place nobody lives in (an office tower) says so, rather than "The building: Even" (QA-301). */}
           {p.es.map((x, i) => x.lot && x.lot.homes === 0 ? (
-            <p key={x.key} {...stylex.props(s.noHomes)}><Rich
-              parts={x.lot.kind ? msg.side_cmp_no_homes_kind.parts({ title: x.title, kind: lowerFirst(x.lot.kind) }) : msg.side_cmp_no_homes.parts({ title: x.title })}
-              tags={{ letter: () => <Letter l={letters[i]!} /> }} /></p>
+            <p key={x.key} {...stylex.props(s.noHomes)}><Rich parts={x.lot.kind ? msg.side_cmp_no_homes_kind.parts({ title: x.title, kind: lowerFirst(x.lot.kind) }) : msg.side_cmp_no_homes.parts({ title: x.title })} tags={{ letter: () => <Letter l={letters[i]!} /> }} /></p>
           ) : null)}
-          {(() => {
-            // A winner with a standout against it says so here, not only at the end of its dossier.
-            const bad = cs.length && win.length > lose.length ? p.es[lead]!.worth?.items.find((x) => x.bad) : undefined;
-            return bad ? <p {...stylex.props(s.vCaveat)}><Rich message={CAVEAT[bad.scope]} inputs={{ text: bad.text }} tags={{ letter: () => <Letter l={letters[lead]!} /> }} /></p> : null;
-          })()}
-          {/* With three or more homes the section marks stay in the dossiers, so the card leaves the pins in view. */}
+          {bad ? <p {...stylex.props(s.vCaveat)}><Rich message={CAVEAT[bad.scope]} inputs={{ text: bad.text }} tags={{ letter: () => <Letter l={letters[lead]!} /> }} /></p> : null}
           {rr ? null : <div {...stylex.props(s.tally)} style={{ ["--n" as string]: sections.length }}>
             {sections.map((title) => {
               const mk = title === "Getting around" || title === "Flood risk" ? markOf(cs.filter((c) => c.section === title)) : sectionMark(p.groups.find((g) => g.title === title)!.rows, 2);
@@ -631,71 +535,48 @@ function MapStage({ v, p, letters, two, pick, bar }: { v: CompareView | null; p:
         </div>
       ) : null}
       <div {...stylex.props(s.stage, !map && s.stageEmpty)}>
-      {map ? (
-        <div {...stylex.props(s.mapFit)} style={{ ["--mw" as string]: map.w, ["--mh" as string]: map.h }}>
-          {/* An image, not inner HTML: the page enforces Trusted Types, which refuses markup set
-              from script, so a compare page opened in place (not loaded) drew nothing but an error. */}
-          <img alt="" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(themedSvg(map.svg, themePick))}`} {...stylex.props(s.mapSvg)} />
-          {v.entities.map((x, k) => {
-            const pin = map.pins[k];
-            if (!pin || !p || p.idx.includes(k) || v.entities.length < 3) return null;
-            return (
-              <a key={x.key} href={localHref(x.href)} {...stylex.props(s.pin, s.pinGhost)} style={{ left: `${(pin[0] / map.w) * 100}%`, top: `${(pin[1] / map.h) * 100}%` }}>
-                <span {...stylex.props(s.pinDot, s.pinDotGhost)}>{LETTERS[k]}</span>
-              </a>
-            );
-          })}
-          {p?.es.map((x, i) => {
-            const pin = map.pins[p.idx[i] ?? i];
-            if (!pin) return null;
-            return (
-              <a key={x.key} href={localHref(x.href)} {...stylex.props(s.pin)} style={{ left: `${(pin[0] / map.w) * 100}%`, top: `${(pin[1] / map.h) * 100}%` }}>
-                <span {...stylex.props(s.pinDot)}>{letters[i]}</span>
-                <span {...stylex.props(s.pinLabel)}>{x.title}</span>
-              </a>
-            );
-          })}
-        </div>
-      ) : <div {...stylex.props(s.noMap)}>{p ? msg.side_cmp_no_map() : ""}</div>}
+        {map ? (
+          <div {...stylex.props(s.mapFit)} style={{ ["--mw" as string]: map.w, ["--mh" as string]: map.h }}>
+            <img alt="" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(themedSvg(map.svg, themePick))}`} {...stylex.props(s.mapSvg)} />
+            {v.entities.map((x, k) => {
+              const pin = map.pins[k];
+              if (!pin || !p || p.idx.includes(k) || v.entities.length < 3) return null;
+              return <a key={x.key} href={localHref(x.href)} {...stylex.props(s.pin, s.pinGhost)} style={{ left: `${(pin[0] / map.w) * 100}%`, top: `${(pin[1] / map.h) * 100}%` }}><span {...stylex.props(s.pinDot, s.pinDotGhost)}>{LETTERS[k]}</span></a>;
+            })}
+            {p?.es.map((x, i) => {
+              const pin = map.pins[p.idx[i] ?? i];
+              if (!pin) return null;
+              return <a key={x.key} href={localHref(x.href)} {...stylex.props(s.pin)} style={{ left: `${(pin[0] / map.w) * 100}%`, top: `${(pin[1] / map.h) * 100}%` }}><span {...stylex.props(s.pinDot)}>{letters[i]}</span><span {...stylex.props(s.pinLabel)}>{x.title}</span></a>;
+            })}
+          </div>
+        ) : <div {...stylex.props(s.noMap)}>{p ? msg.side_cmp_no_map() : ""}</div>}
       </div>
       {map?.flood ? <FloodKey flood={map.flood} /> : null}
-      {/* Under the map, not on it: over the map it covered a pin's name (QA-301). */}
-      {(() => {
-        // The pair shown, not always A and B: with three homes, A to C is its own distance.
-        const d = map && two && p ? (map.apart?.[p.idx[1]] ?? (p.idx[1] === 1 ? map.meters : null)) : null;
-        return d != null ? <div {...stylex.props(s.scale)}>{msg.side_cmp_apart({ a: letters[0]!, b: letters[1]!, d: d >= 1000 ? `${(d / 1000).toFixed(1)} km` : `${Math.round(d / 10) * 10} m` })}</div> : null;
-      })()}
+      {apart != null ? <div {...stylex.props(s.scale)}>{msg.side_cmp_apart({ a: letters[0]!, b: letters[1]!, d: apart >= 1000 ? `${(apart / 1000).toFixed(1)} km` : `${Math.round(apart / 10) * 10} m` })}</div> : null}
     </div>
   );
 }
 
-/** The verdict across three or more homes: who reads better than whom, each pair one click away. */
 function AllHomes({ v, rr, shown, pick }: { v: CompareView; rr: ReturnType<typeof roundRobin>; shown: number; pick: (k: number) => void }) {
   const n = v.entities.length;
-  const name = (k: number) => <><Letter l={LETTERS[k]!} /> {v.entities[k]!.title}</>;
   return (
     <div {...stylex.props(s.all)}>
       <div {...stylex.props(s.vk)}><span>{msg.side_cmp_all_verdict({ n })}</span><span>{msg.side_cmp_each_pair()}</span></div>
       <p {...stylex.props(s.vp)}>
-        {rr.best != null ? <Rich message={n === 3 ? msg.side_cmp_best_both : msg.side_cmp_best_each} inputs={{}} tags={{ name: () => name(rr.best!) }} />
+        {rr.best != null ? <Rich message={n === 3 ? msg.side_cmp_best_both : msg.side_cmp_best_each} inputs={{}} tags={{ name: () => <><Letter l={LETTERS[rr.best!]!} /> {v.entities[rr.best!]!.title}</> }} />
           : <>{msg.side_cmp_no_best()}{rr.beats.some((b) => b.length) ? ` ${msg.side_cmp_beats_end({ list: andList(rr.beats.flatMap((b, k) => (b.length ? [msg.side_cmp_beats({ a: LETTERS[k]!, list: andList(b.map((x) => LETTERS[x]!)) })] : []))) })}` : ""}</>}
       </p>
       <ul {...stylex.props(s.pairs)}>
         {rr.pairs.map((x) => {
           const on = x.i === 0 && x.j === shown;
           const label = <><Letter l={LETTERS[x.i]!} ghost={x.win !== x.i} /> {msg.side_cmp_vs()} <Letter l={LETTERS[x.j]!} ghost={x.win !== x.j} /> <span {...stylex.props(s.soft)}>{x.win == null ? (x.of ? msg.side_cmp_pair_even() : msg.side_cmp_pair_none()) : msg.side_cmp_pair_win({ w: LETTERS[x.win]!, by: x.by, of: x.of })}</span></>;
-          return (
-            <li key={`${x.i}${x.j}`}>
-              {x.i === 0 ? <button type="button" aria-pressed={on} onClick={() => pick(x.j)} {...stylex.props(s.pairB, on && s.pairOn)}>{label}</button> : <span {...stylex.props(s.pairS)}>{label}</span>}
-            </li>
-          );
+          return <li key={`${x.i}${x.j}`}>{x.i === 0 ? <button type="button" aria-pressed={on} onClick={() => pick(x.j)} {...stylex.props(s.pairB, on && s.pairOn)}>{label}</button> : <span {...stylex.props(s.pairS)}>{label}</span>}</li>;
         })}
       </ul>
     </div>
   );
 }
 
-/** The buildings' own records month by month, one pair of rows per measure that has any. */
 function Strip({ p, letters, months, to }: { p: Pair; letters: string[]; months: string[]; to: string | null }) {
   const rows = p.groups.flatMap((g) => g.rows).filter((r) => r.cells.every((c) => c?.months) && r.cells.some((c) => c!.months!.some((n) => n > 0))).slice(0, 4);
   if (!rows.length || !months.length) return null;
@@ -717,136 +598,57 @@ function Strip({ p, letters, months, to }: { p: Pair; letters: string[]; months:
   );
 }
 
-interface Hit {
-  id: number;
-  label: string;
-  bin: string | null;
-  tract: string | null;
-}
+interface Hit { id: number; label: string; bin: string | null; tract: string | null }
 
-/** Address typeahead from our own index; a pick becomes a lot through the BIN, or the tract when there is no BIN. */
-function AddHome({
-  refs,
-  names,
-  m,
-  compact = false,
-  focus = false,
-}: {
-  refs: EntityRef[];
-  names: (string | undefined)[];
-  m: string;
-  compact?: boolean;
-  /** Opened by a click on "Add a home": the cursor goes straight to the box. */
-  focus?: boolean;
-}) {
-  const [q, setQ] = useState("");
-  const [hits, setHits] = useState<Hit[]>([]);
-  const [active, setActive] = useState(0);
-  const [busy, setBusy] = useState(false);
+function AddHome({ refs, names, m, compact = false, focus = false }: { refs: EntityRef[]; names: (string | undefined)[]; m: string; compact?: boolean; focus?: boolean }) {
+  const [q, setQ] = useState(""), [hits, setHits] = useState<Hit[]>([]), [active, setActive] = useState(0), [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (focus) input.current?.focus();
-  }, [focus]);
+  useEffect(() => { if (focus) input.current?.focus(); }, [focus]);
   useEffect(() => {
     if (q.trim().length < 4) return setHits([]);
     const ctl = new AbortController();
     const id = setTimeout(() => {
       fetch(`/api/v1/search?v=3&q=${encodeURIComponent(q)}`, { signal: ctl.signal })
-        .then((r) =>
-          r.ok ? (r.json() as Promise<{ data: Hit[] }>) : { data: [] },
-        )
-        .then((j) => {
-          setHits(j.data ?? []);
-          setActive(0);
-        })
+        .then((r) => (r.ok ? (r.json() as Promise<{ data: Hit[] }>) : { data: [] }))
+        .then((j) => { setHits(j.data ?? []); setActive(0); })
         .catch(() => {});
     }, 150);
-    return () => {
-      clearTimeout(id);
-      ctl.abort();
-    };
+    return () => { clearTimeout(id); ctl.abort(); };
   }, [q]);
   const pick = async (h: Hit) => {
     setBusy(true);
-    const bbl = h.bin
-      ? await lotOfBin({ data: h.bin }).catch(() => null)
-      : null;
-    const ref: EntityRef | null = bbl
-      ? { kind: "lot", id: bbl }
-      : h.tract
-        ? { kind: "tract", id: h.tract }
-        : null;
+    const bbl = h.bin ? await lotOfBin({ data: h.bin }).catch(() => null) : null;
+    const ref: EntityRef | null = bbl ? { kind: "lot", id: bbl } : h.tract ? { kind: "tract", id: h.tract } : null;
     setBusy(false);
     if (!ref) return;
-    setQ("");
-    setHits([]);
+    setQ(""); setHits([]);
     const keep = refs.map((x, i) => [x, names[i]] as const).filter(([x]) => entityStr(x) !== entityStr(ref));
     const es = [...keep, [ref, h.label] as const].slice(0, MAX_ENTITIES);
-    // In place, with the loaded page kept: the new comparison's data is all that is fetched.
     openPage(compareHref(es.map(([x]) => x), es.map(([, n]) => n), m));
   };
+  const id = compact ? "add-c" : "add";
   return (
     <div {...stylex.props(s.add, compact && s.addCompact)}>
-      {compact ? null : (
-        <div {...stylex.props(s.letter, s.letterGhost, s.letterStart)} aria-hidden="true">
-          {LETTERS[refs.length]}
-        </div>
-      )}
-      <label {...stylex.props(s.addLabel)} htmlFor={compact ? "add-c" : "add"}>
-        {compact
-          ? msg.side_cmp_add_letter({ letter: LETTERS[refs.length] ?? "" })
-          : refs.length
-            ? msg.side_cmp_compare_with()
-            : msg.side_cmp_first_address()}
-      </label>
+      {compact ? null : <div {...stylex.props(s.letter, s.letterGhost, s.letterStart)} aria-hidden="true">{LETTERS[refs.length]}</div>}
+      <label {...stylex.props(s.addLabel)} htmlFor={id}>{compact ? msg.side_cmp_add_letter({ letter: LETTERS[refs.length] ?? "" }) : refs.length ? msg.side_cmp_compare_with() : msg.side_cmp_first_address()}</label>
       <input
-        id={compact ? "add-c" : "add"}
-        ref={input}
-        value={q}
-        autoComplete="off"
-        spellCheck={false}
-        placeholder={msg.side_cmp_placeholder()}
-        aria-expanded={hits.length > 0}
-        aria-controls={compact ? "add-c-list" : "add-list"}
-        role="combobox"
-        aria-activedescendant={
-          hits[active] ? `hit-${hits[active].id}` : undefined
-        }
+        id={id} ref={input} value={q} autoComplete="off" spellCheck={false} placeholder={msg.side_cmp_placeholder()}
+        aria-expanded={hits.length > 0} aria-controls={`${id}-list`} role="combobox" aria-activedescendant={hits[active] ? `hit-${hits[active].id}` : undefined}
         onChange={(ev) => setQ(ev.target.value)}
         onKeyDown={(ev) => {
-          if (ev.key === "ArrowDown") {
-            ev.preventDefault();
-            setActive((a) => Math.min(hits.length - 1, a + 1));
-          } else if (ev.key === "ArrowUp") {
-            ev.preventDefault();
-            setActive((a) => Math.max(0, a - 1));
-          } else if (ev.key === "Enter" && hits[active]) {
-            ev.preventDefault();
-            void pick(hits[active]);
-          } else if (ev.key === "Escape") setHits([]);
+          if (ev.key === "ArrowDown") { ev.preventDefault(); setActive((a) => Math.min(hits.length - 1, a + 1)); }
+          else if (ev.key === "ArrowUp") { ev.preventDefault(); setActive((a) => Math.max(0, a - 1)); }
+          else if (ev.key === "Enter" && hits[active]) { ev.preventDefault(); void pick(hits[active]); }
+          else if (ev.key === "Escape") setHits([]);
         }}
         {...stylex.props(s.input)}
       />
-      {busy ? <div {...stylex.props(s.dim)}>{msg.side_cmp_finding()}</div> : null}
+      {busy ? <div {...stylex.props(s.soft)}>{msg.side_cmp_finding()}</div> : null}
       {hits.length ? (
-        <ul
-          role="listbox"
-          id={compact ? "add-c-list" : "add-list"}
-          {...stylex.props(s.hits)}
-        >
+        <ul role="listbox" id={`${id}-list`} {...stylex.props(s.hits)}>
           {hits.map((h, i) => (
-            <li
-              key={h.id}
-              id={`hit-${h.id}`}
-              role="option"
-              aria-selected={i === active}
-              onMouseDown={(ev) => {
-                ev.preventDefault();
-                void pick(h);
-              }}
-              onMouseEnter={() => setActive(i)}
-              {...stylex.props(s.hit, i === active && s.hitOn)}
-            >
+            <li key={h.id} id={`hit-${h.id}`} role="option" aria-selected={i === active}
+              onMouseDown={(ev) => { ev.preventDefault(); void pick(h); }} onMouseEnter={() => setActive(i)} {...stylex.props(s.hit, i === active && s.hitOn)}>
               {h.label}
             </li>
           ))}
@@ -856,43 +658,27 @@ function AddHome({
   );
 }
 
-// Legibility: readable text is fg or fg2 at t.md or larger; fg3 is kept for rules and quiet marks.
-
-// Legibility: readable text is fg or fg2 at t.md or larger; fg3 is kept for quiet marks.
 const s = stylex.create({
-  // On a phone: the name and the way out on one row, the question under them, nothing off the right edge.
-  // Rows packed to the top on a phone: stretched, the logo's row grew to half the bar and dropped the
-  // theme switch and Search under the logo's line.
-  top: { display: "grid", gridTemplateColumns: { default: `${layout.dossier} minmax(0, 1fr) auto`, [media.phone]: "minmax(0, 1fr) auto" }, alignItems: "stretch",
-    alignContent: { default: null, [media.phone]: "start" }, backgroundColor: color.window },
-  // The logo at layout.logoInset from the window's top and left, as on every page.
+  top: { display: "grid", gridTemplateColumns: { default: `${layout.dossier} minmax(0, 1fr) auto`, [media.phone]: "minmax(0, 1fr) auto" }, alignItems: "stretch", alignContent: { default: null, [media.phone]: "start" }, backgroundColor: color.window },
   brand: { display: "flex", alignItems: "flex-start", gap: "10px", paddingInline: layout.logoInset, paddingTop: layout.logoTop, minHeight: layout.touch, fontWeight: t.w600, fontSize: t.lg, color: color.fg, textDecoration: "none" },
   cmd: { display: "grid", alignContent: "center", gap: "4px", paddingInline: { default: "24px", [media.phone]: "16px" }, paddingBlockEnd: { default: 0, [media.phone]: "10px" }, minWidth: 0, gridColumn: { default: null, [media.phone]: "1 / -1" }, gridRow: { default: null, [media.phone]: 2 } },
-  // On a phone the title wraps: "Compare Empire State Building and Stuyvesant…" hid the second home's name.
   q: { margin: 0, fontSize: t.lg, fontWeight: t.w500, whiteSpace: { default: "nowrap", [media.phone]: "normal" }, overflow: "hidden", textOverflow: "ellipsis" },
-  // On a phone the lens line wraps instead of being cut mid-word at the edge (QA re-test 57).
   chips: { display: "flex", flexWrap: { default: "nowrap", [media.phone]: "wrap" }, gap: { default: "10px", [media.phone]: "2px 10px" }, fontSize: t.sm, color: color.fg3, whiteSpace: "nowrap", overflow: "hidden" },
   chipB: { fontWeight: t.w400, color: color.fg2 },
   slash: { fontStyle: "normal", color: color.rule2, display: { default: null, [media.phone]: "none" } },
   topNav: { display: "flex", alignItems: "center", gap: "16px", marginInline: { default: "20px", [media.phone]: "16px" } },
-  topLink: { alignSelf: "center", display: "inline-flex", alignItems: "center", minHeight: "32px", paddingInline: "12px", borderRadius: shape.round, cornerShape: "round", color: color.fg, textDecoration: "none", fontSize: t.md,
-    borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2, backgroundColor: { default: color.well, ":hover": color.raise }, boxShadow: depth.lift },
-
+  topLink: { alignSelf: "center", display: "inline-flex", alignItems: "center", minHeight: "32px", paddingInline: "12px", borderRadius: shape.round, cornerShape: "round", color: color.fg, textDecoration: "none", fontSize: t.md, borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2, backgroundColor: { default: color.well, ":hover": color.raise }, boxShadow: depth.lift },
   addPanel: { padding: "22px", display: "grid", gap: "14px" },
   tabs: { display: "flex", gap: "2px", padding: "8px 12px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, overflowX: "auto", scrollbarWidth: "none" },
-  tab: { display: "flex", alignItems: "center", gap: "8px", paddingBlock: "5px", paddingInline: "11px", borderWidth: 0, borderRadius: shape.round, cornerShape: "round", backgroundColor: { default: "transparent", ":hover": color.raise },
-    color: color.fg2, fontFamily: t.family, fontSize: t.sm, whiteSpace: "nowrap", cursor: "pointer", ":hover": { color: color.fg }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  // The chosen tab's fill is SlideGroup's mark, which travels between the tabs.
+  tab: { display: "flex", alignItems: "center", gap: "8px", paddingBlock: "5px", paddingInline: "11px", borderWidth: 0, borderRadius: shape.round, cornerShape: "round", backgroundColor: { default: "transparent", ":hover": color.raise }, color: color.fg2, fontFamily: t.family, fontSize: t.sm, whiteSpace: "nowrap", cursor: "pointer", ":hover": { color: color.fg }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   tabOn: { color: color.fg, backgroundColor: { default: "transparent", ":hover": "transparent" } },
-
   dos: { display: "flex", flexDirection: "column" },
   hd: { padding: "20px 22px 18px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   hdRow: { display: "flex", justifyContent: "space-between", alignItems: "center" },
   hdKind: { display: "flex", alignItems: "center", gap: "10px", fontSize: t.sm, color: color.fg2 },
   rowScope: { display: "block", fontSize: t.sm, color: color.fg3 },
   remove: { fontSize: t.sm, color: color.fg2, textDecoration: "none", ":hover": { color: color.fg }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  title: { display: "block", marginTop: "12px", fontSize: t.xl, fontWeight: t.w600, letterSpacing: t.trackTitle, lineHeight: t.lhTight, color: color.fg, textDecoration: "none",
-    ":hover": { textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "4px" } },
+  title: { display: "block", marginTop: "12px", fontSize: t.xl, fontWeight: t.w600, letterSpacing: t.trackTitle, lineHeight: t.lhTight, color: color.fg, textDecoration: "none", ":hover": { textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "4px" } },
   where: { marginTop: "4px", color: color.fg2 },
   warn: { marginTop: "6px", color: color.danger },
   gone: { display: "grid", gap: "6px", paddingBottom: "14px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
@@ -901,14 +687,11 @@ const s = stylex.create({
   n: { color: color.fg, fontWeight: t.w600, fontVariantNumeric: "tabular-nums" },
   nBad: { color: color.danger },
   soft: { color: color.fg2 },
-
   sec: { padding: "14px 22px 6px" },
   secHead: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px", marginBottom: "2px" },
   h2: { margin: 0, fontSize: t.sm, fontWeight: t.w500, color: color.fg2 },
   secUnit: { fontSize: t.sm, color: color.fg3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-  row: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto 64px 10px", alignItems: "center", columnGap: "12px", minHeight: "34px", paddingBlock: "4px",
-    borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, color: color.fg, textDecoration: "none", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
-    backgroundColor: { default: "transparent", ":hover": color.raise }, transitionProperty: "background-color", transitionDuration: motion.fade, transitionTimingFunction: motion.easeOut },
+  row: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto 64px 10px", alignItems: "center", columnGap: "12px", minHeight: "34px", paddingBlock: "4px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, color: color.fg, textDecoration: "none", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, backgroundColor: { default: "transparent", ":hover": color.raise }, transitionProperty: "background-color", transitionDuration: motion.fade, transitionTimingFunction: motion.easeOut },
   rowText: { gridTemplateColumns: "92px minmax(0, 1fr) 10px", alignItems: "start", paddingBlock: "8px", backgroundColor: "transparent" },
   rowLabel: { fontSize: t.md, color: color.fg, minWidth: 0 },
   rowVal: { fontSize: t.md, fontWeight: t.w600, fontVariantNumeric: "tabular-nums", textAlign: "right" },
@@ -922,7 +705,6 @@ const s = stylex.create({
   quiet: { paddingBlock: "10px", color: color.fg2, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   fold: { borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   foldSum: { cursor: "pointer", paddingBlock: "9px", fontSize: t.sm, color: color.fg2, ":hover": { color: color.fg }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-
   facts: { margin: 0, marginTop: "10px", padding: "14px 22px 24px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, display: "grid", gap: "12px" },
   dt: { fontSize: t.sm, color: color.fg3 },
   dd: { margin: 0, marginTop: "2px", fontSize: t.md, color: color.fg },
@@ -933,36 +715,24 @@ const s = stylex.create({
   worth: { padding: "14px 22px 24px", display: "grid", rowGap: "8px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   worthLead: { margin: 0, fontSize: t.md, color: color.fg2, lineHeight: t.lh },
   worthList: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
-  worthItem: { display: "grid", rowGap: "2px", paddingBlock: "8px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, textDecoration: "none", color: color.fg, minHeight: layout.hit,
-    backgroundColor: { default: "transparent", ":hover": color.raise }, transitionProperty: "background-color", transitionDuration: motion.fade, transitionTimingFunction: motion.easeOut,
-    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  worthItem: { display: "grid", rowGap: "2px", paddingBlock: "8px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, textDecoration: "none", color: color.fg, minHeight: layout.hit, backgroundColor: { default: "transparent", ":hover": color.raise }, transitionProperty: "background-color", transitionDuration: motion.fade, transitionTimingFunction: motion.easeOut, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   worthScope: { display: "block", fontSize: t.sm, color: color.fg3, marginBottom: "2px" },
   vCaveat: { margin: 0, marginTop: "8px", paddingTop: "8px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, fontSize: t.md, lineHeight: t.lh, color: color.fg2, textWrap: "pretty" },
   worthText: { fontSize: t.md, lineHeight: t.lh, textWrap: "pretty" },
   worthFacts: { margin: 0, fontSize: t.sm, color: color.fg3, lineHeight: t.lh, fontVariantNumeric: "tabular-nums" },
-
-  letter: { display: "inline-grid", placeItems: "center", minWidth: "20px", height: "20px", paddingInline: "3px", boxSizing: "border-box", fontSize: t.sm,
-    fontWeight: t.w600, lineHeight: 1, color: color.panel, backgroundColor: color.fg, verticalAlign: "-3px", flexShrink: 0 },
+  letter: { display: "inline-grid", placeItems: "center", minWidth: "20px", height: "20px", paddingInline: "3px", boxSizing: "border-box", fontSize: t.sm, fontWeight: t.w600, lineHeight: 1, color: color.panel, backgroundColor: color.fg, verticalAlign: "-3px", flexShrink: 0 },
   letterGhost: { color: color.fg, backgroundColor: "transparent", borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2 },
-
   stage: { position: "relative", overflow: "hidden", containerType: "size", flexGrow: 1, flexShrink: 0, minHeight: { default: "240px", [media.narrow]: "320px", [media.phone]: "280px" } },
-  // No homes picked yet, so no map: on a phone the address box comes first instead of an empty dark box.
   stageEmpty: { minHeight: { default: "240px", [media.narrow]: "320px", [media.phone]: 0 }, flexGrow: { default: 1, [media.phone]: 0 } },
-  mapFit: { position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)",
-    width: "max(100cqw, calc(100cqh * var(--mw) / var(--mh)))", height: "max(100cqh, calc(100cqw * var(--mh) / var(--mw)))" },
+  mapFit: { position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", width: "max(100cqw, calc(100cqh * var(--mw) / var(--mh)))", height: "max(100cqh, calc(100cqw * var(--mh) / var(--mw)))" },
   mapSvg: { position: "absolute", inset: 0, display: "block", width: "100%", height: "100%" },
   noMap: { position: "absolute", inset: 0, display: "grid", placeItems: "center", color: color.fg3 },
-  pin: { position: "absolute", transform: "translate(-50%, -50%)", display: "grid", justifyItems: "center", gap: "6px", textDecoration: "none", color: color.fg,
-    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  pinDot: { display: "grid", placeItems: "center", width: "28px", height: "28px", borderRadius: "999px", cornerShape: "round", backgroundColor: color.fg, color: color.panel, fontWeight: t.w600, fontSize: t.md,
-    boxShadow: `0 0 0 4px ${color.void}` },
+  pin: { position: "absolute", transform: "translate(-50%, -50%)", display: "grid", justifyItems: "center", gap: "6px", textDecoration: "none", color: color.fg, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  pinDot: { display: "grid", placeItems: "center", width: "28px", height: "28px", borderRadius: "999px", cornerShape: "round", backgroundColor: color.fg, color: color.panel, fontWeight: t.w600, fontSize: t.md, boxShadow: `0 0 0 4px ${color.void}` },
   pinGhost: { opacity: { default: 0.75, ":hover": 1 } },
   pinDotGhost: { width: "22px", height: "22px", fontSize: t.sm, backgroundColor: color.void, color: color.fg, borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.fg2 },
   pinLabel: { position: "absolute", top: "34px", whiteSpace: "nowrap", fontSize: t.sm, fontWeight: t.w500, color: color.fg, backgroundColor: color.instrument, paddingInline: "6px", paddingBlock: "2px" },
-  // A column, not a grid of fixed rows: the bar and the verdict are absent on some pages (one home, or an
-  // answer led by its flood maps), and a fixed "auto auto 1fr" then put the map in an auto row, a third of the pane.
-  fkey: { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: "16px", rowGap: "6px", fontSize: t.sm, color: color.fg2, backgroundColor: color.panel,
-    paddingInline: { default: "20px", [media.phone]: "16px" }, paddingBlock: "8px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
+  fkey: { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: "16px", rowGap: "6px", fontSize: t.sm, color: color.fg2, backgroundColor: color.panel, paddingInline: { default: "20px", [media.phone]: "16px" }, paddingBlock: "8px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   fkeyItem: { display: "inline-flex", alignItems: "center", gap: "8px" },
   fkeySw: { display: "inline-block", width: "14px", height: "14px", flexShrink: 0 },
   fkeySrc: { color: color.fg3, marginInlineStart: "auto" },
@@ -971,38 +741,27 @@ const s = stylex.create({
   bar: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px", padding: { default: "10px 20px", [media.phone]: "10px 16px" }, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, backgroundColor: color.panel },
   barT: { fontSize: t.sm, color: color.fg3, marginInlineEnd: "2px" },
   chip: { display: "inline-flex", alignItems: "center", gap: "6px", minHeight: "32px", paddingInlineStart: "6px", borderRadius: shape.round, cornerShape: "round", borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2, backgroundColor: color.well, overflow: "hidden", maxWidth: "100%", minWidth: 0 },
-  chipA: { fontSize: t.sm, color: color.fg, textDecoration: "none", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0,
-    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  chipX: { display: "grid", placeItems: "center", alignSelf: "stretch", minWidth: "32px", fontSize: t.lg, lineHeight: 1, color: color.fg2, textDecoration: "none", borderInlineStartWidth: "1px", borderInlineStartStyle: "solid", borderInlineStartColor: color.rule2,
-    backgroundColor: { default: "transparent", ":hover": color.instrument }, ":hover": { color: color.fg }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  addBtn: { appearance: "none", font: "inherit", fontSize: t.sm, fontWeight: t.w500, color: color.fg, cursor: "pointer", minHeight: "32px", paddingInline: "12px",
-    borderRadius: shape.round, cornerShape: "round", borderWidth: "1px", borderStyle: "dashed", borderColor: color.edge2, backgroundColor: { default: "transparent", ":hover": color.raise }, outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
+  chipA: { fontSize: t.sm, color: color.fg, textDecoration: "none", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  chipX: { display: "grid", placeItems: "center", alignSelf: "stretch", minWidth: "32px", fontSize: t.lg, lineHeight: 1, color: color.fg2, textDecoration: "none", borderInlineStartWidth: "1px", borderInlineStartStyle: "solid", borderInlineStartColor: color.rule2, backgroundColor: { default: "transparent", ":hover": color.instrument }, ":hover": { color: color.fg }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  addBtn: { appearance: "none", font: "inherit", fontSize: t.sm, fontWeight: t.w500, color: color.fg, cursor: "pointer", minHeight: "32px", paddingInline: "12px", borderRadius: shape.round, cornerShape: "round", borderWidth: "1px", borderStyle: "dashed", borderColor: color.edge2, backgroundColor: { default: "transparent", ":hover": color.raise }, outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
   barAdd: { flexBasis: "100%", maxWidth: "28rem" },
-  shareBtn: { appearance: "none", font: "inherit", fontSize: t.sm, fontWeight: t.w500, color: color.fg, cursor: "pointer", minHeight: "32px", paddingInline: "12px", marginInlineStart: "auto",
-    borderRadius: shape.round, cornerShape: "round", borderWidth: 1, borderStyle: "solid", borderColor: color.edge2, backgroundColor: { default: color.well, ":hover": color.raise }, boxShadow: depth.lift, outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
+  shareBtn: { appearance: "none", font: "inherit", fontSize: t.sm, fontWeight: t.w500, color: color.fg, cursor: "pointer", minHeight: "32px", paddingInline: "12px", marginInlineStart: "auto", borderRadius: shape.round, cornerShape: "round", borderWidth: 1, borderStyle: "solid", borderColor: color.edge2, backgroundColor: { default: color.well, ":hover": color.raise }, boxShadow: depth.lift, outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
   all: { paddingBottom: "10px", marginBottom: "10px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule2 },
   vkPair: { marginTop: "2px" },
-  // With three or more homes the pair under the ranking reads smaller, so the card leaves the pins in view.
   vpPair: { fontSize: t.md, marginBottom: "10px" },
   pairs: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexWrap: "wrap", gap: "6px" },
-  pairB: { appearance: "none", font: "inherit", fontSize: t.sm, color: color.fg2, cursor: "pointer", borderRadius: shape.round, cornerShape: "round", borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2,
-    backgroundColor: { default: "transparent", ":hover": color.raise }, paddingBlock: "3px", paddingInline: "8px", display: "inline-flex", alignItems: "center", gap: "4px",
-    outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
+  pairB: { appearance: "none", font: "inherit", fontSize: t.sm, color: color.fg2, cursor: "pointer", borderRadius: shape.round, cornerShape: "round", borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2, backgroundColor: { default: "transparent", ":hover": color.raise }, paddingBlock: "3px", paddingInline: "8px", display: "inline-flex", alignItems: "center", gap: "4px", outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
   pairOn: { boxShadow: depth.lift, backgroundColor: color.select, color: color.fg, borderColor: color.edge2 },
   pairS: { fontSize: t.sm, color: color.fg2, paddingBlock: "3px", paddingInline: "8px", display: "inline-flex", alignItems: "center", gap: "4px" },
   vk: { display: "flex", justifyContent: "space-between", gap: "12px", fontSize: t.sm, color: color.fg3 },
   vp: { margin: 0, marginTop: "8px", marginBottom: "14px", fontSize: t.lg, lineHeight: t.lhLede, color: color.fg, textWrap: "pretty" },
   vb: { fontWeight: t.w600, color: color.fg },
-  // Three to a row on a phone: six sections in one row ran "2 of 2" into "Even" (Nov 30).
-  tally: { display: "grid", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule2, paddingTop: "10px", columnGap: "12px", rowGap: "10px",
-    gridTemplateColumns: { default: "repeat(var(--n), minmax(0, 1fr))", [media.phone]: "repeat(3, minmax(0, 1fr))" } },
+  tally: { display: "grid", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule2, paddingTop: "10px", columnGap: "12px", rowGap: "10px", gridTemplateColumns: { default: "repeat(var(--n), minmax(0, 1fr))", [media.phone]: "repeat(3, minmax(0, 1fr))" } },
   tallyCell: { display: "grid", gap: "4px", minWidth: 0 },
   tallyT: { fontSize: t.sm, color: color.fg3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
   tallyB: { fontSize: t.md, fontWeight: t.w500, color: color.fg, display: "flex", alignItems: "center", gap: "6px", whiteSpace: "nowrap" },
   noHomes: { margin: 0, marginTop: "8px", fontSize: t.sm, color: color.fg2, lineHeight: t.lh, textWrap: "pretty" },
-  scale: { display: "flex", alignItems: "center", gap: "14px", fontSize: t.sm, color: color.fg2, paddingInline: { default: "20px", [media.phone]: "16px" }, paddingBlock: "6px",
-    borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, backgroundColor: color.panel },
-
+  scale: { display: "flex", alignItems: "center", gap: "14px", fontSize: t.sm, color: color.fg2, paddingInline: { default: "20px", [media.phone]: "16px" }, paddingBlock: "6px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, backgroundColor: color.panel },
   strip: { borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, backgroundColor: color.panel, paddingBlock: "10px 8px" },
   stripHead: { display: "flex", justifyContent: "space-between", gap: "16px", paddingInline: "20px", paddingBottom: "6px", fontSize: t.sm, color: color.fg2 },
   lane: { display: "grid", gridTemplateColumns: "180px minmax(0, 1fr) 64px", alignItems: "center", columnGap: "12px", paddingInline: "20px", minHeight: "24px", textDecoration: "none", color: color.fg },
@@ -1013,17 +772,12 @@ const s = stylex.create({
   laneSum: { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "6px", fontSize: t.sm, fontWeight: t.w600, fontVariantNumeric: "tabular-nums" },
   laneMonths: { height: "18px" },
   mo: { fontSize: t.xs, color: color.fg3, textAlign: "center" },
-
-  dim: { color: color.fg2 },
   add: { position: "relative", display: "grid", gap: "8px", alignContent: "start" },
   addCompact: { gap: "6px" },
-  // A grid child stretches across the column; the letter is a badge, as wide as its letter.
   letterStart: { justifySelf: "start" },
   addLabel: { fontSize: t.md, color: color.fg2 },
-  input: { width: "100%", boxSizing: "border-box", height: layout.row, paddingInline: "12px", backgroundColor: color.well, color: color.fg, fontSize: t.lg,
-    fontFamily: t.family, borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  hits: { position: "absolute", top: "100%", left: 0, right: 0, zIndex: 4, listStyle: "none", margin: 0, marginTop: "4px", padding: "4px 0",
-    backgroundColor: color.raise, borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2 },
+  input: { width: "100%", boxSizing: "border-box", height: layout.row, paddingInline: "12px", backgroundColor: color.well, color: color.fg, fontSize: t.lg, fontFamily: t.family, borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  hits: { position: "absolute", top: "100%", left: 0, right: 0, zIndex: 4, listStyle: "none", margin: 0, marginTop: "4px", padding: "4px 0", backgroundColor: color.raise, borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2 },
   hit: { paddingBlock: "8px", paddingInline: "12px", cursor: "pointer", color: color.fg2, fontSize: t.md, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
   hitOn: { backgroundColor: color.rule, color: color.fg },
 });

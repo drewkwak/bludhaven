@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { addEM, closure, countryKey, linesOf, parseApi, pathOf, rollUp, type Read } from "../src/sets/birthplace.table";
+import { addEM, closure, countryKey, linesOf, parseApi, pathOf, rollUp, type Read } from "../src/sets/birthplace";
 
 // A cut of B05006's labels as the Data API spells them since 2019 ("Total:" with colons), and the
 // older spelling without, for one region each.

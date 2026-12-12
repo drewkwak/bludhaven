@@ -8,7 +8,7 @@ import { resolve } from "node:path";
 import { decodeDataset, decodeRoot } from "@bludhaven/schema";
 import { config } from "../config";
 import { log } from "../log";
-import { openStore, publishDataset, PUB } from "../publish/publish";
+import { openStore, publishSet, PUB, readPubJson } from "../publish/publish";
 import type { Store } from "../publish/store";
 
 const WEB = resolve(config.root, "apps/web");
@@ -43,7 +43,7 @@ export async function placeCode(store: Store) {
 
 export async function buildPlaceViews() {
   const store = openStore();
-  const json = async (p: string) => JSON.parse(new TextDecoder().decode(await store.get(PUB + p)));
+  const json = (p: string) => readPubJson(store, p);
   const root = decodeRoot(await json("manifest.json"));
   if (!root.datasets.geo) throw new Error("placeviews: geo is not published");
   const geo = decodeDataset(await json(root.datasets.geo.manifest));
@@ -91,17 +91,11 @@ export async function buildPlaceViews() {
   log(
     `placeviews: ${total} views, ${Math.round(bytes / 1024)} KB, in ${Math.round((performance.now() - t0) / 1000)} s (code ${code})`,
   );
-  await publishDataset(store, {
+  await publishSet(store, {
     dataset: "placeviews",
-    refreshed_at: new Date().toISOString(),
-    source_updated_at: {},
-    watermark: null,
     inputs: Object.fromEntries(Object.entries(inputs).filter((e): e is [string, string] => e[1] != null)),
-    years: {},
-    breaks: {},
-    cubes: {},
     profiles: dir + "/",
     headline: { code, inputs, counts },
     changes: { kind: "publish", summary: `Place pages: ${total} precomputed` },
-  } as never);
+  });
 }

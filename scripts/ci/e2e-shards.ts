@@ -5,9 +5,11 @@
 // the seconds each test took in apps/web/e2e/durations.json. A test missing from that file counts
 // as the median.
 //
-//   bun scripts/ci/e2e-shards.ts <shard> <of>      print the shard's tests, one per line (--test-list)
+//   bun scripts/ci/e2e-shards.ts <shard> <of>            print the shard's tests, one per line (--test-list)
+//   bun scripts/ci/e2e-shards.ts --all <of> <outDir>     write shard-1.txt .. shard-<of>.txt in one pass
 //   bun scripts/ci/e2e-shards.ts --record <report.json>  rewrite durations.json from a JSON report
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
 const DURATIONS = "apps/web/e2e/durations.json";
 
@@ -59,8 +61,27 @@ export function split(ids: string[], seconds: Record<string, number>, of: number
   return shards.map((s) => s.ids);
 }
 
+function listAndLoad(): { ids: string[]; seconds: Record<string, number> } {
+  const list = Bun.spawnSync(["./node_modules/.bin/playwright", "test", "-c", "apps/web", "--list", "--reporter=json"], {
+    stderr: "inherit",
+  });
+  if (list.exitCode !== 0) throw new Error("playwright --list failed");
+  const ids = tests(list.stdout.toString()).map((t) => t.id);
+  let seconds: Record<string, number> = {};
+  try {
+    const saved: unknown = JSON.parse(readFileSync(DURATIONS, "utf8"));
+    if (typeof saved === "object" && saved !== null)
+      seconds = Object.fromEntries(
+        Object.entries(saved).filter((e): e is [string, number] => typeof e[1] === "number"),
+      );
+  } catch {
+    console.error(`no ${DURATIONS}; every test counts the same`);
+  }
+  return { ids, seconds };
+}
+
 if (import.meta.main) {
-  const [a = "", b = ""] = process.argv.slice(2);
+  const [a = "", b = "", c = ""] = process.argv.slice(2);
   if (a === "--record") {
     const ms = tests(readFileSync(b, "utf8"));
     const out: Record<string, number> = {};
@@ -68,25 +89,25 @@ if (import.meta.main) {
       if (t.ms !== undefined) out[t.id] = Math.round(t.ms / 100) / 10;
     writeFileSync(DURATIONS, `${JSON.stringify(out, null, 2)}\n`);
     console.error(`${Object.keys(out).length} tests recorded in ${DURATIONS}`);
+  } else if (a === "--all") {
+    const of = Number(b);
+    if (!(of >= 1) || !c) throw new Error("usage: e2e-shards.ts --all <of> <outDir>");
+    const { ids, seconds } = listAndLoad();
+    const shards = split(ids, seconds, of);
+    mkdirSync(c, { recursive: true });
+    for (let i = 0; i < shards.length; i++) {
+      const mine = shards[i] ?? [];
+      const sum = mine.reduce((s, id) => s + (seconds[id] ?? 0), 0);
+      writeFileSync(join(c, `shard-${i + 1}.txt`), `${mine.join("\n")}\n`);
+      console.error(
+        `shard ${i + 1}/${of}: ${mine.length} of ${ids.length} tests, about ${Math.round(sum)} s by durations.json`,
+      );
+    }
   } else {
     const shard = Number(a),
       of = Number(b);
     if (!(shard >= 1 && shard <= of)) throw new Error("usage: e2e-shards.ts <shard> <of>");
-    const list = Bun.spawnSync(["bunx", "playwright", "test", "-c", "apps/web", "--list", "--reporter=json"], {
-      stderr: "inherit",
-    });
-    if (list.exitCode !== 0) throw new Error("playwright --list failed");
-    const ids = tests(list.stdout.toString()).map((t) => t.id);
-    let seconds: Record<string, number> = {};
-    try {
-      const saved: unknown = JSON.parse(readFileSync(DURATIONS, "utf8"));
-      if (typeof saved === "object" && saved !== null)
-        seconds = Object.fromEntries(
-          Object.entries(saved).filter((e): e is [string, number] => typeof e[1] === "number"),
-        );
-    } catch {
-      console.error(`no ${DURATIONS}; every test counts the same`);
-    }
+    const { ids, seconds } = listAndLoad();
     const mine = split(ids, seconds, of)[shard - 1] ?? [];
     const sum = mine.reduce((s, id) => s + (seconds[id] ?? 0), 0);
     console.error(

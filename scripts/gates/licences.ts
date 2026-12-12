@@ -50,10 +50,15 @@ async function licenceOf(id: string): Promise<string | undefined> {
   const name = id.slice(0, id.lastIndexOf("@"));
   const f = Bun.file(`node_modules/.bun/${id.replace("/", "+")}/node_modules/${name}/package.json`);
   if (!(await f.exists())) return undefined;
-  const p = JSON.parse(await f.text());
-  if (typeof p.license === "string") return p.license;
-  if (p.license?.type) return p.license.type;
-  if (Array.isArray(p.licenses)) return p.licenses.map((l: { type: string }) => l.type).join(" OR ");
+  const raw: unknown = JSON.parse(await f.text());
+  if (typeof raw !== "object" || raw === null) return "UNKNOWN";
+  if ("license" in raw) {
+    if (typeof raw.license === "string") return raw.license;
+    if (typeof raw.license === "object" && raw.license !== null && "type" in raw.license && typeof raw.license.type === "string")
+      return raw.license.type;
+  }
+  if ("licenses" in raw && Array.isArray(raw.licenses))
+    return raw.licenses.map((l) => (typeof l === "object" && l !== null && "type" in l ? String(l.type) : "")).join(" OR ");
   return "UNKNOWN";
 }
 

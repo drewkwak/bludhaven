@@ -8,26 +8,21 @@
 // @bludhaven/schema/footprints, so a page reads at most four tiles to see everything within 500 m.
 // A building lands in the tile holding its outline's first vertex.
 import { FOOT_CELL_M } from "./footprints";
+import { makeGrid } from "./spatial";
 
 /** A tile's side, in footprint cells (8 × 250 m = 2 km). */
 export const PLAN_TILE_CELLS = 8;
 export const PLAN_TILE_M = PLAN_TILE_CELLS * FOOT_CELL_M;
 
+const PLAN_GRID = makeGrid({ size: [PLAN_TILE_M, PLAN_TILE_M] });
+
 /** The tile holding a point of the footprint frame (metres). */
-export const planTileOf = (x: number, y: number): [number, number] => [
-  Math.floor(x / PLAN_TILE_M),
-  Math.floor(y / PLAN_TILE_M),
-];
-export const planTileKey = (tx: number, ty: number) => `${tx}_${ty}`;
+export const planTileOf = PLAN_GRID.cellOf;
+export const planTileKey = PLAN_GRID.key;
 
 /** Every tile within `r` metres of a point (at most four for r ≤ half a tile). */
-export function planTilesNear(x: number, y: number, r: number): [number, number][] {
-  const [a, b] = planTileOf(x - r, y - r);
-  const [c, d] = planTileOf(x + r, y + r);
-  const out: [number, number][] = [];
-  for (let tx = a; tx <= c; tx++) for (let ty = b; ty <= d; ty++) out.push([tx, ty]);
-  return out;
-}
+export const planTilesNear = (x: number, y: number, r: number): [number, number][] =>
+  PLAN_GRID.cellsIn(x - r, y - r, x + r, y + r);
 
 /** Where a job stands: plans approved with no building permit yet, or permitted for the whole building. */
 export type PlanStatus = "approved" | "permitted";

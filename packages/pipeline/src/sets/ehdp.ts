@@ -7,10 +7,9 @@
 // PUMA, borough, city); the index carries the lookups that bring them to our places: NTA -> community
 // district, ZIP -> UHF42, 2020 PUMA -> community district.
 import { mkdir } from "node:fs/promises";
-import { createHash } from "node:crypto";
 import { config, paths } from "../config";
 import { log } from "../log";
-import { openStore, publishDataset, PUB, hash8 } from "../publish/publish";
+import { hash8, openStore, publishSet, PUB, readPubJson } from "../publish/publish";
 import { cdOfNta } from "./environment";
 
 interface Measure { MeasureID: number; MeasureName: string; MeasurementType: string; how_calculated?: string; Sources?: string; DisplayType?: string; AvailableGeoTypes?: string[] }
@@ -78,7 +77,7 @@ export async function buildEhdp() {
   const periodOrder = new Map(periods.map((p, i) => [p.TimePeriodID, i]));
   const periodLabel = new Map(periods.map((p) => [p.TimePeriodID, p.TimePeriod]));
   const store = openStore();
-  const base = `ehdp/${hash8(createHash("sha256").update(metaBytes).digest("hex") + stamp)}/`;
+  const base = `ehdp/${hash8(hash8(metaBytes) + stamp)}/`;
   const list: unknown[] = [];
   let files = 0;
   for (const ind of indicators) {
@@ -122,19 +121,14 @@ export async function buildEhdp() {
   };
   await store.put(`${PUB}${base}index.json`, JSON.stringify(index), "application/json");
 
-  const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json")))) as { datasets: Record<string, unknown> };
-  const v = await publishDataset(store, {
+  const root = await readPubJson<{ datasets: Record<string, unknown> }>(store, "manifest.json");
+  const v = await publishSet(store, {
     dataset: "ehdp",
-    refreshed_at: new Date().toISOString(),
     source_updated_at: { ehdp: stamp },
-    watermark: null,
     inputs: { ehdp: dir.replace(paths.raw(), "raw") },
-    years: {},
-    breaks: {},
-    cubes: {},
     files: { index: `${base}index.json`, ind: `${base}ind/` },
     headline: { indicators: files, measures: list.reduce((a: number, i) => a + (i as { measures: unknown[] }).measures.length, 0) },
-    changes: { kind: "publish", summary: root.datasets.ehdp ? "Environment and Health Data Portal refreshed" : `${files} health and environment indicators from the Health Department` },
+    changes: { kind: "publish", summary: root?.datasets.ehdp ? "Environment and Health Data Portal refreshed" : `${files} health and environment indicators from the Health Department` },
   });
   log(`ehdp: ${files} indicators; ${v}`);
 }

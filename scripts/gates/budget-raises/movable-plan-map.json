@@ -1,4 +1,0 @@
-{
-  "reason": "The building page's street map moves and zooms; /o shares the dossier chunk and sat on its limit.",
-  "routes": { "/o/$id": { "js": 1 } }
-}

@@ -11,24 +11,10 @@ import { catName } from "./catNames";
 import { getLocale } from "./i18n";
 
 export { countWords };
-import { median, metricOf, quantile } from "./stats";
+import { median, metricOf, quantile, tractsIn } from "./stats";
 import type { Frame, Resolved } from "./view";
 
-/**
- * figure: one key number set against the city (and the borough, for a neighborhood).
- * podium: the leaders of a superlative question, linked to the outlined tracts on the map.
- * delta: a change over time, then against now, for the place and the city.
- * split: two groups of tracts side by side (near and away from NYCHA, inside and outside).
- * trend: a dataset's count year by year for the place, the city's shape beside it, and a lasting
- *   change in level marked only when it is larger than the year-to-year noise.
- * scatter: two measures area by area ("evictions vs rent change"), placed by rank, with the rank
- *   correlation in words.
- * compare: two to four places side by side, with the gap between the highest and lowest and
- *   whether it is larger than the margin of error (rent) or counting noise (counts).
- * closest: no view; the nearest data we have, as views that open at once.
- */
-export const LAYOUTS = ["figure", "podium", "delta", "trend", "compare", "split", "scatter", "closest"] as const;
-export type Layout = (typeof LAYOUTS)[number];
+export type Layout = "figure" | "podium" | "delta" | "trend" | "compare" | "split" | "scatter" | "closest";
 
 export function layoutOf(a: Pick<AskAnswer, "search" | "refusal">): Layout {
   if (a.refusal || !Object.keys(a.search).length) return "closest";
@@ -43,7 +29,7 @@ export function layoutOf(a: Pick<AskAnswer, "search" | "refusal">): Layout {
   return "figure";
 }
 
-export interface Ref { label: string; value: number }
+interface Ref { label: string; value: number }
 
 export interface FigureData {
   kind: "figure";
@@ -292,7 +278,10 @@ const words = (label: string) => label.replace(/[._-]+/g, " ");
 
 const unitOf = (s: { kind: "rent" | "count"; label: string }): "usd" | "pct" | "count" => (s.kind === "count" ? "count" : /change/.test(s.label) ? "pct" : "usd");
 
-const BORO_FIPS: Record<string, string> = { Manhattan: "36061", Bronx: "36005", Brooklyn: "36047", Queens: "36081", "Staten Island": "36085" };
+const areaWordOf = (lvl: string, plural = false) =>
+  lvl === "nta" ? (plural ? m.tpl_answer_areas_nta() : m.tpl_answer_area_nta())
+  : lvl === "zip" ? (plural ? m.tpl_answer_areas_zip() : m.tpl_answer_area_zip())
+  : (plural ? m.tpl_answer_areas_tract() : m.tpl_answer_area_tract());
 
 export const areaName = (places: Places | undefined, id: string): { name: string; sub: string } => {
   const t = places?.tract[id];
@@ -313,7 +302,7 @@ function rentValues(r: Resolved, fr: Frame, ids?: Set<string>, clearOnly = false
   return out;
 }
 
-export interface AnswerInput {
+interface AnswerInput {
   search: ViewSearch;
   r: Resolved;
   fr?: Frame;
@@ -360,8 +349,7 @@ const SLOT = { value: "{value}", measure: "{measure}", place: "{place}", period:
 /** "Highest {measure} in {place}: {top}, at {topValue} ({period})." in the page's language. */
 const rankTemplate = (dir: "top" | "bottom") => (dir === "bottom" ? m.tpl_answer_h_lowest(SLOT) : m.tpl_answer_h_highest(SLOT));
 
-/** "{value} {measure} in {place}, {period}." in the page's language; rent leads with its words there. */
-export const valueTemplate = (rent = false) => (rent ? m.tpl_answer_h_value_rent(SLOT) : m.tpl_answer_h_value(SLOT));
+const valueTemplate = (rent = false) => (rent ? m.tpl_answer_h_value_rent(SLOT) : m.tpl_answer_h_value(SLOT));
 
 /** A count's words for a body label: English keeps its published order, other languages their own. */
 const evWords = (ev: EventFrame) =>
@@ -402,8 +390,7 @@ export function bodyData(layout: Layout, a: AnswerInput): BodyData | undefined {
   if (layout === "compare") {
     const cmp = a.compare ?? [];
     if (cmp.length < 2) return undefined;
-    const lvl = ev?.level ?? r.info.level;
-    const areaWord = lvl === "nta" ? m.tpl_answer_areas_nta() : lvl === "zip" ? m.tpl_answer_areas_zip() : m.tpl_answer_areas_tract();
+    const areaWord = areaWordOf(ev?.level ?? r.info.level, true);
     if (ev) {
       const at = new Map(ev.frame.ids.map((id, i) => [id, ev.frame.areas[i]!.value] as const));
       let city = 0;
@@ -446,7 +433,7 @@ export function bodyData(layout: Layout, a: AnswerInput): BodyData | undefined {
       if (inWork(id)) { total += v; areas++; }
     });
     const scoped = !!working;
-    return { kind: "figure", value: total, unit: "count", label: m.tpl_answer_figure_count({ what: evWords(ev), period: ev.period }), refs: scoped ? [{ label: m.tpl_answer_city(), value: city }] : [], share: scoped && city > 0 ? total / city : undefined, areas, areaWord: ev.level === "nta" ? m.tpl_answer_area_nta() : ev.level === "zip" ? m.tpl_answer_area_zip() : m.tpl_answer_area_tract() };
+    return { kind: "figure", value: total, unit: "count", label: m.tpl_answer_figure_count({ what: evWords(ev), period: ev.period }), refs: scoped ? [{ label: m.tpl_answer_city(), value: city }] : [], share: scoped && city > 0 ? total / city : undefined, areas, areaWord: areaWordOf(ev.level) };
   }
   if (!fr) return undefined;
   if (layout === "split") {
@@ -486,15 +473,13 @@ export function bodyData(layout: Layout, a: AnswerInput): BodyData | undefined {
   if (a.borough) { const b = median(rentValues(r, fr, a.borough.ids)); if (b != null) refs.push({ label: a.borough.name, value: b }); }
   if (working) refs.push({ label: m.tpl_answer_city(), value: median(all)! });
   const range = { lo: quantile(all, 0.05)!, hi: quantile(all, 0.95)!, mid: median(all)!, ...(working ? { mine: [quantile(mine, 0.25)!, quantile(mine, 0.75)!] as [number, number] } : {}) };
-  return { kind: "figure", value, unit: r.lens === "change" ? "pct" : "usd", label: r.lens === "change" ? m.tpl_answer_figure_change() : m.tpl_answer_figure_rent(), refs, range, areas: mine.length, areaWord: r.info.level === "nta" ? m.tpl_answer_area_nta() : r.info.level === "zip" ? m.tpl_answer_area_zip() : m.tpl_answer_area_tract() };
+  return { kind: "figure", value, unit: r.lens === "change" ? "pct" : "usd", label: r.lens === "change" ? m.tpl_answer_figure_change() : m.tpl_answer_figure_rent(), refs, range, areas: mine.length, areaWord: areaWordOf(r.info.level) };
 }
 
 /** The borough a neighborhood focus sits in, for the figure's second reference. */
 export function boroughOf(focus: { kind: string; borough: string; boroughId: string } | undefined, places: Places | undefined) {
   if (!focus || focus.kind !== "nta" || !places) return undefined;
-  const ids = new Set<string>();
-  for (const [tid, t] of Object.entries(places.tract)) if (BORO_FIPS[t[2]] === focus.boroughId) ids.add(tid);
-  return { name: focus.borough, ids };
+  return { name: focus.borough, ids: tractsIn({ kind: "borough", id: focus.boroughId }, places) };
 }
 
 export interface NextView { label: string; patch: Partial<ViewSearch> }

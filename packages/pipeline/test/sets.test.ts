@@ -79,7 +79,7 @@ test("the school query asks only for the headline measures", async () => {
 });
 
 test("flood: FEMA codes, tiles and stormwater scenarios", async () => {
-  const { femaCode, femaTiles, femaQuery, scenarioOf } = await import("../src/sets/flood");
+  const { femaCode, femaTiles, femaQuery, scenarioOf } = await import("../src/sets/floodmap");
   expect(femaCode("AE", null)).toBe("AE");
   expect(femaCode("VE", null)).toBe("VE");
   expect(femaCode("X", "0.2 PCT ANNUAL CHANCE FLOOD HAZARD")).toBe("0.2%");

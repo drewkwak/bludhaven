@@ -1,4 +1,0 @@
-{
-  "reason": "#364, place audit fixes: shareText (percentile words without 100%/0%) and the rent band's $0 floor, shared with the building page. / measured 159.1 against 159.",
-  "routes": { "/b/$bbl": { "js": 1, "total": 1 } }
-}
