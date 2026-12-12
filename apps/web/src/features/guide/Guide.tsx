@@ -1,19 +1,18 @@
-// The first-timer guide (ADR 0027): the city view opens on one open box, not on the analyst's
-// workspace. Whatever is typed (an address, a place, a question) runs through the command line
-// exactly as typed (RUN_EVENT), so an address opens its building and a question gets its answer;
-// the guide adds no routing and never rewrites the words. Under it, whole example questions fill
-// the box when picked (nothing is chosen ahead: a picked "kind of question" once wrapped "noise
-// complaints" into "is noise complaints a good building to rent in?"). "Explore the data" opens the
-// full workspace (explore=1).
+// The home page (ADR 0027): one open box first, then the newest stories, what changed in the
+// city's 311 records and what a search finds, on one page that scrolls. The map is one click away
+// (Map in the header, explore=1). Whatever is typed (an address, a place, a question) runs through
+// the command line exactly as typed (RUN_EVENT), so an address opens its building and a question
+// gets its answer; the page adds no routing and never rewrites the words. The examples fill the
+// box when picked, to be edited or sent with the button.
 import { ReadTag } from "../search/SearchAs";
 import { DROP_WELL } from "../search/drop";
 import * as stylex from "@stylexjs/stylex";
 import { Logo } from "../brand/Logo";
 import { ThemeSwitch } from "../shell/ThemeSwitch";
-import { part, useGlide } from "@bludhaven/ui";
-import { useEffect, useId, useRef, useState } from "react";
+import { useGlide } from "@bludhaven/ui";
+import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
-import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
+import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
@@ -21,7 +20,8 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { RUN_EVENT } from "../brief/Brief";
 import { NoteText } from "../search/NoteText";
 import { clearRecent, RECENT_MAX, recentSlotScript, removeRecent, useRecent, useRecentRead } from "../../lib/recent";
-import { ScriptOnce } from "@tanstack/react-router";
+import { ScriptOnce, useRouterState } from "@tanstack/react-router";
+import { deLocalizeHref } from "../../paraglide/runtime.js";
 import { earlyExampleScript } from "../../lib/earlyTyping";
 import { useMoney } from "../money/useMoney";
 import { DONATE_PATH, donateTitle } from "../money/config";
@@ -29,11 +29,20 @@ import { ContactLink, useContact } from "../shell/Contact";
 import { m } from "../../paraglide/messages.js";
 import { exampleLabel, exampleOf, type Goal } from "./goals";
 import { NOTE_EVENT, NOTE_INLINE } from "../../lib/searchNote";
-import { localHref } from "../../lib/i18n";
+import { getLocale, INDEXED, localHref, localPath, NATIVE_NAME } from "../../lib/i18n";
 import { Working } from "../shell/Searching";
 import { useEarlyTyping } from "../../lib/earlyTyping";
 import { warmSearch } from "../../lib/warmSearch";
-import { StoryShelf } from "../stories/Shelf";
+import type { Boot } from "../../lib/boot";
+import { FrontStories } from "../stories/Front";
+import { LookUp } from "./LookUp";
+
+// Below the fold and drawn from files it fetches itself, so its code loads after the page's.
+const Changed = lazy(() => import("./Changed").then((x) => ({ default: x.Changed })));
+
+/** The examples under the box: short ones, so they fit on one line beside "Try". */
+const TRY = ["building", "rent", "safe", "compare"];
+const PHONE_Q = "(max-width: 899.98px)";
 
 function Clock() {
   return (
@@ -44,7 +53,8 @@ function Clock() {
   );
 }
 
-export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
+export function Guide({ boot, onExplore, datasets, updated, goals, busy = false }: {
+  boot: Pick<Boot, "root" | "datasets">;
   onExplore: () => void; datasets: number; updated?: string; goals: Goal[];
   /** A search sent from the box is on its way: the button says so on the keypress itself. */
   busy?: boolean;
@@ -53,15 +63,24 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
   // Enter on an empty box asks for something to type (QA-107).
   const [nudge, setNudge] = useState(false);
   // What the search made of the words ("32321 isn't a New York City ZIP code."), in the flow under
-  // the box so it pushes the button down instead of covering it.
+  // the box so it pushes the page down instead of covering it.
   const [said, setSaid] = useState<string | null>(null);
   useEffect(() => {
     const on = (e: Event) => setSaid((e as CustomEvent<string | null>).detail);
     addEventListener(NOTE_EVENT, on);
     return () => removeEventListener(NOTE_EVENT, on);
   }, []);
+  // A phone's box is too narrow for the long placeholder: a short one shows in full.
+  const [phone, setPhone] = useState(false);
+  useEffect(() => {
+    const q = matchMedia(PHONE_Q);
+    const on = () => setPhone(q.matches);
+    on();
+    q.addEventListener("change", on);
+    return () => q.removeEventListener("change", on);
+  }, []);
   const input = useRef<HTMLInputElement>(null);
-  // Sent before the page's code ran (Enter, or "Get the answer"): asked once the words are back in the box.
+  // Sent before the page's code ran (Enter, or the button): asked once the words are back in the box.
   const earlySend = useRef(false);
   useEarlyTyping(input, (typed) => {
     setText(typed);
@@ -69,10 +88,9 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
     if (input.current?.dataset.go) earlySend.current = true;
   });
   const id = useId();
-  const exGlide = useGlide();
   const reGlide = useGlide("li");
   // An example fills the box, cursor at the end, to be edited or sent with the button: a misplaced
-  // tap never runs a search nobody meant to ask. The chip shows as picked, so the tap reads as done.
+  // tap never runs a search nobody meant to ask.
   const fill = (q: string) => {
     setText(q);
     setNudge(false);
@@ -81,6 +99,12 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
     if (!el) return;
     el.focus();
     requestAnimationFrame(() => el.setSelectionRange(q.length, q.length));
+  };
+  const toBox = () => {
+    const el = input.current;
+    if (!el) return;
+    el.scrollIntoView({ block: "center", behavior: "smooth" });
+    el.focus({ preventScroll: true });
   };
   const recent = useRecent();
   const read = useRecentRead();
@@ -100,240 +124,275 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
     run();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text]);
-  // Donations (ADR 0030): a footer cell beside sources and freshness, once ASK_SUPPORT_URL is set.
+  // Donations (ADR 0030): in the header once ASK_SUPPORT_URL is set.
   const donate = useMoney().donate;
   const contact = useContact();
+  const here = useRouterState({ select: (x) => x.location.pathname });
+  const now = getLocale();
+  const tries = TRY.flatMap((k) => goals.filter((g) => g.id === k));
   return (
     <section aria-label={m.side_guide_label()} {...stylex.props(s.guide)}>
       <header {...stylex.props(s.head)}>
-        <div {...stylex.props(s.brand)}>
-          <Logo /><span {...stylex.props(s.srOnly)}>{m.search_brand_sr()}</span>
-        </div>
-        <div {...stylex.props(s.headActs)}>
-          <ThemeSwitch />
-          <button type="button" onClick={onExplore} {...stylex.props(s.explore)}>
-            {m.side_guide_explore()}
-          </button>
+        <div {...stylex.props(s.headIn)}>
+          <a href={localHref("/")} {...stylex.props(s.brand)}>
+            <Logo /><span {...stylex.props(s.srOnly)}>{m.search_brand_sr()}</span>
+          </a>
+          <nav aria-label={m.front_nav()} {...stylex.props(s.nav)}>
+            <a href={localHref("/stories")} {...stylex.props(s.navA)}>{m.app_ex_page_stories()}</a>
+            <button type="button" onClick={onExplore} {...stylex.props(s.navA, s.navBtn)}>{m.front_nav_map()}</button>
+            <a href={localHref("/benefits")} {...stylex.props(s.navA, s.wide)}>{m.side_guide_benefits_k()}</a>
+            {INDEXED.filter((l) => l !== now).map((l) => (
+              <a key={l} href={localPath(deLocalizeHref(here), l)} hrefLang={l} lang={l} rel="alternate" {...stylex.props(s.navA)}>
+                {NATIVE_NAME[l]}
+              </a>
+            ))}
+            {donate ? (
+              <a href={localHref(DONATE_PATH)} title={donateTitle()} {...stylex.props(s.navA)}>{m.money_donate()}</a>
+            ) : null}
+            <ThemeSwitch />
+          </nav>
         </div>
       </header>
 
-      <div {...stylex.props(s.body)}>
-        {/* The page's one heading: what the site does, in words a search result can show. */}
-        <h1 {...stylex.props(s.lede)}>
-          {m.side_guide_lede()}
-        </h1>
+      <div {...stylex.props(s.wrap, s.body)}>
+        <div {...stylex.props(s.intro)}>
+          <div {...stylex.props(s.ask)}>
+            <p {...stylex.props(s.dateline)}>
+              {m.front_dateline({ n: datasets > 20 ? `${Math.floor(datasets / 10) * 10}+` : String(datasets) })}
+            </p>
+            {/* The page's one heading: what the site does, in words a search result can show. */}
+            <h1 {...stylex.props(s.lede)}>{m.front_h1()}</h1>
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            run();
-          }}
-          {...{ [NOTE_INLINE]: "" }}
-          {...stylex.props(s.form)}
-        >
-          <label htmlFor={id} {...stylex.props(s.label)}>
-            {m.side_guide_input()}
-          </label>
-          <div {...{ [DROP_WELL]: "" }} {...stylex.props(s.fieldRow)}>
-          <input
-            id={id}
-            ref={input}
-            value={text}
-            onChange={(e) => {
-              setText(e.target.value);
-              setNudge(false);
-              setSaid(null);
-              // The command line shows its address suggestions under this box (QA-149).
-              dispatchEvent(new CustomEvent("bh-type", { detail: e.target.value }));
-            }}
-            onFocus={warmSearch}
-            onBlur={() => setTimeout(() => dispatchEvent(new CustomEvent("bh-type", { detail: "" })), 150)}
-            aria-invalid={nudge || undefined}
-            aria-describedby={nudge ? `${id}-nudge` : undefined}
-            placeholder={m.side_guide_placeholder()}
-            autoComplete="off"
-            spellCheck={false}
-            {...stylex.props(s.field)}
-          />
-          <ReadTag text={text} input={input.current} />
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                run();
+              }}
+              {...{ [NOTE_INLINE]: "" }}
+              {...stylex.props(s.form)}
+            >
+              <label htmlFor={id} {...stylex.props(s.srOnly)}>
+                {m.side_guide_input()}
+              </label>
+              <div {...{ [DROP_WELL]: "" }} {...stylex.props(s.fieldRow)}>
+                <input
+                  id={id}
+                  ref={input}
+                  value={text}
+                  onChange={(e) => {
+                    setText(e.target.value);
+                    setNudge(false);
+                    setSaid(null);
+                    // The command line shows its address suggestions under this box (QA-149).
+                    dispatchEvent(new CustomEvent("bh-type", { detail: e.target.value }));
+                  }}
+                  onFocus={warmSearch}
+                  onBlur={() => setTimeout(() => dispatchEvent(new CustomEvent("bh-type", { detail: "" })), 150)}
+                  aria-invalid={nudge || undefined}
+                  aria-describedby={nudge ? `${id}-nudge` : undefined}
+                  placeholder={phone ? m.front_placeholder_short() : m.side_guide_placeholder()}
+                  autoComplete="off"
+                  spellCheck={false}
+                  {...stylex.props(s.field)}
+                />
+                <ReadTag text={text} input={input.current} />
+                <button type="submit" aria-busy={busy || undefined} {...stylex.props(s.go)}>
+                  <span {...stylex.props(s.goText)}>{busy ? m.app_searching() : m.front_go()}</span>
+                  {busy ? <Working /> : (
+                    <svg viewBox="0 0 16 16" aria-hidden="true" {...stylex.props(s.arrow)}>
+                      <path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" />
+                    </svg>
+                  )}
+                </button>
+              </div>
+              {nudge ? (
+                <p id={`${id}-nudge`} role="status" {...stylex.props(s.preview)}>
+                  {m.side_guide_nudge()}
+                </p>
+              ) : said ? (
+                <p role="status" {...stylex.props(s.preview)}>
+                  <NoteText note={said} />
+                </p>
+              ) : null}
+            </form>
+
+            {/* Server only: an example tapped before the page's code has run fills the box all the same,
+                and the box keeps it once the code runs (lib/earlyTyping). */}
+            {import.meta.env.SSR ? <ScriptOnce>{earlyExampleScript(id)}</ScriptOnce> : null}
+            <div role="group" aria-labelledby={`${id}-ex`} {...stylex.props(s.try)}>
+              <span id={`${id}-ex`}>{m.front_try()}</span>
+              {tries.map((x) => {
+                const q = exampleOf(x);
+                const said = exampleLabel(x);
+                return (
+                  <button key={x.id} type="button" data-q={q} onClick={() => fill(q)} aria-label={said} {...stylex.props(s.tryBtn, text === q && s.tryOn)}>
+                    {said}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Hidden while typing: the address choices drop down here (QA-165a). */}
+            {!read ? (
+              // Before hydration this device's searches are unknown to the server: placeholder rows of the
+              // same size, shown and trimmed to the device's count by the inline script before first paint.
+              <div id={`${id}-rg`} aria-hidden="true" {...stylex.props(s.set)} style={{ display: "none" }}>
+                <div {...stylex.props(s.reHead)}>
+                  <p {...stylex.props(s.label)}>{m.side_guide_recent()}</p>
+                  <button type="button" tabIndex={-1} {...stylex.props(s.clear)}>
+                    {m.side_guide_clear()}
+                  </button>
+                </div>
+                <ul {...stylex.props(s.reList)}>
+                  {Array.from({ length: RECENT_MAX }, (_, i) => (
+                    <li key={i} {...stylex.props(s.reRow)}>
+                      <button type="button" tabIndex={-1} {...stylex.props(s.again)}>
+                        <Clock />
+                        <span {...stylex.props(s.reText)}>&nbsp;</span>
+                      </button>
+                      <button type="button" tabIndex={-1} {...stylex.props(s.drop)}>
+                        ×
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                {/* Server only (the script removes itself), so its text stays out of the browser bundle. */}
+                {import.meta.env.SSR ? <ScriptOnce>{recentSlotScript(`${id}-rg`)}</ScriptOnce> : null}
+              </div>
+            ) : recent.length && !text.trim() ? (
+              <div role="group" aria-labelledby={`${id}-re`} {...stylex.props(s.set)}>
+                <div {...stylex.props(s.reHead)}>
+                  <p id={`${id}-re`} {...stylex.props(s.label)}>
+                    {m.side_guide_recent()}
+                  </p>
+                  <button type="button" onClick={clearRecent} {...stylex.props(s.clear)}>
+                    {m.side_guide_clear()}
+                  </button>
+                </div>
+                <ul {...reGlide.on} {...stylex.props(s.reList, reGlide.box)}>
+                  {reGlide.layer}
+                  {recent.map((q) => (
+                    <li key={q} data-glide="" {...stylex.props(s.reRow)}>
+                      <button type="button" onClick={() => dispatchEvent(new CustomEvent(RUN_EVENT, { detail: q }))} title={q} {...stylex.props(s.again)}>
+                        <Clock />
+                        <span {...stylex.props(s.reText)}>{q}</span>
+                      </button>
+                      <button type="button" onClick={() => removeRecent(q)} aria-label={m.side_guide_remove_q({ q })} title={m.side_guide_remove()} {...stylex.props(s.drop)}>
+                        ×
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </div>
-          {nudge ? (
-            <p id={`${id}-nudge`} role="status" {...stylex.props(s.preview)}>
-              {m.side_guide_nudge()}
-            </p>
-          ) : said ? (
-            <p role="status" {...stylex.props(s.preview)}>
-              <NoteText note={said} />
-            </p>
-          ) : null}
-          <button type="submit" aria-busy={busy || undefined} {...stylex.props(s.go)}>
-            {busy ? m.app_searching() : <>{m.side_guide_go()}{" "}
-            <span aria-hidden="true" {...stylex.props(s.key)}>
-              ↵
-            </span></>}
-            {busy ? <Working /> : null}
-          </button>
-        </form>
 
-        {/* Benefits checkup: a door of its own, not an example question, since it is a different job
-            (what help a household can get) and answers stay on the page. */}
-        <a href={localHref("/benefits")} {...stylex.props(s.door)}>
-          <span {...stylex.props(s.doorHead)}>
-            <span {...stylex.props(s.label)}>{m.side_guide_benefits_k()}</span>
+          {/* Benefits checkup: a door of its own, not an example question, since it is a different job
+              (what help a household can get) and answers stay on the page. */}
+          <a href={localHref("/benefits")} {...stylex.props(s.door)}>
+            <span {...stylex.props(s.doorTitle)}>{m.front_benefits_h()}</span>
+            <span {...stylex.props(s.doorSub)}>{m.side_guide_benefits_sub()}</span>
             <span {...stylex.props(s.doorGo)}>
-              {m.side_guide_benefits_go()}
+              {m.front_benefits_go()}
               <span aria-hidden="true">&nbsp;›</span>
             </span>
-          </span>
-          <span {...stylex.props(s.doorTitle)}>{m.side_guide_benefits()}</span>
-          <span {...stylex.props(s.doorSub)}>{m.side_guide_benefits_sub()}</span>
-        </a>
-
-        {/* The newest stories, on a phone (a laptop shows them under the map: Workspace). */}
-        <StoryShelf at="guide" />
-
-        {/* Recent searches and examples scroll in their own box, so the footer (with Donate) always shows. */}
-        <div {...stylex.props(s.lists)}>
-        {/* The examples first, so a first visit sees them on a laptop screen without scrolling. */}
-        {/* Server only: an example tapped before the page's code has run fills the box all the same,
-            and the box keeps it once the code runs (lib/earlyTyping). */}
-        {import.meta.env.SSR ? <ScriptOnce>{earlyExampleScript(id)}</ScriptOnce> : null}
-        <div role="group" aria-labelledby={`${id}-ex`} {...stylex.props(s.set, s.exSet)}>
-          <p id={`${id}-ex`} {...stylex.props(s.label)}>
-            {m.side_guide_examples()}
-          </p>
-          <div {...exGlide.on} {...stylex.props(s.goals, s.goalsScroll, exGlide.box)}>
-            {exGlide.layer}
-            {goals.map((x) => {
-              const q = exampleOf(x);
-              const said = exampleLabel(x);
-              return (
-                <button key={x.id} type="button" data-glide="" data-q={q} onClick={() => fill(q)} aria-label={said} {...stylex.props(s.goal, text === q && s.goalOn)}>
-                  <span {...stylex.props(s.goalName)}>{x.tab}</span>
-                  <span {...stylex.props(s.goalHint)}>{said}</span>
-                </button>
-              );
-            })}
-          </div>
+          </a>
         </div>
-        {/* Hidden while typing: the address choices drop down here (QA-165a). */}
-        {!read ? (
-          // Before hydration this device's searches are unknown to the server: placeholder rows of the
-          // same size, shown and trimmed to the device's count by the inline script before first paint.
-          <div id={`${id}-rg`} aria-hidden="true" {...stylex.props(s.set)} style={{ display: "none" }}>
-            <div {...stylex.props(s.reHead)}>
-              <p {...stylex.props(s.label)}>{m.side_guide_recent()}</p>
-              <button type="button" tabIndex={-1} {...stylex.props(s.clear)}>
-                {m.side_guide_clear()}
-              </button>
-            </div>
-            <ul {...stylex.props(s.reList)}>
-              {Array.from({ length: RECENT_MAX }, (_, i) => (
-                <li key={i} {...stylex.props(s.reRow)}>
-                  <button type="button" tabIndex={-1} {...stylex.props(s.again)}>
-                    <Clock />
-                    <span {...stylex.props(s.reText)}>&nbsp;</span>
-                  </button>
-                  <button type="button" tabIndex={-1} {...stylex.props(s.drop)}>
-                    ×
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {/* Server only (the script removes itself), so its text stays out of the browser bundle. */}
-            {import.meta.env.SSR ? <ScriptOnce>{recentSlotScript(`${id}-rg`)}</ScriptOnce> : null}
-          </div>
-        ) : recent.length && !text.trim() ? (
-          <div role="group" aria-labelledby={`${id}-re`} {...stylex.props(s.set)}>
-            <div {...stylex.props(s.reHead)}>
-              <p id={`${id}-re`} {...stylex.props(s.label)}>
-                {m.side_guide_recent()}
-              </p>
-              <button type="button" onClick={clearRecent} {...stylex.props(s.clear)}>
-                {m.side_guide_clear()}
-              </button>
-            </div>
-            <ul {...reGlide.on} {...stylex.props(s.reList, reGlide.box)}>
-              {reGlide.layer}
-              {recent.map((q) => (
-                <li key={q} data-glide="" {...stylex.props(s.reRow)}>
-                  <button type="button" onClick={() => dispatchEvent(new CustomEvent(RUN_EVENT, { detail: q }))} title={q} {...stylex.props(s.again)}>
-                    <Clock />
-                    <span {...stylex.props(s.reText)}>{q}</span>
-                  </button>
-                  <button type="button" onClick={() => removeRecent(q)} aria-label={m.side_guide_remove_q({ q })} title={m.side_guide_remove()} {...stylex.props(s.drop)}>
-                    ×
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
 
-        </div>
-      </div>
+        <FrontStories />
+        <Suspense fallback={null}>
+          <Changed boot={boot} onMap={onExplore} />
+        </Suspense>
+        <LookUp onSearch={toBox} />
 
-      <dl {...stylex.props(s.meta)}>
-        <div {...stylex.props(s.metaCell)}>
-          <dt {...stylex.props(s.label)}>{m.side_guide_sources()}</dt>
-          <dd {...stylex.props(s.metaV)}>
+        <footer {...stylex.props(s.foot)}>
+          <nav aria-label={m.front_more()} {...stylex.props(s.footNav)}>
+            <a href={localHref("/park")} {...stylex.props(s.footA)}>{m.front_foot_park()}</a>
+            <a href={localHref("/rent-stabilized")} {...stylex.props(s.footA)}>{m.front_foot_stabilized()}</a>
+            <a href={localHref("/priority-streets")} {...stylex.props(s.footA)}>{m.front_foot_streets()}</a>
+            <a href={localHref("/catalog")} {...stylex.props(s.footA)}>{m.front_foot_catalog()}</a>
+            <a href={localHref("/privacy")} {...stylex.props(s.footA)}>{m.front_foot_privacy()}</a>
+            <a href={localHref("/suggest?page=%2F")} {...stylex.props(s.footA)}>{m.front_foot_suggest()}</a>
+            {contact ? <ContactLink title={m.contact_for()} {...stylex.props(s.footA)} /> : null}
+          </nav>
+          <p {...stylex.props(s.footMeta)}>
             {m.side_guide_datasets({ n: datasets > 20 ? `${Math.floor(datasets / 10) * 10}+` : String(datasets) })}
-          </dd>
-        </div>
-        <div {...stylex.props(s.metaCell)}>
-          <dt {...stylex.props(s.label)}>{m.side_guide_updated()}</dt>
-          <dd {...stylex.props(s.metaV)}>{updated ?? m.side_guide_daily()}</dd>
-        </div>
-        {contact ? (
-          <div {...stylex.props(s.metaCell)}>
-            <dt {...stylex.props(s.label)}>{m.contact_label()}</dt>
-            <dd {...stylex.props(s.metaV)}><ContactLink title={m.contact_for()} {...stylex.props(s.metaLink)} /></dd>
-          </div>
-        ) : null}
-        {donate ? (
-          // A button at the far end, so the row reads as two facts and one action.
-          <div {...stylex.props(s.metaCell, s.metaAct)}>
-            <dt {...stylex.props(s.srOnly)}>{m.side_guide_support()}</dt>
-            <dd {...stylex.props(s.metaV)}><a href={localHref(DONATE_PATH)} title={donateTitle()} {...stylex.props(part.btn, part.raised)}>{m.money_donate()}</a></dd>
-          </div>
-        ) : null}
-      </dl>
+            {" · "}
+            {m.side_guide_updated()} {updated ?? m.side_guide_daily()}
+          </p>
+        </footer>
+      </div>
     </section>
   );
 }
 
+/** The page's width: twelve columns, at most 80rem (1280 px) wide. */
+const PAGE = "80rem";
+/** The search box: taller than a row, so it reads as the page's main control. */
+const FIELD = `calc(${layout.touch} + ${space.s2})`;
+
 const s = stylex.create({
   guide: {
     gridArea: "guide",
-    // On the window, beside the map pane (no pane of its own, so the map reads as the stage).
     backgroundColor: color.window,
-    display: "flex",
-    flexDirection: "column",
-    // On a laptop only the lists scroll and the footer stays in view (s.lists); the pane itself scrolls
-    // only on a window too short for the lists' minimum, and on a phone.
+    // The whole page scrolls in the guide's area; the map waits behind it at no height (Workspace).
     overflowY: "auto",
     minHeight: 0,
   },
+  wrap: {
+    width: "100%",
+    maxWidth: PAGE,
+    marginInline: "auto",
+    paddingInline: { default: space.s8, [media.phone]: space.s4 },
+  },
   head: {
+    borderBottomWidth: layout.hairline,
+    borderBottomStyle: "solid",
+    borderBottomColor: color.rule,
+  },
+  // Full width, so the logo sits where every other page has it (layout.logoInset from the window's edge).
+  headIn: {
+    paddingInline: layout.logoInset,
     display: "flex",
     alignItems: "center",
-    justifyContent: "space-between",
-    gap: space.s4,
-    // The guide starts one gutter in from the window, so these put the logo at layout.logoInset from
-    // the window's edges, where every other page has it.
-    minHeight: { default: `calc(${layout.cmd} - 2 * ${shape.gutter})`, [media.phone]: layout.cmd },
-    paddingInline: { default: `calc(${layout.logoInset} - ${shape.gutter})`, [media.phone]: space.s4 },
+    gap: space.s6,
+    minHeight: layout.cmd,
   },
   brand: {
-    margin: 0,
     display: "flex",
     alignItems: "center",
-    gap: "10px",
-    fontSize: t.lg,
-    fontWeight: t.w600,
-    letterSpacing: "-0.01em",
     color: color.fg,
+    borderRadius: shape.radiusSm,
+    outline: { default: null, ":focus-visible": `2px solid ${color.ice}` },
   },
+  nav: {
+    marginInlineStart: "auto",
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    columnGap: { default: space.s6, [media.phone]: space.s4 },
+    rowGap: space.s1,
+  },
+  navA: {
+    font: "inherit",
+    fontSize: t.md,
+    fontWeight: t.w500,
+    color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
+    textDecoration: "none",
+    whiteSpace: "nowrap",
+    // A finger's height on a touch screen, a line's on a laptop.
+    minHeight: { default: layout.touch, [media.hover]: layout.row },
+    display: "inline-flex",
+    alignItems: "center",
+    borderRadius: shape.radiusSm,
+    outline: { default: null, ":focus-visible": `2px solid ${color.ice}` },
+    transitionProperty: "color",
+    transitionDuration: motion.fade,
+  },
+  navBtn: { backgroundColor: "transparent", borderWidth: 0, padding: 0, cursor: "pointer" },
+  // Benefits has its own door under the box on a phone, where the header has no room for it.
+  wide: { display: { default: "inline-flex", [media.phone]: "none" } },
   srOnly: {
     position: "absolute",
     width: "1px",
@@ -345,44 +404,23 @@ const s = stylex.create({
     whiteSpace: "nowrap",
     borderWidth: 0,
   },
-  headActs: { display: "flex", alignItems: "center", gap: space.s2 },
-  // The theme switch beside Explore: the same frame, square, the sun or moon alone.
-  explore: {
-    font: "inherit",
-    fontSize: t.sm,
-    color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
-    backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
-    cursor: "pointer",
-    borderRadius: shape.round, cornerShape: "round", borderWidth: "1px",
-    borderStyle: "solid",
-    borderColor: color.edge2,
-    paddingInline: space.s3,
-    minHeight: "32px",
-    whiteSpace: "nowrap",
-    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
-    transitionProperty: "background-color, color, scale",
-    transitionDuration: motion.press,
-  },
-  // On wider screens the head, the search, recents and the footer stay put and only the
-  // example list scrolls; on a phone the panel scrolls as one page.
-  body: {
-    display: { default: "flex", [media.phone]: "grid" },
+  body: { paddingBottom: space.s8 },
+  intro: {
+    display: { default: "grid", [media.phone]: "flex" },
     flexDirection: "column",
-    // On a laptop the body takes the height between the header and the footer, and its lists scroll
-    // inside it (s.lists), so the footer never draws over the examples (QA-352) and never leaves view.
-    flex: { default: "1 1 auto", [media.phone]: "none" },
-    minHeight: "auto",
-    gap: space.s6,
-    // Lined up with the logo.
-    paddingInline: { default: `calc(${layout.logoInset} - ${shape.gutter})`, [media.phone]: space.s4 },
-    paddingBlock: { default: space.s8, [media.phone]: space.s5 },
+    gridTemplateColumns: "repeat(12, minmax(0, 1fr))",
+    columnGap: space.s8,
+    rowGap: space.s4,
+    paddingBlock: { default: space.s6, [media.phone]: space.s4 },
   },
+  ask: { gridColumn: { default: "1 / 9", [media.narrow]: "1 / 8" }, display: "grid", alignContent: "start", gap: space.s2, minWidth: 0 },
+  dateline: { margin: 0, fontSize: t.sm, color: color.fg3 },
   lede: {
     margin: 0,
-    fontSize: t.xl,
+    marginBottom: space.s1,
+    fontSize: t.lg,
     lineHeight: t.lhTight,
-    fontWeight: t.w500,
-    letterSpacing: t.trackTitle,
+    fontWeight: t.w600,
     color: color.fg,
     textWrap: "balance",
   },
@@ -395,50 +433,127 @@ const s = stylex.create({
     color: color.fg3,
     "::first-letter": { textTransform: "uppercase" },
   },
-  lists: {
+  form: { display: "grid", gap: space.s2 },
+  // The box: the text field, the tag naming what it reads (search/SearchAs) and the button, in one well.
+  fieldRow: {
     display: "flex",
-    flexDirection: "column",
-    gap: space.s6,
-    flex: { default: "1 1 auto", [media.phone]: "none" },
-    // Never squeezed below about two rows, so the box still reads as a list on a short window.
-    minHeight: { default: "128px", [media.phone]: "auto" },
-    // Sized by the pane, not by its rows: with size containment the pane's minimum counts only this
-    // box.s 128 px, so the lists fill what is left and scroll, and only a very short window scrolls the pane.
-    contain: { default: "size", [media.phone]: "none" },
-    overflowY: { default: "auto", [media.phone]: "visible" },
-    overscrollBehavior: "contain",
-    // Room for the rows' highlight, which reaches 8 px past the text on each side.
-    marginInline: "-8px",
-    paddingInline: "8px",
-  },
-  set: { margin: 0, padding: 0, borderWidth: 0, minWidth: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.s2 },
-  exSet: {
-    gridTemplateRows: "auto auto",
-  },
-  goalsScroll: {
-    alignContent: "start",
-  },
-  goals: { display: "grid", gap: "2px", marginInline: "-8px" },
-  goal: {
-    position: "relative",
-    display: "grid",
-    gridTemplateColumns: "auto 1fr",
-    width: "100%",
-    font: "inherit",
-    textAlign: "start",
-    color: "inherit",
-    borderWidth: 0,
-    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
     alignItems: "center",
-    columnGap: space.s3,
-    cursor: "pointer",
-    // A mouse needs less than a finger: the shorter rows let a laptop show every example.
-    minHeight: { default: layout.touch, [media.hover]: layout.row },
-    paddingInline: "8px",
-    borderRadius: shape.radius,
-    // The list's sliding highlight (useGlide) marks the row under the pointer.
-    backgroundColor: "transparent",
+    gap: space.s2,
+    backgroundColor: color.panel,
+    borderWidth: layout.hairline,
+    borderStyle: "solid",
+    borderColor: { default: color.edge2, ":focus-within": color.ice },
+    borderRadius: { default: shape.radiusMd, [media.phone]: shape.radius },
+    paddingInlineStart: space.s4,
+    paddingInlineEnd: { default: space.s2, [media.phone]: space.s1 },
+    minHeight: { default: FIELD, [media.phone]: layout.touch },
   },
+  field: {
+    flex: 1,
+    minWidth: 0,
+    font: "inherit",
+    fontSize: t.touchInput,
+    color: color.fg,
+    backgroundColor: "transparent",
+    borderWidth: 0,
+    padding: 0,
+    minHeight: layout.row,
+    outline: "none",
+    "::placeholder": { color: color.fg3 },
+  },
+  preview: {
+    margin: 0,
+    fontSize: t.sm,
+    color: color.fg2,
+    lineHeight: t.lh,
+    display: "flex",
+    gap: space.s2,
+  },
+  go: {
+    position: "relative",
+    overflow: "hidden",
+    flexShrink: 0,
+    font: "inherit",
+    fontSize: t.md,
+    fontWeight: t.w500,
+    color: color.onSolid,
+    backgroundColor: { default: color.solid, [media.hover]: { default: color.solid, ":hover": color.fg2 } },
+    cursor: "pointer",
+    borderWidth: 0,
+    borderRadius: shape.radius,
+    minHeight: layout.row,
+    minWidth: layout.row,
+    paddingInline: { default: space.s4, [media.phone]: 0 },
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: space.s2,
+    outline: { default: null, ":focus-visible": `2px solid ${color.ice}` },
+    outlineOffset: space.s0,
+    scale: { default: null, ":active": motion.pressScale },
+    transitionProperty: "background-color, scale",
+    transitionDuration: motion.press,
+  },
+  // A phone's button is the arrow alone; its words stay for a screen reader.
+  goText: {
+    position: { default: "static", [media.phone]: "absolute" },
+    width: { default: "auto", [media.phone]: "1px" },
+    height: { default: "auto", [media.phone]: "1px" },
+    overflow: { default: "visible", [media.phone]: "hidden" },
+    clip: { default: "auto", [media.phone]: "rect(0 0 0 0)" },
+    whiteSpace: "nowrap",
+  },
+  arrow: {
+    display: { default: "none", [media.phone]: "block" },
+    width: space.s4,
+    height: space.s4,
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.6,
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+  },
+  try: { display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: space.s4, rowGap: space.s1, fontSize: t.sm, color: color.fg3 },
+  tryBtn: {
+    font: "inherit",
+    color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
+    backgroundColor: "transparent",
+    borderWidth: 0,
+    padding: 0,
+    cursor: "pointer",
+    textAlign: "start",
+    textDecorationLine: "underline",
+    textDecorationColor: color.rule2,
+    textUnderlineOffset: "3px",
+    // Rows of words a finger can still hit on a phone.
+    minHeight: { default: null, [media.noHover]: layout.row },
+    outline: { default: null, ":focus-visible": `2px solid ${color.ice}` },
+  },
+  tryOn: { color: color.fg, textDecorationColor: color.fg3 },
+  door: {
+    gridColumn: { default: "9 / 13", [media.narrow]: "8 / 13" },
+    alignSelf: { default: "center", [media.phone]: "stretch" },
+    display: "grid",
+    gap: space.s1,
+    paddingTop: { default: 0, [media.phone]: space.s3 },
+    borderTopWidth: { default: 0, [media.phone]: layout.hairline },
+    borderTopStyle: "solid",
+    borderTopColor: color.rule,
+    color: color.fg,
+    textDecoration: "none",
+    borderRadius: shape.radiusSm,
+    outline: { default: null, ":focus-visible": `2px solid ${color.ice}` },
+  },
+  doorTitle: { fontSize: t.lg, fontWeight: t.w600, lineHeight: t.lhTight },
+  doorSub: { display: { default: "block", [media.phone]: "none" }, fontSize: t.md, color: color.fg2, lineHeight: t.lh },
+  doorGo: {
+    marginTop: { default: space.s2, [media.phone]: 0 },
+    fontWeight: t.w500,
+    color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.ice } },
+    transitionProperty: "color",
+    transitionDuration: motion.fade,
+  },
+  set: { margin: 0, marginTop: space.s2, padding: 0, borderWidth: 0, minWidth: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.s1 },
   reHead: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.s3 },
   clear: {
     font: "inherit",
@@ -453,10 +568,10 @@ const s = stylex.create({
   reList: {
     listStyle: "none",
     margin: 0,
-    marginInline: "-8px",
+    marginInline: `calc(-1 * ${space.s2})`,
     padding: 0,
     display: "grid",
-    gap: "2px",
+    gap: space.s0,
   },
   reRow: {
     display: "grid",
@@ -475,8 +590,8 @@ const s = stylex.create({
     alignItems: "center",
     gap: space.s2,
     minWidth: 0,
-    minHeight: layout.touch,
-    paddingInline: "8px",
+    minHeight: { default: layout.touch, [media.hover]: layout.row },
+    paddingInline: space.s2,
     textAlign: "start",
     cursor: "pointer",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
@@ -498,115 +613,32 @@ const s = stylex.create({
     color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg } },
     backgroundColor: "transparent",
     borderWidth: 0,
-    minWidth: layout.touch,
+    minWidth: { default: layout.touch, [media.hover]: layout.row },
     cursor: "pointer",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
-  goalOn: { backgroundColor: color.select, boxShadow: depth.lift },
-  goalName: { fontSize: t.md, fontWeight: t.w500, color: color.fg, whiteSpace: "nowrap" },
-  goalHint: {
+  foot: {
+    marginTop: space.s8,
+    paddingTop: space.s5,
+    borderTopWidth: layout.hairline,
+    borderTopStyle: "solid",
+    borderTopColor: color.rule,
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    gap: `${space.s3} ${space.s6}`,
     fontSize: t.sm,
     color: color.fg3,
-    textAlign: "start",
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
   },
-  form: { display: "grid", gap: space.s2 },
-  // The box: the text field, then the tag naming what it reads (search/SearchAs), in one bordered well.
-  fieldRow: {
-    display: "flex",
-    alignItems: "center",
-    gap: space.s2,
-    backgroundColor: color.well,
-    borderWidth: "1px",
-    borderStyle: "solid",
-    borderColor: { default: color.edge2, ":focus-within": color.ice },
-    borderRadius: shape.radiusMd,
-    paddingInlineStart: space.s3,
-    paddingInlineEnd: space.s2,
-    minHeight: layout.touch,
-  },
-  field: {
-    flex: 1,
-    minWidth: 0,
-    font: "inherit",
-    fontSize: t.touchInput,
-    color: color.fg,
-    backgroundColor: "transparent",
-    borderWidth: 0,
-    padding: 0,
-    minHeight: layout.touch,
-    outline: "none",
-    "::placeholder": { color: color.fg3 },
-  },
-  preview: {
-    margin: 0,
-    fontSize: t.sm,
-    color: color.fg2,
-    lineHeight: t.lh,
-    display: "flex",
-    gap: space.s2,
-  },
-  go: {
-    position: "relative",
-    overflow: "hidden",
-    font: "inherit",
-    fontSize: t.md,
-    fontWeight: t.w600,
-    color: color.onSolid,
-    backgroundColor: { default: color.solid, [media.hover]: { default: color.solid, ":hover": color.fg2 } },
-    cursor: "pointer",
-    borderWidth: 0,
-    borderRadius: shape.round, cornerShape: "round",
-    minHeight: layout.touch,
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: space.s2,
-    outline: { default: null, ":focus-visible": `2px solid ${color.ice}` },
-    outlineOffset: "2px",
-    scale: { default: null, ":active": motion.pressScale },
-    transitionProperty: "background-color, scale",
-    transitionDuration: motion.press,
-  },
-  // The Enter key's mark means nothing on a touch screen, which has no such key on the button's side.
-  key: { fontSize: t.sm, opacity: 0.6, display: { default: "inline", [media.noHover]: "none" } },
-  door: {
-    display: "grid",
-    gap: space.s1,
-    paddingBlock: space.s3,
-    paddingInline: space.s4,
-    color: "inherit",
+  footNav: { display: "flex", flexWrap: "wrap", gap: `${space.s1} ${space.s6}` },
+  footA: {
+    color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg } },
     textDecoration: "none",
-    backgroundColor: { default: color.panel, [media.hover]: { default: color.panel, ":hover": color.raise } },
-    borderRadius: shape.radiusMd, borderWidth: "1px",
-    borderStyle: "solid",
-    borderColor: { default: color.edge, [media.hover]: { default: color.edge, ":hover": color.edge2 } },
-    boxShadow: depth.pane,
-    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
-    transitionProperty: "background-color, border-color, scale",
-    transitionDuration: motion.press,
-  },
-  doorHead: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.s3 },
-  doorGo: { fontSize: t.sm, fontWeight: t.w600, color: color.fg, whiteSpace: "nowrap" },
-  doorTitle: { fontSize: t.lg, fontWeight: t.w500, color: color.fg, lineHeight: t.lhTight },
-  doorSub: { fontSize: t.sm, color: color.fg2, lineHeight: t.lh },
-  meta: {
-    margin: 0,
-    marginTop: "auto",
-    // Two facts on the left and the Donate button at the right edge, centred on the same line.
-    display: "flex",
+    minHeight: { default: null, [media.noHover]: layout.row },
+    display: "inline-flex",
     alignItems: "center",
-    columnGap: space.s6,
-    paddingBlock: space.s4,
-    paddingInline: { default: `calc(${layout.logoInset} - ${shape.gutter})`, [media.phone]: space.s4 },
+    outline: { default: null, ":focus-visible": `2px solid ${color.ice}` },
   },
-  metaAct: { marginInlineStart: "auto" },
-  metaCell: {
-    display: "grid",
-    gap: "2px",
-  },
-  metaV: { margin: 0, fontSize: t.sm, color: color.fg2, fontVariantNumeric: "tabular-nums" },
-  metaLink: { color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } } },
+  footMeta: { margin: 0, fontVariantNumeric: "tabular-nums" },
 });
