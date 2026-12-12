@@ -83,11 +83,18 @@ figure svg{display:block;width:100%;height:auto;overflow:visible}
 .calc .out p{margin:6px 0 0;font:400 15.5px/1.45 var(--slab);color:var(--ink2)}
 
 .look{max-width:var(--col);margin:1.2em auto 2em;padding:0 22px}
-.look form{display:flex;border:2px solid var(--ink)}
-.look input{flex:1;min-width:0;border:0;background:#fff;font:400 18px var(--slab);padding:12px 14px;color:var(--ink);outline:none}
-.look button{border:0;background:var(--ink);color:#fff;font:800 16px var(--head);padding:0 20px;cursor:pointer;min-height:50px}
-.look input:focus-visible,.look button:focus-visible{outline:2px solid var(--cob);outline-offset:2px}
 .hits{list-style:none;margin:6px 0 0;padding:0}
+.look label.field{display:block;font:600 15px var(--head);letter-spacing:.01em;color:var(--ink2);margin:0 0 8px}
+.look form{display:flex;border:2px solid var(--ink3);background:#fff;transition:border-color .15s}
+.look form:hover{border-color:var(--ink2)}
+.look form:focus-within{border-color:var(--cob);box-shadow:0 0 0 3px color-mix(in srgb,var(--cob) 22%,transparent)}
+.look input{flex:1;min-width:0;border:0;background:transparent;font:400 19px var(--slab);padding:15px 16px;color:var(--ink);outline:none}
+@media (max-width:520px){.look input{font-size:17px;padding:14px 12px}.look button{padding:0 16px}}
+.look input::placeholder{color:var(--ink3);opacity:1}
+.look button{border:0;margin:5px;background:var(--cob);color:#fff;font:700 17px var(--head);padding:0 22px;cursor:pointer;min-height:46px;transition:filter .15s,transform .1s}
+.look button:hover{filter:brightness(1.1)}
+.look button:active{transform:scale(.97)}
+.look button:focus-visible{outline:2px solid var(--cob);outline-offset:2px}
 .hits button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--rule);background:transparent;padding:12px 2px;font:400 17px var(--slab);color:var(--ink);cursor:pointer;min-height:44px}
 .res{margin-top:16px}
 .res .v{font:800 26px/1.15 var(--head);letter-spacing:-.03em;margin:0 0 6px}
@@ -154,7 +161,7 @@ footer a{text-decoration:none}
 <h2>Your neighborhood</h2>
 <div class="t"><p>Type an address to see how much of the neighborhood the freeze covers. Pier’s building page shows whether your own building has stabilized apartments.</p></div>
 <section class="look" id="lookup">
-  <form autocomplete="off" role="search"><label for="addr" class="sr">Address</label><input id="addr" placeholder="Your address" enterkeyhint="search"><button type="submit">Look up</button></form>
+  <label for="addr" class="field">Your address</label><form autocomplete="off" role="search"><input id="addr" placeholder="350 5th Ave, Manhattan" enterkeyhint="search"><button type="submit">Look up</button></form>
   <ul class="hits" id="hits"></ul>
   <div class="res" id="res" aria-live="polite"></div>
 </section>
