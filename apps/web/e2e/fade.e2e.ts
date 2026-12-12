@@ -31,6 +31,9 @@ test.describe("with motion", () => {
     await crumb.click();
     await expect(page).toHaveURL(/\/n\/\w+$/);
     await expect.poll(() => fades(page)).toBe(1);
+    // Back only once the first fade has run its course: a Back that lands while the first page is
+    // still being swapped in cancels that swap, and returning to a page that never left doesn't fade.
+    await expect(page.locator("html")).not.toHaveAttribute("data-vt", /.+/);
     await page.goBack();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("1 Stuyvesant Oval");
     await expect.poll(() => fades(page)).toBe(2);

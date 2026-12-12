@@ -1,6 +1,7 @@
 // A short crossfade between two states of the whole screen, drawn by the browser's View Transitions
 // API: one page opened in place giving way to the next, and the theme switch. It is the only motion
-// for these two changes, kept to the fade token (150 ms) so it never reads as waiting.
+// for these two changes. On a new page the page's body (its <main>) also rises a few px as it fades
+// in while the top bar stays put, so the change reads as a new page arriving, not a flicker.
 //
 // Where it is skipped the change happens at once, as before: browsers without the API, reduced
 // motion, a hidden tab, the browser's own back/forward swipe (which already animates), and changes
@@ -28,8 +29,17 @@ export function fade(kind: FadeKind, update: () => void | Promise<void>): Promis
   if (!canFade()) return Promise.resolve(update());
   const root = document.documentElement;
   root.dataset.vt = kind;
-  const vt = document.startViewTransition(update);
+  // The new page's body gets its own picture, named only once the update has drawn it, so it enters
+  // on its own (app.css ::view-transition-new(bh-page)) while the old page fades out with the rest.
+  let body: HTMLElement | null = null;
+  const vt = document.startViewTransition(async () => {
+    await update();
+    if (kind !== "page") return;
+    body = document.querySelector("main");
+    body?.style.setProperty("view-transition-name", "bh-page");
+  });
   const done = () => {
+    body?.style.removeProperty("view-transition-name");
     if (root.dataset.vt === kind) delete root.dataset.vt;
   };
   // A transition cut short by the next one (a quick Back, a second press) rejects `ready`; the

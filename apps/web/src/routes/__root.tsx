@@ -140,7 +140,7 @@ const s = stylex.create({
   // Follows the device unless the reader picked a theme (lib/theme): every color token is a
   // light-dark() pair resolved by this.
   html: { colorScheme: "light dark", backgroundColor: color.window, "--bh-focus": color.ice, "--bh-touch": layout.touch, "--bh-radius": shape.radius,
-    "--bh-press": motion.press, "--bh-press-scale": motion.pressScale, "--bh-ease-out": motion.easeOut, "--bh-fade": motion.fade },
+    "--bh-press": motion.press, "--bh-press-scale": motion.pressScale, "--bh-ease-out": motion.easeOut, "--bh-page": motion.sheet, "--bh-nudge": motion.nudge },
   light: { colorScheme: "light" },
   dark: { colorScheme: "dark" },
   body: { backgroundColor: color.window, color: color.fg, fontFamily: type.family, fontSize: type.md, lineHeight: type.lh },
