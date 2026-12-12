@@ -80,6 +80,10 @@
   }
 }
 [hidden] { display: none !important; }
+/* A phone on its side puts the camera notch and rounded corners over the page's left or right edge
+   (the page asks for the whole screen with viewport-fit=cover). Reading pages step in by the notch;
+   0 everywhere else. The map's workspace pads itself. */
+[data-scroll="page"] { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
 /* Headings and panels that take focus from code (a new page's h1, router.tsx; the sheet) are not
    controls: the screen reader reads them, and no ring is drawn, even after a keyboard Enter. Roving
    menu items and other controls with tabindex -1 keep their rings. */
