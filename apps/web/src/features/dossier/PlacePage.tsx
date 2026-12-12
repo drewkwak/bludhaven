@@ -35,14 +35,20 @@ type Kind = PlaceView["kind"];
 const KIND: Record<Locale, Record<Kind, string>> = {
   en: { tract: "Census tract", nta: "Neighborhood", zip: "ZIP code" },
   es: { tract: "Sector censal", nta: "Barrio", zip: "Código postal" },
+  "zh-hans": { tract: "人口普查区", nta: "社区", zip: "邮编" },
+  "zh-hant": { tract: "人口普查區", nta: "社區", zip: "郵編" },
 };
 const OF_: Record<Locale, Record<Kind, string>> = {
   en: { tract: "tract", nta: "neighborhood", zip: "ZIP code" },
   es: { tract: "sector censal", nta: "barrio", zip: "código postal" },
+  "zh-hans": { tract: "人口普查区", nta: "社区", zip: "邮编区" },
+  "zh-hant": { tract: "人口普查區", nta: "社區", zip: "郵編區" },
 };
 const OFS_: Record<Locale, Record<Kind, string>> = {
   en: { tract: "tracts", nta: "neighborhoods", zip: "ZIP codes" },
   es: { tract: "sectores censales", nta: "barrios", zip: "códigos postales" },
+  "zh-hans": { tract: "人口普查区", nta: "社区", zip: "邮编区" },
+  "zh-hant": { tract: "人口普查區", nta: "社區", zip: "郵編區" },
 };
 /** "tract" in a sentence ("this tract", "the typical tract"), in the page's language. */
 const ofWord = (k: Kind) => OF_[getLocale()][k];
@@ -54,6 +60,16 @@ const LANE: Record<Locale, Record<string, string>> = {
     hpd: "Infracciones de HPD", hpdcomplaints: "Problemas reportados a HPD", litigations: "Casos en la corte de vivienda",
     evictions: "Desalojos", dobviol: "Infracciones del DOB", ecb: "Infracciones de ECB", dob: "Permisos emitidos (DOB NOW)",
     sales: "Ventas", "311x": "Solicitudes al 311", nypd: "Denuncias de delitos", collisions: "Choques",
+  },
+  "zh-hans": {
+    hpd: "HPD违规", hpdcomplaints: "向HPD报告的问题", litigations: "房屋法庭案件",
+    evictions: "驱逐", dobviol: "DOB违规", ecb: "ECB违规", dob: "已发出的许可证（DOB NOW）",
+    sales: "出售", "311x": "311服务请求", nypd: "犯罪报案", collisions: "交通事故",
+  },
+  "zh-hant": {
+    hpd: "HPD違規", hpdcomplaints: "向HPD報告的問題", litigations: "房屋法庭案件",
+    evictions: "驅逐", dobviol: "DOB違規", ecb: "ECB違規", dob: "已發出的許可證（DOB NOW）",
+    sales: "出售", "311x": "311服務請求", nypd: "犯罪報案", collisions: "交通事故",
   },
 };
 const laneLabel = (ds: string, label: string) => LANE[getLocale()][ds] ?? label;

@@ -9,6 +9,9 @@
 // 43nn-pn8j) over the three years to SHARE_AS_OF: the share of inspected restaurants cited for a code
 // at least once.
 
+import type { Locale } from "./i18n";
+import { PLAIN } from "./foodPlain";
+
 /** Score bands: points found at an inspection; lower is better. */
 export const BAND_A = 13;
 export const BAND_B = 27;
@@ -200,95 +203,11 @@ export const FLAG_CODES = ["04K", "04L", "04M", "04N", "04H", "04C", "04F", "04E
 /** A serious code cited at this many inspections in the window is listed as repeated. */
 export const REPEATS = 3;
 
-type Words = { en: string; es: string };
+export { PLAIN };
 
-/** What a common code means, in a few plain words. Codes not listed keep DOHMH's own text. */
-export const PLAIN: Record<string, Words> = {
-  "02A": { en: "Food not cooked to a safe temperature", es: "Comida no cocinada a una temperatura segura" },
-  "02B": { en: "Hot food not kept at 140°F or above", es: "Comida caliente por debajo de 140 °F" },
-  "02C": { en: "Leftovers not reheated to 165°F before serving", es: "Sobras servidas sin recalentar a 165 °F" },
-  "02G": { en: "Cold food not kept at 41°F or below", es: "Comida fría por encima de 41 °F" },
-  "02H": { en: "Cooked food not cooled down fast enough", es: "Comida cocinada que no se enfrió a tiempo" },
-  "03E": { en: "Unsafe or unapproved water or ice", es: "Agua o hielo no aprobados o no potables" },
-  "03A": { en: "Food from an unapproved or unknown source", es: "Comida de origen no aprobado o desconocido" },
-  "04A": {
-    en: "No manager with a food safety certificate",
-    es: "Ningún encargado con certificado de manejo de alimentos",
-  },
-  "04C": { en: "Bare hands on ready-to-eat food", es: "Manos sin guantes en comida lista para comer" },
-  "04B": { en: "A sick worker handling food", es: "Un empleado enfermo manejando comida" },
-  "04E": {
-    en: "Toxic chemicals stored where they could get in food",
-    es: "Químicos tóxicos guardados donde pueden contaminar la comida",
-  },
-  "04F": {
-    en: "Sewage or waste contaminating a food or work area",
-    es: "Aguas negras o desechos contaminando un área de comida o de trabajo",
-  },
-  "04H": { en: "Spoiled or contaminated food", es: "Comida dañada o contaminada" },
-  "04J": { en: "No food thermometer at hand", es: "Sin termómetro para la comida" },
-  "04K": { en: "Rats or rat droppings", es: "Ratas o excremento de ratas" },
-  "04L": { en: "Mice or mouse droppings", es: "Ratones o excremento de ratones" },
-  "04M": { en: "Live roaches", es: "Cucarachas vivas" },
-  "04N": { en: "Flies in food or storage areas", es: "Moscas donde se prepara o guarda la comida" },
-  "05C": { en: "Food equipment built or kept wrong", es: "Equipo de cocina mal instalado o mantenido" },
-  "05D": { en: "No hand-washing sink where one is required", es: "Falta un lavamanos donde se requiere" },
-  "05F": {
-    en: "Not enough equipment to keep food hot or cold",
-    es: "Falta equipo para mantener la comida fría o caliente",
-  },
-  "05H": { en: "No written plan for refillable containers", es: "Sin plan escrito para envases rellenables" },
-  "06A": { en: "Dirty work clothes or no hair restraint", es: "Ropa de trabajo sucia o sin malla para el pelo" },
-  "06B": {
-    en: "Smoking, eating or drinking where food is made",
-    es: "Fumar, comer o beber donde se prepara la comida",
-  },
-  "06C": { en: "Food or supplies left uncovered or unprotected", es: "Comida o insumos sin tapar o sin proteger" },
-  "06D": { en: "Food surfaces not washed and sanitized", es: "Superficies de comida sin lavar ni desinfectar" },
-  "06E": { en: "Clean utensils stored or used wrong", es: "Utensilios limpios mal guardados o mal usados" },
-  "06F": { en: "Wiping cloths not kept clean between uses", es: "Trapos de limpiar sucios entre usos" },
-  "08A": {
-    en: "Gaps or clutter where pests can get in or hide",
-    es: "Huecos o desorden donde entran o se esconden plagas",
-  },
-  "08B": { en: "Garbage bins without tight lids", es: "Basureros sin tapa ajustada" },
-  "08C": { en: "Pesticide or chemicals misused or unlabeled", es: "Pesticidas o químicos mal usados o sin etiqueta" },
-  "09A": { en: "Damaged cans not set aside", es: "Latas dañadas sin apartar" },
-  "09B": { en: "Food thawed the wrong way", es: "Comida descongelada de forma incorrecta" },
-  "09C": { en: "Worn or hard-to-clean food surfaces", es: "Superficies de comida gastadas o difíciles de limpiar" },
-  "09E": { en: 'No "wash hands" sign at the sink', es: "Sin el letrero de lavarse las manos" },
-  "10A": {
-    en: "Restroom missing paper, a bin or a self-closing door",
-    es: "Baño sin papel, basurero o puerta que cierre sola",
-  },
-  "10B": { en: "Plumbing or drainage problem", es: "Problema de plomería o desagüe" },
-  "10D": { en: "Poor ventilation", es: "Mala ventilación" },
-  "10E": {
-    en: "No thermometer in a fridge or hot-holding unit",
-    es: "Sin termómetro en la nevera o en el equipo caliente",
-  },
-  "10F": {
-    en: "Dirty or worn non-food surfaces: floors, walls, shelves",
-    es: "Pisos, paredes o estantes sucios o gastados",
-  },
-  "10G": { en: "Dishes not washed and sanitized the right way", es: "Platos sin lavar ni desinfectar como se debe" },
-  "10H": { en: "Disposable items reused or left unprotected", es: "Desechables reutilizados o sin proteger" },
-  "19-06": { en: "Plastic straws handed out without being asked", es: "Pajitas de plástico sin que las pidan" },
-  "19-10": { en: "Straw sign not posted", es: "Sin el aviso sobre pajitas" },
-  "20-01": { en: "Allergen notice not translated", es: "Aviso de alérgenos sin traducir" },
-  "20-04": {
-    en: "Choking first aid or alcohol-in-pregnancy sign missing",
-    es: "Falta el afiche de atragantamiento o de alcohol y embarazo",
-  },
-  "20-06": { en: "Grade card not posted", es: "La letra de calificación no estaba a la vista" },
-  "20-08": { en: "Healthy eating notice not posted", es: "Sin el aviso de alimentación saludable" },
-  "28-01": { en: "Nuisance or unsafe condition", es: "Condición insegura o molesta" },
-  "28-05": { en: "Adulterated or mislabeled food", es: "Comida adulterada o mal etiquetada" },
-  "28-06": { en: "No pest control contract or records", es: "Sin contrato ni registros de control de plagas" },
-};
-
-export const plainOf = (code: string, es: boolean): string | undefined => {
+/** A code's plain meaning in a language, English where that language has none. */
+export const plainOf = (code: string, l: Locale): string | undefined => {
   const w = PLAIN[code];
-  return w ? (es ? w.es : w.en) : undefined;
+  return w ? (w[l] || w.en) : undefined;
 };
 export { codeIn, gradesAsked } from "./gradesAsked";

@@ -593,7 +593,8 @@ export const CASES: Case[] = [
   special("fdny dispatch", "model", undefined, undefined, "demo sweep"),
   special("CCRB complaints by precinct", "model"),
   special("potholes in staten island", "model"),
-  special("法拉盛的房租", "model"),
+  // A Chinese search is read through the Chinese phrasebook on any page (lib/lang, ADR 0038): rent in Flushing.
+  special("法拉盛的房租", "place|area|verdict|compare", "rent", "flushing"),
   special("abogado gratis para inmigrantes", "help|model"),
   // A real word is never respelled into another one ("election" as "eviction", "garbage" as "garage").
   special("election results by neighborhood", "model|dont-have"),

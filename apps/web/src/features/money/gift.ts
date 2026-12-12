@@ -46,10 +46,10 @@ export const usdLabel = (cents: number) =>
 export interface CheckoutOpts {
   /** The site's origin, for the return links: https://pier.nyc, or a preview's. */
   origin: string;
-  /** The page's path prefix for its language: "" for English, "/es" for Spanish. */
+  /** The page's path prefix for its language: "" for English, "/es" for Spanish, "/zh-hans" for Chinese. */
   prefix: string;
   /** Stripe Checkout's language. */
-  locale: "en" | "es";
+  locale: "en" | "es" | "zh" | "zh-TW";
   /** The line item's name on Stripe's page and receipt. */
   name: string;
 }

@@ -314,7 +314,7 @@ function FoodMain({ v, g }: { v: BusinessView; g: GradeNow }) {
                       {i[5].map((c) => {
                         const x = v.violations[c];
                         const tier = tierOf(c, !!x?.[1]);
-                        const plain = plainOf(c, getLocale() === "es");
+                        const plain = plainOf(c, getLocale());
                         const share = SHARE[c];
                         const serious = tier === "hazard" || tier === "critical";
                         return (
@@ -370,8 +370,8 @@ function FoodMain({ v, g }: { v: BusinessView; g: GradeNow }) {
 
 /** The serious findings, first: each the city's finding with its date, the code linked to the guide. */
 function Flags({ flags, v }: { flags: Flag[]; v: BusinessView }) {
-  const es = getLocale() === "es";
-  const what = (c: string) => plainOf(c, es) ?? v.violations[c]?.[0] ?? c;
+  const l = getLocale();
+  const what = (c: string) => plainOf(c, l) ?? v.violations[c]?.[0] ?? c;
   const code = (c: string) => (
     <a href={localHref(`/restaurant-grades#${c}`)} {...stylex.props(s.flagCode)}>
       {c}

@@ -6,6 +6,12 @@ import TIER2_INDEX from "./tier2.index.gen.json";
 import { titleOf } from "./names";
 import { language } from "./language";
 import { DOMAINS_ES, NOTES_ES } from "./names.es";
+import { DOMAINS_ZH_HANS, NOTES_ZH_HANS } from "./names.zh-hans";
+import { DOMAINS_ZH_HANT, NOTES_ZH_HANT } from "./names.zh-hant";
+
+/** Domain names and layer notes by language; English is the code's own. */
+const DOMAINS: Record<string, Record<string, string>> = { es: DOMAINS_ES, "zh-hans": DOMAINS_ZH_HANS, "zh-hant": DOMAINS_ZH_HANT };
+const NOTES: Record<string, Record<string, string>> = { es: NOTES_ES, "zh-hans": NOTES_ZH_HANS, "zh-hant": NOTES_ZH_HANT };
 
 export interface LayerInfo {
   name: string;
@@ -59,7 +65,7 @@ export const CATALOG = [
   domain,
   /** In the page's language (setCatalogLanguage). */
   get name() {
-    return (language() === "es" && DOMAINS_ES[domain]) || en;
+    return DOMAINS[language()]?.[domain] || en;
   },
   live: DATASET_INDEX.filter((d) => d.domain === domain).length,
 }));
@@ -79,17 +85,20 @@ const SUB: Record<string, string> = {
 
 /** A layer note in the page's language: its own note, else its geography and cadence word by word. */
 function noteIn(k: string, en: string, parts?: [string, string]): string {
-  if (language() !== "es") return en;
-  const own = NOTES_ES[`id:${k}`];
+  const notes = NOTES[language()];
+  if (!notes) return en;
+  const own = notes[`id:${k}`];
   if (own) return own;
   if (!parts) return en;
-  const [g, c] = parts.map((x) => NOTES_ES[x]);
+  const [g, c] = parts.map((x) => notes[x]);
   return g && c ? `${g} · ${c}` : en;
 }
 
 /** A dataset's geography and cadence in the page's language, each word group as published when it has no entry. */
-export const geoCadence = (geography: string, cadence: string): string =>
-  language() === "es" ? `${NOTES_ES[geography] ?? geography} · ${NOTES_ES[cadence] ?? cadence}` : `${geography} · ${cadence}`;
+export const geoCadence = (geography: string, cadence: string): string => {
+  const notes = NOTES[language()];
+  return notes ? `${notes[geography] ?? geography} · ${notes[cadence] ?? cadence}` : `${geography} · ${cadence}`;
+};
 
 /** A layer's name and note follow the page's language (getters, read at render). */
 function localized(k: string, raw: string, en: Omit<LayerInfo, "name" | "sub"> & { name: string; sub: string }, parts?: [string, string]): LayerInfo {

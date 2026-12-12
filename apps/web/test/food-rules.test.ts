@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { bandOf, codeIn, criticalOf, gradesAsked, groupOf, PLAIN, SHARE, tierOf } from "../src/lib/foodRules";
+import { bandOf, codeIn, criticalOf, gradesAsked, groupOf, PLAIN, plainOf, SHARE, tierOf } from "../src/lib/foodRules";
 
 describe("restaurant grade rules", () => {
   test("score bands follow DOHMH: A 0–13, B 14–27, C 28+", () => {
@@ -27,7 +27,12 @@ describe("restaurant grade rules", () => {
     for (const [c, w] of Object.entries(PLAIN)) {
       expect(w.en.length, c).toBeGreaterThan(5);
       expect(w.es.length, c).toBeGreaterThan(5);
+      expect(w["zh-hans"].length, c).toBeGreaterThan(3);
     }
+    expect(plainOf("04M", "es")).toBe("Cucarachas vivas");
+    expect(plainOf("04M", "zh-hans")).toBe("有活蟑螂");
+    expect(plainOf("04M", "en")).toBe("Live roaches");
+    expect(plainOf("99Z", "zh-hans")).toBeUndefined();
     for (const v of Object.values(SHARE)) expect(v > 0 && v <= 100).toBe(true);
   });
   test("a violation code is read from how people type it", () => {

@@ -2,6 +2,8 @@
 // packages/pipeline/src/sets/cuisines.ts): one per open restaurant, by the cuisine the health
 // department lists for it. "Which ZIP has the most Japanese restaurants", "more Japanese than pizza".
 
+import type { Locale } from "./i18n";
+
 export interface CuisinesFile {
   v: 1;
   as_of: string;
@@ -16,6 +18,11 @@ export interface CuisinesFile {
   zip_nta?: Record<string, string>;
 }
 
+import { CUISINES } from "./cuisineList";
+import { CUISINE_ZH } from "./cuisineNames";
+
+export { CUISINES };
+
 export interface Cuisine {
   key: string;
   /** DOHMH's cuisine labels this one counts. */
@@ -26,182 +33,14 @@ export interface Cuisine {
   food?: boolean;
   /** Dishes that name the cuisine and are food by themselves ("sushi", "tacos"). */
   dish?: RegExp;
+  /** The name in each language, as it reads before "restaurants" (cu_* messages). */
   en: string;
   es: string;
 }
 
-/** Cuisines people ask about, by the health department's labels. Change the list, not the code. */
-export const CUISINES: readonly Cuisine[] = [
-  {
-    key: "japanese",
-    label: /^japanese$/i,
-    words: /\b(japanese|japon[eé]s\w*)\b/i,
-    dish: /\b(sushi|ramen)\b/i,
-    en: "Japanese",
-    es: "japonesa",
-  },
-  { key: "pizza", label: /^pizza/i, words: /\b(pizza\w*|pizzer[ií]as?)\b/i, food: true, en: "pizza", es: "pizza" },
-  { key: "chinese", label: /^chinese$/i, words: /\b(chinese|chin[oa]s?)\b/i, en: "Chinese", es: "china" },
-  { key: "italian", label: /^italian$/i, words: /\b(italian|italian[oa]s?)\b/i, en: "Italian", es: "italiana" },
-  {
-    key: "mexican",
-    label: /^mexican$/i,
-    words: /\b(mexican|mexican[oa]s?)\b/i,
-    dish: /\b(tacos?|taquer[ií]as?)\b/i,
-    en: "Mexican",
-    es: "mexicana",
-  },
-  {
-    key: "latin",
-    label: /^latin/i,
-    words: /\b(latin(?: american)?|latin[oa]s?|latinoamerican[oa]s?)\b/i,
-    en: "Latin American",
-    es: "latinoamericana",
-  },
-  {
-    key: "caribbean",
-    label: /^caribbean$/i,
-    words: /\b(caribbean|caribeñ[oa]s?|jamaican)\b/i,
-    en: "Caribbean",
-    es: "caribeña",
-  },
-  { key: "american", label: /^american$/i, words: /\b(american|americanos?)\b/i, en: "American", es: "americana" },
-  { key: "spanish", label: /^spanish$/i, words: /\b(spanish|españ(?:ol|ola|oles))\b/i, en: "Spanish", es: "española" },
-  { key: "indian", label: /^indian$/i, words: /\b(indian|indi[oa]s|hind[uú]es)\b/i, en: "Indian", es: "india" },
-  { key: "korean", label: /^korean$/i, words: /\b(korean|corean[oa]s?)\b/i, en: "Korean", es: "coreana" },
-  { key: "thai", label: /^thai$/i, words: /\b(thai|tailand[eé]s\w*)\b/i, en: "Thai", es: "tailandesa" },
-  {
-    key: "vietnamese",
-    label: /^vietnam/i,
-    words: /\b(vietnamese|vietnamit\w*)\b/i,
-    dish: /\bpho\b/i,
-    en: "Vietnamese",
-    es: "vietnamita",
-  },
-  {
-    key: "middle_eastern",
-    label: /^middle eastern$/i,
-    words: /\b(middle eastern|halal|medio oriente)\b/i,
-    en: "Middle Eastern",
-    es: "de Oriente Medio",
-  },
-  {
-    key: "mediterranean",
-    label: /^mediterranean$/i,
-    words: /\b(mediterranean|mediterr[aá]ne\w*)\b/i,
-    en: "Mediterranean",
-    es: "mediterránea",
-  },
-  { key: "greek", label: /^greek$/i, words: /\b(greek|grieg[oa]s?)\b/i, en: "Greek", es: "griega" },
-  { key: "french", label: /^french$/i, words: /\b(french|franc[eé]s\w*)\b/i, en: "French", es: "francesa" },
-  { key: "kosher", label: /kosher/i, words: /\b(kosher|jewish|jud[ií][oa]s?)\b/i, en: "kosher", es: "kosher" },
-  {
-    key: "seafood",
-    label: /^seafood$/i,
-    words: /\b(seafood|mariscos?|marisquer[ií]as?)\b/i,
-    food: true,
-    en: "seafood",
-    es: "mariscos",
-  },
-  { key: "vegan", label: /^vegan$/i, words: /\b(vegan|vegan[oa]s?)\b/i, en: "vegan", es: "vegana" },
-  {
-    key: "vegetarian",
-    label: /^vegetarian$/i,
-    words: /\b(vegetarian|vegetarian[oa]s?)\b/i,
-    en: "vegetarian",
-    es: "vegetariana",
-  },
-  { key: "chicken", label: /^chicken$/i, words: /\b(fried chicken|chicken|pollo)\b/i, en: "chicken", es: "pollo" },
-  {
-    key: "burgers",
-    label: /^hamburgers$/i,
-    words: /\b(hamburg(?:er|ers|uesas?|ueser[ií]as?)|burgers?)\b/i,
-    food: true,
-    en: "burger",
-    es: "hamburguesas",
-  },
-  {
-    key: "coffee",
-    label: /^coffee/i,
-    words: /\b(coffee(?: shops?)?|caf[eé]s|cafeter[ií]as?)\b/i,
-    food: true,
-    en: "coffee",
-    es: "café",
-  },
-  {
-    key: "bakery",
-    label: /^bakery/i,
-    words: /\b(bakery|bakeries|panader[ií]as?|pasteler[ií]as?)\b/i,
-    food: true,
-    en: "bakery",
-    es: "panadería",
-  },
-  { key: "bagels", label: /^bagels/i, words: /\bbagels?\b/i, food: true, en: "bagel", es: "bagels" },
-  { key: "donuts", label: /^donuts$/i, words: /\b(donuts?|doughnuts?|donas)\b/i, food: true, en: "donut", es: "donas" },
-  {
-    key: "ice_cream",
-    label: /^frozen desserts$/i,
-    words: /\b(ice cream|gelato|frozen yogurt|helad\w*)\b/i,
-    food: true,
-    en: "ice cream",
-    es: "helado",
-  },
-  { key: "juice", label: /^juice/i, words: /\b(juice|smoothies?|jugos?)\b/i, food: true, en: "juice", es: "jugos" },
-  {
-    key: "sandwiches",
-    label: /^sandwiches$/i,
-    words: /\b(sandwich(?:es)?|sándwich\w*)\b/i,
-    food: true,
-    en: "sandwich",
-    es: "sándwiches",
-  },
-  {
-    key: "bbq",
-    label: /^barbecue$/i,
-    words: /\b(bbq|barbecue|barbacoa)\b/i,
-    food: true,
-    en: "barbecue",
-    es: "barbacoa",
-  },
-  {
-    key: "steak",
-    label: /^steakhouse$/i,
-    words: /\b(steak ?houses?|steaks?)\b/i,
-    food: true,
-    en: "steakhouse",
-    es: "carnes",
-  },
-  { key: "soul", label: /^soul food$/i, words: /\bsoul food\b/i, food: true, en: "soul food", es: "soul food" },
-  { key: "peruvian", label: /^peruvian$/i, words: /\b(peruvian|peruan[oa]s?)\b/i, en: "Peruvian", es: "peruana" },
-  { key: "african", label: /^african$/i, words: /\b(african|african[oa]s?)\b/i, en: "African", es: "africana" },
-  { key: "filipino", label: /^filipino$/i, words: /\b(filipino|filipin[oa]s?)\b/i, en: "Filipino", es: "filipina" },
-  { key: "turkish", label: /^turkish$/i, words: /\b(turkish|turc[oa]s?)\b/i, en: "Turkish", es: "turca" },
-  { key: "russian", label: /^russian$/i, words: /\b(russian|rus[oa]s)\b/i, en: "Russian", es: "rusa" },
-  { key: "polish", label: /^polish$/i, words: /\b(polish|polac[oa]s?)\b/i, en: "Polish", es: "polaca" },
-  { key: "german", label: /^german$/i, words: /\b(german|aleman\w*)\b/i, en: "German", es: "alemana" },
-  { key: "irish", label: /^irish$/i, words: /\b(irish|irland[eé]s\w*)\b/i, en: "Irish", es: "irlandesa" },
-  {
-    key: "pakistani",
-    label: /^pakistani$/i,
-    words: /\b(pakistani|paquistan\w*)\b/i,
-    en: "Pakistani",
-    es: "paquistaní",
-  },
-  {
-    key: "bangladeshi",
-    label: /^bangladeshi$/i,
-    words: /\b(bangladeshi|banglades\w*)\b/i,
-    en: "Bangladeshi",
-    es: "bangladesí",
-  },
-  {
-    key: "asian",
-    label: /^asian/i,
-    words: /\b(asian(?: fusion)?|asi[aá]tic[oa]s?)\b/i,
-    en: "Asian fusion",
-    es: "asiática",
-  },
-];
+/** A cuisine's name in a language, English where that language has none. */
+export const cuisineName = (c: Cuisine, l: Locale) =>
+  l === "en" || l === "es" ? c[l] : (CUISINE_ZH[l][c.key] ?? c.en);
 
 const BY_KEY = new Map(CUISINES.map((c) => [c.key, c]));
 export const cuisineOf = (key: string | undefined) => (key ? BY_KEY.get(key) : undefined);

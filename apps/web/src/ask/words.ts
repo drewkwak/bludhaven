@@ -505,7 +505,360 @@ const ES: AskWords = {
   },
 };
 
-const WORDS: Record<Locale, AskWords> = { en: EN, es: ES };
+const LEVEL_ZH: Record<Level, string> = { tract: "人口普查区", nta: "社区", zip: "邮编区" };
+const LEVEL_ZH_HANT: Record<Level, string> = { tract: "人口普查區", nta: "社區", zip: "郵編區" };
+const NYCHA_ZH: Record<string, string> = {
+  only: "只看公共住房",
+  around: "附近",
+  inside: "内部",
+  outside: "远离",
+  compare: "附近与远离对比",
+};
+const NYCHA_ZH_HANT: Record<string, string> = {
+  only: "只看公共住房",
+  around: "附近",
+  inside: "內部",
+  outside: "遠離",
+  compare: "附近與遠離對比",
+};
+
+const JOIN_RENT_ZH: Record<"top" | "bottom", string> = { top: "租金最高", bottom: "租金最低" };
+const JOIN_RENT_ZH_HANT: Record<"top" | "bottom", string> = { top: "租金最高", bottom: "租金最低" };
+const JOIN_RENT_CHANGE_ZH: Record<"top" | "bottom", string> = { top: "租金涨幅最大", bottom: "租金涨幅最小" };
+const JOIN_RENT_CHANGE_ZH_HANT: Record<"top" | "bottom", string> = { top: "租金漲幅最大", bottom: "租金漲幅最小" };
+const JOIN_COUNT_ZH: Record<"top" | "bottom" | "any" | "none", string> = {
+  top: "{what}最多",
+  bottom: "{what}最少",
+  any: "有{what}",
+  none: "没有{what}",
+};
+const JOIN_COUNT_ZH_HANT: Record<"top" | "bottom" | "any" | "none", string> = {
+  top: "{what}最多",
+  bottom: "{what}最少",
+  any: "有{what}",
+  none: "沒有{what}",
+};
+const RANK_RENT_ZH: Record<"change" | "amount", [string, string]> = {
+  change: ["租金涨幅最大的地方", "租金涨幅最小的地方"],
+  amount: ["租金中位数最高的地方", "租金中位数最低的地方"],
+};
+const RANK_RENT_ZH_HANT: Record<"change" | "amount", [string, string]> = {
+  change: ["租金漲幅最大的地方", "租金漲幅最小的地方"],
+  amount: ["租金中位數最高的地方", "租金中位數最低的地方"],
+};
+const NYCHA_REL_ZH: Record<"around" | "inside" | "outside" | "compare", string> = {
+  compare: "NYCHA公共住房附近与远离的",
+  around: "NYCHA公共住房附近的",
+  inside: "NYCHA公共住房内的",
+  outside: "远离NYCHA公共住房的",
+};
+const NYCHA_REL_ZH_HANT: Record<"around" | "inside" | "outside" | "compare", string> = {
+  compare: "NYCHA公共住房附近與遠離的",
+  around: "NYCHA公共住房附近的",
+  inside: "NYCHA公共住房內的",
+  outside: "遠離NYCHA公共住房的",
+};
+const ZH: AskWords = {
+  refusal: {
+    no_data: "我们的数据集暂时还没有涵盖这方面的内容。",
+    private_person: "提问只涉及地点，不涉及个人，所以无法回答关于特定某人的问题。",
+    advice: "提问只显示公开数据，不提供预测或建议。以下数据集或许有帮助。",
+    outside_nyc: "提问只涵盖纽约市范围内的内容。",
+    not_data: "提问回答的是关于纽约市公开数据的问题。",
+  },
+  listTails: ["以下是与您输入内容相符的数据集。", "相符的数据集："],
+  noList: "请输入一个社区，例如“Astoria”，或输入两个进行比较，例如“Astoria vs Harlem”。",
+  off: "此服务器未启用提问功能。请试试输入社区、数据集或年份。",
+  poolEmpty: "共享提问额度已用完，以下是与您输入内容相符的数据集。",
+  limit: {
+    month: "提问本月的预算已用完，下月1日恢复",
+    day: "今天的共享额度已用完，其余额度留给本月稍后使用",
+    ip: "您的网络已达到今天的上限，明天重置",
+    session: "您已达到今天书面回答的上限，明天重置",
+  },
+  limitTail: (why) => `${why}。租金、治安、大楼和社区的问题仍可回答，地图和搜索也照常可用。相符的数据集：`,
+  noMatch: "在我们的数据中找不到相符的内容。以下数据集最接近。",
+  deepNone: "无法用我们的数据完成这项分析。以下数据集最接近。",
+  deepDown: "深入分析暂时无法使用。",
+  down: "提问功能暂时无法使用。以下数据集与您输入的内容相符。",
+  unavailable: "提问功能暂时无法使用",
+  steps: {
+    reading: "正在阅读问题",
+    checkingFits: "正在查看已有的答案",
+    fitCached: "有现成的答案符合这个问题",
+    sorting: "正在分析这个问题需要什么",
+    lookingUp: "正在查找",
+    planning: "正在规划视图",
+    readingPlace: "正在读取我们数据中关于这个地点的内容",
+    searchCatalog: (words) => `正在目录中搜索“${words}”`,
+    searchCatalogAll: "正在搜索目录",
+    readingDataset: (name) => `正在读取${name}的详细资料`,
+    lookingUpPlace: (words) => `正在查找“${words}”`,
+    lookingUpThePlace: "正在查找这个地点",
+    writingUp: "正在撰写规划好的视图",
+    fillingForm: "正在填写答案表，我们的检查程序正在审阅",
+  },
+  trace: {
+    oneUnit: "问的是单个公寓，而公开数据没有按公寓划分的",
+    followUp: "这是追问，所以修改当前视图",
+    nonLatin: "不是用英文字母写的，所以更仔细地阅读",
+    joinNamed: (n) => `问题提到${n}个数据集并把它们联系起来，所以将它们合并`,
+    firstFailed: "第一次解读失败，所以更仔细地阅读",
+    readAs: (kind) => `解读为${kind}`,
+    kinds: {
+      data: "数据问题",
+      private_person: "关于特定个人的问题",
+      advice: "请求建议或预测",
+      outside_nyc: "关于纽约市以外地方的问题",
+      not_data: "不是数据问题",
+    },
+    finding: () => "问题要求得出结论，所以从数据中推算",
+    inNyc: (place) => `${place}在纽约市，所以更仔细地阅读问题`,
+    relates: () => "问题把两个数据集联系起来，所以将它们合并",
+    notSure: "把握不够，所以更仔细地阅读问题",
+    guessLow: (name) => `最可能的数据集${name}相符程度不高，所以更仔细地阅读问题`,
+    chose: (name) => `选用了${name}`,
+    placeOurs: (place) => `地点${place}来自我们自己的纽约市地点列表`,
+    sideBySide: (places) => `并排比较${places.replace(/, /g, "、")}`,
+    ranked: (top) => `按${top ? "从高到低" : "从低到高"}排列`,
+    nycha: (rel) => `NYCHA：${NYCHA_ZH[rel] ?? rel}`,
+    nychaWords: (rel) => `NYCHA：${NYCHA_ZH[rel] ?? rel}，依据问题中的字词`,
+    kind: (label) => `类别：${catName(label, "zh-hans")}`,
+    fit: () => "有现成的答案符合这个问题",
+    fitPlain: "有现成的答案符合这个问题",
+    noFit: "没有现成的答案符合，所以自行推算",
+    searched: (words) => `在目录中搜索了“${words}”`,
+    searchedAll: "搜索了目录",
+    read: (name) => `读取了${name}的详细资料`,
+    lookedUp: (phrase) => `查找了地点“${phrase}”`,
+    lookedUpPlace: "查找了地点",
+    yearly: "问题问的是哪一年，所以我们的检查程序把地点排名改为逐年的同一计数",
+    ran: () => "用我们的数据做了分析，每个数字都由我们的程序计算",
+    sentBackAnalysis: () => "我们的检查程序把分析退回修改",
+    cantAnswer: "它表示我们的数据无法回答这个问题",
+    sentBack: () => "我们的检查程序把第一次的答案退回修改",
+    sentBackFix: "我们的检查程序把第一次的答案退回修改",
+    yearOutside: (year, name) => `问题提到${year}年，但${name}没有涵盖这一年`,
+    filled: (name, join, place) =>
+      `用${name}${join ? `（与${join}合并）` : ""}${place ? `、${place}` : ""}填写了答案表，我们的检查程序已接受`,
+    planned: (n, ok) => `规划了${n}个视图，我们的检查程序接受了${ok}个`,
+    deepSearched: (words) => `在目录中搜索了“${words}”`,
+    deepSearchedAll: "搜索了目录",
+    deepRead: (name) => `读取了${name}的详细资料`,
+    deepLookedUp: (phrase) => `查找了地点“${phrase}”`,
+    deepLookedUpPlace: "查找了地点",
+    aDataset: "一个数据集",
+    aSecondDataset: "第二个数据集",
+  },
+  compile: {
+    count: (noun, label, raw) =>
+      label && raw
+        ? measureWords({ unit: noun.replace(/ /g, "_"), catLabel: raw }, "zh-hans")
+        : unitWord(noun.replace(/ /g, "_"), "zh-hans"),
+    rent: {
+      change: "典型租金变化",
+      amount: "典型人口普查区租金中位数",
+      joinAmount: "租金中位数",
+      joinChange: "租金变化",
+    },
+    joinRent: (cmp, change) => (change ? JOIN_RENT_CHANGE_ZH : JOIN_RENT_ZH)[cmp],
+    joinCount: (cmp, what) => JOIN_COUNT_ZH[cmp].replace("{what}", what),
+    value: (measure) => `{place}的${measure}：{value}（{period}）。`,
+    rank: (top, measure, rent) => {
+      const slots = top ? "{top}，为{topValue}" : "{bottom}，为{bottomValue}";
+      const lead = rent
+        ? RANK_RENT_ZH[rent === "change" ? "change" : "amount"][top ? 0 : 1]
+        : `${measure}${top ? "最多" : "最少"}的地方`;
+      return `{place}${lead}：${slots}（{period}）。`;
+    },
+    vs: (measure, jMeasure, level) => `{place}各${LEVEL_ZH[level]}的${measure}与${jMeasure}：等级相关系数为{corr}。`,
+    join: (measure, rent, level, phrase) =>
+      `{place}${phrase ? `${phrase}的` : ""}${LEVEL_ZH[level]}，${rent ? measure : `每个${LEVEL_ZH[level]}的${measure}`}为{inValue}，{place}其他地方为{outValue}（{period}）。`,
+    sideBySide: (measure) => `${measure}并排比较（{period}）。`,
+    nychaOnly: "{place}的NYCHA公共住房。",
+    nycha: (measure, rel) => `${NYCHA_REL_ZH[rel]}人口普查区，${measure}：{value}（{period}）。`,
+    notes: {
+      typicalTract: "典型人口普查区：各人口普查区中位数的中位数",
+      dollars: "按2025年美元计",
+      countedPer: (level) =>
+        `按${level === "tract" || level === "nta" ? LEVEL_ZH[level] : LEVEL_ZH.zip}计算，除非问题指明年份，否则取最近一个完整年度`,
+      since: (year) => `从${year}年起算，因为问题没有指明起始年份`,
+      boundaries: "2020年社区边界",
+      joinedBy: (level) => `按${LEVEL_ZH[level]}合并：“附近”指在同一个${LEVEL_ZH[level]}内`,
+      zipsAround: (place) => `${place}周边的邮编区`,
+      fifth: (top, level, jMeasure) =>
+        `“${top ? "最多" : "最少"}”指按${jMeasure}排在${top ? "前" : "后"}20%的${level === "nta" ? "社区" : "人口普查区"}`,
+      spearman: "等级相关（Spearman），只计算两项数值都有的地区；显示的是关联，不是因果",
+      byTract: "按人口普查区回答，不是逐栋大楼",
+      compared: (names, nta) => `${names.join(" vs ")}${nta ? "（按2020年社区）" : ""}`,
+      explained: "只根据以下事实解释，全部来自此处公布的数据",
+    },
+    followups: {
+      lineUp: (measure, jMeasure) => `各人口普查区的${measure}与${jMeasure}有什么关系？`,
+      highest: undefined,
+      rentSince: undefined,
+      only: undefined,
+      everything: (place) => `关于${place}的一切`,
+      show: (id, noun, name) =>
+        `在地图上查看${unitWord(noun.replace(/ /g, "_"), "zh-hans")}（${titleOf(id, name, "zh-hans")}）`,
+    },
+    theCity: "全市",
+    analysis: "分析",
+    view: "视图",
+  },
+};
+const ZH_HANT: AskWords = {
+  refusal: {
+    no_data: "我們的數據集暫時還沒有涵蓋這方面的內容。",
+    private_person: "提問只涉及地點，不涉及個人，所以無法回答關於特定某人的問題。",
+    advice: "提問只顯示公開數據，不提供預測或建議。以下數據集或許有幫助。",
+    outside_nyc: "提問只涵蓋紐約市範圍內的內容。",
+    not_data: "提問回答的是關於紐約市公開數據的問題。",
+  },
+  listTails: ["以下是與您輸入內容相符的數據集。", "相符的數據集："],
+  noList: "請輸入一個社區，例如“Astoria”，或輸入兩個進行比較，例如“Astoria vs Harlem”。",
+  off: "此服務器未啟用提問功能。請試試輸入社區、數據集或年份。",
+  poolEmpty: "共享提問額度已用完，以下是與您輸入內容相符的數據集。",
+  limit: {
+    month: "提問本月的預算已用完，下月1日恢復",
+    day: "今天的共享額度已用完，其餘額度留給本月稍後使用",
+    ip: "您的網絡已達到今天的上限，明天重置",
+    session: "您已達到今天書面回答的上限，明天重置",
+  },
+  limitTail: (why) => `${why}。租金、治安、大樓和社區的問題仍可回答，地圖和搜索也照常可用。相符的數據集：`,
+  noMatch: "在我們的數據中找不到相符的內容。以下數據集最接近。",
+  deepNone: "無法用我們的數據完成這項分析。以下數據集最接近。",
+  deepDown: "深入分析暫時無法使用。",
+  down: "提問功能暫時無法使用。以下數據集與您輸入的內容相符。",
+  unavailable: "提問功能暫時無法使用",
+  steps: {
+    reading: "正在閱讀問題",
+    checkingFits: "正在查看已有的答案",
+    fitCached: "有現成的答案符合這個問題",
+    sorting: "正在分析這個問題需要什麼",
+    lookingUp: "正在查找",
+    planning: "正在規劃視圖",
+    readingPlace: "正在讀取我們數據中關於這個地點的內容",
+    searchCatalog: (words) => `正在目錄中搜索“${words}”`,
+    searchCatalogAll: "正在搜索目錄",
+    readingDataset: (name) => `正在讀取${name}的詳細資料`,
+    lookingUpPlace: (words) => `正在查找“${words}”`,
+    lookingUpThePlace: "正在查找這個地點",
+    writingUp: "正在撰寫規劃好的視圖",
+    fillingForm: "正在填寫答案表，我們的檢查程序正在審閱",
+  },
+  trace: {
+    oneUnit: "問的是單個公寓，而公開數據沒有按公寓劃分的",
+    followUp: "這是追問，所以修改當前視圖",
+    nonLatin: "不是用英文字母寫的，所以更仔細地閱讀",
+    joinNamed: (n) => `問題提到${n}個數據集並把它們聯繫起來，所以將它們合併`,
+    firstFailed: "第一次解讀失敗，所以更仔細地閱讀",
+    readAs: (kind) => `解讀為${kind}`,
+    kinds: {
+      data: "數據問題",
+      private_person: "關於特定個人的問題",
+      advice: "請求建議或預測",
+      outside_nyc: "關於紐約市以外地方的問題",
+      not_data: "不是數據問題",
+    },
+    finding: () => "問題要求得出結論，所以從數據中推算",
+    inNyc: (place) => `${place}在紐約市，所以更仔細地閱讀問題`,
+    relates: () => "問題把兩個數據集聯繫起來，所以將它們合併",
+    notSure: "把握不夠，所以更仔細地閱讀問題",
+    guessLow: (name) => `最可能的數據集${name}相符程度不高，所以更仔細地閱讀問題`,
+    chose: (name) => `選用了${name}`,
+    placeOurs: (place) => `地點${place}來自我們自己的紐約市地點列表`,
+    sideBySide: (places) => `並排比較${places.replace(/, /g, "、")}`,
+    ranked: (top) => `按${top ? "從高到低" : "從低到高"}排列`,
+    nycha: (rel) => `NYCHA：${NYCHA_ZH_HANT[rel] ?? rel}`,
+    nychaWords: (rel) => `NYCHA：${NYCHA_ZH_HANT[rel] ?? rel}，依據問題中的字詞`,
+    kind: (label) => `類別：${catName(label, "zh-hant")}`,
+    fit: () => "有現成的答案符合這個問題",
+    fitPlain: "有現成的答案符合這個問題",
+    noFit: "沒有現成的答案符合，所以自行推算",
+    searched: (words) => `在目錄中搜索了“${words}”`,
+    searchedAll: "搜索了目錄",
+    read: (name) => `讀取了${name}的詳細資料`,
+    lookedUp: (phrase) => `查找了地點“${phrase}”`,
+    lookedUpPlace: "查找了地點",
+    yearly: "問題問的是哪一年，所以我們的檢查程序把地點排名改為逐年的同一計數",
+    ran: () => "用我們的數據做了分析，每個數字都由我們的程序計算",
+    sentBackAnalysis: () => "我們的檢查程序把分析退回修改",
+    cantAnswer: "它表示我們的數據無法回答這個問題",
+    sentBack: () => "我們的檢查程序把第一次的答案退回修改",
+    sentBackFix: "我們的檢查程序把第一次的答案退回修改",
+    yearOutside: (year, name) => `問題提到${year}年，但${name}沒有涵蓋這一年`,
+    filled: (name, join, place) =>
+      `用${name}${join ? `（與${join}合併）` : ""}${place ? `、${place}` : ""}填寫了答案表，我們的檢查程序已接受`,
+    planned: (n, ok) => `規劃了${n}個視圖，我們的檢查程序接受了${ok}個`,
+    deepSearched: (words) => `在目錄中搜索了“${words}”`,
+    deepSearchedAll: "搜索了目錄",
+    deepRead: (name) => `讀取了${name}的詳細資料`,
+    deepLookedUp: (phrase) => `查找了地點“${phrase}”`,
+    deepLookedUpPlace: "查找了地點",
+    aDataset: "一個數據集",
+    aSecondDataset: "第二個數據集",
+  },
+  compile: {
+    count: (noun, label, raw) =>
+      label && raw
+        ? measureWords({ unit: noun.replace(/ /g, "_"), catLabel: raw }, "zh-hant")
+        : unitWord(noun.replace(/ /g, "_"), "zh-hant"),
+    rent: {
+      change: "典型租金變化",
+      amount: "典型人口普查區租金中位數",
+      joinAmount: "租金中位數",
+      joinChange: "租金變化",
+    },
+    joinRent: (cmp, change) => (change ? JOIN_RENT_CHANGE_ZH_HANT : JOIN_RENT_ZH_HANT)[cmp],
+    joinCount: (cmp, what) => JOIN_COUNT_ZH_HANT[cmp].replace("{what}", what),
+    value: (measure) => `{place}的${measure}：{value}（{period}）。`,
+    rank: (top, measure, rent) => {
+      const slots = top ? "{top}，為{topValue}" : "{bottom}，為{bottomValue}";
+      const lead = rent
+        ? RANK_RENT_ZH_HANT[rent === "change" ? "change" : "amount"][top ? 0 : 1]
+        : `${measure}${top ? "最多" : "最少"}的地方`;
+      return `{place}${lead}：${slots}（{period}）。`;
+    },
+    vs: (measure, jMeasure, level) =>
+      `{place}各${LEVEL_ZH_HANT[level]}的${measure}與${jMeasure}：等級相關係數為{corr}。`,
+    join: (measure, rent, level, phrase) =>
+      `{place}${phrase ? `${phrase}的` : ""}${LEVEL_ZH_HANT[level]}，${rent ? measure : `每個${LEVEL_ZH_HANT[level]}的${measure}`}為{inValue}，{place}其他地方為{outValue}（{period}）。`,
+    sideBySide: (measure) => `${measure}並排比較（{period}）。`,
+    nychaOnly: "{place}的NYCHA公共住房。",
+    nycha: (measure, rel) => `${NYCHA_REL_ZH_HANT[rel]}人口普查區，${measure}：{value}（{period}）。`,
+    notes: {
+      typicalTract: "典型人口普查區：各人口普查區中位數的中位數",
+      dollars: "按2025年美元計",
+      countedPer: (level) =>
+        `按${level === "tract" || level === "nta" ? LEVEL_ZH_HANT[level] : LEVEL_ZH_HANT.zip}計算，除非問題指明年份，否則取最近一個完整年度`,
+      since: (year) => `從${year}年起算，因為問題沒有指明起始年份`,
+      boundaries: "2020年社區邊界",
+      joinedBy: (level) => `按${LEVEL_ZH_HANT[level]}合併：“附近”指在同一個${LEVEL_ZH_HANT[level]}內`,
+      zipsAround: (place) => `${place}周邊的郵編區`,
+      fifth: (top, level, jMeasure) =>
+        `“${top ? "最多" : "最少"}”指按${jMeasure}排在${top ? "前" : "後"}20%的${level === "nta" ? "社區" : "人口普查區"}`,
+      spearman: "等級相關（Spearman），只計算兩項數值都有的地區；顯示的是關聯，不是因果",
+      byTract: "按人口普查區回答，不是逐棟大樓",
+      compared: (names, nta) => `${names.join(" vs ")}${nta ? "（按2020年社區）" : ""}`,
+      explained: "只根據以下事實解釋，全部來自此處公佈的數據",
+    },
+    followups: {
+      lineUp: (measure, jMeasure) => `各人口普查區的${measure}與${jMeasure}有什麼關係？`,
+      highest: undefined,
+      rentSince: undefined,
+      only: undefined,
+      everything: (place) => `關於${place}的一切`,
+      show: (id, noun, name) =>
+        `在地圖上查看${unitWord(noun.replace(/ /g, "_"), "zh-hant")}（${titleOf(id, name, "zh-hant")}）`,
+    },
+    theCity: "全市",
+    analysis: "分析",
+    view: "視圖",
+  },
+};
+
+const WORDS: Record<Locale, AskWords> = { en: EN, es: ES, "zh-hans": ZH, "zh-hant": ZH_HANT };
 
 /** The asking page's language, from the header the browser sends; English when absent or unknown. */
 export function askLocale(req: Request): Locale {

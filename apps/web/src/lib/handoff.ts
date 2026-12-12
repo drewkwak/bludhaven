@@ -27,7 +27,7 @@ const REF_RE = /^(bbl|zip|tract|nta):[A-Za-z0-9]{1,12}$/;
 export function hereOf(path: string): string | undefined {
   // A page in another language ("/es/b/…") is the same place: without this, a question typed on a
   // Spanish building page lost the building, and its search list led with the wrong example.
-  const bare = path.replace(/^\/[a-z]{2}(?=\/)/, "");
+  const bare = path.replace(/^\/[a-z]{2}(?:-[a-z]{4})?(?=\/)/, "");
   for (const [re, kind] of PAGE_RE) {
     const m = re.exec(bare);
     if (m) return `${kind}:${m[1]}`;
