@@ -35,7 +35,9 @@ export function claimSentences(html: string): string[] {
     .replace(/<[^>]+>/g, "");
   const lines = [...meta, ...decode(body).split("\n")];
   const out = lines
-    .flatMap((l) => l.split(/(?<=[.?!])\s+(?=[A-Z0-9“"])/))
+    .flatMap((l) =>
+      l.split(/(?<!\b(?:Jan|Feb|Mar|Apr|Aug|Sept?|Oct|Nov|Dec|a\.m|p\.m|St|Ave|No|vs)\.)(?<=[.?!])\s+(?=[A-Z0-9“"])/),
+    )
     .map((s) => s.replace(/\s+/g, " ").trim())
     .filter((s) => s.length > 25 && CLAIM_WORDS.test(s));
   return [...new Set(out)];
