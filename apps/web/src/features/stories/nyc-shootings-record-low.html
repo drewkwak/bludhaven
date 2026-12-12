@@ -124,15 +124,45 @@ footer a{text-decoration:none}
   .rank td.sp{display:none}.rank th.sp{display:none}
 }
 .tx{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* full-screen opener, matches the share card */
+@font-face{font-family:HxH;src:url(/s/nyc-shootings-record-low/fonts/familjen-grotesk-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:HxT;src:url(/s/nyc-shootings-record-low/fonts/martian-mono-latin-400-normal.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+.opener{position:relative;height:100svh;min-height:600px;max-height:1200px;overflow:hidden;background:#0d0e10;color:#e9e4d8;margin:0 0 clamp(28px,5vh,56px)}
+.opener picture,.opener img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%}
+
+.opener .shade{position:absolute;inset:0;background:none}
+.hlogo{position:absolute;left:clamp(20px,4vw,56px);top:clamp(18px,3vh,40px);color:#e9e4d8;z-index:2;line-height:0}.hlogo .logo{height:22px;width:auto;margin:0}
+.ht{position:absolute;left:clamp(20px,5vw,80px);bottom:clamp(44px,9vh,110px);width:min(44vw,680px);z-index:1}
+.ht h1{margin:0;font:700 clamp(32px,3.4vw,58px)/1.06 HxH;letter-spacing:-.01em;color:#e9e4d8;text-wrap:balance;max-width:none;text-transform:none}
+.ht h1 span{font:inherit;letter-spacing:inherit;color:inherit;background:none;padding:0;}
+.ht .hdek{margin:clamp(14px,2.4vh,26px) 0 0;font:400 clamp(14px,1.1vw,17px)/1.45 HxT;font-style:normal;color:#b8b2a4;max-width:46ch}
+.ht .hby{margin:16px 0 0;font:400 13px/1.4 HxT;font-style:normal;letter-spacing:.02em;color:#b8b2a4;opacity:.85}.ht .hby a{color:inherit}
+.ht .kick{display:inline-block;margin:0 0 18px;padding-top:7px;border-top:3px solid currentColor;font:700 14px/1 HxH;letter-spacing:.16em;text-transform:uppercase;color:#e9e4d8}
+.hcred{position:absolute;right:clamp(20px,4vw,56px);bottom:12px;margin:0;font:12px/1.3 system-ui,sans-serif;color:rgba(255,255,255,.62);z-index:1;text-shadow:0 0 6px rgba(0,0,0,.6)}.hcred a{color:inherit}
+.hbig{position:absolute;right:clamp(10px,3vw,48px);top:4vh;font:700 min(38vw,62vh)/1 HxH;letter-spacing:-.04em;color:#e9e4d8}
+@media (max-width:700px){
+ .opener{min-height:640px}
+ .opener img{object-position:50% 50%}
+ 
+ .opener .shade{background:linear-gradient(0deg,#0d0e10 0%,#0d0e10e6 42%,#0d0e1000 78%)}
+ .ht{left:20px;right:20px;width:auto;transform:none;text-align:left;top:auto;bottom:48px}
+ .ht h1{font-size:clamp(30px,8.4vw,40px)}
+ .ht .kick{display:inline-block;margin:0 0 14px}
+ .ht .hdek{margin-left:0;font-size:17px}
+ .hlogo{left:20px;right:auto;top:20px;bottom:auto;transform:none}
+ .hcred{left:20px;right:auto;bottom:10px}
+ .hbig{right:auto;left:14px;top:72px;font-size:46vw}
+}
 </style>
 </head>
 <body>
-<header>
-  <a href="/" aria-label="Pier home"><svg class="logo" viewBox="0 0 103.91 32" role="img" aria-label="Pier"><path d="M3 7h26v3.6h-26ZM6 10.6h3.6v8.4h-3.6ZM14.2 10.6h3.6v8.4h-3.6ZM22.4 10.6h3.6v8.4h-3.6ZM45.24 4.97h3.56v22.07h-3.56ZM48.81 4.97h11v3.56h-11ZM56.24 8.53h3.56v6.11h-3.56ZM48.81 14.64h11v3.56h-11ZM64.05 4.97h3.56v22.07h-3.56ZM71.86 4.97h3.56v22.07h-3.56ZM75.42 4.97h9.68v3.56h-9.68ZM75.42 14.22h7.29v3.56h-7.29ZM75.42 23.47h9.68v3.56h-9.68ZM89.35 4.97h3.56v22.07h-3.56ZM92.91 4.97h11v3.56h-11ZM100.35 8.53h3.56v6.11h-3.56ZM92.91 14.64h11v3.56h-11ZM95.46 18.21H99.56L103.91 27.03H99.81Z" fill="#ece7dc"/><path d="M6 21.4h3.6v2.6h-3.6ZM14.2 21.4h3.6v4.6h-3.6ZM22.4 21.4h3.6v6.6h-3.6Z" fill="#ece7dc" opacity=".45"/><path d="M1.5 19h29v2.4h-29Z" fill="#6aa6d4"/></svg></a>
-  <h1>New York had 688 shootings last year, the fewest in 20 years of police records. This year is <span class="y">lower</span>.</h1>
-  <p class="dek">Every dot below is one shooting. Twenty years of them, and what’s left.</p>
-  <p class="by">Pier · NYPD shooting records, January 2006 to September 2026 · <a href="#methods">How we counted</a></p>
-</header>
+<div class="opener">
+  <div class="hbig" aria-hidden="true">688</div>
+  <a class="hlogo" href="/" aria-label="Pier home"><svg class="logo" viewBox="0 0 103.91 32" role="img" aria-label="Pier"><path fill="currentColor" d="M3 7h26v3.6h-26ZM6 10.6h3.6v8.4h-3.6ZM14.2 10.6h3.6v8.4h-3.6ZM22.4 10.6h3.6v8.4h-3.6ZM45.24 4.97h3.56v22.07h-3.56ZM48.81 4.97h11v3.56h-11ZM56.24 8.53h3.56v6.11h-3.56ZM48.81 14.64h11v3.56h-11ZM64.05 4.97h3.56v22.07h-3.56ZM71.86 4.97h3.56v22.07h-3.56ZM75.42 4.97h9.68v3.56h-9.68ZM75.42 14.22h7.29v3.56h-7.29ZM75.42 23.47h9.68v3.56h-9.68ZM89.35 4.97h3.56v22.07h-3.56ZM92.91 4.97h11v3.56h-11ZM100.35 8.53h3.56v6.11h-3.56ZM92.91 14.64h11v3.56h-11ZM95.46 18.21H99.56L103.91 27.03H99.81Z" fill="#ece7dc"/><path d="M6 21.4h3.6v2.6h-3.6ZM14.2 21.4h3.6v4.6h-3.6ZM22.4 21.4h3.6v6.6h-3.6Z" fill="#ece7dc" opacity=".45"/><path d="M1.5 19h29v2.4h-29Z" fill="#6aa6d4"/></svg></a>
+  <div class="ht"><p class="kick">Pier analysis</p><h1>New York had 688 shootings last year, the fewest in 20 years of police records. This year is <span class="y">lower</span>.</h1><p class="hdek">Every dot below is one shooting. Twenty years of them, and what’s left.</p><p class="hby">Pier · NYPD shooting records, January 2006 to September 2026 · <a href="#methods">How we counted</a></p></div>
+  
+</div>
 
 <section class="rows" id="rows" aria-label="Shootings each year, one dot per shooting"></section>
 

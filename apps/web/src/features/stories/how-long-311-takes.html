@@ -137,15 +137,46 @@ footer a{text-decoration:none}
   .bor .hide{display:none}
 }
 .tx{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* full-screen opener, matches the share card */
+@font-face{font-family:HxH;src:url(/s/how-long-311-takes/fonts/anybody-latin-800-normal.woff2) format("woff2");font-weight:800;font-display:swap}
+@font-face{font-family:HxT;src:url(/s/how-long-311-takes/fonts/dm-mono-latin-500-normal.woff2) format("woff2");font-weight:500;font-style:normal;font-display:swap}
+.opener{position:relative;height:100svh;min-height:600px;max-height:1200px;overflow:hidden;background:#0c0c0c;color:#fff;margin:0 0 clamp(28px,5vh,56px)}
+.opener picture,.opener img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 55%}
+
+.opener .shade{position:absolute;inset:0;background:linear-gradient(0deg,rgba(12,12,12,.9) 0%,rgba(12,12,12,.6) 38%,rgba(12,12,12,0) 66%)}
+.hlogo{position:absolute;right:clamp(20px,4vw,56px);top:clamp(18px,3vh,40px);color:#fff;z-index:2;line-height:0}.hlogo .logo{height:22px;width:auto;margin:0}
+.ht{position:absolute;left:clamp(20px,5vw,80px);right:clamp(20px,5vw,80px);bottom:clamp(44px,8vh,100px);max-width:1300px;z-index:1}
+.ht h1{margin:0;font:800 clamp(34px,4.4vw,80px)/1.02 HxH;letter-spacing:-.02em;color:#fff;text-wrap:balance;max-width:none;text-transform:none}
+.ht h1 span{font:inherit;letter-spacing:inherit;color:inherit;background:none;padding:0;color:#ffd27a}
+.ht .hdek{margin:clamp(14px,2.4vh,26px) 0 0;font:500 clamp(15px,1.2vw,19px)/1.45 HxT;font-style:normal;color:#e8e2d6;max-width:46ch}
+.ht .hby{margin:16px 0 0;font:500 13px/1.4 HxT;font-style:normal;letter-spacing:.02em;color:#e8e2d6;opacity:.85}.ht .hby a{color:inherit}
+.ht .kick{display:inline-block;margin:0 0 18px;padding-top:7px;border-top:3px solid currentColor;font:700 14px/1 HxH;letter-spacing:.16em;text-transform:uppercase;color:#fff}
+.hcred{position:absolute;right:clamp(20px,4vw,56px);bottom:12px;margin:0;font:12px/1.3 system-ui,sans-serif;color:rgba(255,255,255,.62);z-index:1;text-shadow:0 0 6px rgba(0,0,0,.6)}.hcred a{color:inherit}
+
+@media (max-width:700px){
+ .opener{min-height:640px}
+ .opener img{object-position:50% 40%}
+ 
+ .opener .shade{background:linear-gradient(0deg,#0c0c0c 0%,#0c0c0ce6 42%,#0c0c0c00 78%)}
+ .ht{left:20px;right:20px;width:auto;transform:none;text-align:left;top:auto;bottom:48px}
+ .ht h1{font-size:clamp(30px,8.4vw,40px)}
+ .ht .kick{display:inline-block;margin:0 0 14px}
+ .ht .hdek{margin-left:0;font-size:17px}
+ .hlogo{left:20px;right:auto;top:20px;bottom:auto;transform:none}
+ .hcred{left:20px;right:auto;bottom:10px}
+ 
+}
 </style>
 </head>
 <body>
-<header>
-  <a href="/" aria-label="Pier home"><svg class="logo" viewBox="0 0 103.91 32" role="img" aria-label="Pier"><path d="M3 7h26v3.6h-26ZM6 10.6h3.6v8.4h-3.6ZM14.2 10.6h3.6v8.4h-3.6ZM22.4 10.6h3.6v8.4h-3.6ZM45.24 4.97h3.56v22.07h-3.56ZM48.81 4.97h11v3.56h-11ZM56.24 8.53h3.56v6.11h-3.56ZM48.81 14.64h11v3.56h-11ZM64.05 4.97h3.56v22.07h-3.56ZM71.86 4.97h3.56v22.07h-3.56ZM75.42 4.97h9.68v3.56h-9.68ZM75.42 14.22h7.29v3.56h-7.29ZM75.42 23.47h9.68v3.56h-9.68ZM89.35 4.97h3.56v22.07h-3.56ZM92.91 4.97h11v3.56h-11ZM100.35 8.53h3.56v6.11h-3.56ZM92.91 14.64h11v3.56h-11ZM95.46 18.21H99.56L103.91 27.03H99.81Z" fill="#10233f"/><path d="M6 21.4h3.6v2.6h-3.6ZM14.2 21.4h3.6v4.6h-3.6ZM22.4 21.4h3.6v6.6h-3.6Z" fill="#10233f" opacity=".45"/><path d="M1.5 19h29v2.4h-29Z" fill="#3d7fae"/></svg></a>
-  <h1>How long does 311 take? An hour for noise. A day and a half for heat. <span class="a">Almost a year for helicopters.</span></h1>
-  <p class="dek">New Yorkers filed 3.6 million requests with 311 in 2025. Here’s how long the city took to close each kind, and what “closed” means.</p>
-  <p class="by">Pier · 311 service requests, Jan. 1 to Dec. 31, 2025 · <a href="#methods">How we counted</a></p>
-</header>
+<div class="opener">
+  <picture><source media="(max-width:700px)" srcset="/s/how-long-311-takes/hero-800.jpg" width="800" height="600"><img src="/s/how-long-311-takes/hero-1920.jpg" width="1920" height="1440" alt="Two orange traffic cones around a pothole on a New York street" fetchpriority="high"></picture>
+  <div class="shade"></div>
+  <a class="hlogo" href="/" aria-label="Pier home"><svg class="logo" viewBox="0 0 103.91 32" role="img" aria-label="Pier"><path fill="currentColor" d="M3 7h26v3.6h-26ZM6 10.6h3.6v8.4h-3.6ZM14.2 10.6h3.6v8.4h-3.6ZM22.4 10.6h3.6v8.4h-3.6ZM45.24 4.97h3.56v22.07h-3.56ZM48.81 4.97h11v3.56h-11ZM56.24 8.53h3.56v6.11h-3.56ZM48.81 14.64h11v3.56h-11ZM64.05 4.97h3.56v22.07h-3.56ZM71.86 4.97h3.56v22.07h-3.56ZM75.42 4.97h9.68v3.56h-9.68ZM75.42 14.22h7.29v3.56h-7.29ZM75.42 23.47h9.68v3.56h-9.68ZM89.35 4.97h3.56v22.07h-3.56ZM92.91 4.97h11v3.56h-11ZM100.35 8.53h3.56v6.11h-3.56ZM92.91 14.64h11v3.56h-11ZM95.46 18.21H99.56L103.91 27.03H99.81Z" fill="#10233f"/><path d="M6 21.4h3.6v2.6h-3.6ZM14.2 21.4h3.6v4.6h-3.6ZM22.4 21.4h3.6v6.6h-3.6Z" fill="#10233f" opacity=".45"/><path d="M1.5 19h29v2.4h-29Z" fill="#3d7fae"/></svg></a>
+  <div class="ht"><p class="kick">Pier analysis</p><h1>How long does 311 take? An hour for noise. A day and a half for heat. <span class="a">Almost a year for helicopters.</span></h1><p class="hdek">New Yorkers filed 3.6 million requests with 311 in 2025. Here’s how long the city took to close each kind, and what “closed” means.</p><p class="hby">Pier · 311 service requests, Jan. 1 to Dec. 31, 2025 · <a href="#methods">How we counted</a></p></div>
+  <p class="hcred">Photo: David Shankbone, <a href="https://commons.wikimedia.org/wiki/File:Large_pot_hole_on_2nd_Avenue_in_New_York_City.JPG">CC BY-SA 3.0</a></p>
+</div>
 
 <section class="ladder" id="ladder" aria-label="Time to close, by complaint type">
   <div class="head"><p>Time from filing to closed, 2025. Dot: the typical request. Line: until 9 in 10 were closed.</p>
