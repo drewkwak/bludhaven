@@ -151,7 +151,12 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
             aria-invalid={nudge || undefined}
             aria-describedby={nudge ? `${id}-nudge` : undefined}
             placeholder={m.side_guide_placeholder()}
+            // A search box, so a phone offers no contact AutoFill bar over the keyboard for "address".
+            type="search"
+            name="q"
+            enterKeyHint="search"
             autoComplete="off"
+            autoCorrect="off"
             spellCheck={false}
             {...stylex.props(s.field)}
           />
@@ -530,6 +535,9 @@ const s = stylex.create({
   field: {
     flex: 1,
     minWidth: 0,
+    // A search field drawn like the text field it was: no rounded native look, no native clear button.
+    appearance: "none",
+    "::-webkit-search-cancel-button": { appearance: "none" },
     font: "inherit",
     fontSize: t.touchInput,
     color: color.fg,
