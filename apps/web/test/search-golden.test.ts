@@ -2,7 +2,8 @@
 // may turn a search that is answered right, or honestly, into a wrong one, or raise the share of
 // searches answered wrong. Each language has its own list and floor. A search that gets better
 // moves the floor up: run `PUB_DIR=apps/web/evals/search/pub bun apps/web/evals/search/run.ts
-// --baseline` (with `LANG_LIST=es` for the Spanish list) and commit it.
+// --baseline` (with `LANG_LIST=es` for the Spanish list, `LANG_LIST=zh-hans` for the Chinese one) and
+// commit it.
 // The list runs in its own process: the readers cache what they load (place names, the businesses
 // index), and another test's fixture loaded first in this one would change the answers.
 import { beforeAll, describe, expect, test } from "bun:test";
@@ -11,17 +12,24 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CASES, caseKey } from "../evals/search/cases";
 import { CASES_ES } from "../evals/search/cases.es";
+import { CASES_ZH_HANS } from "../evals/search/cases.zh-hans";
 import floorEn from "../evals/search/baseline.json";
 import floorEs from "../evals/search/baseline.es.json";
+import floorZh from "../evals/search/baseline.zh-hans.json";
+import { toHant } from "../../../scripts/i18n/zh-hant";
 
 type Row = { q: string; outcome: string; why: string };
 const good = (o: string | undefined) => o === "right" || o === "honest";
 
-// The English list is also read through the Spanish phrasebook: people type English on /es pages too.
+// The English list is also read through each phrasebook: people type English on /es and /zh-hans pages too.
 const LISTS = [
   { lang: "en", readAs: "en", cases: CASES, floor: floorEn },
   { lang: "es", readAs: "es", cases: CASES_ES, floor: floorEs },
   { lang: "en", readAs: "es", cases: CASES, floor: floorEn },
+  { lang: "zh-hans", readAs: "zh-hans", cases: CASES_ZH_HANS, floor: floorZh },
+  { lang: "en", readAs: "zh-hans", cases: CASES, floor: floorEn },
+  // The Chinese list typed in Traditional on a zh-hant page holds the Simplified list's floor.
+  { lang: "zh-hant", readAs: "zh-hant", cases: CASES_ZH_HANS.map((c) => ({ ...c, q: toHant(c.q) })), floor: Object.fromEntries(Object.entries(floorZh).map(([q, o]) => [toHant(q), o])) },
 ] as const;
 
 for (const { lang, readAs, cases, floor } of LISTS) {

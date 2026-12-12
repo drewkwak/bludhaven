@@ -24,13 +24,17 @@ export interface Phrasebook {
   back: readonly (readonly [string, string])[];
 }
 
-/** Lower case, no accents, no ¿ ¡ or other marks but those an address or a ZIP keeps. */
+/**
+ * Lower case, no accents, no ¿ ¡ or other marks but those an address or a ZIP keeps. Chinese
+ * punctuation (，。？！、：；「」（）) is full-width, its own characters that NFD leaves as they are, so
+ * it is listed with the Latin marks; no Spanish or English search holds one, so they read as before.
+ */
 export function normalize(text: string): string {
   return text
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
-    .replace(/[¿¡?!,;:"“”«»()]/g, " ")
+    .replace(/[¿¡?!,;:"“”«»()，。？！、：；「」『』（）《》【】～]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }

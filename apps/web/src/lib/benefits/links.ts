@@ -10,7 +10,7 @@ const ACCESS = "https://access.nyc.gov/programs/";
  * A program's ACCESS NYC page in the page's language. ACCESS NYC keeps each language's copy under its
  * prefix (/es/programs/…), so a language it publishes gets its own pages; one it doesn't stays English.
  */
-const ACCESS_PREFIX: Record<Locale, string> = { en: "", es: "es/" };
+const ACCESS_PREFIX: Record<Locale, string> = { en: "", es: "es/", "zh-hans": "zh-hant/", "zh-hant": "zh-hant/" };
 export const applyLink = (id: ProgramId, l: Locale = getLocale()): string | undefined =>
   APPLY[id]?.replace("https://access.nyc.gov/", `https://access.nyc.gov/${ACCESS_PREFIX[l]}`);
 

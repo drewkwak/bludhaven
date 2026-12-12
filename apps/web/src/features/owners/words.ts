@@ -3,6 +3,7 @@
 import type { NetworkKey } from "@bludhaven/schema/owners";
 import { prettyAddress, prettyOwner } from "../dossier/format";
 import { m } from "../../paraglide/messages.js";
+import { listSep } from "../../lib/andList";
 
 /** "Corporate owner Acme 1 LLC", "Business address 185 Madison Avenue", "A head officer or owner (name not shown)". */
 export function keyText(k: NetworkKey) {
@@ -61,7 +62,7 @@ export function linkedBy(keys: NetworkKey[]) {
 
 /** "a, b and c" in the page's language (no serial comma in English, "y" in Spanish). */
 export function andList(items: string[]) {
-  return items.length <= 1 ? items.join("") : m.side_and({ a: items.slice(0, -1).join(", "), b: items[items.length - 1]! });
+  return items.length <= 1 ? items.join("") : m.side_and({ a: items.slice(0, -1).join(listSep()), b: items[items.length - 1]! });
 }
 
 /** A borough by its BBL digit: "the Bronx" in a sentence; `short` drops the article for labels. */

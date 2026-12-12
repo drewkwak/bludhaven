@@ -59,7 +59,7 @@ export function check(body: unknown): Checked {
       contact,
       // A same-site path only, never a full address.
       page: /^\/(?!\/)/.test(page) ? page.slice(0, 300) : "",
-      lang: oneOf(["en", "es"], field("lang"), "en"),
+      lang: oneOf(["en", "es", "zh-hans", "zh-hant"], field("lang"), "en"),
     },
   };
 }

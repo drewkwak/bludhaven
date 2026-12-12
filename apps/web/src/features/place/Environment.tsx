@@ -15,6 +15,7 @@ import { railScale } from "../../lib/rail";
 import type { Nav } from "../shell/Workspace";
 import { Answer, Rail, s } from "./Answer";
 import { m as msg } from "../../paraglide/messages.js";
+import { listSep } from "../../lib/andList";
 
 const SHOWN = 12;
 const COLS = "20px minmax(0,1fr) 112px";
@@ -91,8 +92,8 @@ export function EnvironmentRank({ cat, boot, places, nav, ask }: { cat: string; 
                 <span {...stylex.props(s.name, i === 0 && s.strong)}>{x.name}</span>
                 <span {...stylex.props(s.sub)}>
                   {x.ntas.length > 3
-                    ? msg.pl_env_and_more({ list: x.ntas.slice(0, 3).map((n) => places?.nta[n]?.[0] ?? n).join(", "), n: String(x.ntas.length - 3) })
-                    : x.ntas.slice(0, 3).map((n) => places?.nta[n]?.[0] ?? n).join(", ")}
+                    ? msg.pl_env_and_more({ list: x.ntas.slice(0, 3).map((n) => places?.nta[n]?.[0] ?? n).join(listSep()), n: String(x.ntas.length - 3) })
+                    : x.ntas.slice(0, 3).map((n) => places?.nta[n]?.[0] ?? n).join(listSep())}
                   {other.get(x.cd) != null ? ` · ${set.measures[key === "no2" ? "pm25" : "no2"]?.[0].split(" (")[0]} ${fmt(other.get(x.cd)!)}` : ""}
                 </span>
               </span>

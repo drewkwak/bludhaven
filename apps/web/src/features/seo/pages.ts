@@ -11,6 +11,7 @@ import { getLocale, localPath } from "../../lib/i18n";
 import { article } from "../../lib/article";
 import { m } from "../../paraglide/messages.js";
 import { graph, type PageSeo, type Site } from "./head";
+import { listSep } from "../../lib/andList";
 
 const START = monthIndex(2010, 1);
 const NYC = { "@type": "City", name: "New York", sameAs: "https://www.wikidata.org/wiki/Q60" } as const;
@@ -194,7 +195,7 @@ export function buildingSeo(site: Site | undefined, v: BuildingView): PageSeo {
     owner
       ? (v.owner && v.owner.n > 1 ? m.seo_b_owner_more({ count: v.owner.n - 1, owner, n: count(v.owner.n - 1) }) : m.seo_b_owner({ owner })).replace(/\.\.$/, ".")
       : "",
-    records.length ? m.seo_b_records({ list: records.join(", ") }) : m.seo_b_records_none(),
+    records.length ? m.seo_b_records({ list: records.join(listSep()) }) : m.seo_b_records_none(),
     // The tract's rent describes renters nearby, so it is said only for a rental building.
     rent && v.housing === "rental" ? m.seo_b_rent({ rent: usd(rent.v!, rent.m), period: rent.period }) : "",
   ].filter(Boolean).join(" ");

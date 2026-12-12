@@ -1,0 +1,29 @@
+{
+  "reason": "Dec 12: Chinese (zh-hans, zh-hant; PR 950). Message text in Chinese and the catalog's Chinese dataset names load only on Chinese pages (lib/lazyText.ts, ADR 0037), which cut the home page's added JS from 38 KB to 9 KB gzip. What is left: one numbered lookup per message in each message module (about 4 bytes a message, 3.9 KB on home), the client entry, and small hand-written Chinese tables beside the Spanish ones (dossier formats, place-page words, category names, free-help words). Moving those tables to the lazy files is follow-up.",
+  "routes": {
+    "/": {
+      "js": 9.2,
+      "total": 10.0
+    },
+    "/b/$bbl": {
+      "js": 4.6,
+      "total": 5.4
+    },
+    "/places": {
+      "js": 0.5,
+      "total": 1.3
+    },
+    "/o/$id": {
+      "js": 2.5,
+      "total": 3.3
+    },
+    "/compare": {
+      "js": 3.5,
+      "total": 4.3
+    },
+    "/t/$geoid": {
+      "js": 0.2,
+      "total": 1.0
+    }
+  }
+}

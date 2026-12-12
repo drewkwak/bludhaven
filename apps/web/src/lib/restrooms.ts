@@ -10,6 +10,7 @@ import {
 import { m } from "../paraglide/messages.js";
 import { clock, span, type NyTime } from "./asp";
 import { shortDay } from "./calendar";
+import { listSep } from "./andList";
 
 /** The wall clock as the restroom hours read it. */
 export const wallOf = (t: NyTime): WallTime => ({ dow: t.dow, min: t.min, month: Number(t.day.slice(5, 7)) });
@@ -41,7 +42,7 @@ export function todayText(r: RestroomRow, at: WallTime): string | null {
   const day = r[7]?.[at.dow];
   if (!day) return null;
   if (!day.length) return m.tpl_hours_closed_today();
-  return day.map(([o, c]) => (c < 0 ? m.tpl_hours_to_dusk({ time: clock(o) }) : c - o >= 1440 ? m.tpl_hours_24() : span(o, c))).join(", ");
+  return day.map(([o, c]) => (c < 0 ? m.tpl_hours_to_dusk({ time: clock(o) }) : c - o >= 1440 ? m.tpl_hours_24() : span(o, c))).join(listSep());
 }
 
 export const accessText = (r: RestroomRow) => RESTROOM_ACCESS[r[6]] ?? m.tpl_hours_not_listed();

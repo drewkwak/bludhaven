@@ -2,7 +2,7 @@
 // words. Rent by place, then the renter measure on which the places differ most, as a ratio between
 // them ("about 2 times Williamsburg's rate"). Pure, so the panel only loads and lays out.
 import { m } from "../paraglide/messages.js";
-import { andList } from "./andList";
+import { andList, clauseSep, fullStop } from "./andList";
 import type { MeasureRead } from "./placeVerdict";
 import { usd } from "./num";
 
@@ -67,6 +67,6 @@ export function compareLead(
   else if (facts.some((r) => r.length && r.every((m) => m && m.n >= MIN_N)))
     parts.push(m.tpl_compare_within({ on: on ?? m.tpl_compare_within_default() }));
   if (!parts.length) return undefined;
-  const s = parts.join("; ");
-  return `${s.charAt(0).toUpperCase()}${s.slice(1)}.`;
+  const s = parts.join(clauseSep() === ", " ? "; " : "；");
+  return `${s.charAt(0).toUpperCase()}${s.slice(1)}${fullStop()}`;
 }

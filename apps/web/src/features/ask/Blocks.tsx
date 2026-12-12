@@ -12,7 +12,7 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { count, pct, signed, usd } from "@bludhaven/schema";
 import { gapWords, shiftWords, type BodyData, type CompareData, type DeltaData, type FigureData, type PodiumData, type ScatterData, type SplitData, type TrendData } from "../../lib/answer";
 import { corrWords, offPattern, rhoInterval } from "../../lib/join";
-import { andList } from "../../lib/andList";
+import { andList, fullStop } from "../../lib/andList";
 import { getLocale } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
 
@@ -367,7 +367,7 @@ function Scatter({ d, onHover, onPick }: { d: ScatterData; onHover: (id: string 
           : m.tpl_blk_scatter_read({ y: d.yLabel, x: d.xLabel, one })}
         {on.length > 0 && !hot ? <> <span {...stylex.props(s.onKey)}>{m.tpl_blk_scatter_on({ n: count(on.length) })}</span></> : null}
       </p>
-      <p {...stylex.props(s.note)}>{m.tpl_blk_across({ link, n: count(d.points.length), many })}{ci ? ` ${(ci[0] < 0 && ci[1] > 0 ? m.tpl_blk_ci_zero : m.tpl_blk_ci)({ lo: ci[0].toFixed(2), hi: ci[1].toFixed(2) })}` : ""}.{causeNote(d.rho, ci)}</p>
+      <p {...stylex.props(s.note)}>{m.tpl_blk_across({ link, n: count(d.points.length), many })}{ci ? ` ${(ci[0] < 0 && ci[1] > 0 ? m.tpl_blk_ci_zero : m.tpl_blk_ci)({ lo: ci[0].toFixed(2), hi: ci[1].toFixed(2) })}` : ""}{fullStop()}{causeNote(d.rho, ci)}</p>
       {off.upLeft.length || off.downRight.length ? (
         <p {...stylex.props(s.note)}>
           {m.tpl_blk_off()}{" "}

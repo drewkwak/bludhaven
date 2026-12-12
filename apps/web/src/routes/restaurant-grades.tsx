@@ -58,7 +58,7 @@ const TIER: Record<Tier, () => string> = {
 };
 
 function Grades() {
-  const es = getLocale() === "es";
+  const l = getLocale();
   const pct = (n: number) => new Intl.NumberFormat(intlLocale(), { style: "percent" }).format(n);
   const rows = Object.keys(PLAIN).sort((a, b) => (SHARE[b] ?? 0) - (SHARE[a] ?? 0) || a.localeCompare(b));
   const kinds: [Tier, string, string][] = [
@@ -163,7 +163,7 @@ function Grades() {
                     <tr key={c} id={c} {...stylex.props(s.tr)}>
                       <td {...stylex.props(s.td, s.code, serious && s.bad)}>{c}</td>
                       <td {...stylex.props(s.td, s.meaning)}>
-                        {plainOf(c, es)}
+                        {plainOf(c, l)}
                         <span {...stylex.props(s.kindInline)}>{TIER[tier]()}</span>
                       </td>
                       <td {...stylex.props(s.td, s.hideNarrow, serious && s.bad)}>{TIER[tier]()}</td>

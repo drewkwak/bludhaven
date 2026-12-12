@@ -28,6 +28,7 @@ import { Answer, num, s } from "./Answer";
 import { m as msg } from "../../paraglide/messages.js";
 import { upperFirst } from "../../lib/titleCase";
 import { chainFrame, scopeBox } from "../../lib/chainBox";
+import { listSep } from "../../lib/andList";
 
 /** Rows shown before "Show all". */
 const SHOWN = 12;
@@ -173,7 +174,7 @@ function notesOf(r: Ready, boroName: (fips: string) => string): string | undefin
       ? msg.ch_boros({
           list: link.boros
             .map((x) => msg.ch_boro_item({ boro: boroName(x.boro), word: msg.ch_word_short({ word: x.word }) }))
-            .join(", "),
+            .join(listSep()),
         })
       : "";
   const upgraded = out.steps.map((st, j) =>

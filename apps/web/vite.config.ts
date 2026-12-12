@@ -13,6 +13,7 @@ import { nodeDb } from "../api/src/node-db";
 import { viewCode } from "./src/features/dossier/viewcode";
 import { askCode } from "./src/ask/askcode";
 import { subwayResponse } from "./src/features/subway/live.server";
+import { lazyText } from "./src/lib/lazyText.vite";
 
 const E2E = process.env.E2E === "1";
 const DATA = resolve(__dirname, "../..", process.env.DATA_DIR ?? ".data", "bucket");
@@ -155,6 +156,13 @@ export default defineConfig(({ command }) => ({
       project: resolve(__dirname, "project.inlang"),
       outdir: resolve(__dirname, "src/paraglide"),
       outputStructure: command === "serve" ? "locale-modules" : "message-modules",
+    }),
+    // The browser's production build moves the Chinese text out of those per-message files into one
+    // table per script, loaded only by Chinese pages (lib/lazyText.vite.ts, ADR 0037).
+    lazyText({
+      messages: resolve(__dirname, "src/paraglide/messages"),
+      holder: resolve(__dirname, "src/lib/lazyText.ts"),
+      tables: ["zh-hans", "zh-hant"].map((l) => resolve(__dirname, `../../packages/catalog/src/names.${l}.ts`)),
     }),
     stylex.vite({ runtimeInjection: false, useCSSLayers: true, devMode: "full" }),
     tanstackStart(),

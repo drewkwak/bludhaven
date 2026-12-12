@@ -8,6 +8,7 @@ import { count } from "@bludhaven/schema/format";
 import { m } from "../../paraglide/messages.js";
 import { getLocale, intlLocale } from "../../lib/i18n";
 import { stabilized } from "./card";
+import { usdWanWords } from "./format";
 import type { Lot } from "@bludhaven/schema/building";
 import type { LotStatus } from "./headlines";
 
@@ -58,6 +59,8 @@ export function bigUsd(v: number) {
     const n = Number(x.toPrecision(3));
     return getLocale() === "en" ? String(n) : n.toLocaleString(intlLocale());
   };
+  const wan = usdWanWords(v);
+  if (wan !== null) return wan;
   if (v >= 1e9) return m.bld_hl_usd_billion({ n: r(v / 1e9) });
   if (v >= 1e6) return m.bld_hl_usd_million({ n: r(v / 1e6) });
   return `$${count(v)}`;

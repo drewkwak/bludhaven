@@ -11,6 +11,15 @@ const API = "https://api.stripe.com/v1/checkout/sessions";
 const problem = (status: number, detail: string) =>
   Response.json({ detail }, { status, headers: { "cache-control": "no-store" } });
 
+/** Per page language: its path prefix, Stripe Checkout's language, and the line item's name. */
+const CHECKOUT = {
+  en: ["", "en", `Donation to ${BRAND_NAME}`],
+  es: ["/es", "es", `Donación a ${BRAND_NAME}`],
+  "zh-hans": ["/zh-hans", "zh", `捐款给${BRAND_NAME}`],
+  "zh-hant": ["/zh-hant", "zh-TW", `捐款給${BRAND_NAME}`],
+} as const;
+const isCheckoutLang = (x: unknown): x is keyof typeof CHECKOUT => typeof x === "string" && Object.hasOwn(CHECKOUT, x);
+
 export async function donateResponse(req: Request, url: URL): Promise<Response> {
   const key = (env as { STRIPE_SECRET_KEY?: string }).STRIPE_SECRET_KEY;
   if (!key) return problem(404, "Donations through this site aren't set up on this server");
@@ -27,14 +36,14 @@ export async function donateResponse(req: Request, url: URL): Promise<Response> 
   }
   const gift = giftOf(body);
   if (!gift) return problem(400, "Pick an amount from $1 to $5,000");
-  const es = (body as { lang?: unknown }).lang === "es";
-  const name = es ? `Donación a ${BRAND_NAME}` : `Donation to ${BRAND_NAME}`;
+  const lang = (body as { lang?: unknown }).lang;
+  const [prefix, locale, name] = isCheckoutLang(lang) ? CHECKOUT[lang] : CHECKOUT.en;
   let res: Response;
   try {
     res = await fetch(API, {
       method: "POST",
       headers: { authorization: `Bearer ${key}`, "content-type": "application/x-www-form-urlencoded" },
-      body: checkoutForm(gift, { origin: url.origin, prefix: es ? "/es" : "", locale: es ? "es" : "en", name }),
+      body: checkoutForm(gift, { origin: url.origin, prefix, locale, name }),
       signal: AbortSignal.timeout(8000),
     });
   } catch {

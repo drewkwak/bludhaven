@@ -16,6 +16,7 @@ import { graph, seoHead, siteOf } from "../features/seo/head";
 import { getLocale, intlLocale, localHref } from "../lib/i18n";
 import { nyYear } from "../lib/calendar";
 import { m } from "../paraglide/messages.js";
+import { listSep } from "../lib/andList";
 
 export const Route = createFileRoute("/catalog")({
   loader: () => getCatalog(),
@@ -76,7 +77,7 @@ function Catalog() {
                 <h2 {...stylex.props(s.h2)}>{href ? <a href={localHref(href)} {...stylex.props(s.a)}>{layer?.name ?? d.name}</a> : (layer?.name ?? d.name)}</h2>
                 <div {...stylex.props(s.sub)}>{layer?.sub || geoCadence(d.geography ?? "", d.cadence ?? "")}</div>
               </div>
-              <div {...stylex.props(s.bar)} role="img" aria-label={m.app_catalog_years({ years: years.join(", ") })}>
+              <div {...stylex.props(s.bar)} role="img" aria-label={m.app_catalog_years({ years: years.join(listSep()) })}>
                 {years.filter((y) => y >= AXIS0 && y <= NOW).map((y) => (
                   <span key={y} {...stylex.props(s.yr, y === NOW && s.partial)} style={{ left: `${((y - AXIS0) / (NOW - AXIS0 + 1)) * 100}%`, width: `${100 / (NOW - AXIS0 + 1)}%` }} />
                 ))}

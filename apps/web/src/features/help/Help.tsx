@@ -26,6 +26,7 @@ import { MapCard } from "../shell/MapCard";
 import { Docked } from "../shell/KeyDock";
 import { intlLocale, localHref } from "../../lib/i18n";
 import { m as msg } from "../../paraglide/messages.js";
+import { listSep } from "../../lib/andList";
 
 /** The map calls this module needs (features/viewer/Stage passes its RentMap). */
 export interface RestroomMap {
@@ -228,7 +229,7 @@ export function usePickedPlace(boot: Boot): { label: string; name: string; body:
                   <Fragment key={i}>
                     <dt {...stylex.props(k.dt)}>{sc.what ? msg.side_help_what_today({ what: helpWord(sc.what) }) : msg.side_help_today()}</dt>
                     <dd {...stylex.props(k.dd)}>
-                      {today.length ? today.map(([o, c]) => span(o, c)).join(", ") : msg.side_help_closed_today()}
+                      {today.length ? today.map(([o, c]) => span(o, c)).join(listSep()) : msg.side_help_closed_today()}
                     </dd>
                   </Fragment>
                 );

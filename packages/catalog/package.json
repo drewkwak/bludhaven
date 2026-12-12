@@ -1,2 +1,2 @@
-{ "name": "@bludhaven/catalog", "private": true, "type": "module", "exports": { ".": "./src/index.ts", "./presets": "./src/presets.ts", "./live": "./src/live.ts", "./language": "./src/language.ts", "./tier2-fixes": "./src/tier2.fixes.ts" },
+{ "name": "@bludhaven/catalog", "private": true, "type": "module", "exports": { ".": "./src/index.ts", "./presets": "./src/presets.ts", "./live": "./src/live.ts", "./language": "./src/language.ts", "./tier2-fixes": "./src/tier2.fixes.ts", "./names.zh-hans": "./src/names.zh-hans.ts", "./names.zh-hant": "./src/names.zh-hant.ts" },
   "dependencies": { "@bludhaven/schema": "workspace:*" } }

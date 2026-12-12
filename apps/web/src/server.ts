@@ -23,7 +23,7 @@ import { eventsResponse } from "./features/analytics/log.server";
 import { opsGate } from "./features/analytics/access.server";
 import { reportHtml, type Report } from "./features/analytics/report";
 import { applySecurityHeaders, makeNonce } from "./security";
-import { storyAt, storyResponse, storySpanish } from "./features/stories/story.server";
+import { storyAt, storyResponse, storySpanish, storyTranslationResponse } from "./features/stories/story.server";
 import { GO_PATH, goResponse } from "./features/stories/go.server";
 import { withPageStatus } from "./features/seo/status";
 import { paintFirst } from "./lib/paintFirst";
@@ -185,6 +185,8 @@ async function route(req: Request, url: URL, nonce: string): Promise<Response> {
     if (url.pathname === GO_PATH && req.method === "GET") return goResponse(url);
     const story = storyAt(url.pathname);
     if (story && (req.method === "GET" || req.method === "HEAD")) return storyResponse(story, site.origin, moneyFrom(env).donate);
+    const translated = req.method === "GET" || req.method === "HEAD" ? storyTranslationResponse(url.pathname, site.origin, moneyFrom(env).donate) : undefined;
+    if (translated) return translated;
     const storyEs = storySpanish(url.pathname);
     if (storyEs) return Response.redirect(`${site.origin}${storyEs}`, 301);
     const crawl = await crawlResponse(url.pathname, site);

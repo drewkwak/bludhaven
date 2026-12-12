@@ -58,6 +58,7 @@ import { AERIAL_NOW, AERIAL_YEARS, taxPhotoLinks } from "../../lib/aerial";
 import { m } from "../../paraglide/messages.js";
 import { listOf, rich, slot } from "./i18n";
 import { upperFirst } from "../../lib/titleCase";
+import { clauseSep, listSep, sentenceGap } from "../../lib/andList";
 
 const START = monthIndex(2010, 1);
 // The 3D view (ADR 0022) is its own chunk, fetched after the page is idle or when the stage is pointed at.
@@ -200,7 +201,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
   const base = rentPts.find((p) => p.year === 2010) ?? rentPts.find((p) => p.year === 2014) ?? rentPts.find((p) => p.year >= 2010);
   const ch = latest && base && base !== latest ? rentChange(base, latest) : null;
 
-  const kindLine = upperFirst([kind ?? landUse(lot.lu) ?? upperFirst(buildingWord()), lot.u != null ? homesText(lot.u) : null].filter(Boolean).join(", "));
+  const kindLine = upperFirst([kind ?? landUse(lot.lu) ?? upperFirst(buildingWord()), lot.u != null ? homesText(lot.u) : null].filter(Boolean).join(clauseSep()));
   const facts: [string, React.ReactNode][] = [
     [m.bld_fact_built(), lot.y ?? "–"], [m.bld_fact_floors(), lot.f ?? "–"], [m.bld_fact_class(), lot.c ?? "–"],
     [m.bld_fact_homes(), lot.u != null ? count(lot.u) : "–"], [m.bld_fact_units(), lot.ut != null ? count(lot.ut) : "–"],
@@ -492,7 +493,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           <DonateNudge path={`/b/${v.bbl}`} />
           {/* The other addresses and the lot number, after the report so the first screen is facts (audit, Nov 30). */}
           <p {...stylex.props(s.lotLine)}>
-            {also.length ? <>{m.bld_also({ list: also.join(", ") })} · </> : null}
+            {also.length ? <>{m.bld_also({ list: also.join(listSep()) })} · </> : null}
             <span {...stylex.props(s.id)} title={m.bld_bbl_title()}>{m.bld_tax_lot({ bbl: formatBbl(v.bbl) })}</span>
           </p>
         </>
@@ -508,12 +509,12 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               recentLabel={m.bld_strip_recent()} totalLabel={m.bld_strip_total()} unitWord="month"
               ticks={ticks} fmt={monthLong} {...(marks?.length ? { marks } : {})}
               caption={<>
-                {m.bld_strip_cap_marks()}{" "}
+                {m.bld_strip_cap_marks()}{sentenceGap()}
                 {m.bld_strip_cap_bright()}
-                {marks?.length ? ` ${m.bld_strip_cap_sales()}` : ""}
-                {notLoaded.length ? ` ${m.bld_strip_cap_missing({ list: notLoaded.join(", ") })}` : ""}
-                {" "}{m.bld_strip_cap_agencies()}
-                {" "}{m.bld_strip_cap_sources({ month: monthShort(end) })}
+                {marks?.length ? `${sentenceGap()}${m.bld_strip_cap_sales()}` : ""}
+                {notLoaded.length ? `${sentenceGap()}${m.bld_strip_cap_missing({ list: notLoaded.join(listSep()) })}` : ""}
+                {sentenceGap()}{m.bld_strip_cap_agencies()}
+                {sentenceGap()}{m.bld_strip_cap_sources({ month: monthShort(end) })}
               </>}
             />
           </div>

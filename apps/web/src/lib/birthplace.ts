@@ -376,6 +376,8 @@ export function countryIn(set: Pick<BirthplaceSet, "countries">, i: number, loca
   const name = countryName(set, i, locale);
   const a = ARTICLE[set.countries[i]?.key ?? ""];
   if (a === undefined) return name;
+  // Chinese takes no article.
+  if (!locale.startsWith("es") && !locale.startsWith("en")) return name;
   const the = locale.startsWith("es") ? a.es : a.en;
   return the === "" ? name : `${the} ${name}`;
 }

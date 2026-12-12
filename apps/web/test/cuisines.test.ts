@@ -4,7 +4,15 @@ import { cuisineQuery } from "../src/lib/askLocal";
 import { describeQuery, readsBoth } from "../src/lib/askFits";
 import { stackAsked } from "../src/lib/chainRead";
 import { viewOfQuery } from "../src/lib/queryView";
-import { cuisineAsk, cuisinesAsked, rankCuisines, readCuisineCat, type CuisinesFile } from "../src/lib/cuisines";
+import {
+  CUISINES,
+  cuisineAsk,
+  cuisineName,
+  cuisinesAsked,
+  rankCuisines,
+  readCuisineCat,
+  type CuisinesFile,
+} from "../src/lib/cuisines";
 
 const cat = (q: string) => {
   const m = cuisineQuery(q)?.measures[0];
@@ -74,6 +82,15 @@ describe("restaurants by cuisine, as asked", () => {
       "10002",
       "10001",
     ]);
+  });
+  test("every cuisine has a name in each language", () => {
+    for (const c of CUISINES) expect(cuisineName(c, "zh-hans"), c.key).not.toBe(c.en);
+    const [japanese, soul] = [CUISINES.find((c) => c.key === "japanese"), CUISINES.find((c) => c.key === "soul")];
+    if (!japanese || !soul) throw new Error("missing cuisine");
+    expect(cuisineName(japanese, "es")).toBe("japonesa");
+    expect(cuisineName(japanese, "zh-hans")).toBe("日本");
+    expect(cuisineName(japanese, "zh-hant")).toBe("日本");
+    expect(cuisineName(soul, "en")).toBe("soul food");
   });
   test("a bad category is nothing", () => {
     expect(readCuisineCat("zip-vs-japanese")).toBeUndefined();

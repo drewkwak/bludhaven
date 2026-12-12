@@ -83,10 +83,10 @@ export function median(xs: readonly (number | null)[]) {
   return v.length % 2 ? v[h]! : (v[h - 1]! + v[h]!) / 2;
 }
 
-/** "62nd"; in Spanish the number alone, as "el percentil 62" says it. */
+/** "62nd"; in other languages the number alone, as "el percentil 62" and "第62百分位" say it. */
 export function ordinal(n: number) {
   const r = Math.round(n), t = r % 100;
-  if (getLocale() === "es") return String(r);
+  if (getLocale() !== "en") return String(r);
   return r + (t >= 11 && t <= 13 ? "th" : r % 10 === 1 ? "st" : r % 10 === 2 ? "nd" : r % 10 === 3 ? "rd" : "th");
 }
 
