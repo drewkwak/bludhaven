@@ -258,8 +258,8 @@ footer a{text-decoration:none}
 </div>
 <figure class="c chart" id="hours"><figcaption class="tx">Heat's share of all housing complaints by hour. Overnight, two of every three housing complaints are about heat: 71% from 5 to 6 a.m. At noon it's 34%.</figcaption></figure>
 
-<h2>How often did your building call?</h2>
-<div class="t"><p>Type your address to see your building's last winter, one square per day, red on the days someone called the city about heat.</p></div>
+<h2>How many days did your building complain about heat?</h2>
+<div class="t"><p>Type your address to see your building's last winter, one square per day. Red marks a day when someone filed a heat or hot water complaint about the building through 311. These are complaints, not confirmed outages: a cold day nobody reported stays gray.</p></div>
 <section class="look" id="lookup">
   <form autocomplete="off" role="search"><svg class="mag" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><label for="addr" style="position:absolute;left:-9999px">Your building's address</label><input id="addr" name="q" placeholder="Your building's address" enterkeyhint="search"><button type="submit">Look up</button></form>
   <ul class="hits" id="hits"></ul>
@@ -482,7 +482,7 @@ function calendar(host, bits, head, ex) {
   }
   host.innerHTML = head;
   host.appendChild(mos);
-  host.insertAdjacentHTML("beforeend", `<div class="key"><span class="k1">${ex ? "A day with a call" : "Someone called"}</span><span>No call</span></div>`);
+  host.insertAdjacentHTML("beforeend", `<div class="key"><span class="k1">A heat or hot water complaint</span><span>No complaint</span></div>`);
 }
 function lookup() {
   const cal = $("#cal"), form = $("#lookup form"), input = $("#addr"), hits = $("#hits"), msg = $("#msg");
