@@ -205,9 +205,23 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   const hitsFor = useRef("");
   // Each search sent, numbered: a slow one that decides after a newer one was sent is dropped.
   const sends = useRef(0);
+  // A search sent shuts every list under the box (addresses, places and businesses, examples) until
+  // the next keystroke, or until the search itself asks which one: a list found for the words, or
+  // still on its way when Enter was pressed, never shows over "Searching…" or the answer.
+  const [shut, setShutState] = useState(false);
+  // Read by the address lookup when it lands: one started as the search was sent stays unshown.
+  const shutNow = useRef(false);
+  const setShut = (v: boolean) => { shutNow.current = v; setShutState(v); };
+  const hitsAsk = useRef<AbortController | null>(null);
+  const shutLists = () => {
+    setShut(true);
+    hitsAsk.current?.abort();
+    setHits([]);
+  };
   useEffect(() => {
     if (q === picked.current || !looksLikeAddress(q) || q.trim().length < 4 || addressesIn(q, 2).length > 1 || zipTopic(q, places?.zip, (t) => addressesIn(t).length > 0)) return setHits([]);
     const ctl = new AbortController();
+    hitsAsk.current = ctl;
     const t = setTimeout(() => {
       fetch(`/api/v1/search?v=3&q=${encodeURIComponent(listingAddress(q) ?? q)}`, { signal: ctl.signal })
         .then((r) => (r.ok ? (r.json() as Promise<{ data: AddressHit[] }>) : { data: [] as AddressHit[] }))
@@ -220,7 +234,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
         // look dead on the box's own example, "350 5th Ave".
         .then((h) => h.map((x) => ({ ...x, label: addressChoice(x.label) })))
         .then((h) => (inSeveralBoroughs(h.map((x) => x.label)) ? [...h].sort((a, b) => manhattanFirst(a.label) - manhattanFirst(b.label)) : h))
-        .then((h) => { if (!ctl.signal.aborted) { hitsFor.current = q.trim(); setHits(h); setActive(0); } })
+        .then((h) => { if (!ctl.signal.aborted && !shutNow.current) { hitsFor.current = q.trim(); setHits(h); setActive(0); } })
         .catch(() => {});
     }, 150);
     return () => { clearTimeout(t); ctl.abort(); };
@@ -251,7 +265,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   const exByKey = useRef(false);
   // A note (My area with location off, a search it couldn't read) is what the reader needs to see: the
   // list would cover it, and "My area" then looked like it only opened the search box.
-  const showEx = focused && !exClosed && !note && !q.trim() && !hits.length && !!input.current && rows.length > 0;
+  const showEx = focused && !shut && !exClosed && !note && !q.trim() && !hits.length && !!input.current && rows.length > 0;
   // The place the text names on its own ("Bushwick", "10001"): Enter opens it, never a business with it in its name (QA-131).
   // Read from the deferred text, and only while this box or the home guide's is typed in (they feed the
   // suggestions), so a keystroke paints before the words are parsed.
@@ -359,11 +373,13 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   const parkOnly = !!boot.root.datasets.asp && search.layers.includes("asp") && !search.layers.includes("rent") && !search.steps.length && !search.query;
   const submit = (typed: string, forceAsk = false) => {
     if (!typed.trim()) return Promise.resolve();
+    shutLists();
     pending?.start(typed.trim());
     return send(typed, forceAsk).finally(() => pending?.settle());
   };
   // Typed here with an answer on screen: a reply to it is asked with it, anything else is a new search.
   const typedIn = async (typed: string) => {
+    if (typed.trim()) shutLists();
     if (follow && as === "auto" && search.q && typed.trim() && (await follow(typed.trim()).catch(() => false))) return;
     return submit(typed);
   };
@@ -461,10 +477,13 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
         return;
       case "stack":
         // The box empties for the next search; the chips under it now name each one.
+        setShut(false);
         setText("");
         input.current?.blur();
         return nav(d.patch, { push: true });
       case "choose":
+        // The search asks which one: its list is the answer, so it opens.
+        setShut(false);
         hitsFor.current = (input.current?.value ?? text).trim();
         setHits(d.hits);
         setActive(d.active);
@@ -513,6 +532,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
       if (el instanceof HTMLInputElement && el !== input.current) away.current = el;
       // Business names show under that box too, as they do under this one (ADR 0024).
       setGuideBox(q && el instanceof HTMLInputElement && el !== input.current ? el : null);
+      setShut(false);
       if (!q) return setHits([]);
       // Behind the guide's own keystroke: that box paints first, this one catches up.
       startTransition(() => setText(q));
@@ -574,8 +594,9 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
       </div>
       <div {...stylex.props(s.q)}>
         <form role="search" onSubmit={(e) => { e.preventDefault(); void typedIn(q); }} {...stylex.props(s.form)}>
-          <input ref={input} aria-busy={pending?.busy || undefined} onFocus={() => { away.current = null; setGuideBox(null); setFocused(true); setExClosed(false); setEx(-1); warmSearch(); }} value={q} onChange={(e) => {
+          <input ref={input} aria-busy={pending?.busy || undefined} onFocus={() => { if (!pending?.busy) setShut(false); away.current = null; setGuideBox(null); setFocused(true); setExClosed(false); setEx(-1); warmSearch(); }} value={q} onChange={(e) => {
               setQ(e.target.value);
+              setShut(false);
               setNoteShut(true);
               // Emptied (a wrong example taken back): the examples come back.
               if (!e.target.value.trim()) { picked.current = null; setExClosed(false); setEx(-1); setNote(null); }
@@ -625,7 +646,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
           {q.trim() && !hits.length && !pending?.busy ? <button type="submit" {...stylex.props(part.btn, part.solid, s.go, q === picked.current && s.goPicked)}>{m.search_go()}</button> : null}
           {pending?.busy ? <Working /> : null}
         </form>
-        {hits.length && input.current && (as === "auto" || as === "address") ? createPortal(<div role="region" aria-label={m.app_addr_list()}>
+        {hits.length && !shut && input.current && (as === "auto" || as === "address") ? createPortal(<div role="region" aria-label={m.app_addr_list()}>
           <ul id="bh-address-list" role="listbox" aria-label={away.current && note ? note : m.app_addr_list()} {...stylex.props(drop.box)}
             style={listAt(away.current?.isConnected ? away.current : input.current, !!away.current?.isConnected)}>
             <li role="presentation"><ReadAsRow input={away.current?.isConnected ? away.current : input.current} kinds={["address", "question"]} /></li>
@@ -645,7 +666,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
               </li>
             ))}
           </ul></div>, document.body) : null}
-        {driving && !editing && !hits.length && !showEx && q !== picked.current && !looksLikeAddress(q) && input.current && as !== "address" && as !== "question"
+        {driving && !shut && !editing && !hits.length && !showEx && q !== picked.current && !looksLikeAddress(q) && input.current && as !== "address" && as !== "question"
           ? <Suspense fallback={null}><BusinessSuggest q={q} input={guideBox?.isConnected ? guideBox : input.current} files={bizFiles} onPick={openBiz} place={typed === q ? placeTyped : undefined}
             places={typed === q ? placeRows : NO_ROWS} onPlace={(go) => { setText(go); void submit(go); }}
             areas={places} as={as} onReading={(k) => setListKind(k === "auto" ? null : k)} landlords={boot.root.datasets.landlords ? landlords : undefined} onLandlord={openLandlord}
