@@ -1,11 +1,11 @@
 // When the one-time donation card (Ask.tsx, DonateNudge) appears: on a visitor's third different
-// building or business page in one New York day, then not again for 30 days. Pure, so it is tested
+// building or business page in one New York day, then not again for 3 days. Pure, so it is tested
 // without a browser; the state lives in the visitor's own localStorage and never leaves it.
 
 /** Distinct pages in one day before the card shows. */
 export const NUDGE_AT = 3;
 /** How long the card stays away once it has shown. */
-export const NUDGE_QUIET_MS = 30 * 24 * 60 * 60 * 1000;
+export const NUDGE_QUIET_MS = 3 * 24 * 60 * 60 * 1000;
 export const NUDGE_KEY = "pier.ask";
 
 export interface NudgeState {

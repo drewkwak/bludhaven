@@ -235,7 +235,7 @@ footer{display:flex;justify-content:space-between;align-items:center;max-width:c
   @keyframes push2{from{transform:scale(1.15) translateY(-20%)}to{transform:scale(1.3) translateY(-20%)}}
   .aer.still{transform:scale(1.3) translateY(-20%)}
   .yr{font-size:36px;right:20px;bottom:auto;top:56px}
-  .credit{right:20px;bottom:4px;font-size:10px}
+  .credit{right:20px;bottom:4px;font-size:12px}
   .step{align-items:flex-end;padding-bottom:10svh}
   .cap{top:auto;bottom:9svh;transform:none}
   .cap p{font-size:20px}
@@ -256,6 +256,10 @@ footer{display:flex;justify-content:space-between;align-items:center;max-width:c
 
 /* The story's landmark only: it draws no box of its own. */
 main{display:contents}
+
+/* phone: 44 px tap target for the logo link */
+@media (pointer:coarse){a[aria-label="Pier home"]{display:inline-block;padding:11px;margin:-11px}}
+.skip .tp{display:none}@media (hover:none){.skip .ck{display:none}.skip .tp{display:inline}}
 </style>
 </head>
 <body>
@@ -275,7 +279,7 @@ main{display:contents}
   <p class="credit">Aerial photos: NYC Office of Technology and Innovation</p>
   <div class="lede" id="lede">
     <p class="hook" id="hook"></p>
-    <p class="skip" id="skip">Click anywhere to skip</p>
+    <p class="skip" id="skip"><span class="ck">Click</span><span class="tp">Tap</span> anywhere to skip</p>
     <div class="after">
       <p class="kick">A Pier investigation</p>
       <h1>When a New York building sells, illegal construction complaints jump. Then came Flatbush.</h1>
@@ -374,6 +378,7 @@ main{display:contents}
   <p>Two years after a sale, we checked the tax bills of rent-stabilized buildings for fewer stabilized apartments.</p>
   <figure class="fig"><h3>Rent-stabilized buildings that lost stabilized apartments within two years</h3><svg id="rs"></svg><p class="note">Department of Finance tax bills. 206 buildings had a complaint spike.</p></figure>
   <p>The 2019 rent law closed most of the legal ways to take an apartment out of rent stabilization. The losses kept coming at the same pace.</p>
+<p data-give></p>
 </article>
 
 <section class="stage scrim" id="close">

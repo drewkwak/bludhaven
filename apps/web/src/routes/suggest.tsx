@@ -61,7 +61,7 @@ function Suggest() {
   const [sent, setSent] = useState(false);
   const contact = useContact();
   return (
-    <div {...stylex.props(part.docPage)}>
+    <div data-scroll="page" {...stylex.props(part.docPage)}>
       <header {...stylex.props(s.top, part.docTop)}>
         <a href={localHref("/")} {...stylex.props(s.brand)}>
           <Logo />

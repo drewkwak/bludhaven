@@ -9,6 +9,8 @@
 import type { StoryPath } from "./paths";
 import { STORY_POLICY } from "../../security";
 import { storyBeacon } from "./beacon";
+import type { Money } from "../money/config";
+import { withGive } from "./give";
 import { withLd } from "./ld";
 import { STORIES } from "./list";
 
@@ -23,14 +25,16 @@ const PAGES: Record<string, string> = Object.fromEntries(
 
 /**
  * A story page, published and indexable; `origin` is the site's own
- * (SITE_ORIGIN, else the request's), so a shared link's card and image point back here.
+ * (SITE_ORIGIN, else the request's), so a shared link's card and image point back here. `donate`
+ * is how the site takes gifts, if it does: the page then ends with its one-line ask (give.ts).
  */
-export function storyResponse(path: StoryPath, origin: string): Response {
+export function storyResponse(path: StoryPath, origin: string, donate?: Money["donate"]): Response {
   const page = PAGES[path];
   if (page === undefined) return new Response("Not found", { status: 404 });
   const story = STORIES.find((s) => s.path === path);
   let html = page.replaceAll("__ORIGIN__", origin).replace("</body>", `${storyBeacon(path)}</body>`);
   if (story) html = withLd(html, story, origin);
+  html = withGive(html, donate);
   return new Response(html, {
     headers: {
       "content-type": "text/html; charset=utf-8",

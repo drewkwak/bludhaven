@@ -1178,7 +1178,7 @@
   "biz_licenses": "Licenses",
   "biz_lot": "Tax lot",
   "biz_missing": "No business with this id",
-  "biz_missing_body": "It may have closed for good or changed its records. Search for it by name with ⌘K.",
+  "biz_missing_body": "It may have closed for good or changed its records. Search for it by name in the box above.",
   "biz_n_complaints": [
     {
       "declarations": [
@@ -3959,7 +3959,6 @@
   "bld_ut_not_bill": "Whole-building data, not your bill.",
   "bld_ut_nycha": "NYCHA: Big Apple Connect gives residents free internet and basic cable.",
   "bld_ut_nycha_ask": "Ask management.",
-  "bld_ut_offer": "{tech} {down} / {up}, {share}",
   "bld_ut_other": "other",
   "bld_ut_part_block": "part of block",
   "bld_ut_report": "From the building's energy report to the city (ENERGY STAR score {score} of 100).",
@@ -3967,6 +3966,7 @@
   "bld_ut_report_year": "From the building's {year} energy report to the city (ENERGY STAR score {score} of 100).",
   "bld_ut_report_year_shared": "From the building's {year} energy report to the city (ENERGY STAR score {score} of 100), filed for {n} tax lots together.",
   "bld_ut_source": "Source: {#a}NYC energy and water benchmarking (Local Law 84){/a}.",
+  "bld_ut_speeds": "{down} down · {up} up",
   "bld_ut_title": "Internet and energy",
   "bld_ut_whole": "Whole building, not one apartment.",
   "bld_ut_whole_block": "whole block",
@@ -4691,7 +4691,7 @@
   "legend_tract_uncolored": "Census tract, not colored",
   "legend_what": "What is this number?",
   "money_ask_amount": "Amount",
-  "money_ask_close": "Hide for 30 days",
+  "money_ask_close": "Hide for 3 days",
   "money_ask_count": "{n} lookups today",
   "money_ask_go": "Donate {usd}",
   "money_ask_later": "Not now",

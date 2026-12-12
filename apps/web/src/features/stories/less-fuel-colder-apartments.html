@@ -203,7 +203,7 @@ html.js .steps .step{visibility:hidden}
   .hero-t{grid-template-columns:1fr}
   #hero h1{font-size:clamp(2.25rem,10.5vw,3.375rem)}
   .quake{flex:none} .q-plot{flex:none;min-height:0;height:31svh} .qs{stroke-width:1.5}
-  .q-plot{margin-right:52px} .q-n{font-size:0.625rem} .q-n b{font-size:1.5rem} .q-e{font-size:0.75rem;margin-left:6px} .q-y{font-size:0.875rem} .q-k{font-size:0.8125rem}
+  .q-plot{margin-right:52px} .q-n{font-size:0.75rem;letter-spacing:.02em} .q-n b{font-size:1.5rem} .q-e{font-size:0.75rem;margin-left:6px} .q-y{font-size:0.875rem} .q-k{font-size:0.8125rem}
   .d-only{display:none} .m-only{display:block}
   .dekrow .dek{font-size:1.1875rem}
   h1{font-size:min(2.75rem,10vw)}
@@ -242,6 +242,9 @@ html.js .steps .step{visibility:hidden}
 
 /* The story's landmark only: it draws no box of its own. */
 main{display:contents}
+
+/* phone: 44 px tap target for the logo link */
+@media (pointer:coarse){a[aria-label="Pier home"]{display:inline-block;padding:11px;margin:-11px}}
 </style>
 </head>
 <body>
@@ -424,6 +427,7 @@ main{display:contents}
   <div class="body">
     <h2>If your apartment is cold</h2>
     <p>Call 311 or <a href="https://www.nyc.gov/site/hpd/services-and-information/heat-and-hot-water-information.page">file a heat complaint online with HPD</a>. The city sends an inspector and can fine the owner or make the repairs itself. To see your building's complaints and violations over the years, <a href="#lookup">look up its address</a>.</p>
+<p data-give></p>
     <details class="how">
     <summary>How we did this</summary>
     <p><b>Energy.</b> NYC Local Law 84 benchmarking disclosures for calendar years 2022 and 2024, multifamily buildings with 10 or more units. A building counts as “cut” when its weather-normalized site energy use intensity fell 13% or more, and “steady” when it changed by less than 5%. The 13% line takes in roughly the sixth of buildings with the deepest cuts, and the result doesn't hinge on it. With heat and hot water complaints from 2023 to 2025, the cut group's complaints per apartment rose 74% with a 10% cutoff and 70% with a 15% cutoff, against 22% at steady buildings. We dropped buildings whose floor area changed by more than 10%, whose fossil fuel use fell by more than half or whose electricity use rose more than 30% (likely heat pump conversions), and reports with estimated or default values.</p>

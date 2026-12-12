@@ -106,6 +106,9 @@ svg text{font-family:Arch,system-ui,sans-serif;font-stretch:87%}
 
 /* The story's landmark only: it draws no box of its own. */
 main{display:contents}
+
+/* phone: 44 px tap target for the logo link */
+@media (pointer:coarse){a[aria-label="Pier home"]{display:inline-block;padding:11px;margin:-11px}}
 </style></head><body>
 <main><section class="scrolly" id="s">
   <div class="stage">
@@ -162,6 +165,7 @@ main{display:contents}
 </div>
 <figure class="narrow"><h3>A-grade restaurants cited for mice, rats or roaches</h3><p class="sub">Share of restaurants whose latest grade is an A, Nov. 2023 to Nov. 2026</p><svg id="c-boro" role="img" aria-label="Bronx 41 percent, Brooklyn 37, Queens 36, Staten Island 30, Manhattan 29."></svg></figure>
 <div class="col">
+<p data-give></p>
 <div class="look" role="search">
 <label for="q2" class="ql">Look up a restaurant</label>
 <input id="q2" class="qi" type="search" autocomplete="off" spellcheck="false" placeholder="Name, like Joe's Pizza" role="combobox" aria-expanded="false" aria-controls="qr2" aria-autocomplete="list">

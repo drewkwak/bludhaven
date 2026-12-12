@@ -252,6 +252,9 @@ function Row({ head, first, children }: { head?: string; first: boolean; childre
   );
 }
 
+/** The names column on a phone: room for a record type's name on two lines at most. */
+const PHONE_NAMES = "132px";
+
 const s = stylex.create({
   fig: { margin: 0 },
   // One grid cell holds the live readout and its invisible sizers, stacked.
@@ -274,13 +277,13 @@ const s = stylex.create({
   when: { color: color.fg, fontWeight: t.w500, minWidth: "88px" },
   ro: { whiteSpace: "nowrap" },
   rov: { color: color.fg, fontWeight: t.w500 },
-  grid: { position: "relative", display: "grid", gridTemplateColumns: { default: `${layout.laneNames} minmax(0,1fr) 72px 72px`, [media.phone]: "112px minmax(0,1fr) 44px 0" },
+  grid: { position: "relative", display: "grid", gridTemplateColumns: { default: `${layout.laneNames} minmax(0,1fr) 72px 72px`, [media.phone]: `${PHONE_NAMES} minmax(0,1fr) 44px 0` },
     alignItems: "center", columnGap: "12px" },
   colHead: { fontSize: t.sm, color: color.fg3, paddingBottom: "4px" },
   names: {},
   // On a phone the ratio column is display: none, so it takes no track: a fifth track would shift
   // every row by one cell and squeeze the next row's name into a zero-wide column.
-  gridRatio: { gridTemplateColumns: { default: `${layout.laneNames} minmax(0,1fr) 72px 72px 128px`, [media.phone]: "112px minmax(0,1fr) 44px 0" } },
+  gridRatio: { gridTemplateColumns: { default: `${layout.laneNames} minmax(0,1fr) 72px 72px 128px`, [media.phone]: `${PHONE_NAMES} minmax(0,1fr) 44px 0` } },
   ratioCol: { display: { default: "flex", [media.phone]: "none" } },
   ratio: { alignItems: "center", justifyContent: "flex-end", gap: "8px", fontSize: t.md, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
   ratioSvg: { display: "block", flexShrink: 0, overflow: "visible" },
@@ -296,7 +299,8 @@ const s = stylex.create({
   group: { gridColumn: "1 / -1", fontSize: t.xs, color: color.fg3, paddingBottom: "2px", paddingTop: "2px", "::first-letter": { textTransform: "uppercase" } },
   groupGap: { paddingTop: "12px" },
   // A long name ("Permits issued (DOB NOW)") wraps onto a second line rather than ending in an ellipsis.
-  name: { position: "relative", fontSize: t.md, color: color.fg2, overflowWrap: "anywhere", minHeight: "22px", lineHeight: t.lhTight, paddingBlock: "2px", display: "flex", alignItems: "center" },
+  // 13 px on a phone, in a wider column, so "Housing problems reported" takes two lines, not three.
+  name: { position: "relative", fontSize: { default: t.md, [media.phone]: t.sm }, color: color.fg2, overflowWrap: "anywhere", minHeight: "22px", lineHeight: t.lhTight, paddingBlock: "2px", display: "flex", alignItems: "center" },
   // The lane someone came for: its name bright with an ice tick before it; the others step back.
   nameOn: { color: color.fg, fontWeight: t.w500, paddingLeft: "10px" },
   flag: { position: "absolute", left: 0, top: "5px", bottom: "5px", width: "2px", backgroundColor: color.ice },
@@ -326,7 +330,7 @@ const s = stylex.create({
   tick: { position: "absolute", top: "4px", transform: "translateX(-50%)", fontSize: t.xs, color: color.fg3, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap",
     "::before": { content: '""', position: "absolute", left: "50%", top: "-5px", width: "1px", height: "4px", backgroundColor: color.rule2 } },
   // Over the tracks column only: names + gap on the left, two number columns + gaps on the right.
-  hit: { position: "absolute", top: "20px", bottom: "26px", left: { default: `calc(${layout.laneNames} + 12px)`, [media.phone]: "124px" },
+  hit: { position: "absolute", top: "20px", bottom: "26px", left: { default: `calc(${layout.laneNames} + 12px)`, [media.phone]: `calc(${PHONE_NAMES} + 12px)` },
     right: { default: "168px", [media.phone]: "68px" }, cursor: "crosshair", touchAction: "pan-y",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, outlineOffset: "4px" },
   cursor: { position: "absolute", top: 0, bottom: 0, width: "1px", backgroundColor: color.fg3, pointerEvents: "none" },

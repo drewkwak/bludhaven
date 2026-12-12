@@ -34,7 +34,7 @@ const ITEMS = (): [string, string][] => [
 function Accessibility() {
   const contact = useContact();
   return (
-    <div {...stylex.props(s.page, part.docPage)}>
+    <div data-scroll="page" {...stylex.props(s.page, part.docPage)}>
       <header {...stylex.props(s.top, part.docTop)}>
         <a href={localHref("/")} {...stylex.props(s.brand)}>
           <Logo />
@@ -71,7 +71,7 @@ function Accessibility() {
 }
 
 const s = stylex.create({
-  page: { height: "100%", overflow: "auto", backgroundColor: color.panel },
+  page: { backgroundColor: color.panel },
   top: {
     height: layout.cmd,
     display: "flex",

@@ -16,7 +16,7 @@ import { cardDay, shownStories, type StoryCard } from "./list";
 
 export function StoriesPage({ stories = shownStories() }: { stories?: StoryCard[] }) {
   return (
-    <div {...stylex.props(part.docPage)}>
+    <div data-scroll="page" {...stylex.props(part.docPage)}>
       <header {...stylex.props(s.top, part.docTop)}>
         <a href={localHref("/")} {...stylex.props(s.brand)}>
           <Logo />

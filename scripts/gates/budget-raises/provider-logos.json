@@ -1,0 +1,33 @@
+{
+  "reason": "#945, provider logos and speed bars in the building page's internet list: about 0.1 KB gzip of new StyleX rules in the one shared stylesheet, which already sat at its 25.9 KB cap on main. The logo paths stay in the lazy Utilities chunk.",
+  "routes": {
+    "/": {
+      "css": 0.5,
+      "total": 0.5
+    },
+    "/t/$geoid": {
+      "css": 0.5,
+      "total": 0.5
+    },
+    "/b/$bbl": {
+      "css": 0.5,
+      "total": 0.5
+    },
+    "/places": {
+      "css": 0.5,
+      "total": 0.5
+    },
+    "/catalog": {
+      "css": 0.5,
+      "total": 0.5
+    },
+    "/o/$id": {
+      "css": 0.5,
+      "total": 0.5
+    },
+    "/compare": {
+      "css": 0.5,
+      "total": 0.5
+    }
+  }
+}

@@ -154,7 +154,7 @@ table.who td{padding-top:12px;padding-bottom:12px}
   .hook{font-size:21px}
   .skip{display:none}
   h1{font-size:29px}
-  .credit{right:20px;bottom:4px;font-size:10px}
+  .credit{right:20px;bottom:4px;font-size:12px}
   .sticky .shade{background:linear-gradient(0deg,rgba(14,17,21,.96) 0,rgba(14,17,21,.88) 34%,rgba(14,17,21,0) 54%)}
   .cap{top:auto;bottom:6svh;transform:none}
   .cap p{font-size:19px}
@@ -174,6 +174,11 @@ table.who td{padding-top:12px;padding-bottom:12px}
 @media (min-width:761px) and (max-width:1199px){.cap{width:360px}.cap p{font-size:21px}}
 @media (min-width:761px) and (max-height:820px){.hook{font-size:22px;margin-bottom:16px}h1{font-size:34px}.lede{bottom:40px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* phone: 44 px tap target for the logo link */
+@media (pointer:coarse){a[aria-label="Pier home"]{display:inline-block;padding:11px;margin:-11px}}
+.skip .tp{display:none}@media (hover:none){.skip .ck{display:none}.skip .tp{display:inline}}
+@media (min-width:761px) and (max-height:520px){.lede{bottom:24px;width:min(560px,calc(62% - 40px))}.hook{font-size:19px;line-height:1.35;margin-bottom:10px}}
 </style>
 </head>
 <body>
@@ -182,8 +187,8 @@ table.who td{padding-top:12px;padding-bottom:12px}
   <div class="photo" role="img" aria-label="Protesters at a vigil in Union Square hold a sign reading We too are America"></div>
   <div class="bar"><svg class="logo" viewBox="0 0 103.91 32" role="img" aria-label="Pier"><path d="M3 7h26v3.6h-26ZM6 10.6h3.6v8.4h-3.6ZM14.2 10.6h3.6v8.4h-3.6ZM22.4 10.6h3.6v8.4h-3.6ZM45.24 4.97h3.56v22.07h-3.56ZM48.81 4.97h11v3.56h-11ZM56.24 8.53h3.56v6.11h-3.56ZM48.81 14.64h11v3.56h-11ZM64.05 4.97h3.56v22.07h-3.56ZM71.86 4.97h3.56v22.07h-3.56ZM75.42 4.97h9.68v3.56h-9.68ZM75.42 14.22h7.29v3.56h-7.29ZM75.42 23.47h9.68v3.56h-9.68ZM89.35 4.97h3.56v22.07h-3.56ZM92.91 4.97h11v3.56h-11ZM100.35 8.53h3.56v6.11h-3.56ZM92.91 14.64h11v3.56h-11ZM95.46 18.21H99.56L103.91 27.03H99.81Z" fill="var(--fg)"/><path d="M6 21.4h3.6v2.6h-3.6ZM14.2 21.4h3.6v4.6h-3.6ZM22.4 21.4h3.6v6.6h-3.6Z" fill="var(--fg)" opacity=".5"/><path d="M1.5 19h29v2.4h-29Z" fill="var(--ice)"/></svg><span class="place">Union Square, Manhattan, March 2021</span></div>
   <div class="lede" id="lede">
-    <p class="hook" id="hook" title="Click to skip">Last year, the NYPD recorded a serious assault on an Asian New Yorker every <span class="r">3&frac12;&nbsp;hours</span>. Ten years earlier, it was every 7&frac12;.</p>
-    <p class="skip" id="skip">Click to skip</p>
+    <p class="hook" id="hook" title="Skip">Last year, the NYPD recorded a serious assault on an Asian New Yorker every <span class="r">3&frac12;&nbsp;hours</span>. Ten years earlier, it was every 7&frac12;.</p>
+    <p class="skip" id="skip"><span class="ck">Click</span><span class="tp">Tap</span> to skip</p>
     <div class="after">
       <p class="kick">NYPD complaint data, 2015 to 2025</p>
       <h1>Serious assaults on Asian New Yorkers have doubled. For everyone else, they rose by half.</h1>
@@ -257,6 +262,7 @@ table.who td{padding-top:12px;padding-bottom:12px}
   <p>NYPD counts an attack as a hate crime only when its Hate Crime Task Force finds the attacker chose the victim because of who they are. That number peaked in 2021, at 66 anti-Asian hate assaults, and fell to 16 in 2025, while felony assaults on Asian New Yorkers kept climbing.</p>
   <figure class="fig"><h3>Felony assaults on Asian victims and recorded anti-Asian hate assaults</h3><p class="sub">2019 to 2025</p><svg id="c-hate"></svg><p class="note">Each chart uses its own vertical scale, both starting at zero. NYPD Hate Crimes data; hate assaults include felony and misdemeanor assaults.</p></figure>
   <p>A falling hate crime count doesn't mean Asian New Yorkers are safer. It means fewer attacks are proven to be about race. In a 2024 Asian American Foundation survey of 1,000 Asian New Yorkers, 54% said they had faced insults, threats or attacks because of their race the prior year. Fewer than half told anyone.</p>
+<p data-give></p>
 
   <section class="limits">
     <h2>How we counted</h2>

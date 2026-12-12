@@ -95,7 +95,7 @@ export function VisitsPage() {
   const [range, setRange] = useState<Range>("today");
   const { data, missing, failed, loading } = useVisits(range);
   return (
-    <div {...stylex.props(part.docPage)}>
+    <div data-scroll="page" {...stylex.props(part.docPage)}>
       <header {...stylex.props(part.docTop, s.top)}>
         <a href={localHref("/")} aria-label="Home" {...stylex.props(s.brand)}>
           <Logo />

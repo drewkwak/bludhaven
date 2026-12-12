@@ -161,7 +161,9 @@ export const part = stylex.create({
 
   /** A document page (study, catalog, privacy): the window behind, its bar on the window with no
    * rule, and the text on one floating pane a gutter in from every side. Edge to edge on a phone. */
-  docPage: { height: "100%", overflow: "auto", backgroundColor: color.window, color: color.fg },
+  // At least the window's height, and taller with its text: the document scrolls (data-scroll="page"
+  // on the page's root), so Back on a phone lands where you were. Never sideways.
+  docPage: { minHeight: "100%", overflowX: "clip", backgroundColor: color.window, color: color.fg },
   docTop: {
     position: "sticky",
     top: 0,
