@@ -1,8 +1,8 @@
 // The stage's Then view: the lot from the air in an old flight (1924 by default) beside the latest one,
-// split by a line that a drag (or the arrow keys) moves across. The pictures are the city's own aerial
+// split by a line that a drag anywhere on the picture (mouse, pen or finger) or the arrow keys move across. The pictures are the city's own aerial
 // tiles (lib/aerial), served through this site. Its own chunk, loaded when Then is chosen.
 import * as stylex from "@stylexjs/stylex";
-import { useEffect, useRef, useState } from "react";
+import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -51,6 +51,46 @@ export default function ThenView({ lon, lat, zoom, reset }: ThenProps) {
     setSplit(50);
   }, [reset]);
 
+  // A native range follows a finger only from its thumb on iOS, and the thumb here is invisible, so the
+  // picture tracks the pointer itself. A sideways drag moves the line from the first move; a tap jumps it;
+  // an upward or downward swipe is the page's scroll (touch-action pan-y), which cancels the pointer.
+  const drag = useRef<{ id: number; x: number; y: number; on: boolean } | null>(null);
+  const splitAt = (clientX: number) => {
+    const el = box.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    if (r.width > 0) setSplit(Math.round(Math.min(100, Math.max(0, ((clientX - r.left) / r.width) * 100))));
+  };
+  const onDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, on: e.pointerType === "mouse" };
+    if (e.pointerType === "mouse") {
+      e.currentTarget.setPointerCapture(e.pointerId);
+      splitAt(e.clientX);
+    }
+  };
+  const onMove = (e: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    if (!d.on) {
+      const dx = Math.abs(e.clientX - d.x);
+      // Wait until the move says sideways; a vertical one is left to the scroll.
+      if (dx === 0 || dx < Math.abs(e.clientY - d.y)) return;
+      d.on = true;
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
+    splitAt(e.clientX);
+  };
+  const onUp = (e: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    if (!d.on) splitAt(e.clientX);
+    drag.current = null;
+  };
+  const onCancel = () => {
+    drag.current = null;
+  };
+
   const tiles = size ? tilesAround(lon, lat, z, size.w, size.h) : [];
   const layer = (y: number) =>
     tiles.map((tl) => (
@@ -75,7 +115,18 @@ export default function ThenView({ lon, lat, zoom, reset }: ThenProps) {
         <span {...stylex.props(s.knob, focused && s.knobFocus)}>⇆</span>
       </div>
       <div aria-hidden="true" {...stylex.props(s.lot)} />
-      {/* The whole picture is the slider: a drag anywhere moves the line, and the keys move it too. */}
+      {/* The whole picture is the slider: a drag anywhere moves the line (the pad), and the keys move it
+          too (the range, which the pointer passes through). */}
+      <div
+        aria-hidden="true"
+        data-then-pad=""
+        onPointerDown={onDown}
+        onPointerMove={onMove}
+        onPointerUp={onUp}
+        onPointerCancel={onCancel}
+        onLostPointerCapture={onCancel}
+        {...stylex.props(s.pad)}
+      />
       <input
         type="range"
         min={0}
@@ -176,6 +227,11 @@ const s = stylex.create({
     height: "100%",
     margin: 0,
     opacity: 0,
+    pointerEvents: "none",
+  },
+  pad: {
+    position: "absolute",
+    inset: 0,
     cursor: "ew-resize",
     touchAction: "pan-y",
   },
