@@ -1,5 +1,14 @@
 [
   {
+    "path": "/s/elevator-complaints-doubled",
+    "title": "Broken-elevator complaints in New York have doubled in ten years",
+    "dek": "23,066 calls to 311 in 2025. Half came from 545 buildings. Look up yours.",
+    "date": "2026-12-12",
+    "cover": "/s/elevator-complaints-doubled/cover.jpg",
+    "coverAlt": "A map of the Bronx and upper Manhattan covered in brass circles, one for each building with elevator complaints",
+    "card": "/s/elevator-complaints-doubled/og.jpg?v=1"
+  },
+  {
     "path": "/s/nyc-evictions-back-above-2019",
     "title": "New York evicted more households last year than before the pandemic",
     "dek": "17,786 residential evictions in 2025, about 75 every weekday. Look up any building’s evictions since 2017.",
