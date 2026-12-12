@@ -121,17 +121,16 @@ figure.c{max-width:calc(var(--col) + 120px)}
 /* lookup */
 .look{max-width:var(--col);margin:2.4em auto;padding:0 24px}
 .hits{list-style:none;margin:0;padding:0}
-.look label.field{display:block;font:600 15px var(--dial);letter-spacing:.01em;color:var(--ink2);margin:0 0 8px}
-.look form{display:flex;border:2px solid var(--ink3);background:#fff;transition:border-color .15s}
-.look form:hover{border-color:var(--ink2)}
-.look form:focus-within{border-color:var(--red);box-shadow:0 0 0 3px color-mix(in srgb,var(--red) 22%,transparent)}
-.look input{flex:1;min-width:0;border:0;background:transparent;font:400 19px var(--text);padding:15px 16px;color:var(--ink);outline:none}
-@media (max-width:520px){.look input{font-size:17px;padding:14px 12px}.look button{padding:0 16px}}
-.look input::placeholder{color:var(--ink3);opacity:.85;font-style:italic}
-.look button{border:0;margin:5px;background:var(--red);color:#fff;font:700 17px var(--dial);padding:0 22px;cursor:pointer;min-height:46px;transition:filter .15s,transform .1s}
-.look button:hover{filter:brightness(1.1)}
-.look button:active{transform:scale(.97)}
-.look button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.look .ys{margin:0 0 14px}
+.look form{display:flex;align-items:stretch;border:2px solid var(--ink);background:#fff;transition:box-shadow .15s}
+.look form:focus-within{box-shadow:0 0 0 3px color-mix(in srgb,#1f4e79 30%,transparent)}
+.look input{flex:1;min-width:0;border:0;background:transparent;font:400 21px var(--text);padding:16px 16px;color:var(--ink);outline:none}
+.look input::placeholder{color:var(--ink3);opacity:1}
+.look button{border:0;background:var(--ink);color:#fff;font:600 19px var(--dial);letter-spacing:.02em;padding:0 26px;cursor:pointer;min-height:60px;transition:background .15s}
+.look button:hover{background:#1f4e79}
+.look button:active{background:#0f2f4f}
+.look button:focus-visible{outline:2px solid #1f4e79;outline-offset:2px}
+@media (max-width:520px){.look input{font-size:18px;padding:14px 12px}.look button{padding:0 16px;min-height:54px}}
 .hits button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--rule);background:transparent;padding:12px 2px;font:400 17px var(--text);color:var(--ink);cursor:pointer;min-height:44px}
 @media (hover:hover) and (pointer:fine){.hits button:hover{color:var(--red)}}
 .res{margin-top:18px}
@@ -234,9 +233,10 @@ footer a{text-decoration:none}
 <figure class="c chart" id="hours"></figure>
 
 <h2>How often did your building call?</h2>
-<div class="t"><p>Type your address to see how many days your neighbors called about heat last winter, and how that compares with the 38,293 buildings that called.</p></div>
-<section class="look" id="lookup" style="margin-top:1em">
-  <label for="addr" class="field">Your address</label><form autocomplete="off" role="search"><input id="addr" name="q" placeholder="House number and street" enterkeyhint="search"><button type="submit">Look up</button></form>
+<div class="t"><p>Each line below is one day of last winter. Type your address, and the days someone in your building called about heat turn red.</p></div>
+<section class="look" id="lookup">
+  <div class="strip ys" id="ystrip"></div>
+  <form autocomplete="off" role="search"><label for="addr" class="sr" style="position:absolute;left:-9999px">Your building's address</label><input id="addr" name="q" placeholder="Type your building's address" enterkeyhint="search"><button type="submit">Look up</button></form>
   <ul class="hits" id="hits"></ul>
   <div class="res" id="res" aria-live="polite"></div>
 </section>
@@ -436,7 +436,9 @@ function hours() {
 
 /* look up a building */
 let LOOK = {};
+const yh = () => (window.innerWidth < 600 ? 56 : 80);
 function lookup() {
+  strip($("#ystrip"), "0".repeat(D.n), { h: yh(), label: "Your building, Oct. 1 to May 31", animate: false });
   const form = $("#lookup form"), input = $("#addr"), hits = $("#hits"), res = $("#res");
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const go = (hit) => `/go?${new URLSearchParams({ bin: hit.bin || "", t: hit.tract || "", a: hit.label || "" })}`;
@@ -447,7 +449,8 @@ function lookup() {
     try { L = LOOK[shard] || (LOOK[shard] = await fetch(`${SLUG}look-${shard}.json`).then((r) => r.json())); } catch { res.innerHTML = "<p>That didn't load. Try again in a moment.</p>"; return; }
     const bbl = L?.bins?.[hit.bin], rec = bbl && L.b[bbl];
     if (!rec || (rec[0] === 0 && rec[2] === 0)) { res.innerHTML = `<h3>${esc(hit.label)}</h3><p>No heat or hot water complaints last winter or the winter before. <a href="${go(hit)}">See the building on Pier</a>.</p>`; return; }
-    const [days, n, prev, units] = rec;
+    const [days, n, prev, units, bm] = rec;
+    if (bm) { const raw = atob(bm), bits = Array.from({ length: D.n }, (_, i) => (raw.charCodeAt(i >> 3) >> (i & 7)) & 1 ? "1" : "0").join(""); strip($("#ystrip"), bits, { h: yh(), label: hit.label, animate: true }); }
     const pct = days ? D.pctl.filter((p) => days > p).length : 0;
     res.innerHTML = `<h3>${esc(hit.label)}</h3>
       <p>${days ? `Tenants called about heat or hot water on <b class="r">${days} of 243 days</b> last winter, ${fmt(n)} complaints in all.` : "No heat complaints last winter."} ${prev ? `The winter before: ${prev} days.` : "The winter before: none."}</p>
