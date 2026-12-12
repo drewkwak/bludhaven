@@ -1,5 +1,12 @@
 // The events beacon (C12) as the server checks it: anything this app doesn't send is refused.
-import { ASK_MAX_CHARS, EVENT_KINDS, EVENTS_PER_BEACON, LOCAL_PATHS, type BeaconEvent, type EventBeacon } from "@bludhaven/schema";
+import { ASK_MAX_CHARS, EVENT_KINDS, EVENT_LANGS, EVENTS_PER_BEACON, LOCAL_PATHS, type BeaconEvent, type EventBeacon, type EventLang } from "@bludhaven/schema";
+
+/** The site language a page's address names: its first part (/es, /zh-hans, /zh-hant), else English. */
+export function langOf(path: string): EventLang {
+  const m = /^\/(es|zh-hans|zh-hant)(?=\/|$)/.exec(path)?.[1];
+  return isLang(m) ? m : "en";
+}
+const isLang = (x: unknown): x is EventLang => typeof x === "string" && (EVENT_LANGS as readonly string[]).includes(x);
 
 const ROUTE = /^(\/|\/[a-z]+|\/[a-z]\/:id|other)$/;
 const DETAIL = /^[a-z0-9:_./-]{1,48}$/i;
@@ -29,9 +36,11 @@ function eventOk(x: unknown): x is BeaconEvent {
 export function parseEvents(x: unknown): (EventBeacon & { dropped: string[] }) | undefined {
   const b = x as Partial<EventBeacon> | null;
   if (!b || typeof b.p !== "string" || !ROUTE.test(b.p) || (b.d !== "desktop" && b.d !== "phone") || !Array.isArray(b.e) || !b.e.length || b.e.length > EVENTS_PER_BEACON) return undefined;
+  // A language this site doesn't have is left off (stored as English), never a reason to drop the beacon.
+  const l = isLang(b.l) ? b.l : undefined;
   const e = b.e.filter(eventOk);
   const dropped = b.e.filter((x) => !eventOk(x)).map(kindOf);
-  return e.length ? { p: b.p, d: b.d, e, dropped } : undefined;
+  return e.length ? { p: b.p, d: b.d, ...(l ? { l } : {}), e, dropped } : undefined;
 }
 
 /** An event's kind for a log line: a known kind, or "?" (never what the browser sent). */

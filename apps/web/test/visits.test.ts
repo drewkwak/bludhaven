@@ -3,11 +3,13 @@ import { storyBeacon } from "../src/features/stories/beacon";
 import { routeShape } from "../src/features/perf/shape";
 import { readsOf, secsText } from "../src/features/visits/reads";
 import { viewDetail } from "../src/features/analytics/track";
+import { langOf } from "../src/features/analytics/shape";
 import {
   bizIds,
   changeOf,
   countText,
   dayBefore,
+  langsOf,
   liveOf,
   nyMidnight,
   nyOf,
@@ -147,6 +149,60 @@ describe("recent visits", () => {
     ]);
     expect((first?.last ?? 0) - (first?.at ?? 0)).toBe(4 * 60_000);
     expect(recent[0]?.source).toBeUndefined();
+  });
+});
+
+describe("site language", () => {
+  test("a page's address names its language", () => {
+    expect(langOf("/")).toBe("en");
+    expect(langOf("/b/1000010001")).toBe("en");
+    expect(langOf("/es")).toBe("es");
+    expect(langOf("/es/s/a-grade-restaurants")).toBe("es");
+    expect(langOf("/zh-hans/n/BK0101")).toBe("zh-hans");
+    expect(langOf("/zh-hant")).toBe("zh-hant");
+    expect(langOf("/estimate")).toBe("en");
+  });
+
+  test("Chinese pages count as their English page, and a business keeps its id", () => {
+    expect(routeShape("/zh-hans/b/1000010001")).toBe("/b/:id");
+    expect(routeShape("/zh-hant")).toBe("/");
+    expect(routeShape("/zh-hans/benefits")).toBe("/benefits");
+    expect(viewDetail("/zh-hant/biz/50001001")).toBe("/biz/50001001");
+  });
+
+  test("visits by language: named, biggest first, the ones from before it was kept last", () => {
+    const rows = langsOf([
+      { x: "", d: "", n: 50 },
+      { x: "es", d: "", n: 4 },
+      { x: "en", d: "", n: 30 },
+      { x: "zh-hans", d: "", n: 2 },
+    ]);
+    expect(rows.map((r) => [r.label, r.n])).toEqual([
+      ["English", 30],
+      ["Spanish", 4],
+      ["Chinese (Simplified)", 2],
+      ["Not recorded", 50],
+    ]);
+  });
+
+  test("a recent visit lists its languages in order; old rows have none", () => {
+    const a = "0123456789abcdef";
+    const b = "fedcba9876543210";
+    const recent = recentOf(
+      [
+        { v: a, t: "2026-12-07 01:00:00", k: "from", x: "direct", d: "phone", i: 0, l: "es" },
+        { v: a, t: "2026-12-07 01:00:00", k: "view", x: "/", d: "phone", i: 1, l: "es" },
+        { v: a, t: "2026-12-07 01:02:00", k: "view", x: "/", d: "phone", i: 0, l: "en" },
+        { v: b, t: "2026-12-07 00:50:00", k: "view", x: "/", d: "desktop", i: 0, l: "" },
+      ],
+      {},
+    );
+    expect(recent.map((v) => v.langs)).toEqual([["es", "en"], []]);
+  });
+
+  test("a translated story says its language", () => {
+    expect(storyBeacon("/s/assaults-on-asian-new-yorkers", "zh-hans")).toContain('l:"zh-hans"');
+    expect(storyBeacon("/s/a-grade-restaurants")).toContain('l:"en"');
   });
 });
 

@@ -9,6 +9,7 @@ import { queries } from "./sql";
 import { readsOf } from "./reads";
 import { businessName } from "../business/data.server";
 import {
+  langsOf,
   liveOf,
   nyOf,
   bizIds,
@@ -87,7 +88,7 @@ const detailRows = (rows: Record<string, unknown>[]): DetailRow[] =>
 const minuteRows = (rows: Record<string, unknown>[]): MinuteRow[] =>
   rows.map((r) => ({ t: str(r.t), k: str(r.k), n: num(r.n) }));
 const visitRows = (rows: Record<string, unknown>[]): VisitRow[] =>
-  rows.map((r) => ({ v: str(r.v), t: str(r.t), k: str(r.k), x: str(r.x), d: str(r.d), i: num(r.i) }));
+  rows.map((r) => ({ v: str(r.v), t: str(r.t), k: str(r.k), x: str(r.x), d: str(r.d), i: num(r.i), l: str(r.l) }));
 
 /** Story titles, and the names of the businesses the views name (at most 80, each from one file). */
 async function withBusinessNames(xs: string[]): Promise<Record<string, string>> {
@@ -107,7 +108,7 @@ export async function readVisits(range: Range, host: string, now = Date.now()): 
   if (typeof c === "string") return c;
   const start = rangeStart(range, now);
   const q = queries(c.ds, start);
-  const [hours, pages, sources, minutes, first, recent, reads, cloudflare] = await Promise.all([
+  const [hours, pages, sources, minutes, first, recent, reads, langs, cloudflare] = await Promise.all([
     sql(c, q.hours),
     sql(c, q.pages),
     sql(c, q.sources),
@@ -121,6 +122,10 @@ export async function readVisits(range: Range, host: string, now = Date.now()): 
     sql(c, q.reads).catch((err: unknown) => {
       console.error("visits: reads failed", String(err).slice(0, 200));
       return [];
+    }),
+    sql(c, q.langs).catch((err: unknown) => {
+      console.error("visits: langs failed", String(err).slice(0, 200));
+      return undefined;
     }),
     webAnalytics(c, host, start),
   ]);
@@ -140,6 +145,7 @@ export async function readVisits(range: Range, host: string, now = Date.now()): 
     // Before visits were counted, phone and desktop come from page views.
     device: src.device.phone + src.device.desktop > 0 ? src.device : viewDevices(hourRows(hours), start),
     ...(since ? { since } : {}),
+    ...(langs ? { langs: langsOf(detailRows(langs)) } : {}),
     ...(cloudflare ? { cloudflare } : {}),
     recent: recentOf(visitRows(recent), titles),
     reading: readsOf(detailRows(reads), TITLES),

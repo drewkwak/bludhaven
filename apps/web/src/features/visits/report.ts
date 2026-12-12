@@ -39,6 +39,8 @@ export interface Visits {
   businesses: Row[];
   sources: Row[];
   device: { phone: number; desktop: number };
+  /** Visits by the site language they started in; "Not recorded" for visits before it was kept. */
+  langs?: Row[];
   /** The first day visits were counted (the first "direct" visit), when that is within the 30 days. */
   since?: string;
   /** Cloudflare Web Analytics' own count for the same range, when the token can read it. */
@@ -58,6 +60,8 @@ export interface Recent {
   /** The source's name, or undefined when the visit's start wasn't seen. */
   source?: string;
   device: "phone" | "desktop";
+  /** The site languages the visit's pages were in, in the order first seen; empty before it was kept. */
+  langs: string[];
   pages: { label: string; href?: string; n: number }[];
 }
 
@@ -86,6 +90,8 @@ export interface VisitRow {
   x: string;
   d: string;
   i: number;
+  /** The site language (EVENT_LANGS), or "" on rows written before it was kept. */
+  l?: string;
 }
 
 export const TZ = "America/New_York";
@@ -217,6 +223,26 @@ export function sourceKey(x: string): string {
   return SOURCES.find(([re]) => re.test(host))?.[1] ?? host;
 }
 
+/** Each site language's name on the visitors page. */
+export const LANG_NAMES: Record<string, string> = {
+  en: "English",
+  es: "Spanish",
+  "zh-hans": "Chinese (Simplified)",
+  "zh-hant": "Chinese (Traditional)",
+};
+
+/** Visits by the language they started in, biggest first; rows from before it was kept last. */
+export function langsOf(rows: DetailRow[]): Row[] {
+  const out = new Map<string, Row>();
+  for (const r of rows) {
+    const key = LANG_NAMES[r.x] ? r.x : "";
+    tally(out, key, () => ({ key, label: LANG_NAMES[key] ?? "Not recorded" }), r.n);
+  }
+  const known = [...out.values()].filter((r) => r.key).sort(byCount);
+  const before = out.get("");
+  return before ? [...known, before] : known;
+}
+
 /** Visits by source, and by phone or desktop. */
 export function sourcesOf(rows: DetailRow[]): { sources: Row[]; device: Visits["device"] } {
   const out = new Map<string, Row>();
@@ -317,6 +343,7 @@ function visitOf(id: string, rows: VisitRow[], titles: Record<string, string>): 
     last: utcMs(sorted[sorted.length - 1]?.t ?? ""),
     ...(from ? { source: sourceKey(from.x) } : {}),
     device: sorted.some((r) => r.d === "phone") ? "phone" : "desktop",
+    langs: [...new Set(sorted.map((r) => r.l ?? "").filter((l) => LANG_NAMES[l]))],
     pages,
   };
 }
