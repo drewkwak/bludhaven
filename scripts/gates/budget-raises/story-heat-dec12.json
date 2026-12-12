@@ -1,0 +1,4 @@
+{
+  "reason": "Dec 12: the home first view carries the story registry (features/stories/stories.json) for the story list; the heat complaints story adds its entry. Story pages themselves are Worker-served HTML and add nothing to the app bundle.",
+  "routes": { "/": { "js": 1, "total": 1 } }
+}
