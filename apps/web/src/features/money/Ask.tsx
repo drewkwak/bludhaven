@@ -129,7 +129,7 @@ export function DonateNudge({ path }: { path: string }) {
   return (
     <aside role="dialog" aria-label={m.money_ask_title(brand)} {...stylex.props(s.nudge)} data-donate-ask="nudge">
       <p {...stylex.props(s.kicker)}>
-        {m.money_ask_count({ n })}
+        {m.money_ask_kicker()}
       </p>
       <h2 {...stylex.props(s.nudgeH)}>{m.money_ask_nudge_h(brand)}</h2>
       <p {...stylex.props(s.p)}>{m.money_ask_nudge_p()}</p>
