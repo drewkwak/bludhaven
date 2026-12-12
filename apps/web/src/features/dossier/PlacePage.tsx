@@ -5,7 +5,7 @@ import * as stylex from "@stylexjs/stylex";
 import { themedSrc, useThemePick } from "../../lib/theme";
 import { count, moeUsd, pct, usd } from "@bludhaven/schema/format";
 import { formatBbl } from "@bludhaven/schema/building";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Empty, LinkList, pageStyles as ps } from "./Page";
 import { MapColumn, Panel, Workspace } from "./stage/Workspace";
 import { ReportCard, type CardRow } from "./stage/ReportCard";
@@ -19,8 +19,6 @@ import { Standing } from "./Standing";
 import { shareText } from "./stand";
 import { laneGroup, NY_DATE, prettyAddress, rentChange } from "./format";
 import type { PlaceEvents, PlaceView } from "./types";
-import { RelatedStories } from "../stories/RelatedStories";
-import { boroCode, placeWant } from "../stories/related";
 import { placeTitle, tractLabel } from "./meta";
 import { busiestHref } from "./links";
 import { trackArea } from "../analytics/lazy";
@@ -32,6 +30,9 @@ import { ComparePlace } from "../compare/ComparePlace";
 import { handoffHref } from "../../lib/handoff";
 import { upperFirst } from "../../lib/titleCase";
 import { clauseSep, sentenceGap } from "../../lib/andList";
+
+// Loaded beside the page rather than in its first bundle: it carries every story's card.
+const RelatedStories = lazy(() => import("../stories/RelatedStories").then((x) => ({ default: x.RelatedStories })));
 
 
 type Kind = PlaceView["kind"];
@@ -260,8 +261,8 @@ export function PlacePage({ v }: { v: PlaceView }) {
               ) : <Empty>{m.bld_pl_no_records()}</Empty>}
             </Panel>
           ) : null}
-          <RelatedStories want={placeWant({ key: `/${PREFIX[v.kind]}/${v.id}`, nta, boro: boroCode(v.parents.find((p) => p.kind === "borough")?.name) })}
-            frame={(title, list) => <Panel title={title} id="stories">{list}</Panel>} />
+          <Suspense fallback={null}><RelatedStories ask={{ kind: "place", key: `/${PREFIX[v.kind]}/${v.id}`, nta, boroName: v.parents.find((p) => p.kind === "borough")?.name }}
+            frame={(title, list) => <Panel title={title} id="stories">{list}</Panel>} /></Suspense>
           {v.parents.length ? <Panel title={m.bld_inside()} id="inside">
             <LinkList rows={v.parents.filter((p) => p.kind === "nta").map((p) => ({ href: `/n/${p.id}`, label: p.name, sub: m.bld_pl_neighborhood() }))} />
             {v.parents.some((p) => p.kind === "borough") ? <p {...stylex.props(s.boro)}>{v.parents.find((p) => p.kind === "borough")!.name}</p> : null}

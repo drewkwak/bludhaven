@@ -139,3 +139,32 @@ export function placeWant(o: { key: string; nta?: string; boro?: string }): Want
     key: o.key,
   };
 }
+
+/** The codes for live rats, mice and roaches, the pests the restaurant story counts. */
+const PEST_CODES = new Set(["04K", "04L", "04M"]);
+
+/**
+ * What a page passes, in its own terms; wantOf turns it into a Want. Pages import only this type,
+ * so the matching code loads with the stories, not in the page's first bundle.
+ */
+export type Ask =
+  | { kind: "biz"; id: string; boro: string | null; codes: string[][] | null }
+  | { kind: "building"; bbl: string; tags: string[]; homes: number; nta?: string }
+  | { kind: "place"; key: string; nta?: string; boroName?: string };
+
+/** A restaurant (codes: its inspections' violation codes) wants restaurants, and pests if it was cited for them. */
+export function bizWant(o: { id: string; boro: string | null; codes: string[][] | null }): Want {
+  const pests = !!o.codes?.some((c) => c.some((x) => PEST_CODES.has(x)));
+  return {
+    kind: "biz",
+    topics: o.codes ? { restaurants: 2, ...(pests ? { pests: 2 } : {}) } : {},
+    boro: boroCode(o.boro),
+    key: `/biz/${o.id}`,
+  };
+}
+
+export function wantOf(a: Ask): Want {
+  if (a.kind === "biz") return bizWant(a);
+  if (a.kind === "building") return buildingWant(a);
+  return placeWant({ key: a.key, nta: a.nta, boro: boroCode(a.boroName) });
+}

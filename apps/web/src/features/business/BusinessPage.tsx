@@ -3,7 +3,7 @@
 // words; a DCWP business shows its licenses, inspections and consumer complaints. Both link to the
 // building page, where the lot's 311 complaints, violations and owner are.
 import * as stylex from "@stylexjs/stylex";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { count } from "@bludhaven/schema/format";
 import { formatBbl } from "@bludhaven/schema/building";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -23,8 +23,10 @@ import { criticalOf, groupOf, plainOf, SHARE, tierOf, uncommonSerious, type Grou
 import { ScoreScale } from "./ScoreScale";
 import { DonateCard, DonateNudge } from "../money/Ask";
 import { m } from "../../paraglide/messages.js";
-import { RelatedStories } from "../stories/RelatedStories";
-import { boroCode, type Want } from "../stories/related";
+import type { Ask } from "../stories/related";
+
+// Loaded beside the page rather than in its first bundle: it carries every story's card.
+const RelatedStories = lazy(() => import("../stories/RelatedStories").then((x) => ({ default: x.RelatedStories })));
 
 const SHOWN = 12;
 
@@ -51,20 +53,13 @@ const TIER: Record<Tier, () => string> = {
 const pctOf = (n: number) => new Intl.NumberFormat(intlLocale(), { style: "percent" }).format(n / 100);
 const day = (d: string) => NY_DATE(`${d}T12:00:00Z`);
 
-/** The codes for live rats, mice and roaches, the pests the restaurant story counts. */
-const PEST_CODES = new Set(["04K", "04L", "04M"]);
-
-/** What a business page asks of the stories: restaurants, and pests where it was cited for them. */
-export function bizWant(v: BusinessView): Want {
-  const b = v.b;
-  const pests = !!b.inspections?.some((i) => i[5].some((c) => PEST_CODES.has(c)));
-  return {
-    kind: "biz",
-    topics: b.inspections ? { restaurants: 2, ...(pests ? { pests: 2 } : {}) } : {},
-    boro: boroCode(b.boro),
-    key: `/biz/${b.id}`,
-  };
-}
+/** What this page asks of the related stories. */
+const bizAsk = (v: BusinessView): Ask => ({
+  kind: "biz",
+  id: v.b.id,
+  boro: v.b.boro,
+  codes: v.b.inspections ? v.b.inspections.map((i) => i[5]) : null,
+});
 
 export function BusinessPage({ v }: { v: BusinessView }) {
   const b = v.b;
@@ -119,7 +114,7 @@ export function BusinessPage({ v }: { v: BusinessView }) {
         <>
           <DonateCard sx={s.ask} />
           <DonateNudge path={`/biz/${b.id}`} />
-          <RelatedStories want={bizWant(v)} frame={(title, list) => <Section title={title} id="stories">{list}</Section>} />
+          <Suspense fallback={null}><RelatedStories ask={bizAsk(v)} frame={(title, list) => <Section title={title} id="stories">{list}</Section>} /></Suspense>
           <Section title={m.biz_record()} id="record">
             <Facts
               single

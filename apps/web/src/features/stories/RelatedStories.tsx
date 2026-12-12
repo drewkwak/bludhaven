@@ -11,7 +11,7 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { m } from "../../paraglide/messages.js";
 import { intlLocale, localHref } from "../../lib/i18n";
 import { cardDay, liveStories, type StoryCard } from "./list";
-import { nyToday, relatedStories, type Want } from "./related";
+import { nyToday, relatedStories, wantOf, type Ask } from "./related";
 
 /** True in the end-to-end build (vite.config.ts); undefined under bun test. */
 declare const __E2E__: boolean | undefined;
@@ -37,15 +37,15 @@ function cameFrom(): string | undefined {
  * heading), so the stories read as one more part of the page; nothing is drawn when none fit.
  */
 export function RelatedStories({
-  want,
+  ask,
   all,
   frame,
 }: {
-  want: Want;
+  ask: Ask;
   all?: StoryCard[];
   frame: (title: string, list: ReactNode) => ReactNode;
 }) {
-  const pool = relatedStories(want, all ?? liveStories(), today(), SHOWN + 1);
+  const pool = relatedStories(wantOf(ask), all ?? liveStories(), today(), SHOWN + 1);
   const [from, setFrom] = useState<string>();
   useEffect(() => setFrom(cameFrom()), []);
   const shown = pool.filter((st) => !from || !from.endsWith(st.path)).slice(0, SHOWN);
