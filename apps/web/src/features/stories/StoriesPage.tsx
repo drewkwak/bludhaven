@@ -14,9 +14,12 @@ import { getLocale, intlLocale, localHref } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
 import { cardDay, shownStories, type StoryCard } from "./list";
 import { LetterSignup } from "../letter/Signup";
+import { storyIn } from "./translations";
 
 /** `mail`: this deployment sends email, so the weekly letter's signup shows under the heading. */
 export function StoriesPage({ stories = shownStories(), mail = false }: { stories?: StoryCard[]; mail?: boolean }) {
+  const l = getLocale();
+  const cards = stories.map((st) => storyIn(st, l));
   return (
     <div data-scroll="page" {...stylex.props(part.docPage)}>
       <header {...stylex.props(s.top, part.docTop)}>
@@ -30,22 +33,23 @@ export function StoriesPage({ stories = shownStories(), mail = false }: { storie
         <div {...stylex.props(s.head)}>
           <p {...stylex.props(s.label)}>{m.app_seo_stories()}</p>
           <h1 {...stylex.props(s.claim)}>{m.stories_claim()}</h1>
-          {getLocale() !== "en" ? <p {...stylex.props(s.note)}>{m.stories_in_english()}</p> : null}
+          {cards.every((c) => !c.translated && !c.markEnglish) && l !== "en" ? <p {...stylex.props(s.note)}>{m.stories_in_english()}</p> : null}
           {mail ? <LetterSignup /> : null}
         </div>
         {stories.length ? (
           <ol {...stylex.props(s.grid)}>
-            {stories.map((st) => (
+            {cards.map((st) => (
               <li key={st.path} {...stylex.props(s.cell)}>
                 <a href={localHref(st.path)} data-reload="" {...stylex.props(s.card)}>
                   <img src={st.card} alt="" width={1200} height={630} decoding="async" {...stylex.props(s.pic)} />
                   <span {...stylex.props(s.label)}>
                     {st.place ?? m.stories_citywide()} · {cardDay(st, intlLocale())}
+                    {st.markEnglish ? ` · ${m.stories_card_english()}` : null}
                   </span>
-                  <span lang="en" {...stylex.props(s.title)}>
+                  <span lang={st.translated ? undefined : "en"} {...stylex.props(s.title)}>
                     {st.title}
                   </span>
-                  <span lang="en" {...stylex.props(s.dek)}>
+                  <span lang={st.translated ? undefined : "en"} {...stylex.props(s.dek)}>
                     {st.dek}
                   </span>
                 </a>

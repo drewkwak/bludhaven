@@ -220,7 +220,7 @@ export function nearestTract(at: readonly [number, number], places: Places): str
 
 let loaded: Promise<NameIndex | undefined> | undefined;
 /** The index of place names, read once; undefined where the set isn't published. */
-export function loadNames(boot: Boot): Promise<NameIndex | undefined> {
+export function loadNames(boot: Pick<Boot, "root" | "datasets">): Promise<NameIndex | undefined> {
   if (!boot.root.datasets.placenames) return Promise.resolve(undefined);
   loaded ??= (async () => {
     const m = await loadManifest(boot.root, boot.datasets, "placenames");

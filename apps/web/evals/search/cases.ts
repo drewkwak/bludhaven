@@ -61,6 +61,11 @@ export const CASES: Case[] = [
   building("stuy town", "building|place"),
   building("Barclays Center", "building|place"),
   building("Rockefeller Center", "building|place"),
+  // A landmark whose name is also on businesses inside it (concession stands, its own shops): the building.
+  building("Madison Square Garden", "building"),
+  building("Yankee Stadium", "building|place"),
+  building("Citi Field", "building"),
+  building("Chelsea Market", "building"),
   building("grand central", "building|place|page"),
   building("who owns 350 5th ave", "building"),
   building("who is the landlord of stuyvesant town", "building"),
