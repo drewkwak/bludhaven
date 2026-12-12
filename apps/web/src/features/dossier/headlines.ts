@@ -24,7 +24,7 @@ import { pickHeadlines, sunHeadline } from "./headlineSun";
 import { subwayCandidates } from "./headlineSubway";
 import type { SubwayFacts } from "../../lib/subway";
 import { betterNearby, type Better, type BetterVs, type NearbyRow } from "./betterNearby";
-import { coopClass, monthLong, prettyAddress, sideWord } from "./format";
+import { coopClass, monthLong, prettyAddress, sideWord, usdWanWords } from "./format";
 import { partialSale } from "./card";
 import type { LotDeeds } from "./life";
 export { pickHeadlines, sunHeadline };
@@ -192,11 +192,12 @@ const WHOLE_SALE_YEARS = 10;
 const NEW_OWNER_YEARS = 3;
 /** "$870 million", "$4.1 million", "$650,000". */
 const usdWords = (v: number) =>
-  v >= 1e9
+  usdWanWords(v) ??
+  (v >= 1e9
     ? m.bld_hl_usd_billion({ n: num(+(v / 1e9).toFixed(2)) })
     : v >= 1e6
       ? m.bld_hl_usd_million({ n: num(+(v / 1e6).toFixed(v >= 1e8 ? 0 : 1)) })
-      : `$${count(Math.round(v))}`;
+      : `$${count(Math.round(v))}`);
 /** A decimal as the page's language writes it. */
 const num = (v: number) => (getLocale() === "en" ? String(v) : v.toLocaleString(intlLocale()));
 

@@ -3,6 +3,7 @@ import { monthOf } from "@bludhaven/schema/building";
 import { usd } from "@bludhaven/schema/format";
 import { article } from "../../lib/article";
 import { getLocale, intlLocale, type Locale } from "../../lib/i18n";
+import { m } from "../../paraglide/messages.js";
 
 const CLASS: Record<Locale, Record<string, string>> = {
   en: {
@@ -172,13 +173,22 @@ export const laneGroup = (g: string) => GROUP[getLocale()][g] ?? g;
 
 /** Chinese counts money by 万 (ten thousand) and 亿 (a hundred million), in each script's letters. */
 const WAN: Partial<Record<Locale, [string, string]>> = { "zh-hans": ["万", "亿"], "zh-hant": ["萬", "億"] };
+/** Ten-thousands or hundred-millions for a Chinese page (v at least 10,000), else null. */
+function wanAmount(v: number): string | null {
+  const wan = WAN[getLocale()];
+  if (!wan || v < 1e4) return null;
+  const [n, u] = v >= 1e8 ? [v / 1e8, wan[1]] : [v / 1e4, wan[0]];
+  return `${n >= 100 ? Math.round(n) : n.toFixed(n >= 10 ? 1 : 2).replace(/\.?0+$/, "")}${u}`;
+}
+/** Chinese money words for amounts written in words ("$4.11 billion"), else null. */
+export const usdWanWords = (v: number) => {
+  const wan = wanAmount(v);
+  return wan === null ? null : m.bld_usd_wan({ n: wan });
+};
 /** $4.11B, $3.85M, $610k, $9,500; in Chinese $41.1亿, $385万, $61万, as Chinese papers write money. */
 export function usdShort(v: number) {
-  const wan = WAN[getLocale()];
-  if (wan && v >= 1e4) {
-    const [n, u] = v >= 1e8 ? [v / 1e8, wan[1]] : [v / 1e4, wan[0]];
-    return `$${n >= 100 ? Math.round(n) : n.toFixed(n >= 10 ? 1 : 2).replace(/\.?0+$/, "")}${u}`;
-  }
+  const wan = wanAmount(v);
+  if (wan !== null) return `$${wan}`;
   if (v >= 1e9) return `$${(v / 1e9).toFixed(2).replace(/\.?0+$/, "")}B`;
   // $999,999 is "$1M", not "$1000k" (spot-check, Nov 30).
   if (v >= 1e6 || Math.round(v / 1e3) >= 1000) return `$${(v / 1e6).toFixed(v >= 1e7 ? 1 : 2).replace(/\.?0+$/, "")}M`;

@@ -3904,6 +3904,7 @@
   "bld_tract_word": "Tract",
   "bld_tract_word_lower": "tract",
   "bld_tracts": "tracts",
+  "bld_usd_wan": "${n}",
   "bld_ut_advertised": "Advertised top speeds, by block.",
   "bld_ut_as_reported": "As providers report it to the FCC.",
   "bld_ut_as_reported_when": "As providers report it to the FCC, {when}.",

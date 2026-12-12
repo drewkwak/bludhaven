@@ -3904,6 +3904,7 @@
   "bld_tract_word": "Sector censal",
   "bld_tract_word_lower": "el sector censal",
   "bld_tracts": "sectores censales",
+  "bld_usd_wan": "${n}",
   "bld_ut_advertised": "Velocidades máximas anunciadas, por cuadra.",
   "bld_ut_as_reported": "Según lo que los proveedores le reportan a la FCC.",
   "bld_ut_as_reported_when": "Según lo que los proveedores le reportan a la FCC, {when}.",
