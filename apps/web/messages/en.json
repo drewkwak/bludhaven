@@ -4689,7 +4689,7 @@
   "legend_tract_uncolored": "Census tract, not colored",
   "legend_what": "What is this number?",
   "money_ask_amount": "Amount",
-  "money_ask_close": "Hide for 30 days",
+  "money_ask_close": "Hide for 3 days",
   "money_ask_count": "{n} lookups today",
   "money_ask_go": "Donate {usd}",
   "money_ask_later": "Not now",

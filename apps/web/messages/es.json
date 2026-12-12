@@ -4689,7 +4689,7 @@
   "legend_tract_uncolored": "Sector censal, sin color",
   "legend_what": "¿Qué es este número?",
   "money_ask_amount": "Cantidad",
-  "money_ask_close": "Ocultar por 30 días",
+  "money_ask_close": "Ocultar por 3 días",
   "money_ask_count": "{n} búsquedas hoy",
   "money_ask_go": "Donar {usd}",
   "money_ask_later": "Ahora no",

@@ -25,8 +25,8 @@ const brand = { brand: BRAND_NAME };
 /** The amounts the asks offer, in dollars; the donate page has the rest and a typed amount. */
 const ASK_USD = [5, 10, 25] as const;
 const ASK_DEFAULT = 10;
-/** How long a closed card stays away, in seconds (30 days, like the one-time card). */
-const CARD_QUIET_S = 30 * 24 * 60 * 60;
+/** How long a closed card stays away, in seconds (3 days, like the one-time card). */
+const CARD_QUIET_S = 3 * 24 * 60 * 60;
 let closedThisVisit = false;
 
 /** The card inside a building or business report. */
@@ -105,7 +105,7 @@ function Give({ checkout }: { checkout: boolean }) {
   );
 }
 
-/** The one-time card: shown on the third different report of a New York day, then 30 days away. */
+/** The one-time card: shown on the third different report of a New York day, then 3 days away. */
 export function DonateNudge({ path }: { path: string }) {
   const how = useMoney().donate;
   const [n, setN] = useState(0);

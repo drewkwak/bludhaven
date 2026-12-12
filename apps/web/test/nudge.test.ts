@@ -18,7 +18,7 @@ describe("donation nudge", () => {
     expect(st.show).toBe(false);
   });
 
-  test("stays away 30 days after showing, then counts again", () => {
+  test("stays away 3 days after showing, then counts again", () => {
     let st = visit(undefined, "/b/1", T);
     st = visit(st.state, "/b/2", T);
     st = visit(st.state, "/b/3", T);
