@@ -341,7 +341,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
     pests: (
       <>
         <HeadlineList items={inGroup("pests")} />
-        {inGroup("pests").length ? null : rat.rats ? <Empty>{m.bld_glance_rats_found({ r: count(rat.rats), n: count(rat.n) })}</Empty> : <Empty>{m.bld_pests_empty()}</Empty>}
+        {inGroup("pests").length ? null : <p {...stylex.props(s.tabEmpty)}>{rat.rats ? m.bld_glance_rats_found({ r: count(rat.rats), n: count(rat.n) }) : m.bld_pests_empty()}</p>}
         {money.insurance ? <Suspense fallback={null}><InsuranceLine items={report.items} /></Suspense> : null}
       </>
     ),
@@ -419,7 +419,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
       <>
         <HeadlineList items={inGroup("transit")} />
         {v.subway ? <Suspense fallback={null}><SubwayPanel f={v.subway} at={lot.lon != null && lot.lat != null ? [lot.lon, lot.lat] : undefined} trip={v.trip} /></Suspense>
-          : <Empty>{station ? m.bld_nearest_station({ station: station.name }) : m.bld_no_station()}</Empty>}
+          : <p {...stylex.props(s.tabEmpty)}>{station ? m.bld_nearest_station({ station: station.name }) : m.bld_no_station()}</p>}
       </>
     ),
     street: (
@@ -1062,7 +1062,10 @@ const s = stylex.create({
   id: { fontVariantNumeric: "tabular-nums", letterSpacing: "0.02em", flexShrink: 0 },
   h1: { marginTop: "10px", marginBottom: "4px", fontSize: t.xl, lineHeight: t.lhTight, fontWeight: t.w600, letterSpacing: t.trackTitle, textWrap: "balance" },
   where: { color: color.fg2 },
-  lotLine: { color: color.fg3, fontSize: t.sm, marginTop: "10px", marginBottom: "14px" },
+  // Under the tabs, its text in line with their sections rather than flush to the column edge.
+  lotLine: { color: color.fg3, fontSize: t.sm, lineHeight: t.lh, marginTop: space.s3, marginBottom: space.s4, paddingInline: space.s5 },
+  // A tab with nothing to list: one line in the inset and rhythm of the headline rows it stands in for.
+  tabEmpty: { margin: 0, paddingInline: space.s6, paddingBlock: space.s3, fontSize: t.sm, lineHeight: t.lh, color: color.fg2 },
   owner: { marginTop: "10px", fontSize: t.sm, color: color.fg3 },
   doRow: { display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "14px" },
   doBtn: { appearance: "none", display: "inline-flex", alignItems: "center", font: "inherit", fontSize: t.sm, fontWeight: t.w500, color: color.fg, textDecoration: "none", cursor: "pointer",
