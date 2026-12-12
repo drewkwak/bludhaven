@@ -238,6 +238,8 @@ export function Empty({ children }: { children: ReactNode }) {
 export function Missing({ title, body }: { title: string; body: ReactNode }) {
   return (
     <div data-scroll="page" {...stylex.props(s.page)}>
+      {/* The search box stays: a page that isn't there is where people search next. */}
+      <TopBar trail={[]} />
       <div {...stylex.props(s.nf)} role="status">
         <p {...stylex.props(s.nfH)}>{title}</p>
         <p {...stylex.props(s.nfP)}>{body}</p>
@@ -338,7 +340,8 @@ const s = stylex.create({
   sub: { color: color.fg3, fontSize: t.sm },
   rowV: { fontVariantNumeric: "tabular-nums", color: color.fg, flexShrink: 0 },
   empty: { margin: 0, color: color.fg3 },
-  nf: { display: "grid", placeContent: "center", gap: "8px", minHeight: "100%", paddingInline: "16px", maxWidth: "60ch", marginInline: "auto" },
+  // The rest of the screen under the bar, the words centered in it.
+  nf: { display: "grid", placeContent: "center", gap: "8px", minHeight: `calc(100dvh - ${layout.cmd})`, paddingInline: "16px", maxWidth: "60ch", marginInline: "auto" },
   nfH: { margin: 0, fontSize: t.xl, fontWeight: t.w600, color: color.fg },
   nfP: { margin: 0, color: color.fg2, lineHeight: t.lhLede },
 });

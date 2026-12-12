@@ -1178,7 +1178,7 @@
   "biz_licenses": "Licencias",
   "biz_lot": "Lote",
   "biz_missing": "No hay ningún negocio con este ID",
-  "biz_missing_body": "Puede que haya cerrado para siempre o cambiado sus registros. Búscalo por nombre con ⌘K.",
+  "biz_missing_body": "Puede que haya cerrado para siempre o cambiado sus registros. Búscalo por nombre en la casilla de arriba.",
   "biz_n_complaints": [
     {
       "declarations": [

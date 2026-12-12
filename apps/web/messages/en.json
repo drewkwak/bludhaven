@@ -1178,7 +1178,7 @@
   "biz_licenses": "Licenses",
   "biz_lot": "Tax lot",
   "biz_missing": "No business with this id",
-  "biz_missing_body": "It may have closed for good or changed its records. Search for it by name with ⌘K.",
+  "biz_missing_body": "It may have closed for good or changed its records. Search for it by name in the box above.",
   "biz_n_complaints": [
     {
       "declarations": [
