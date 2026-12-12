@@ -1,5 +1,14 @@
 [
   {
+    "path": "/s/where-new-yorkers-were-born",
+    "title": "More than one in three New Yorkers was born abroad. Here’s where, neighborhood by neighborhood.",
+    "dek": "The most common birthplace in every NYC neighborhood, and a map for each of the city’s biggest immigrant groups.",
+    "date": "2026-12-12",
+    "cover": "/s/where-new-yorkers-were-born/cover.jpg",
+    "coverAlt": "New York neighborhoods colored by their most common country of birth",
+    "card": "/s/where-new-yorkers-were-born/og.jpg?v=1"
+  },
+  {
     "path": "/s/sidewalk-sheds-coming-down",
     "title": "New York’s sidewalk sheds are coming down. One has stood for almost 25 years.",
     "dek": "6,786 buildings have a shed permit in force, down from more than 10,000 in 2020. Check yours.",
