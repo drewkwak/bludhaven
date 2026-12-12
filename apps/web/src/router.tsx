@@ -3,6 +3,7 @@ import { createIsomorphicFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { routeTree } from "./routeTree.gen";
 import { deLocalizeUrl, localizeUrl } from "./paraglide/runtime.js";
+import { fadeBetweenPages } from "./lib/viewTransition";
 
 /** The nonce server.ts made for this response's Content Security Policy; none in the browser. */
 const cspNonce = createIsomorphicFn()
@@ -44,6 +45,8 @@ export function getRouter() {
     ...(nonce ? { ssr: { nonce } } : {}),
   });
   focusNewPage(router);
+  // One page opened in place gives way to the next with a short crossfade (lib/viewTransition).
+  fadeBetweenPages(router);
   return router;
 }
 
