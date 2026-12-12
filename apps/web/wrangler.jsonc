@@ -6,13 +6,16 @@
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "main": "./src/server.ts",
-  "vars": { "PUB_ORIGIN": "", "AI_GATEWAY": "", "SITE_ORIGIN": "", "INDEXING": "", "SITE_VERIFY": "", "TURNSTILE_SITE_KEY": "", "ASK_SUPPORT_URL": "", "SPONSOR_TEXT": "", "SPONSOR_URL": "", "ETHICALADS_PUBLISHER": "", "ETHICALADS_AD_TYPE": "", "INSURANCE_NAME": "", "INSURANCE_URL": "", "ASK_MONTH_CAP": "", "ASK_RECIPES": "", "ASK_PICK": "", "ACCESS_TEAM_DOMAIN": "", "ACCESS_AUD": "", "EVENTS_DATASET": "" },
+  "vars": { "PUB_ORIGIN": "", "AI_GATEWAY": "", "SITE_ORIGIN": "", "INDEXING": "", "SITE_VERIFY": "", "TURNSTILE_SITE_KEY": "", "ASK_SUPPORT_URL": "", "SPONSOR_TEXT": "", "SPONSOR_URL": "", "ETHICALADS_PUBLISHER": "", "ETHICALADS_AD_TYPE": "", "INSURANCE_NAME": "", "INSURANCE_URL": "", "ASK_MONTH_CAP": "", "ASK_RECIPES": "", "ASK_PICK": "", "ACCESS_TEAM_DOMAIN": "", "ACCESS_AUD": "", "EVENTS_DATASET": "", "MAIL_DOMAIN": "", "MAIL_POSTAL": "" },
   // The shared question pool (ADR 0016). Secrets, set by the deploy from GitHub secrets, never
   // here: TURNSTILE_SECRET and STRIPE_WEBHOOK_SECRET. With neither, Ask has no check and no top-ups.
   // STRIPE_SECRET_KEY (also a secret) lets the /donate page start Stripe Checkout itself.
   // Ask (C9): Workers AI through AI Gateway, and one Durable Object that keeps the spend cap.
   "ai": { "binding": "AI", "remote": true },
   // SUGGESTIONS: visitors' suggestions and the private inbox (features/suggest).
-  "durable_objects": { "bindings": [{ "name": "ASK_LEDGER", "class_name": "AskLedger" }, { "name": "SUGGESTIONS", "class_name": "SuggestionInbox" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AskLedger"] }, { "tag": "v2", "new_sqlite_classes": ["SuggestionInbox"] }]
+  // MAIL: the email lists (Pier Watch, the weekly letter), features/mail.
+  "durable_objects": { "bindings": [{ "name": "ASK_LEDGER", "class_name": "AskLedger" }, { "name": "SUGGESTIONS", "class_name": "SuggestionInbox" }, { "name": "MAIL", "class_name": "MailList" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AskLedger"] }, { "tag": "v2", "new_sqlite_classes": ["SuggestionInbox"] }, { "tag": "v3", "new_sqlite_classes": ["MailList"] }],
+  // Email Sending (features/mail/send.server). Nothing is sent until MAIL_DOMAIN names an onboarded domain.
+  "send_email": [{ "name": "EMAIL" }]
 }
