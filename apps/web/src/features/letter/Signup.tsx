@@ -1,5 +1,5 @@
 // The weekly letter's signup on /stories: one email field and a button under the page's heading.
-// Shown only where mail is on (getMailOn). Posts to the shared list (features/mail); confirming
+// Shown only where mail is on (Money.mail). Posts to the shared list (features/mail); confirming
 // lands back on /stories?mail=letter, which this then says.
 import { useEffect, useRef, useState } from "react";
 import * as stylex from "@stylexjs/stylex";

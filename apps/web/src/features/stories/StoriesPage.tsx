@@ -14,10 +14,12 @@ import { getLocale, intlLocale, localHref } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
 import { cardDay, shownStories, type StoryCard } from "./list";
 import { LetterSignup } from "../letter/Signup";
+import { useMoney } from "../money/useMoney";
 import { storyIn } from "./translations";
 
-/** `mail`: this deployment sends email, so the weekly letter's signup shows under the heading. */
-export function StoriesPage({ stories = shownStories(), mail = false }: { stories?: StoryCard[]; mail?: boolean }) {
+export function StoriesPage({ stories = shownStories() }: { stories?: StoryCard[] }) {
+  // Where this deployment sends email, the weekly letter's signup shows under the heading.
+  const mail = !!useMoney().mail;
   const l = getLocale();
   const cards = stories.map((st) => storyIn(st, l));
   return (
