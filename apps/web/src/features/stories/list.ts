@@ -22,6 +22,12 @@ export interface StoryCard {
   card: string;
   /** Credit for a picture that needs one, with its licence link. */
   credit?: { text: string; href: string };
+  /** The data pages that link to it as a related story (related.ts PAGE_KINDS). */
+  on?: string[];
+  /** What it is about (related.ts TOPICS), matched against what a page's records show. */
+  topics?: string[];
+  /** The neighborhoods (NTA 2020 codes) it is about; none for a citywide story. */
+  areas?: string[];
 }
 
 /** Every story (stories.json, newest first). */

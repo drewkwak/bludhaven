@@ -19,6 +19,8 @@ import { Standing } from "./Standing";
 import { shareText } from "./stand";
 import { laneGroup, NY_DATE, prettyAddress, rentChange } from "./format";
 import type { PlaceEvents, PlaceView } from "./types";
+import { RelatedStories } from "../stories/RelatedStories";
+import { boroCode, placeWant } from "../stories/related";
 import { placeTitle, tractLabel } from "./meta";
 import { busiestHref } from "./links";
 import { trackArea } from "../analytics/lazy";
@@ -93,6 +95,9 @@ const GROUP_OF: Record<string, string> = {
 
 /** The rent panel's source, built nightly in English (data.server), in the page's language. */
 const rentSource = (s: string) => (s === "ACS 5-year, median gross rent" ? m.bld_pl_rent_source() : s);
+
+/** A place page's address prefix, as its key among the related stories. */
+const PREFIX: Record<Kind, string> = { tract: "t", nta: "n", zip: "z" };
 
 export function PlacePage({ v }: { v: PlaceView }) {
   // Visits counted by neighborhood (ADR 0030): a neighborhood page, or the neighborhood a tract sits in.
@@ -255,6 +260,8 @@ export function PlacePage({ v }: { v: PlaceView }) {
               ) : <Empty>{m.bld_pl_no_records()}</Empty>}
             </Panel>
           ) : null}
+          <RelatedStories want={placeWant({ key: `/${PREFIX[v.kind]}/${v.id}`, nta, boro: boroCode(v.parents.find((p) => p.kind === "borough")?.name) })}
+            frame={(title, list) => <Panel title={title} id="stories">{list}</Panel>} />
           {v.parents.length ? <Panel title={m.bld_inside()} id="inside">
             <LinkList rows={v.parents.filter((p) => p.kind === "nta").map((p) => ({ href: `/n/${p.id}`, label: p.name, sub: m.bld_pl_neighborhood() }))} />
             {v.parents.some((p) => p.kind === "borough") ? <p {...stylex.props(s.boro)}>{v.parents.find((p) => p.kind === "borough")!.name}</p> : null}

@@ -1,0 +1,128 @@
+// A data page's related stories (related.ts): one or two quiet rows, a small picture and the
+// headline, linked from the server-rendered page so readers and search engines both find them.
+// A reader who has just come from one of them is shown the next fit in its place.
+import * as stylex from "@stylexjs/stylex";
+import { useEffect, useState, type ReactNode } from "react";
+import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { shape } from "@bludhaven/ui/tokens/shape.stylex";
+import { space } from "@bludhaven/ui/tokens/space.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
+import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import { m } from "../../paraglide/messages.js";
+import { intlLocale, localHref } from "../../lib/i18n";
+import { cardDay, liveStories, type StoryCard } from "./list";
+import { nyToday, relatedStories, type Want } from "./related";
+
+/** True in the end-to-end build (vite.config.ts); undefined under bun test. */
+declare const __E2E__: boolean | undefined;
+const E2E = typeof __E2E__ !== "undefined" && __E2E__;
+// The end-to-end build reads the calendar as of a fixed day, so no test moves as stories age.
+const today = () => (E2E ? "2026-12-12" : nyToday());
+
+/** How many stories a page shows. */
+const SHOWN = 2;
+
+/** The path of the page the reader came from on this site, if any. */
+function cameFrom(): string | undefined {
+  try {
+    const r = new URL(document.referrer);
+    return r.origin === location.origin ? r.pathname.replace(/\/$/, "") : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * `frame` puts the list in the page's own section (its Section or Panel, with the title as its
+ * heading), so the stories read as one more part of the page; nothing is drawn when none fit.
+ */
+export function RelatedStories({
+  want,
+  all,
+  frame,
+}: {
+  want: Want;
+  all?: StoryCard[];
+  frame: (title: string, list: ReactNode) => ReactNode;
+}) {
+  const pool = relatedStories(want, all ?? liveStories(), today(), SHOWN + 1);
+  const [from, setFrom] = useState<string>();
+  useEffect(() => setFrom(cameFrom()), []);
+  const shown = pool.filter((st) => !from || !from.endsWith(st.path)).slice(0, SHOWN);
+  if (!shown.length) return null;
+  return frame(
+    shown.length > 1 ? m.stories_related() : m.stories_related_one(),
+    <ul {...stylex.props(s.list)}>
+      {shown.map((st) => (
+        <li key={st.path}>
+          {/* Stories are Worker pages outside the router, so the link loads its page. */}
+          <a href={localHref(st.path)} data-reload="" {...stylex.props(s.row)}>
+            <img
+              src={st.cover}
+              alt=""
+              width={640}
+              height={360}
+              loading="lazy"
+              decoding="async"
+              {...stylex.props(s.pic)}
+            />
+            <span {...stylex.props(s.text)}>
+              <span lang="en" {...stylex.props(s.title)}>
+                {st.title}
+              </span>
+              <span {...stylex.props(s.meta)}>
+                {st.place ?? m.stories_citywide()} · {cardDay(st, intlLocale())}
+              </span>
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>,
+  );
+}
+
+const s = stylex.create({
+  list: {
+    listStyle: "none",
+    margin: 0,
+    padding: 0,
+    display: "grid",
+    gap: space.s1,
+    marginInline: `calc(-1 * ${space.s2})`,
+  },
+  row: {
+    display: "grid",
+    gridTemplateColumns: { default: "88px minmax(0, 1fr)", [media.phone]: "96px minmax(0, 1fr)" },
+    alignItems: "start",
+    columnGap: space.s3,
+    padding: space.s2,
+    color: "inherit",
+    textDecoration: "none",
+    borderRadius: shape.radiusMd,
+    backgroundColor: { default: null, [media.hover]: { default: null, ":hover": color.well } },
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+  },
+  pic: {
+    display: "block",
+    width: "100%",
+    height: "auto",
+    aspectRatio: "4 / 3",
+    objectFit: "cover",
+    borderRadius: shape.radiusSm,
+    backgroundColor: color.well,
+  },
+  text: { display: "grid", gap: space.s1, minWidth: 0 },
+  // Three lines at most, so a long headline keeps the row about one picture tall.
+  title: {
+    fontSize: t.sm,
+    fontWeight: t.w500,
+    color: color.fg,
+    lineHeight: t.lhTight,
+    textWrap: "pretty",
+    display: "-webkit-box",
+    WebkitBoxOrient: "vertical",
+    WebkitLineClamp: 3,
+    overflow: "hidden",
+  },
+  meta: { fontSize: t.xs, color: color.fg3 },
+});

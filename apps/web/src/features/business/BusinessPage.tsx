@@ -23,7 +23,8 @@ import { criticalOf, groupOf, plainOf, SHARE, tierOf, uncommonSerious, type Grou
 import { ScoreScale } from "./ScoreScale";
 import { DonateCard, DonateNudge } from "../money/Ask";
 import { m } from "../../paraglide/messages.js";
-
+import { RelatedStories } from "../stories/RelatedStories";
+import { boroCode, type Want } from "../stories/related";
 
 const SHOWN = 12;
 
@@ -49,6 +50,21 @@ const TIER: Record<Tier, () => string> = {
 };
 const pctOf = (n: number) => new Intl.NumberFormat(intlLocale(), { style: "percent" }).format(n / 100);
 const day = (d: string) => NY_DATE(`${d}T12:00:00Z`);
+
+/** The codes for live rats, mice and roaches, the pests the restaurant story counts. */
+const PEST_CODES = new Set(["04K", "04L", "04M"]);
+
+/** What a business page asks of the stories: restaurants, and pests where it was cited for them. */
+export function bizWant(v: BusinessView): Want {
+  const b = v.b;
+  const pests = !!b.inspections?.some((i) => i[5].some((c) => PEST_CODES.has(c)));
+  return {
+    kind: "biz",
+    topics: b.inspections ? { restaurants: 2, ...(pests ? { pests: 2 } : {}) } : {},
+    boro: boroCode(b.boro),
+    key: `/biz/${b.id}`,
+  };
+}
 
 export function BusinessPage({ v }: { v: BusinessView }) {
   const b = v.b;
@@ -103,6 +119,7 @@ export function BusinessPage({ v }: { v: BusinessView }) {
         <>
           <DonateCard sx={s.ask} />
           <DonateNudge path={`/biz/${b.id}`} />
+          <RelatedStories want={bizWant(v)} frame={(title, list) => <Section title={title} id="stories">{list}</Section>} />
           <Section title={m.biz_record()} id="record">
             <Facts
               single
