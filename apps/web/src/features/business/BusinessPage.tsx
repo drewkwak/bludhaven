@@ -9,7 +9,8 @@ import { formatBbl } from "@bludhaven/schema/building";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
-import { space } from "@bludhaven/ui/tokens/space.stylex";
+import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
+import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { DossierPage, Empty, Facts, LinkList, Section, pageStyles as ps } from "../dossier/Page";
 import { NY_DATE, prettyAddress } from "../dossier/format";
@@ -21,6 +22,7 @@ import { getLocale, intlLocale, localHref } from "../../lib/i18n";
 import { Rich } from "../../lib/rich";
 import { criticalOf, groupOf, plainOf, SHARE, tierOf, uncommonSerious, type Group, type Tier } from "../../lib/foodRules";
 import { ScoreScale } from "./ScoreScale";
+import { KindIcon } from "../search/KindIcon";
 import { DonateCard, DonateNudge } from "../money/Ask";
 import { m } from "../../paraglide/messages.js";
 
@@ -78,14 +80,10 @@ export function BusinessPage({ v }: { v: BusinessView }) {
           {b.what ? <span {...stylex.props(ps.dim)}> · {b.what}</span> : null}
         </>
       }
+      near={b.bbl ? <BuildingLink bbl={b.bbl} address={b.address} /> : null}
       lede={food ? <FoodLede v={v} g={g!} /> : <DcwpLede v={v} />}
       actions={
         <>
-          {b.bbl ? (
-            <a href={localHref(`/b/${b.bbl}`)} {...stylex.props(ps.action)}>
-              {m.biz_open_building()}
-            </a>
-          ) : null}
           {b.lon != null && b.lat != null ? (
             <a href={localHref(`/?z=17/${b.lat}/${b.lon}`)} {...stylex.props(ps.action)}>
               {m.biz_show_map()}
@@ -147,19 +145,6 @@ export function BusinessPage({ v }: { v: BusinessView }) {
               />
             </Section>
           ) : null}
-          {b.bbl ? (
-            <Section title={m.biz_building()} id="building">
-              <LinkList
-                rows={[
-                  {
-                    href: `/b/${b.bbl}`,
-                    label: prettyAddress(b.address) ?? formatBbl(b.bbl),
-                    sub: m.biz_building_sub(),
-                  },
-                ]}
-              />
-            </Section>
-          ) : null}
           <Section
             title={m.biz_sources()}
             id="sources"
@@ -174,6 +159,26 @@ export function BusinessPage({ v }: { v: BusinessView }) {
         </>
       }
     />
+  );
+}
+
+/**
+ * The building the business is in, right under its address: people who searched a landmark's name
+ * ("Barclays Center") and landed on a business inside it often wanted the building. A card the width
+ * of a phone's screen, so it is the first thing a thumb finds, not a link at the end of the lede.
+ */
+function BuildingLink({ bbl, address }: { bbl: string; address: string | null | undefined }) {
+  return (
+    <a href={localHref(`/b/${bbl}`)} {...stylex.props(s.bld)}>
+      <KindIcon kind="address" />
+      <span {...stylex.props(s.bldText)}>
+        <span {...stylex.props(s.bldName)}>{m.biz_open_building()}</span>
+        <span {...stylex.props(s.bldSub)}>
+          {prettyAddress(address) ?? formatBbl(bbl)} · {m.biz_building_sub()}
+        </span>
+      </span>
+      <span aria-hidden="true" {...stylex.props(s.bldGo)}>→</span>
+    </a>
   );
 }
 
@@ -536,6 +541,36 @@ function DcwpMain({ v }: { v: BusinessView }) {
 }
 
 const s = stylex.create({
+  // The building card: icon, what opens and where, an arrow. Full width on a phone; as wide as its
+  // words on a wide screen, where the lede beside it would otherwise leave it a long empty bar.
+  bld: {
+    display: { default: "inline-grid", [media.phone]: "grid" },
+    gridTemplateColumns: "auto minmax(0,1fr) auto",
+    alignItems: "center",
+    columnGap: space.s3,
+    marginTop: space.s4,
+    minHeight: layout.touch,
+    paddingBlock: space.s2,
+    paddingInline: space.s3,
+    borderRadius: shape.radiusMd,
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: color.edge2,
+    backgroundColor: { default: color.raise, [media.hover]: { default: color.raise, ":hover": color.select } },
+    boxShadow: depth.lift,
+    color: color.fg,
+    textDecoration: "none",
+    transitionProperty: "background-color, scale",
+    transitionDuration: motion.press,
+    transitionTimingFunction: motion.easeOut,
+    scale: { default: null, ":active:not(:focus-visible)": motion.pressScale },
+    outline: { default: null, ":focus-visible": `${shape.focus} solid ${color.ice}` },
+    outlineOffset: shape.focusOffset,
+  },
+  bldText: { display: "flex", flexDirection: "column", rowGap: space.s0, minWidth: 0 },
+  bldName: { fontSize: t.md, fontWeight: t.w600 },
+  bldSub: { fontSize: t.sm, color: color.fg2, overflowWrap: "break-word" },
+  bldGo: { fontSize: t.md, color: color.fg2 },
   // The side column has its own inset and starts with the card, so no outer margin.
   ask: { marginTop: 0, marginInline: 0, marginBottom: space.s6 },
   stats: {

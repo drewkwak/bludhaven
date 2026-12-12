@@ -42,6 +42,13 @@ const placesOnce = () =>
       places = undefined;
       return undefined;
     }));
+/** The building the words name ("Barclays Center"), so it lists above the businesses inside it, as on the map. */
+const named = (text: string) =>
+  looksLikeAddress(text)
+    ? Promise.resolve(undefined)
+    : Promise.all([rootOnce(), placesOnce(), import("../../lib/buildingByName")])
+        .then(([r, p, b]) => (p && r.datasets.placenames ? b.buildingNameTyped(text, { root: r, datasets: {} }, p) : undefined))
+        .catch(() => undefined);
 const bizFiles = { manifest: () => rootOnce().then((r) => loadManifest(r, {}, "businesses")), read: pubJson };
 
 export function PageSuggest({
@@ -73,6 +80,7 @@ export function PageSuggest({
         onPick={(id) => onHref(`/biz/${encodeURIComponent(id)}`)}
         places={rows}
         onPlace={onGo}
+        named={named}
         {...(areas ? { areas } : {})}
       />
     </Suspense>

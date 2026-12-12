@@ -48,6 +48,10 @@ export const CASES_ES: Case[] = [
   building("¿Cuánta luz recibe el Empire State Building?", "building", "sunlight"),
   building("¿Quién es el dueño del Edificio Chrysler?", "building", "owner"),
   building("violaciones en el Barclays Center", "building", "strip"),
+  // Un lugar emblemático con negocios del mismo nombre adentro: el edificio.
+  building("el Barclays Center", "building|place"),
+  building("Madison Square Garden", "building"),
+  building("el estadio de los Yankees", "building|place"),
   building("¿Hay ratas en Stuyvesant Town?", "building", "rat"),
   building("¿Cuántos desalojos hay en 350 5th Ave?", "building", "lane-evict"),
   building("infracciones en 350 5th Ave", "building"),

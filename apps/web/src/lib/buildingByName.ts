@@ -381,9 +381,10 @@ export async function buildingInText(text: string, boot: Boot, places: Places) {
 }
 
 /** Whether the text names a building, read from the names index alone (no lots fetched): for the list as it is typed. */
-export async function namesBuilding(text: string, boot: Boot, places: Places): Promise<boolean> {
+/** The name of the building the whole text names ("Barclays Center"), for a row of its own above businesses with those words. */
+export async function buildingNameTyped(text: string, boot: Pick<Boot, "root" | "datasets">, places: Places): Promise<string | undefined> {
   const index = await loadNames(boot).catch(() => undefined);
-  return !!index && !!buildingNamed(text, index, ownNames(places));
+  return index ? buildingNamed(text, index, ownNames(places))?.name : undefined;
 }
 
 const ownNames = (places: Places) => [
