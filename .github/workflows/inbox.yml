@@ -1,6 +1,7 @@
 # Checks production's suggestion inbox from outside (scripts/ops/inbox-check.ts): its Durable
 # Objects, the requests that reached the form, the inbox's counts, and one marked test send.
-# Public log: the script prints counts and HTTP codes only.
+# Public log: the scripts print counts and HTTP codes only. Test sends happen only on a manual run
+# with "send" ticked; a push runs the read-only part.
 name: inbox
 on:
   workflow_dispatch:
@@ -26,14 +27,14 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           OWNER_KEY: ${{ secrets.OWNER_KEY }}
           CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
-          SEND: ${{ github.event_name == 'push' || inputs.send }}
+          SEND: ${{ inputs.send == true }}
         run: bun scripts/ops/inbox-check.ts "$(echo "$CUSTOM_DOMAIN" | tr ',' ' ' | awk '{print $1}')" bludhaven-web $([ "$SEND" = true ] && echo --send)
   # The real form in a browser, as a visitor sends it.
   form:
     runs-on: ubuntu-24.04
     container: mcr.microsoft.com/playwright:v1.63.0-noble
     environment: { name: production, deployment: false }
-    if: github.event_name == 'push' || inputs.send
+    if: inputs.send == true
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
