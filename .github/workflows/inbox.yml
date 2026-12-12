@@ -8,7 +8,7 @@ on:
       send: { description: "Make one marked test send (filed as spam)", type: boolean, default: false }
   push:
     branches: ["claude/**"]
-    paths: [scripts/ops/inbox-check.ts, .github/workflows/inbox.yml]
+    paths: [scripts/ops/inbox-check.ts, scripts/ops/inbox-form.ts, .github/workflows/inbox.yml]
 concurrency: { group: "inbox-${{ github.ref }}", cancel-in-progress: true }
 permissions: { contents: read }
 jobs:
@@ -28,3 +28,20 @@ jobs:
           CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
           SEND: ${{ github.event_name == 'push' || inputs.send }}
         run: bun scripts/ops/inbox-check.ts "$(echo "$CUSTOM_DOMAIN" | tr ',' ' ' | awk '{print $1}')" bludhaven-web $([ "$SEND" = true ] && echo --send)
+  # The real form in a browser, as a visitor sends it.
+  form:
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.63.0-noble
+    environment: { name: production, deployment: false }
+    if: github.event_name == 'push' || inputs.send
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: 1.3.8 }
+      - run: bun install --frozen-lockfile
+      - name: Form
+        env:
+          OWNER_KEY: ${{ secrets.OWNER_KEY }}
+          CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
+        run: bun scripts/ops/inbox-form.ts "$(echo "$CUSTOM_DOMAIN" | tr ',' ' ' | awk '{print $1}')"
