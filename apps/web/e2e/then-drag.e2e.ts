@@ -5,6 +5,12 @@
 import { devices, expect, test, type Page } from "@playwright/test";
 import { open } from "./helpers";
 
+async function boxOf(page: Page, sel: string) {
+  const r = await page.locator(sel).boundingBox();
+  if (!r) throw new Error(`${sel} has no box`);
+  return r;
+}
+
 const { userAgent } = devices["iPhone 13"];
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, userAgent });
 
@@ -33,16 +39,15 @@ test("a finger drags the Then divider, a tap jumps it, a vertical swipe leaves i
   const slider = page.getByRole("slider", { name: /^Divider between/ });
   await expect(slider).toBeAttached();
   expect(await split(page)).toBe(50);
-  const pad = page.locator("[data-then-pad]");
   // Bring the picture near the top of the screen, as a reader scrolling to it would.
   await expect
     .poll(async () => {
-      const top = (await pad.boundingBox())!.y;
+      const top = (await boxOf(page, "[data-then-pad]")).y;
       await page.evaluate((d) => scrollBy(0, d), top - 100);
-      return Math.round((await pad.boundingBox())!.y);
+      return Math.round((await boxOf(page, "[data-then-pad]")).y);
     })
     .toBe(100);
-  const r = (await pad.boundingBox())!;
+  const r = await boxOf(page, "[data-then-pad]");
   const y = r.y + r.height * 0.4;
 
   // Sideways, starting well away from the line: the line follows to where the finger stops.
@@ -70,7 +75,7 @@ test.describe("with a mouse", () => {
   test("a mouse drag moves the Then divider", async ({ page }) => {
     await open(page, "/b/1009720001");
     await page.getByRole("button", { name: "Then", exact: true }).first().click();
-    const r = (await page.locator("[data-then-pad]").boundingBox())!;
+    const r = await boxOf(page, "[data-then-pad]");
     const y = r.y + r.height * 0.4;
     await page.mouse.move(r.x + r.width * 0.3, y);
     await page.mouse.down();
