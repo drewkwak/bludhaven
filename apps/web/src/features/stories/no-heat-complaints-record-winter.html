@@ -19,7 +19,7 @@
 <meta name="twitter:title" content="New York's heat complaints hit a record last winter. Two in five came from 1,247 buildings.">
 <meta name="twitter:description" content="342,547 calls about no heat or hot water from October to May, up 22% in a year. Look up your building's winter.">
 <meta name="twitter:image" content="__ORIGIN__/s/no-heat-complaints-record-winter/og.jpg?v=1">
-<meta name="theme-color" content="#f2f0eb">
+<meta name="theme-color" content="#eef1f2">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" as="font" type="font/woff2" href="/s/no-heat-complaints-record-winter/fonts/barlow-condensed-latin-600-normal.woff2" crossorigin>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"NewsArticle","headline":"New York's heat complaints hit a record last winter. Two in five came from 1,247 buildings.","datePublished":"2026-12-12","dateModified":"2026-12-12","author":{"@type":"Organization","name":"Pier"},"publisher":{"@type":"Organization","name":"Pier"},"image":"__ORIGIN__/s/no-heat-complaints-record-winter/og.jpg?v=1","isBasedOn":"https://data.cityofnewyork.us/d/ygpa-z7cr"}</script>
@@ -30,7 +30,7 @@
 @font-face{font-family:Text;src:url(/s/no-heat-complaints-record-winter/fonts/source-serif-4-latin-400-italic.woff2) format('woff2');font-weight:400;font-style:italic;font-display:swap}
 @font-face{font-family:Text;src:url(/s/no-heat-complaints-record-winter/fonts/source-serif-4-latin-600-normal.woff2) format('woff2');font-weight:600;font-display:swap}
 :root{
-  --paper:#f2f0eb; --ink:#1c1e21; --ink2:#4a4e54; --ink3:#7b8088; --rule:#d6d2c9; --off:#e3dfd6;
+  --paper:#eef1f2; --ink:#16202a; --ink2:#43505c; --ink3:#6f7b86; --rule:#d3dadf; --off:#dbe1e5; --grey:#a3adb5;
   --red:#cf3a1d; --red2:#f0c7b9; --cold:#5f7f93;
   --dial:Dial,"Arial Narrow",ui-sans-serif,system-ui,sans-serif; --text:Text,Georgia,serif;
   --col:640px; --wide:1080px;
@@ -46,6 +46,7 @@ b,strong{font-weight:600}
 .mast a{text-decoration:none}
 .logo{height:22px;width:auto;display:block}
 
+.open figure.photo{margin:clamp(24px,4vh,40px) 0 0;padding:0}.photo img{display:block;width:100%;height:auto;aspect-ratio:1920/844;object-fit:cover;filter:saturate(.85)}.photo figcaption{margin:6px 0 0;font:500 13px var(--dial);color:var(--ink3);letter-spacing:.02em}.photo figcaption a{color:inherit}
 header.open{max-width:var(--wide);margin:0 auto;padding:clamp(36px,7vh,80px) 24px 0}
 h1{margin:0;font:600 clamp(34px,4.6vw,60px)/1.04 var(--dial);letter-spacing:-.005em;max-width:15.5em;text-wrap:balance}
 .dek{margin:18px 0 0;max-width:34em;font:400 clamp(19px,1.7vw,22px)/1.45 var(--text);color:var(--ink2)}
@@ -57,7 +58,7 @@ h1{margin:0;font:600 clamp(34px,4.6vw,60px)/1.04 var(--dial);letter-spacing:-.00
 .open figure.strip{margin:clamp(28px,5vh,56px) 0 0;padding:0}
 .cap{margin:10px 0 0;font:500 15px/1.35 var(--dial);color:var(--ink2);letter-spacing:.01em;max-width:46em}
 .cap b{color:var(--red);font-weight:600}
-.ax{font:500 13px var(--dial);fill:var(--ink3);letter-spacing:.03em}
+.ax{font:500 14px var(--dial);fill:var(--ink3);letter-spacing:.02em}
 .axd{font:600 13px var(--dial);fill:var(--ink)}
 
 main{padding-bottom:40px}
@@ -67,9 +68,13 @@ h2{max-width:var(--col);margin:2.2em auto .55em;padding:0 24px;font:600 clamp(25
 figure{margin:1.8em auto 2.2em;padding:0 24px}
 figure.w{max-width:var(--wide)}
 figure.c{max-width:calc(var(--col) + 120px)}
-.ft{font:600 18px/1.25 var(--dial);margin:0 0 2px;letter-spacing:.01em}
+.ft{font:600 21px/1.2 var(--dial);margin:0 0 14px;letter-spacing:.005em;max-width:30em;text-wrap:balance}
 .fs{font:500 15px/1.35 var(--dial);color:var(--ink3);margin:0 0 12px;letter-spacing:.01em}
-.src{font:500 13px/1.4 var(--dial);color:var(--ink3);margin:10px 0 0;letter-spacing:.02em}
+.src{font:500 14px/1.4 var(--dial);color:var(--ink3);margin:10px 0 0;letter-spacing:.02em}
+.note{font:500 15px/1.3 var(--dial);fill:var(--ink);letter-spacing:.01em}
+.note2{font:500 15px/1.3 var(--dial);fill:var(--ink2);letter-spacing:.01em}
+.nb{font-weight:600}
+.ax{font-variant-numeric:tabular-nums}
 .chart svg{display:block;width:100%;height:auto;overflow:visible}
 .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--paper);font:500 14px/1.3 var(--dial);padding:6px 9px;border-radius:3px;white-space:nowrap;transform:translate(-50%,calc(-100% - 10px));opacity:0;transition:opacity .15s}
 .tip.on{opacity:1}
@@ -122,7 +127,7 @@ figure.c{max-width:calc(var(--col) + 120px)}
 .look form:focus-within{border-color:var(--red);box-shadow:0 0 0 3px color-mix(in srgb,var(--red) 22%,transparent)}
 .look input{flex:1;min-width:0;border:0;background:transparent;font:400 19px var(--text);padding:15px 16px;color:var(--ink);outline:none}
 @media (max-width:520px){.look input{font-size:17px;padding:14px 12px}.look button{padding:0 16px}}
-.look input::placeholder{color:var(--ink3);opacity:1}
+.look input::placeholder{color:var(--ink3);opacity:.85;font-style:italic}
 .look button{border:0;margin:5px;background:var(--red);color:#fff;font:700 17px var(--dial);padding:0 22px;cursor:pointer;min-height:46px;transition:filter .15s,transform .1s}
 .look button:hover{filter:brightness(1.1)}
 .look button:active{transform:scale(.97)}
@@ -142,6 +147,26 @@ figure.c{max-width:calc(var(--col) + 120px)}
 footer{max-width:var(--wide);margin:40px auto 0;padding:22px 24px 56px;border-top:1px solid var(--rule);display:flex;justify-content:space-between;align-items:center;gap:16px;font:500 15px var(--dial);color:var(--ink3)}
 footer a{text-decoration:none}
 
+.mp{position:relative}
+.mnote{position:absolute;margin:0;transform:translate(6px,-50%);font:500 15px/1.25 var(--dial);color:var(--ink);background:color-mix(in srgb,var(--paper) 85%,transparent);padding:2px 4px;white-space:nowrap}
+.mnote b{font-weight:600}
+.mnote.end{transform:translate(calc(-100% - 6px),-50%);text-align:right}
+.nlist{margin:10px 0 4px;padding-left:1.4em;font:500 15px/1.35 var(--dial);color:var(--ink)}
+.nlist li{margin:0 0 4px}.nlist b{font-weight:600}
+.tkey{display:grid;justify-content:start;grid-template-columns:auto minmax(120px,240px);gap:4px 12px;align-items:center;margin:12px 0 0;font:500 14px var(--dial);color:var(--ink2)}
+.tkey i{display:block;height:10px;background:linear-gradient(90deg,rgb(201,220,234),rgb(96,147,191),rgb(15,58,99))}
+.tkey .ends{grid-column:2;display:flex;justify-content:space-between;font-size:13px;color:var(--ink3)}
+.many .b{grid-template-columns:minmax(180px,250px) 1fr 64px !important}
+.many .dn{font:600 20px var(--dial);text-align:right;font-variant-numeric:tabular-nums}.many .dn small{font-size:13px;font-weight:500;color:var(--ink3)}
+.split .hot span{color:#fff;font-size:15px}
+.split .hot.out{z-index:1}.split .hot.out span{left:calc(100% + 6px);color:var(--ink)}
+.kn2{margin:10px 0 0;font:500 14px var(--dial);color:var(--ink2);display:flex;align-items:center;gap:6px}.kn2 i{display:inline-block;width:12px;height:12px}.kn2 i+i,.kn2 i:nth-of-type(2){margin-left:12px}
+.split .kn{margin:2px 0 0;font:500 15px/1.35 var(--dial);color:var(--ink2)}
+.rank li.city{border-top:1.5px solid var(--ink);color:var(--ink2)}
+.mapgrid .legend{margin-top:16px}
+@media (max-width:560px){.tkey{grid-template-columns:minmax(0,260px)}.tkey .ends{grid-column:1}}
+@media (max-width:760px){.many .b{grid-template-columns:1fr 52px !important}.many .who{grid-column:1/-1}.many .dn{font-size:17px}}
+
 @media (max-width:760px){
   body{font-size:18px}
   .mapgrid{grid-template-columns:1fr}
@@ -160,8 +185,9 @@ footer a{text-decoration:none}
   <h1>New York's heat complaints hit a record last winter. Two in five came from 1,247 buildings.</h1>
   <p class="dek">342,547 calls about no heat or hot water between October and May, up 22% in a year. Most buildings called on a few days. A few called almost every day.</p>
   <p class="byline">Pier · HPD complaint records through Nov. 28, 2026 · <a href="#methods">How we counted</a></p>
+  <figure class="photo"><img src="/s/no-heat-complaints-record-winter/stoop-1600.jpg" srcset="/s/no-heat-complaints-record-winter/stoop-800.jpg 800w, /s/no-heat-complaints-record-winter/stoop-1600.jpg 1920w" sizes="(max-width:1128px) 100vw, 1080px" width="1920" height="844" alt="Snow piled on the steps of a brownstone stoop"><figcaption>Photo: Fixomatic, <a href="https://commons.wikimedia.org/wiki/File:Snow_on_a_stoop.JPG">CC BY-SA 4.0</a>, via Wikimedia Commons</figcaption></figure>
   <figure class="strip" id="hero" aria-label="A strip of 243 days of heat season. One Bay Ridge building had a heat complaint on 201 of them."></figure>
-  <p class="cap">Each line is one day of heat season, Oct. 1, 2025, to May 31, 2026. <b>Red</b>: a day someone in one 40-apartment Bay Ridge walk-up, built in 1922, called the city about heat or hot water. That was 201 of 243 days.</p>
+  <p class="cap">Each line is one day of heat season, Oct. 1, 2025, to May 31, 2026. <b>Red</b> marks a day when someone in one 40-apartment Bay Ridge walk-up, built in 1922, called the city about heat or hot water. That happened on 201 of the 243 days.</p>
 </header>
 
 <main>
@@ -170,21 +196,9 @@ footer a{text-decoration:none}
 <p>Most of those calls came from buildings that went cold for a few days. A small group of buildings stayed cold for most of the season, and their tenants kept calling.</p>
 </div>
 
-<div class="keys"><table>
-<tr><th>Heat and hot water complaints, Oct. 2025 to May 2026</th><td>342,547</td></tr>
-<tr><th>Change from the winter before</th><td>+22%</td></tr>
-<tr><th>Buildings with at least one complaint</th><td>38,293</td></tr>
-<tr><th>Buildings with complaints on 30 or more days</th><td>1,247</td></tr>
-<tr><th>Their share of all complaints</th><td>39%</td></tr>
-<tr><th>Busiest day</th><td>Feb. 8, 2026: 6,092</td></tr>
-</table></div>
-
-<h2>Three winters, more calls each time</h2>
-<figure class="c chart" id="seasons"></figure>
-
 <h2>The calls come with the cold</h2>
 <div class="t">
-<p>Heat season starts Oct. 1, but the calls start with the first cold night. Last winter that was Oct. 16, when 2,421 complaints came in, 13 times as many as on Oct. 1. Then came January's freeze. On Jan. 24 and 25, more than 5,500 a day. On Feb. 8, the busiest day of the winter, <b>6,092</b>.</p>
+<p>Heat season starts Oct. 1, but the calls wait for the cold. Put each day's complaints next to that night's low in Central Park and the two move together: the coldest week of the winter, in late January and early February, was also the busiest.</p>
 </div>
 <figure class="w chart" id="daily"></figure>
 
@@ -208,16 +222,17 @@ footer a{text-decoration:none}
 </div>
 <figure class="w map" id="map"></figure>
 
-<h2>The 7 a.m. spike</h2>
+<h2>Heat is the night complaint</h2>
 <div class="t">
-<p>Calls bottom out at 3 a.m. and jump at 7, when people wake up cold. Over the winter, 10,209 complaints came in between 6 and 7 a.m. Between 7 and 8 there were 17,734.</p>
-<p>The law changes at 6 a.m. too. From 6 a.m. to 10 p.m., when it's below 55°F outside, landlords must keep apartments at 68°F or warmer. Overnight the floor is 62°F, whatever the weather.</p>
+<p>Heat calls follow the clock like every other call to the city: few at 3 a.m., a rush once people are up. What changes through the day is the mix. From midnight to 7 a.m., about two of every three housing complaints are about heat or hot water. From late morning to mid-afternoon, when people report pests, plumbing and peeling paint, it's one in three.</p>
+<p>The law changes with the clock too. From 6 a.m. to 10 p.m., when it's below 55°F outside, landlords must keep apartments at 68°F or warmer. Overnight the floor is 62°F, whatever the weather.</p>
 </div>
 <figure class="c chart" id="hours"></figure>
 
-<h2>Your building's winter</h2>
-<section class="look" id="lookup">
-  <label for="addr" class="field">Your address</label><form autocomplete="off" role="search"><input id="addr" name="q" placeholder="350 5th Ave, Manhattan" enterkeyhint="search"><button type="submit">Look up</button></form>
+<h2>How often did your building call?</h2>
+<div class="t"><p>Type your address to see how many days your neighbors called about heat last winter, and how that compares with the 38,293 buildings that called.</p></div>
+<section class="look" id="lookup" style="margin-top:1em">
+  <label for="addr" class="field">Your address</label><form autocomplete="off" role="search"><input id="addr" name="q" placeholder="House number and street" enterkeyhint="search"><button type="submit">Look up</button></form>
   <ul class="hits" id="hits"></ul>
   <div class="res" id="res" aria-live="polite"></div>
 </section>
@@ -236,7 +251,7 @@ footer a{text-decoration:none}
 <section class="methods" id="methods">
 <h2>How we counted</h2>
 <p>Complaints are HPD's Housing Maintenance Code complaints of the type "Heat/Hot Water" (NYC Open Data ygpa-z7cr), from Pier's copy, which runs from Jan. 1, 2023, to Nov. 28, 2026. A winter is Oct. 1 to May 31. Each complaint is one call about one apartment or a whole building, so a building where many tenants call on the same day counts many times. That's why we also count days: a day with at least one complaint from a building.</p>
-<p>Buildings are tax lots. Apartments per neighborhood are the residential units of lots with three or more apartments, from the city's PLUTO file, and the rates count complaints from those lots. Neighborhoods with fewer than 2,000 such apartments are left gray on the map. Co-op City's power plant: Riverbay Corporation, which runs the development.</p>
+<p>Buildings are tax lots. Apartments per neighborhood are the residential units of lots with three or more apartments, from the city's PLUTO file, and the rates count complaints from those lots. Neighborhoods with fewer than 2,000 such apartments are left gray on the map. Co-op City's power plant: Riverbay Corporation, which runs the development. Night lows: NOAA daily summaries, Central Park station. Hours: the time each complaint was filed; the share counts all HPD complaint types filed in the same hour. Opening photo: "Snow on a stoop" by Fixomatic, CC BY-SA 4.0.</p>
 <p>Complaints show where tenants called, not every cold apartment. Some tenants never call, and one complaint can cover a whole building.</p>
 </section>
 </main>
@@ -245,7 +260,7 @@ footer a{text-decoration:none}
 
 <script>
 const SLUG = "/s/no-heat-complaints-record-winter/";
-const D = {"n":243,"hero":"000010000100111111111111111110111111111110111111111111110111111011111111111100111111111111111111111111111111111111111111111111111101111111111111111111111111111101111111111111111111100111111111111000001111111111111110001011111110000000111000000","seasons":[{"season":"2023-24","complaints":235108,"buildings":30497},{"season":"2024-25","complaints":281279,"buildings":33632},{"season":"2025-26","complaints":342547,"buildings":38293}],"daily":[183,247,228,166,160,181,154,185,611,887,472,643,1286,1233,965,2421,2023,980,511,652,917,810,1677,1727,1571,1412,2584,2451,1575,1376,1637,1438,1153,1332,1490,1243,2038,1398,684,632,2469,3867,2513,1804,1457,1300,1376,2536,1933,1672,1650,1253,1082,1258,1266,1001,758,1382,2220,2092,1664,1992,1920,2195,2270,3587,1899,1751,3022,3629,2045,2004,2231,1741,2313,3562,2625,1711,1180,1255,1507,1324,1815,1297,1194,1068,2269,2366,2018,1717,2391,1957,2145,2772,2271,2016,2228,1557,1297,1150,1130,1057,1140,1627,1348,1153,1558,2266,1472,1414,2081,3499,3325,1829,2346,5608,5569,3964,4065,4133,4214,5205,4417,4665,3674,2549,1982,2151,2011,3828,6092,4285,2591,1652,1616,1567,1131,1155,1408,1203,1211,1404,1387,984,1908,2251,1640,1444,1146,1207,957,1133,1836,1405,1058,1119,1077,890,604,725,608,548,1334,1239,925,1058,879,1331,1454,1249,779,575,673,1162,1054,812,533,823,1207,891,594,388,336,1108,683,508,678,901,1132,1355,895,569,399,583,345,295,293,263,245,246,749,1293,1369,916,369,404,1004,769,567,459,561,580,460,382,609,386,228,246,318,357,317,268,473,574,457,294,378,193,207,236,268,249,223,290,462,550,395,255,208,172,172,198,189],"hours":[9706,7105,5396,4841,5484,7277,10209,17734,18938,20435,20388,19000,18115,16913,16003,16207,17231,16706,16605,17157,17846,16734,14223,12294],"buckets":[{"lo":1,"hi":1,"buildings":15199,"complaints":16401},{"lo":2,"hi":4,"buildings":11577,"complaints":36141},{"lo":5,"hi":14,"buildings":7883,"complaints":82918},{"lo":15,"hi":29,"buildings":2387,"complaints":73233},{"lo":30,"hi":400,"buildings":1247,"complaints":133854}],"top":[{"place":"Bay Ridge","units":40,"built":1922,"days":201,"strip":"000010000100111111111111111110111111111110111111111111110111111011111111111100111111111111111111111111111111111111111111111111111101111111111111111111111111111101111111111111111111100111111111111000001111111111111110001011111110000000111000000"},{"place":"Highbridge","units":52,"built":1924,"days":201,"strip":"000010100001111101111011111111111111111111111111111111111111101111111111111110001111111111111010111111111111111111111011111111111111111111111111101011111111111111111111111111111111111111111111010111111111111111111110101111100000000000101000000"},{"place":"Harlem (South)","units":58,"built":1926,"days":197,"strip":"000000000000000111101111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111110110000011111111111111111111111111011111111111010111111111111111111100111111111111000011111111111011111001111111110000000111000001"},{"place":"Bedford Park","units":36,"built":1936,"days":189,"strip":"000000000100000110011111111111111111111111111111111111111111110011111111111111111111111111111111111111111111111111111111111111111111111111111111110111111111111111111111111111111111110111111111111100101111101110010000001000010001000000000000000"},{"place":"Kingsbridge Heights-Van Cortlandt Village","units":116,"built":1927,"days":185,"strip":"000000000111111111111111111111111111111111111111111111111111111111111111111110000000000000111111111111111111111001110010000101111001111111111111111011111111111000011110111111111111110111111111111000000111111111111111111011111101000001111100000"},{"place":"Wakefield-Woodlawn","units":67,"built":1940,"days":180,"strip":"000000001100100111001011111111110110110011011110011111110111111111111101111111111110111111111111111111111111111111111111111111111111111111111111111111111111111010111101110111111111000100111110110000001111011110011011001111110010000010100000000"},{"place":"Pelham Parkway-Van Nest","units":53,"built":1937,"days":167,"strip":"000000000000111111111111111111111111111111111111101111111111111111111111111000111111111111111111110101111011101111111011011001111111111110111111111111111011001100001111111111111111100111111111111000001101100001000000000000000000000000100000000"},{"place":"Astoria (Central)","units":122,"built":1961,"days":166,"strip":"101100111110111101111011011101011011110011111111111111111110111111111111111110110111011111111111101111101111111111111111101111111111110011111110111110111111111110111111111011110110001100101100001000000000000011000000001100011000000010000000000"},{"place":"Harlem (North)","units":538,"built":1928,"days":158,"strip":"000000100010101111011111111111111111111111111111100111111111111111111111111111111111111111111111110111111111111111111111111111111111011110100001110100000010000111011111111011010110010101011011110000000000000000011000001000001010000001000000000"},{"place":"Williamsbridge-Olinville","units":null,"built":null,"days":157,"strip":"000000001111111111000001111110111111111111111111111111111111111111111011111111011111111111110011111111101111111111110000001000111111111111111111111111111111111110111001110000011111100110111001110000001000010000000000001100000000000000000000000"},{"place":"East Midtown-Turtle Bay","units":338,"built":1929,"days":151,"strip":"000000000011100101111111111000101111111111100001011001111111111111111111111111011001111111111111101001111111111111111111111111110101110101101011111100011011110000011110111000000100000101011101000000001000000001101100010010111111000011101000011"},{"place":"Soundview-Bruckner-Bronx River","units":238,"built":1965,"days":150,"strip":"000000000000100001000110011110110101100010111111111111110111111111011011011011111111111111111111111101111111110111111101111111101111111111101111111111111111010000011111111111010111100110100111010000000111001101010000000000000001000000000000000"}],"pctl":[1,1,1,2,2,3,5,7,14]};
+const D = {"lows":[56,53,54,58,64,64,66,56,48,46,58,55,53,53,52,46,47,48,55,54,50,53,50,46,45,48,43,43,48,50,51,48,43,50,47,48,42,41,54,54,35,33,38,42,40,40,41,37,37,39,38,44,40,36,43,46,49,36,33,32,37,34,34,31,24,20,30,34,22,19,32,28,25,27,19,19,24,30,36,32,30,29,28,35,35,29,20,25,22,31,27,27,22,20,23,26,29,35,37,42,39,39,34,31,35,45,24,22,31,30,22,16,17,37,14,9,10,17,15,14,11,9,10,10,14,23,26,20,23,6,3,10,24,33,27,22,29,32,29,35,37,36,34,36,30,28,23,26,35,29,33,30,21,29,35,37,37,36,50,51,51,53,34,32,38,35,48,29,25,32,39,46,44,34,32,38,45,41,31,34,47,60,51,41,41,42,42,41,32,30,35,40,49,43,49,64,67,71,59,49,41,39,34,44,45,50,41,42,45,49,48,47,46,49,45,50,59,55,49,46,52,52,53,46,54,53,50,55,66,71,73,66,55,56,49,50,55,59,68,61,57,51,50],"n":243,"hero":"000010000100111111111111111110111111111110111111111111110111111011111111111100111111111111111111111111111111111111111111111111111101111111111111111111111111111101111111111111111111100111111111111000001111111111111110001011111110000000111000000","seasons":[{"season":"2023-24","complaints":235108,"buildings":30497},{"season":"2024-25","complaints":281279,"buildings":33632},{"season":"2025-26","complaints":342547,"buildings":38293}],"daily":[183,247,228,166,160,181,154,185,611,887,472,643,1286,1233,965,2421,2023,980,511,652,917,810,1677,1727,1571,1412,2584,2451,1575,1376,1637,1438,1153,1332,1490,1243,2038,1398,684,632,2469,3867,2513,1804,1457,1300,1376,2536,1933,1672,1650,1253,1082,1258,1266,1001,758,1382,2220,2092,1664,1992,1920,2195,2270,3587,1899,1751,3022,3629,2045,2004,2231,1741,2313,3562,2625,1711,1180,1255,1507,1324,1815,1297,1194,1068,2269,2366,2018,1717,2391,1957,2145,2772,2271,2016,2228,1557,1297,1150,1130,1057,1140,1627,1348,1153,1558,2266,1472,1414,2081,3499,3325,1829,2346,5608,5569,3964,4065,4133,4214,5205,4417,4665,3674,2549,1982,2151,2011,3828,6092,4285,2591,1652,1616,1567,1131,1155,1408,1203,1211,1404,1387,984,1908,2251,1640,1444,1146,1207,957,1133,1836,1405,1058,1119,1077,890,604,725,608,548,1334,1239,925,1058,879,1331,1454,1249,779,575,673,1162,1054,812,533,823,1207,891,594,388,336,1108,683,508,678,901,1132,1355,895,569,399,583,345,295,293,263,245,246,749,1293,1369,916,369,404,1004,769,567,459,561,580,460,382,609,386,228,246,318,357,317,268,473,574,457,294,378,193,207,236,268,249,223,290,462,550,395,255,208,172,172,198,189],"hours":[9706,7105,5396,4841,5484,7277,10209,17734,18938,20435,20388,19000,18115,16913,16003,16207,17231,16706,16605,17157,17846,16734,14223,12294],"hoursAll":[14840,10919,8118,7121,7908,10292,14825,28713,38820,53195,58066,56322,53743,48696,45685,48141,43897,36186,31647,30246,29479,26866,22937,19164],"buckets":[{"lo":1,"hi":1,"buildings":15199,"complaints":16401},{"lo":2,"hi":4,"buildings":11577,"complaints":36141},{"lo":5,"hi":14,"buildings":7883,"complaints":82918},{"lo":15,"hi":29,"buildings":2387,"complaints":73233},{"lo":30,"hi":400,"buildings":1247,"complaints":133854}],"top":[{"place":"Bay Ridge","units":40,"built":1922,"days":201,"strip":"000010000100111111111111111110111111111110111111111111110111111011111111111100111111111111111111111111111111111111111111111111111101111111111111111111111111111101111111111111111111100111111111111000001111111111111110001011111110000000111000000"},{"place":"Highbridge","units":52,"built":1924,"days":201,"strip":"000010100001111101111011111111111111111111111111111111111111101111111111111110001111111111111010111111111111111111111011111111111111111111111111101011111111111111111111111111111111111111111111010111111111111111111110101111100000000000101000000"},{"place":"Harlem (South)","units":58,"built":1926,"days":197,"strip":"000000000000000111101111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111110110000011111111111111111111111111011111111111010111111111111111111100111111111111000011111111111011111001111111110000000111000001"},{"place":"Bedford Park","units":36,"built":1936,"days":189,"strip":"000000000100000110011111111111111111111111111111111111111111110011111111111111111111111111111111111111111111111111111111111111111111111111111111110111111111111111111111111111111111110111111111111100101111101110010000001000010001000000000000000"},{"place":"Kingsbridge Heights-Van Cortlandt Village","units":116,"built":1927,"days":185,"strip":"000000000111111111111111111111111111111111111111111111111111111111111111111110000000000000111111111111111111111001110010000101111001111111111111111011111111111000011110111111111111110111111111111000000111111111111111111011111101000001111100000"},{"place":"Wakefield-Woodlawn","units":67,"built":1940,"days":180,"strip":"000000001100100111001011111111110110110011011110011111110111111111111101111111111110111111111111111111111111111111111111111111111111111111111111111111111111111010111101110111111111000100111110110000001111011110011011001111110010000010100000000"},{"place":"Pelham Parkway-Van Nest","units":53,"built":1937,"days":167,"strip":"000000000000111111111111111111111111111111111111101111111111111111111111111000111111111111111111110101111011101111111011011001111111111110111111111111111011001100001111111111111111100111111111111000001101100001000000000000000000000000100000000"},{"place":"Astoria (Central)","units":122,"built":1961,"days":166,"strip":"101100111110111101111011011101011011110011111111111111111110111111111111111110110111011111111111101111101111111111111111101111111111110011111110111110111111111110111111111011110110001100101100001000000000000011000000001100011000000010000000000"},{"place":"Harlem (North)","units":538,"built":1928,"days":158,"strip":"000000100010101111011111111111111111111111111111100111111111111111111111111111111111111111111111110111111111111111111111111111111111011110100001110100000010000111011111111011010110010101011011110000000000000000011000001000001010000001000000000"},{"place":"Williamsbridge-Olinville","units":null,"built":null,"days":157,"strip":"000000001111111111000001111110111111111111111111111111111111111111111011111111011111111111110011111111101111111111110000001000111111111111111111111111111111111110111001110000011111100110111001110000001000010000000000001100000000000000000000000"},{"place":"East Midtown-Turtle Bay","units":338,"built":1929,"days":151,"strip":"000000000011100101111111111000101111111111100001011001111111111111111111111111011001111111111111101001111111111111111111111111110101110101101011111100011011110000011110111000000100000101011101000000001000000001101100010010111111000011101000011"},{"place":"Soundview-Bruckner-Bronx River","units":238,"built":1965,"days":150,"strip":"000000000000100001000110011110110101100010111111111111110111111111011011011011111111111111111111111101111111110111111101111111101111111111101111111111111111010000011111111111010111100110100111010000000111001101010000000000000001000000000000000"}],"pctl":[1,1,1,2,2,3,5,7,14]};
 const NS = "http://www.w3.org/2000/svg";
 const $ = (s) => document.querySelector(s);
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -261,23 +276,28 @@ const onSee = (node, fn) => { if (!("IntersectionObserver" in window)) return fn
 const width = (node) => Math.max(300, Math.round(node.getBoundingClientRect().width));
 
 /* a season strip: 243 lines, red where the building had a complaint */
-function strip(host, bits, { h = 120, axis = true, animate = true, label } = {}) {
+function strip(host, bits, { h = 120, axis = true, animate = true, label, run } = {}) {
   host.querySelector("svg")?.remove();
   const w = width(host), n = bits.length, gap = w / n, lw = Math.max(1, gap * 0.62);
-  const top = label ? 22 : 0, H = h + top + (axis ? 26 : 0);
+  const top = label ? 22 : run ? 40 : 0, H = h + top + (axis ? 26 : 0);
   const svg = el("svg", { viewBox: `0 0 ${w} ${H}`, role: "img", "aria-hidden": "true" });
   host.prepend(svg);
   const on = [];
   for (let i = 0; i < n; i++) {
     const x = i * gap + gap / 2;
-    const ln = el("line", { x1: x, x2: x, y1: top, y2: top + h, stroke: bits[i] === "1" ? "#cf3a1d" : "#ddd8ce", "stroke-width": lw }, svg);
+    const ln = el("line", { x1: x, x2: x, y1: top, y2: top + h, stroke: bits[i] === "1" ? "#cf3a1d" : "#d3dae0", "stroke-width": lw }, svg);
     if (bits[i] === "1") on.push(ln);
   }
   if (axis) for (const i of monthStarts()) {
-    el("line", { x1: i * gap, x2: i * gap, y1: top + h + 2, y2: top + h + 8, stroke: "#7b8088" }, svg);
+    el("line", { x1: i * gap, x2: i * gap, y1: top + h + 2, y2: top + h + 8, stroke: "#6f7b86" }, svg);
     const t = el("text", { x: i * gap + 3, y: top + h + 21, class: "ax" }, svg); t.textContent = MONTHS[dayOf(i).getUTCMonth() >= 9 ? dayOf(i).getUTCMonth() - 9 : dayOf(i).getUTCMonth() + 3];
   }
   if (label) { const t = el("text", { x: 0, y: 14, class: "axd" }, svg); t.textContent = label; }
+  if (run) {
+    const [a, b, txt] = run, x1 = a * gap, x2 = (b + 1) * gap, yb = top - 10;
+    el("path", { d: `M${x1} ${yb + 6}V${yb}H${x2}V${yb + 6}`, fill: "none", stroke: "#16202a", "stroke-width": 1.2 }, svg);
+    const t = el("text", { x: (x1 + x2) / 2, y: yb - 8, class: "note", "text-anchor": "middle" }, svg); t.innerHTML = txt;
+  }
   if (animate && !reduce) {
     on.forEach((l) => (l.style.opacity = 0));
     onSee(host, () => { const t0 = performance.now(), dur = 1500; const step = (now) => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 2), upto = Math.round(e * n); on.forEach((l) => { if (+l.getAttribute("x1") <= upto * gap) l.style.opacity = 1; }); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); });
@@ -301,43 +321,51 @@ function seasons() {
   if (!reduce) onSee(host, () => bars.forEach(([b, bw], i) => { b.style.transition = `width 1s cubic-bezier(.3,.7,.2,1) ${i * 120}ms`; requestAnimationFrame(() => b.setAttribute("width", bw)); }));
 }
 
-/* every day of the winter, with the busiest days named */
+/* every day of the winter, each bar colored by that night's low */
+const cold = (t) => { const a = [201, 220, 234], m = [96, 147, 191], b = [15, 58, 99], k = Math.max(0, Math.min(1, (60 - t) / 57)), [p, q, f] = k < .5 ? [a, m, k * 2] : [m, b, (k - .5) * 2]; return `rgb(${p.map((v, i) => Math.round(v + (q[i] - v) * f)).join(",")})`; };
 function daily() {
-  const host = $("#daily"); host.innerHTML = '<p class="ft">Heat and hot water complaints, each day of the winter</p><p class="fs">Tap a day for its count</p>';
+  const host = $("#daily"); host.innerHTML = '<p class="ft">The colder the night, the more people called</p>';
   host.style.position = "relative";
-  const w = width(host), small = w < 600, h = small ? 220 : 300, top = 34, bot = 28, n = D.daily.length, gap = (w - 34) / n, max = 6500;
-  const svg = el("svg", { viewBox: `0 0 ${w} ${h + top + bot}`, role: "img", "aria-label": "Daily heat complaints, Oct. 1, 2025, to May 31, 2026. They rise from about 200 a day in early October to peaks above 5,500 on Jan. 24 and 25 and 6,092 on Feb. 8, then fall away in April." }, host);
+  const w = width(host), small = w < 600, h = small ? 200 : 300, top = small ? 16 : 70, bot = 28, L = 0, R = small ? 0 : 0, n = D.daily.length, gap = (w - L - R) / n, max = 6500;
+  const svg = el("svg", { viewBox: `0 0 ${w} ${h + top + bot}`, role: "img", "aria-label": "Daily heat complaints, Oct. 1, 2025, to May 31, 2026, each bar colored by that night's low in Central Park. The coldest nights, in late January and early February, brought the most calls: 6,092 on Feb. 8, when the low was 3 degrees." }, host);
   const y = (v) => top + h - (h * v) / max;
-  for (const v of [2000, 4000, 6000]) { el("line", { x1: 34, x2: w, y1: y(v), y2: y(v), stroke: "#d6d2c9" }, svg); const t = el("text", { x: 0, y: y(v) + 4, class: "ax" }, svg); t.textContent = fmt(v); }
+  for (const v of [2000, 4000, 6000]) { el("line", { x1: L, x2: w, y1: y(v), y2: y(v), stroke: "#d3dadf" }, svg); const t = el("text", { x: w, y: y(v) - 5, class: "ax", "text-anchor": "end" }, svg); t.textContent = v === 6000 ? "6,000 calls a day" : fmt(v); }
   const bars = [];
-  D.daily.forEach((v, i) => { const b = el("rect", { x: 34 + i * gap + gap * 0.12, width: Math.max(1, gap * 0.76), y: y(v), height: top + h - y(v), fill: v >= 4000 ? "#cf3a1d" : "#a8a49b" }, svg); bars.push(b); });
-  for (const i of monthStarts()) { const t = el("text", { x: 34 + i * gap + 2, y: top + h + 20, class: "ax" }, svg); t.textContent = MONTHS[(dayOf(i).getUTCMonth() + 3) % 12]; }
-  const notes = [[15, "Oct. 16: first cold night, 2,421"], [115, "Jan. 24-25: over 5,500 a day"], [130, "Feb. 8: 6,092"]];
-  notes.forEach(([i, s], k) => {
-    if (small && k === 0) return;
-    const x = 34 + i * gap + gap / 2, v = D.daily[i], anchor = k === 1 ? "end" : "start";
-    el("line", { x1: x, x2: x, y1: y(v) - 4, y2: top - 8 + k * 0, stroke: "#1c1e21", "stroke-width": 1 }, svg);
-    const t = el("text", { x: x + (anchor === "start" ? 5 : -5), y: top - 12, class: "axd", "text-anchor": anchor }, svg); t.textContent = s;
+  D.daily.forEach((v, i) => { const b = el("rect", { x: L + i * gap + gap * 0.1, width: Math.max(1, gap * 0.8), y: y(v), height: top + h - y(v), fill: cold(D.lows[i]) }, svg); bars.push(b); });
+  el("line", { x1: L, x2: w, y1: top + h + .5, y2: top + h + .5, stroke: "#6f7b86" }, svg);
+  for (const i of monthStarts()) { const t = el("text", { x: L + i * gap + 2, y: top + h + 20, class: "ax" }, svg); t.textContent = MONTHS[(dayOf(i).getUTCMonth() + 3) % 12]; }
+  const notes = [
+    [15, "<tspan class='nb'>Oct. 16.</tspan> A 46° night: 2,421 calls,", "13 times as many as Oct. 1."],
+    [130, "<tspan class='nb'>Feb. 8.</tspan> 3° in Central Park:", "6,092 calls, the most of the winter."],
+  ];
+  const list = [];
+  notes.forEach(([i, a, b], k) => {
+    const x = L + i * gap + gap / 2, v = D.daily[i];
+    if (small) { const c = el("g", {}, svg); el("circle", { cx: x, cy: y(v) - 12, r: 9, fill: "#16202a" }, c); const t = el("text", { x, y: y(v) - 7.5, "text-anchor": "middle", class: "ax", style: "fill:#fff;font-size:12px;font-weight:600" }, c); t.textContent = k + 1; list.push(a + " " + b); return; }
+    el("line", { x1: x, x2: x, y1: y(v) - 4, y2: 50, stroke: "#16202a", "stroke-width": 1 }, svg);
+    const anchor = k === 1 ? "end" : "start", dx = anchor === "start" ? 6 : -6;
+    const t1 = el("text", { x: x + dx, y: 16, class: "note", "text-anchor": anchor }, svg); t1.innerHTML = a;
+    const t2 = el("text", { x: x + dx, y: 35, class: "note", "text-anchor": anchor }, svg); t2.textContent = b;
   });
+  if (!small) { const x = L + 160 * gap, t1 = el("text", { x, y: y(4600), class: "note2" }, svg); t1.innerHTML = "The 19 nights below 20° averaged"; const t2 = el("text", { x, y: y(4600) + 19, class: "note2" }, svg); t2.innerHTML = "<tspan class='nb' style='fill:#16202a'>4,126 calls</tspan>. Nights of 60° or warmer: 236."; }
   // tap or click a day
   const tip = document.createElement("div"); tip.className = "tip"; host.appendChild(tip);
-  svg.addEventListener("click", (e) => { const r = svg.getBoundingClientRect(), sx = (e.clientX - r.left) * (w / r.width), i = Math.floor((sx - 34) / gap); if (i < 0 || i >= n) return; tip.textContent = `${dateLabel(i)}: ${fmt(D.daily[i])}`; tip.style.left = `${(34 + i * gap + gap / 2) * (r.width / w)}px`; tip.style.top = `${host.querySelector("svg").offsetTop + y(D.daily[i]) * (r.height / (h + top + bot))}px`; tip.classList.add("on"); e.stopPropagation(); });
+  svg.addEventListener("click", (e) => { const r = svg.getBoundingClientRect(), sx = (e.clientX - r.left) * (w / r.width), i = Math.floor((sx - L) / gap); if (i < 0 || i >= n) return; tip.textContent = `${dateLabel(i)}: ${fmt(D.daily[i])} calls, low ${D.lows[i]}°`; tip.style.left = `${Math.min(r.width - 90, Math.max(90, (L + i * gap + gap / 2) * (r.width / w)))}px`; tip.style.top = `${host.querySelector("svg").offsetTop + y(D.daily[i]) * (r.height / (h + top + bot))}px`; tip.classList.add("on"); e.stopPropagation(); });
   document.addEventListener("click", () => tip.classList.remove("on"));
   svg.style.cursor = "pointer";
-  host.insertAdjacentHTML("beforeend", '<p class="src">Days with 4,000 or more complaints in red.</p>');
+  const key = `<div class="tkey"><span>Night's low in Central Park</span><i></i><span class="ends"><span>60° or warmer</span><span>3°</span></span></div>`;
+  host.insertAdjacentHTML("beforeend", (small ? `<ol class="nlist">${list.map((s) => `<li>${s.replace(/<tspan class='nb'>(.*?)<\/tspan>/, "<b>$1</b>")}</li>`).join("")}<li>The 19 nights below 20° averaged <b>4,126 calls</b>. Nights of 60° or warmer: 236.</li></ol>` : "") + key + '<p class="src">Tap a day for its count. Lows: NOAA, Central Park station.</p>');
   if (!reduce) { bars.forEach((b) => { b.dataset.y = b.getAttribute("y"); b.dataset.h = b.getAttribute("height"); b.setAttribute("y", top + h); b.setAttribute("height", 0); }); onSee(host, () => { const t0 = performance.now(), dur = 1300; const step = (now) => { const k = Math.min(1, (now - t0) / dur); bars.forEach((b, i) => { const local = Math.min(1, Math.max(0, k * 1.6 - (i / n) * 0.6)), e = 1 - Math.pow(1 - local, 3); b.setAttribute("height", b.dataset.h * e); b.setAttribute("y", top + h - b.dataset.h * e); }); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }); }
 }
 
-/* buildings vs complaints, by days with complaints */
+/* buildings vs complaints: the 30+ day group against everyone else */
 function split() {
-  const host = $("#split"), B = D.buckets, nb = B.reduce((a, b) => a + b.buildings, 0), nc = B.reduce((a, b) => a + b.complaints, 0);
-  const shades = ["#e7e3da", "#d2cdc2", "#b3ada2", "#8b857a", "#cf3a1d"], labels = ["1 day", "2-4 days", "5-14 days", "15-29 days", "30+ days"];
-  const bar = (key, total) => B.map((b, i) => { const p = (100 * b[key]) / total; return `<div class="seg" style="flex-grow:0;background:${shades[i]}" data-g="${p}">${p >= 9 ? `<span style="color:${i >= 3 ? "#fff" : "#1c1e21"}">${Math.round(p)}%</span>` : ""}</div>`; }).join("");
-  host.innerHTML = `<p class="ft">Buildings that called, and the complaints they made</p><p class="fs">Grouped by how many days of the winter a building had a heat complaint</p>
-  <div class="row"><div class="lab">Buildings<small>${fmt(nb)}</small></div><div class="bar">${bar("buildings", nb)}</div></div>
-  <div class="row"><div class="lab">Complaints<small>${fmt(nc)}</small></div><div class="bar">${bar("complaints", nc)}</div></div>
-  <div class="key"><span></span><ol>${labels.map((l, i) => `<li><i style="background:${shades[i]}"></i>${l}</li>`).join("")}</ol></div>
-  <p class="src">The red group: 1,247 buildings, 3% of those that called, made 39% of complaints.</p>`;
+  const host = $("#split"), B = D.buckets, nb = B.reduce((a, b) => a + b.buildings, 0), nc = B.reduce((a, b) => a + b.complaints, 0), last = B[B.length - 1];
+  const row = (lab, sub, part, total, inside) => { const p = (100 * part) / total; return `<div class="row"><div class="lab">${lab}<small>${sub}</small></div><div class="bar"><div class="seg hot${p < 8 ? " out" : ""}" style="flex-grow:0;background:var(--red)" data-g="${p}"><span>${inside}</span></div><div class="seg" style="flex-grow:0;background:var(--grey)" data-g="${100 - p}"></div></div></div>`; };
+  host.innerHTML = `<p class="ft">3% of the buildings that called made 39% of the complaints</p>
+  ${row("Buildings", fmt(nb) + " called", last.buildings, nb, "3%")}
+  ${row("Complaints", fmt(nc), last.complaints, nc, "39%")}
+  <div class="key"><span></span><p class="kn"><b class="r">Red:</b> the 1,247 buildings where tenants called on 30 days or more.</p></div>`;
   const segs = host.querySelectorAll(".seg");
   const grow = () => segs.forEach((s) => (s.style.flexGrow = s.dataset.g));
   if (reduce) grow(); else onSee(host, () => requestAnimationFrame(grow));
@@ -346,7 +374,7 @@ function split() {
 /* the 12 coldest buildings */
 function many() {
   const host = $("#many");
-  host.innerHTML = D.top.map((b, i) => `<div class="b"><div class="who"><b>${b.place}</b>${b.units ? b.units + " apartments · " : ""}${b.built ? "built " + b.built + " · " : ""}${b.days} days</div><div class="s" data-i="${i}"></div></div>`).join("");
+  host.innerHTML = `<p class="ft">Each of these 12 buildings called on at least 150 of the winter's 243 days</p>` + D.top.map((b, i) => `<div class="b"><div class="who"><b>${b.place}</b>${b.units ? b.units + " apartments · " : ""}${b.built ? "built " + b.built : ""}</div><div class="s" data-i="${i}"></div><div class="dn">${b.days}<small> days</small></div></div>`).join("");
   host.querySelectorAll(".s").forEach((s) => strip(s, D.top[+s.dataset.i].strip, { h: 30, axis: false, animate: true }));
 }
 
@@ -357,24 +385,41 @@ async function map() {
   const breaks = [50, 100, 175, 250], cols = ["#f3ddd3", "#eab4a0", "#dd7f63", "#cf3a1d", "#8f2511"];
   const col = (v) => cols[breaks.filter((b) => v >= b).length];
   const rated = M.n.filter((r) => r.length > 3).sort((a, b) => b[3] - a[3]);
-  host.innerHTML = `<p class="ft">Heat complaints per 1,000 apartments, last winter</p><p class="fs">City: 111. Tap a neighborhood.</p><div class="mapgrid"><div class="mp"></div><div><h3 class="rh">Highest</h3><ol class="rank">${rated.slice(0, 8).map((r) => `<li><span>${r[4]}</span><b>${Math.round(r[3])}</b></li>`).join("")}</ol></div></div>
-  <div class="legend">${cols.map((c, i) => `<span class="lg"><i style="background:${c}"></i>${["Under 50", "50-99", "100-174", "175-249", "250+"][i]}</span>`).join("")}</div><p class="src" style="margin-top:4px">Gray: parks, airports and areas with under 2,000 apartments.</p><p class="src" id="mapsel"></p>`;
+  host.innerHTML = `<p class="ft">The coldest neighborhoods were in the Bronx, at three times the city's rate</p><div class="mapgrid"><div class="mp"></div><div><h3 class="rh">Complaints per 1,000 apartments</h3><ol class="rank">${rated.slice(0, 8).map((r) => `<li><span>${r[4]}</span><b>${Math.round(r[3])}</b></li>`).join("")}<li class="city"><span>Whole city</span><b>111</b></li></ol>
+  <div class="legend">${cols.map((c, i) => `<span class="lg"><i style="background:${c}"></i>${["Under 50", "50-99", "100-174", "175-249", "250+"][i]}</span>`).join("")}</div></div></div><p class="src">Tap a neighborhood. Gray: parks, airports and areas with under 2,000 apartments.</p><p class="src" id="mapsel"></p>`;
   const svg = el("svg", { viewBox: `0 0 ${M.w} ${M.h}`, role: "img", "aria-label": "Map of heat complaints per 1,000 apartments by neighborhood. The highest rates, over 300, are across the central and northern Bronx and in upper Manhattan." }, host.querySelector(".mp"));
-  for (const r of M.n) { const p = el("path", { d: r[1], fill: r.length > 3 ? col(r[3]) : "#e3dfd6" }, svg); if (r.length > 3) { p.style.cursor = "pointer"; p.addEventListener("click", (e) => { svg.querySelectorAll(".on").forEach((q) => q.classList.remove("on")); p.classList.add("on"); svg.appendChild(p); $("#mapsel").innerHTML = `<b style="color:#1c1e21">${r[4]}</b>: ${Math.round(r[3])} complaints per 1,000 apartments (${fmt(r[6])} complaints, ${fmt(r[5])} apartments)`; e.stopPropagation(); }); } }
+  const byName = {};
+  for (const r of M.n) { const p = el("path", { d: r[1], fill: r.length > 3 ? col(r[3]) : "#dbe1e5" }, svg); byName[r[4] || r[2]] = p; if (r.length > 3) { p.style.cursor = "pointer"; p.addEventListener("click", (e) => { svg.querySelectorAll(".on").forEach((q) => q.classList.remove("on")); p.classList.add("on"); svg.appendChild(p); $("#mapsel").innerHTML = `<b style="color:#16202a">${r[4]}</b>: ${Math.round(r[3])} complaints per 1,000 apartments (${fmt(r[6])} complaints, ${fmt(r[5])} apartments)`; e.stopPropagation(); }); } }
+  // two notes drawn on the map
+  const mp = host.querySelector(".mp"), small = mp.getBoundingClientRect().width < 520, out = [];
+  const note = (name, html, dx, dy, end) => { const p = Object.entries(byName).find(([n]) => n.startsWith(name)); if (!p) return; const b = p[1].getBBox(), cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+    el("circle", { cx, cy, r: small ? 9 : 5, fill: "#16202a", stroke: "#eef1f2", "stroke-width": 2 }, svg);
+    if (small) { out.push(html); const t = el("text", { x: cx + 14, y: cy + 14, class: "note", style: "font-size:44px;font-weight:600;paint-order:stroke;stroke:#eef1f2;stroke-width:8px" }, svg); t.textContent = out.length; return; }
+    const tx = cx + dx, ty = cy + dy; el("line", { x1: cx, y1: cy, x2: tx, y2: ty, stroke: "#16202a", "stroke-width": 1.5 }, svg);
+    mp.insertAdjacentHTML("beforeend", `<p class="mnote${end ? " end" : ""}" style="left:${(100 * tx) / M.w}%;top:${(100 * ty) / M.h}%">${html}</p>`); };
+  note("Wakefield", "<b>Wakefield-Woodlawn: 370</b><br>the highest rate in the city", -200, 30, true);
+  note("Co-op City", "<b>Co-op City: under 7</b><br>35 towers heated by<br>their own power plant", 120, 60);
+  if (small) mp.insertAdjacentHTML("afterend", `<ol class="nlist">${out.map((h) => `<li>${h.replace(/<br>/g, " ")}</li>`).join("")}</ol>`);
 }
 
-/* complaints by hour */
+/* heat's share of all housing complaints, by hour */
 function hours() {
-  const host = $("#hours"); host.innerHTML = '<p class="ft">Heat complaints by hour of the day, last winter</p><p class="fs">The daytime standard starts at 6 a.m.</p>';
-  const w = width(host), h = 190, top = 10, bot = 28, max = 22000, gap = (w - 40) / 24;
-  const svg = el("svg", { viewBox: `0 0 ${w} ${h + top + bot}`, role: "img", "aria-label": "Complaints by hour: lowest at 3 a.m. with 4,841, rising to 17,734 between 7 and 8 a.m. and staying high through the evening." }, host);
-  const y = (v) => top + h - (h * v) / max;
-  for (const v of [10000, 20000]) { el("line", { x1: 40, x2: w, y1: y(v), y2: y(v), stroke: "#d6d2c9" }, svg); const t = el("text", { x: 0, y: y(v) + 4, class: "ax" }, svg); t.textContent = fmt(v); }
-  el("rect", { x: 40, y: top, width: gap * 6, height: h, fill: "#e6e2d8" }, svg); el("rect", { x: 40 + gap * 22, y: top, width: gap * 2, height: h, fill: "#e6e2d8" }, svg);
-  const night = el("text", { x: 46, y: top + 16, class: "ax" }, svg); night.textContent = "Night: 62°F";
-  D.hours.forEach((v, i) => el("rect", { x: 40 + i * gap + gap * 0.15, width: gap * 0.7, y: y(v), height: top + h - y(v), fill: i === 7 ? "#cf3a1d" : "#8b857a" }, svg));
-  for (const [i, s] of [[0, "12 a.m."], [6, "6 a.m."], [12, "Noon"], [18, "6 p.m."], [22, "10 p.m."]]) { const t = el("text", { x: 40 + i * gap, y: top + h + 20, class: "ax" }, svg); t.textContent = s; }
-  const tx = el("text", { x: 40 + 7.5 * gap, y: y(D.hours[7]) - 8, class: "axd", "text-anchor": "end" }, svg); tx.textContent = "7 a.m.: 17,734";
+  const host = $("#hours"); host.innerHTML = '<p class="ft">Overnight, two of every three housing complaints are about heat</p>';
+  const S = D.hours.map((v, i) => (100 * v) / D.hoursAll[i]);
+  const w = width(host), small = w < 560, h = small ? 180 : 230, top = 18, bot = 30, G = 40, gap = (w - G) / 24, y = (v) => top + h - (h * v) / 80, night = (i) => i < 7 || i >= 22;
+  const svg = el("svg", { viewBox: `0 0 ${w} ${top + h + bot}`, role: "img", "aria-label": "Share of housing complaints that were about heat or hot water, by hour, last winter. About 65 to 71 percent from midnight to 7 a.m., falling to about 34 percent from late morning to mid-afternoon, then rising again in the evening." }, host);
+  for (const v of [25, 50, 75]) { el("line", { x1: 0, x2: w, y1: y(v), y2: y(v), stroke: "#d3dadf" }, svg); const t = el("text", { x: 0, y: y(v) + 5, class: "ax" }, svg); t.textContent = v + "%"; }
+  S.forEach((v, i) => el("rect", { x: G + i * gap + gap * 0.12, width: gap * 0.76, y: y(v), height: top + h - y(v), fill: night(i) ? "#1f4e79" : "#9fb7c9" }, svg));
+  el("line", { x1: 0, x2: w, y1: top + h + .5, y2: top + h + .5, stroke: "#6f7b86" }, svg);
+  for (const [i, s] of [[0, "Midnight"], [6, "6 a.m."], [12, "Noon"], [18, "6 p.m."]]) { const t = el("text", { x: G + i * gap + 2, y: top + h + 21, class: "ax" }, svg); t.textContent = s; }
+  const notes = [[5, "<tspan class='nb'>5 to 6 a.m.: 71%</tspan>", "about heat"], [12, "<tspan class='nb'>Noon: 34%</tspan>,", "when pests, plumbing and", "paint fill the lines"]];
+  const list = [];
+  notes.forEach(([i, ...ls], k) => {
+    const x = G + i * gap + gap / 2, yy = y(S[i]) - 10;
+    if (small) { el("circle", { cx: x, cy: yy - 4, r: 9, fill: "#16202a" }, svg); const t = el("text", { x, y: yy + .5, "text-anchor": "middle", class: "ax", style: "fill:#fff;font-size:12px;font-weight:600" }, svg); t.textContent = k + 1; list.push(ls.join(" ")); return; }
+    ls.forEach((s, j) => { const t = el("text", { x: k ? x : x + gap * 0.6, y: yy - (ls.length - 1 - j) * 19, class: "note", "text-anchor": k ? "middle" : "start" }, svg); t.innerHTML = s; });
+  });
+  host.insertAdjacentHTML("beforeend", (small ? `<ol class="nlist">${list.map((s) => `<li>${s.replace(/<tspan class='nb'>(.*?)<\/tspan>/, "<b>$1</b>")}</li>`).join("")}</ol>` : "") + '<p class="kn2"><i style="background:#1f4e79"></i>10 p.m. to 7 a.m. <i style="background:#9fb7c9"></i>Daytime</p><p class="src">All HPD housing complaints filed Oct. 1, 2025, to May 31, 2026, by hour: 745,826, of which 342,547 were about heat or hot water.</p>');
 }
 
 /* look up a building */
@@ -410,7 +455,7 @@ function lookup() {
   });
 }
 
-function draw() { strip($("#hero"), D.hero, { h: window.innerWidth < 600 ? 90 : 150, animate: !drawn }); seasons(); daily(); split(); many(); hours(); }
+function draw() { strip($("#hero"), D.hero, { h: window.innerWidth < 600 ? 90 : 150, animate: !drawn, run: [78, 129, window.innerWidth < 600 ? "52 days in a row" : '<tspan class="nb">52 days in a row</tspan>, Dec. 18 to Feb. 7'] }); daily(); split(); many(); hours(); }
 let drawn = false;
 draw(); drawn = true; map(); lookup();
 let rw = window.innerWidth;

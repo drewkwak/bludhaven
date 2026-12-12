@@ -98,7 +98,7 @@ table.rank{width:100%;border-collapse:collapse;font:400 15px/1.3 var(--body)}
 .look form:focus-within{border-color:var(--now);box-shadow:0 0 0 3px color-mix(in srgb,var(--now) 22%,transparent)}
 .look input{flex:1;min-width:0;border:0;background:transparent;font:400 19px var(--body);padding:15px 16px;color:var(--ink);outline:none}
 @media (max-width:520px){.look input{font-size:17px;padding:14px 12px}.look button{padding:0 16px}}
-.look input::placeholder{color:var(--ink3);opacity:1}
+.look input::placeholder{color:var(--ink3);opacity:.85;font-style:italic}
 .look button{border:0;margin:5px;background:var(--now);color:#15171a;font:700 17px var(--head);padding:0 22px;cursor:pointer;min-height:46px;transition:filter .15s,transform .1s}
 .look button:hover{filter:brightness(1.1)}
 .look button:active{transform:scale(.97)}
@@ -167,7 +167,7 @@ footer a{text-decoration:none}
 
 <h2>Your neighborhood</h2>
 <section class="look" id="lookup">
-  <label for="addr" class="field">Your address</label><form autocomplete="off" role="search"><input id="addr" placeholder="350 5th Ave, Manhattan" enterkeyhint="search"><button type="submit">Find</button></form>
+  <label for="addr" class="field">Your address</label><form autocomplete="off" role="search"><input id="addr" placeholder="House number and street" enterkeyhint="search"><button type="submit">Find</button></form>
   <ul class="hits" id="hits"></ul>
   <div class="res" id="res" aria-live="polite"></div>
 </section>
