@@ -54,7 +54,13 @@ h1{margin:22px 0 0;font:700 clamp(30px,2.9vw,42px)/1.12 var(--head);letter-spaci
 .count b{color:var(--rat);font-weight:700}
 .mapbox{position:relative;aspect-ratio:1000/996;max-height:calc(100vh - 40px);margin:0 auto;width:100%}
 .mapbox img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:opacity .7s cubic-bezier(.4,0,.2,1)}
-.mapbox .lab{position:absolute;font:500 13px var(--head);color:var(--ink2);pointer-events:none;white-space:nowrap}
+.mapbox .lab{position:absolute;font:500 13px var(--head);color:var(--ink2);pointer-events:none;white-space:nowrap;transform:translateY(-50%);text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 6px var(--bg)}
+.mapbox .bo{font:700 14px var(--head);color:var(--ink);letter-spacing:.02em}
+.mapbox .nb::before{content:'';display:inline-block;width:5px;height:5px;margin:0 5px 1px 0;border-radius:50%;background:var(--ink)}
+@media (max-width:640px){.mapbox .nb{display:none}.mapbox .bo{font-size:13px}}
+.photo{margin:1.6em auto 2em;padding:0 22px;max-width:calc(var(--col) + 120px)}.photo img{display:block;width:100%;height:auto;aspect-ratio:3/2}.photo figcaption{font:400 13px/1.45 var(--head);color:var(--ink3);margin:8px 0 0}
+.waf{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin:8px 0 0}.waf h4{margin:0 0 2px;font:700 15px var(--head)}.waf h4 small{display:block;font:500 13px var(--head);color:var(--ink3)}.waf .big{font:700 34px/1 var(--head);color:var(--rat);margin:10px 0 10px;font-variant-numeric:tabular-nums}.waf .g{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;max-width:260px}.waf .g i{aspect-ratio:1;background:var(--land)}.waf .g i.on{background:var(--rat)}
+@media (max-width:520px){.waf{gap:16px}.waf .big{font-size:28px}}
 .note{font:400 14px/1.45 var(--head);color:var(--ink3);margin:8px 0 0}
 
 main{padding:30px 0 20px}
@@ -140,6 +146,8 @@ footer a{text-decoration:none}
   <div>
     <div class="mapbox" id="mapbox">
       <img src="/s/rat-complaints-down-rats-remain/rats-2026.jpg" alt="Map of properties where inspectors found rats, January to October 2026" data-y="2026">
+      <span class="lab bo" style="left:70.8%;top:13.6%">Bronx</span><span class="lab bo" style="left:44%;top:33%">Manhattan</span><span class="lab bo" style="left:82%;top:46.6%">Queens</span><span class="lab bo" style="left:52%;top:72%">Brooklyn</span><span class="lab bo" style="left:19%;top:80.5%">Staten Island</span>
+      <span class="lab nb" style="left:62.2%;top:19.4%">Concourse</span><span class="lab nb" style="left:49.6%;top:24.9%">Harlem</span><span class="lab nb" style="left:62.4%;top:52.3%">Bushwick</span>
     </div>
     <p class="note">January to October of each year, so every year compares the same months.</p>
   </div>
@@ -151,16 +159,11 @@ footer a{text-decoration:none}
 <p>The rats were slower to leave. City health inspectors found signs of active rats at 25,023 properties in 2025, just 8% fewer than in 2023. This year is the first real break. From January to October, inspectors found rats at <span class="k">19,068 properties</span>, 19% fewer than in the same months of 2025.</p>
 </div>
 
-<div class="keys"><dl>
-<dt>Rodent complaints to 311, 2023 → 2025</dt><dd>41,748 → 31,312</dd>
-<dt>Properties where inspectors found rats, 2023 → 2025</dt><dd>27,195 → 25,023</dd>
-<dt>Same, January to October 2026 vs. 2025</dt><dd>19,068 vs. 23,552</dd>
-<dt>First inspections that found rats, 2025</dt><dd>17.8%</dd>
-<dt>Follow-up inspections that still found rats, 2025</dt><dd>54.4%</dd>
-</dl></div>
+
 
 <h2>Complaints fell first</h2>
 <div class="t"><p>Between 2023 and 2025, complaints fell three times as fast as the rats inspectors actually found. People may have stopped calling about a block they'd given up on, or the city's trash rules may have cut the food supply before the rats noticed. Since November 2024, buildings with one to nine apartments have had to put their trash out in bins with lids.</p></div>
+<figure class="photo"><picture><source media="(max-width:600px)" srcset="/s/rat-complaints-down-rats-remain/bin-800.jpg"><img src="/s/rat-complaints-down-rats-remain/bin-1400.jpg" alt="A large gray trash container with a closed lid, parked in a street parking space" loading="lazy" width="1400" height="933"></picture><figcaption>A rat-proof trash container in a New York parking space. Photo: Magpieturtle, CC BY 4.0, via Wikimedia Commons</figcaption></figure>
 <figure id="slope"><figcaption class="tx">Change since 2023: rodent complaints to 311 fell 25% by 2025. Properties where inspectors found rats fell 8%.</figcaption></figure>
 
 <h2>Once rats move in, they stay</h2>
@@ -240,15 +243,11 @@ function slope() {
 
 /* first visit vs follow-up */
 function ret() {
-  const host = $("#return"); host.innerHTML = '<p class="ft">Share of inspections that found active rats, 2025</p><p class="fs">Out of 100 inspections</p>';
-  const rows = [["First visit", D.first, `${fmt(D.first_n)} inspections`], ["Follow-up visit", D.follow, `${fmt(D.follow_n)} inspections`]];
-  const wrap = document.createElement("div"); host.appendChild(wrap);
-  rows.forEach(([name, pct, n]) => {
-    const row = document.createElement("div"); row.style.cssText = "display:grid;grid-template-columns:130px 1fr;gap:12px;align-items:center;margin:0 0 14px";
-    row.innerHTML = `<div style="font:700 15px/1.2 var(--head)">${name}<div style="font:500 13px var(--head);color:var(--ink3)">${n}</div></div><div style="position:relative;height:34px;background:#ebe8e1"><div class="fill" style="position:absolute;left:0;top:0;bottom:0;width:${reduce ? pct : 0}%;background:#8a4b16;transition:width 1s cubic-bezier(.3,.7,.2,1)"></div><span style="position:absolute;left:calc(${pct}% + 8px);top:50%;transform:translateY(-50%);font:700 15px var(--head)">${pct}%</span></div>`;
-    wrap.appendChild(row);
-  });
-  onSee(host, () => host.querySelectorAll(".fill").forEach((f, i) => setTimeout(() => (f.style.width = rows[i][1] + "%"), i * 250)));
+  const host = $("#return");
+  host.innerHTML = '<p class="ft">When inspectors came back, more than half the properties still had rats</p><p class="fs">Inspections that found active rats in 2025, out of 100</p>';
+  const cell = (pct) => Array.from({ length: 100 }, (_, i) => `<i${i < Math.round(pct) ? ' class="on"' : ""}></i>`).join("");
+  host.insertAdjacentHTML("beforeend", `<div class="waf">${[["First visit", D.first, D.first_n], ["Return visit", D.follow, D.follow_n]].map(([name, pct, n]) => `<div><h4>${name}<small>${fmt(n)} inspections</small></h4><p class="big">${Math.round(pct)} <span style="font:500 15px var(--head);color:var(--ink2)">in 100</span></p><div class="g">${cell(pct)}</div></div>`).join("")}</div>`);
+  host.insertAdjacentHTML("beforeend", `<p class="src">A first visit found rats ${D.first}% of the time. When an inspector came back to check an order to clean up, ${D.follow}% of visits still found them.</p>`);
 }
 
 /* the ranked neighborhoods */
