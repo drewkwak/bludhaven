@@ -167,6 +167,10 @@ footer a{text-decoration:none}
 
 /* The story's landmark only: it draws no box of its own. */
 main{display:contents}
+
+/* phone: 44 px tap target for the logo link */
+@media (pointer:coarse){a[aria-label="Pier home"]{display:inline-block;padding:11px;margin:-11px}}
+@media (min-width:761px) and (max-height:520px){.hd{top:35%}.hd h1{font-size:clamp(22px,3vw,28px)}.tag{left:auto;right:clamp(20px,3vw,44px);top:35%;transform:none;padding:0}}
 </style>
 </head>
 <body>
