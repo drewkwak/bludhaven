@@ -37,7 +37,7 @@ export function DossierPage({ trail, kind, id, title, where, lede, actions, main
   return (
     <div {...stylex.props(s.page)}>
       <TopBar trail={trail} />
-      <main {...stylex.props(part.doc, s.main)}>
+      <main {...stylex.props(part.doc, s.main, s.cols)}>
         <section {...stylex.props(s.ident)}>
           <div {...stylex.props(s.ty)}><span>{kind}</span>{id ? <span {...stylex.props(s.id)}>{id}</span> : null}</div>
           <h1 {...stylex.props(s.h1)}>{title}</h1>
@@ -45,10 +45,8 @@ export function DossierPage({ trail, kind, id, title, where, lede, actions, main
           <p {...stylex.props(s.lede)}>{lede}</p>
           {actions ? <div {...stylex.props(s.actions)}>{actions}</div> : null}
         </section>
-        <div {...stylex.props(s.cols)}>
-          <div {...stylex.props(s.mainCol)}>{main}</div>
-          <aside {...stylex.props(s.side)}>{side}</aside>
-        </div>
+        <div {...stylex.props(s.mainCol)}>{main}</div>
+        <aside {...stylex.props(s.side)}>{side}</aside>
       </main>
     </div>
   );
@@ -303,7 +301,7 @@ const s = stylex.create({
     display: { default: "inline-flex", [media.phone]: "none" } },
   // The theme switch: the same pill as All places, round, the sun or moon alone, on phones too.
   main: { maxWidth: "1180px", marginInline: "auto", paddingInline: { default: "32px", [media.phone]: "16px" }, paddingBottom: "80px" },
-  ident: { paddingTop: { default: "36px", [media.phone]: "20px" }, paddingBottom: "24px", maxWidth: "80ch" },
+  ident: { gridArea: "ident", paddingTop: { default: "36px", [media.phone]: "20px" }, paddingBottom: "24px", maxWidth: "80ch" },
   ty: { fontSize: t.sm, color: color.fg3, display: "flex", gap: "16px" },
   id: { fontSize: t.xs, fontVariantNumeric: "tabular-nums", letterSpacing: "0.04em", alignSelf: "center" },
   h1: { marginTop: "8px", marginBottom: "4px", fontSize: { default: "2rem", [media.phone]: t.xl }, lineHeight: t.lhTight, fontWeight: t.w600,
@@ -311,10 +309,16 @@ const s = stylex.create({
   where: { color: color.fg2, fontSize: t.lg },
   lede: { marginTop: "16px", marginBottom: 0, fontSize: "0.9375rem", lineHeight: t.lhLede, color: color.fg2, maxWidth: "68ch", textWrap: "pretty" },
   actions: { display: "flex", gap: "24px", marginTop: "16px", flexWrap: "wrap" },
+  // The side column sits beside the identity block, not under it: under it, the block's right side
+  // was left empty (the block stops at 80ch). Its top padding plus a section's own puts its first
+  // heading level with the kind line. The second row takes any extra height of a side column longer
+  // than the block, so the main column starts right under the block. Phones stack the three.
   cols: { display: "grid", gridTemplateColumns: { default: "minmax(0,1fr) 320px", [media.narrow]: "minmax(0,1fr) 280px", [media.phone]: "1fr" },
-    columnGap: "48px" },
-  mainCol: { minWidth: 0 },
-  side: { minWidth: 0 },
+    gridTemplateRows: { default: "auto 1fr", [media.phone]: "auto" },
+    gridTemplateAreas: { default: '"ident side" "main side"', [media.phone]: '"ident" "main" "side"' },
+    columnGap: "48px", alignItems: "start" },
+  mainCol: { gridArea: "main", minWidth: 0 },
+  side: { gridArea: "side", minWidth: 0, paddingTop: { default: "14px", [media.phone]: 0 } },
   blk: { paddingTop: "22px", paddingBottom: "20px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   h2: { marginTop: 0, marginBottom: "12px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3, display: "flex", justifyContent: "space-between", gap: "12px",
     fontVariantNumeric: "tabular-nums",
