@@ -5,6 +5,8 @@
 import { DurableObject, env } from "cloudflare:workers";
 import { networkKey } from "../../ask/network";
 import { sha256 } from "../../lib/hash";
+import { isMondayNy, look, nextRun, send } from "../watch/run.server";
+import { SeenBook } from "../watch/seen";
 import { MailBook, nyDay, type Sub } from "./book";
 import { placeOf } from "./place.server";
 import { button, emailHtml, esc, FONT, footerText, INK } from "./render";
@@ -24,9 +26,10 @@ import { CONFIRM, PAGE, WHAT } from "./words";
 /** The salted hash an unsubscribed address is remembered by. */
 export const addressHash = (email: string, salt = "") => sha256(`mail|${email}|${salt}`);
 
-/** The one list store ("global"): its books are in book.ts. */
+/** The one list store ("global"): its books are in book.ts, Pier Watch's in watch/seen.ts. */
 export class MailList extends DurableObject<MailEnv> {
   readonly book = new MailBook(this.ctx.storage.sql);
+  readonly seen = new SeenBook(this.ctx.storage.sql);
   private hash = (email: string) => addressHash(email, this.env.ANALYTICS_SALT);
 
   request(s: Signup, who: string) {
@@ -40,8 +43,22 @@ export class MailList extends DurableObject<MailEnv> {
   }
   async confirm(t: string) {
     const r = this.book.confirm(t);
-    if (r) this.book.welcomeBack(await this.hash(r.sub.email), r.sub.list);
+    if (!r) return r;
+    this.book.welcomeBack(await this.hash(r.sub.email), r.sub.list);
+    if (r.sub.list === "watch") {
+      // The building's records as they stand now are not news to this watcher.
+      await look(this, Date.now(), [r.sub.topic]).catch(() => undefined);
+      if ((await this.ctx.storage.getAlarm()) == null) await this.ctx.storage.setAlarm(nextRun(Date.now()));
+    }
     return r;
+  }
+  /** Pier Watch's day (watch/run.server): the morning look, and on Mondays the emails. */
+  async alarm() {
+    const now = Date.now();
+    await this.ctx.storage.setAlarm(nextRun(now));
+    const seen = await look(this, now);
+    const mailed = isMondayNy(now) ? await send(this, this.env, now) : null;
+    console.log(JSON.stringify({ watch: { ...seen, ...mailed } }));
   }
   byUnsub(u: string) {
     return this.book.byUnsub(u);

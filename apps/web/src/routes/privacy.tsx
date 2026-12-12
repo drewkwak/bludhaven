@@ -27,6 +27,7 @@ const ITEMS = (): [string, string, string?][] => [
   [m.app_privacy_counts(), m.app_privacy_counts_p()],
   [m.app_privacy_cookies(), m.app_privacy_cookies_p()],
   [m.app_privacy_months(), m.app_privacy_months_p()],
+  [m.app_privacy_email(), m.app_privacy_email_p(), "email"],
   [m.app_privacy_paid(), m.app_privacy_paid_p(), "ads"],
   [m.app_privacy_no_one(), m.app_privacy_no_one_p()],
 ];
