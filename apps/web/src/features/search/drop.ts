@@ -2,7 +2,7 @@
 // businesses): a floating pane as wide as the search box, rows with one rounded highlight, quiet
 // captions on the rows' text edge. On a phone the list spans the screen under the text field.
 import * as stylex from "@stylexjs/stylex";
-import type { CSSProperties } from "react";
+import { useEffect, useReducer, type CSSProperties } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
@@ -28,13 +28,65 @@ export function dropAt(input: HTMLElement, min: string = layout.dossier): CSSPro
     : (input.closest(`[${DROP_WELL}]`) ?? input);
   const r = well.getBoundingClientRect();
   const own = input.getBoundingClientRect();
+  // The pane is position: fixed, placed against the layout viewport. While a phone's keyboard is up,
+  // iPhone pans the visible area inside that viewport, and a measured box can then be off from where
+  // a fixed one lands by the pan: the list was drawn over the very box being typed in. A fixed probe
+  // at the top-left says how far apart the two are right now, so the pane lands under the box either way.
+  const [dx, dy] = fixedOffset();
+  const vv = typeof visualViewport === "undefined" ? null : visualViewport;
   return {
-    "--drop-left": `${r.left}px`,
-    "--drop-top": `${r.bottom}px`,
-    "--drop-top-phone": `${own.bottom}px`,
+    "--drop-left": `${r.left - dx}px`,
+    "--drop-top": `${r.bottom - dy}px`,
+    "--drop-top-phone": `${own.bottom - dy}px`,
     "--drop-width": `${r.width}px`,
     "--drop-min": min,
+    // The bottom of what can be seen (above the keyboard), in the pane's own terms.
+    "--drop-floor": vv ? `${vv.offsetTop + vv.height}px` : "100dvh",
   } as CSSProperties;
+}
+
+let probe: HTMLElement | null = null;
+/** Where a fixed element at the viewport's top-left measures: 0, 0 unless the visible area is panned. */
+function fixedOffset(): [number, number] {
+  if (typeof document === "undefined") return [0, 0];
+  if (!probe?.isConnected) {
+    probe = document.createElement("div");
+    probe.setAttribute("aria-hidden", "true");
+    probe.style.cssText = "position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none";
+    document.body.appendChild(probe);
+  }
+  const b = probe.getBoundingClientRect();
+  return [b.left, b.top];
+}
+
+/**
+ * Re-renders an open list as the page under it moves: a scroll anywhere, a resize, or the phone's
+ * keyboard sliding up or the visible area panning. The list is measured once per render, so without
+ * this it stayed where the box had been when the first letter was typed.
+ */
+export function useDropTrack(on = true): void {
+  const [, tick] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    if (!on) return;
+    let frame = 0;
+    const go = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(tick);
+    };
+    const vv = visualViewport;
+    const opts = { capture: true, passive: true } as const;
+    addEventListener("scroll", go, opts);
+    addEventListener("resize", go);
+    vv?.addEventListener("resize", go);
+    vv?.addEventListener("scroll", go);
+    return () => {
+      cancelAnimationFrame(frame);
+      removeEventListener("scroll", go, opts);
+      removeEventListener("resize", go);
+      vv?.removeEventListener("resize", go);
+      vv?.removeEventListener("scroll", go);
+    };
+  }, [on]);
 }
 
 // The pane's box on a wide screen: as wide as the box (at least --drop-min), never past the screen's gutters.
@@ -51,9 +103,11 @@ export const drop = stylex.create({
     },
     top: { default: `calc(var(--drop-top) + ${NUDGE})`, [media.phone]: "var(--drop-top-phone)" },
     width: { default: WIDTH, [media.phone]: `calc(100vw - 2 * ${space.s2})` },
+    // Never past the bottom of what can be seen: on a phone with the keyboard up that is the
+    // keyboard's top edge, not the screen's, so the last rows are never hidden under the keys.
     maxHeight: {
-      default: `calc(100dvh - var(--drop-top) - ${NUDGE} - ${space.s2})`,
-      [media.phone]: `calc(100dvh - var(--drop-top-phone) - ${space.s2})`,
+      default: `calc(var(--drop-floor, 100dvh) - var(--drop-top) - ${NUDGE} - ${space.s2})`,
+      [media.phone]: `calc(var(--drop-floor, 100dvh) - var(--drop-top-phone) - ${space.s2})`,
     },
     boxSizing: "border-box",
     display: "flex",

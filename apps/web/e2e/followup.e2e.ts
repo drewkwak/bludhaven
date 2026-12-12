@@ -110,7 +110,7 @@ test.describe("sharing, phone", () => {
       Object.defineProperty(navigator, "share", { value: (d: { url: string }) => (w.__shared.push(d.url), Promise.resolve()), configurable: true });
     });
     await open(page, "/");
-    const box = page.getByRole("textbox", { name: "Type an address, a place or a question" });
+    const box = page.getByRole("searchbox", { name: "Type an address, a place or a question" });
     await box.fill("noise in astoria");
     await box.press("Enter");
     await expect.poll(() => new URL(page.url()).searchParams.get("layers")).toMatch(/^311x/);
