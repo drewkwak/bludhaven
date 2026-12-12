@@ -10,8 +10,15 @@ describe("IndexNow", () => {
   });
 
   test("keeps the English sitemaps and sends the core ones in full", () => {
-    const kids = ["https://x.org/sitemaps/pages.xml", "https://x.org/sitemaps/es/pages.xml", "https://x.org/sitemaps/buildings-1.xml"];
-    expect(englishSitemaps(kids)).toEqual(["https://x.org/sitemaps/pages.xml", "https://x.org/sitemaps/buildings-1.xml"]);
+    const kids = [
+      "https://x.org/sitemaps/pages.xml",
+      "https://x.org/sitemaps/es/pages.xml",
+      "https://x.org/sitemaps/buildings-1.xml",
+    ];
+    expect(englishSitemaps(kids)).toEqual([
+      "https://x.org/sitemaps/pages.xml",
+      "https://x.org/sitemaps/buildings-1.xml",
+    ]);
     expect(isCore("https://x.org/sitemaps/pages.xml")).toBe(true);
     expect(isCore("https://x.org/sitemaps/stories.xml")).toBe(true);
     expect(isCore("https://x.org/sitemaps/buildings-1.xml")).toBe(false);
@@ -32,7 +39,11 @@ describe("IndexNow", () => {
     const out = bodies("https://example.org", "abcdef0123", urls);
     expect(out).toHaveLength(2);
     expect(out[0]?.urlList).toHaveLength(BATCH);
-    expect(out[0]).toMatchObject({ host: "example.org", key: "abcdef0123", keyLocation: "https://example.org/abcdef0123.txt" });
+    expect(out[0]).toMatchObject({
+      host: "example.org",
+      key: "abcdef0123",
+      keyLocation: "https://example.org/abcdef0123.txt",
+    });
     expect(out[1]?.urlList).toEqual([`https://example.org/b/${BATCH}`]);
   });
 

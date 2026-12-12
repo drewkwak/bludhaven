@@ -39,7 +39,8 @@ export function daySlice(all: string[], per: number, day: number): string[] {
 export function bodies(origin: string, key: string, urls: string[]) {
   const host = new URL(origin).host;
   const out: { host: string; key: string; keyLocation: string; urlList: string[] }[] = [];
-  for (let i = 0; i < urls.length; i += BATCH) out.push({ host, key, keyLocation: `${origin}/${key}.txt`, urlList: urls.slice(i, i + BATCH) });
+  for (let i = 0; i < urls.length; i += BATCH)
+    out.push({ host, key, keyLocation: `${origin}/${key}.txt`, urlList: urls.slice(i, i + BATCH) });
   return out;
 }
 
@@ -69,7 +70,8 @@ async function main() {
 
   // The engines fetch the key file to check ownership; a missing one makes every request a 403.
   const served = dry ? key : (await text(`${origin}/${key}.txt`)).trim();
-  if (served !== key) throw new Error(`${origin}/<key>.txt does not serve the key (is INDEXNOW_KEY set on the Worker?)`);
+  if (served !== key)
+    throw new Error(`${origin}/<key>.txt does not serve the key (is INDEXNOW_KEY set on the Worker?)`);
 
   const children = englishSitemaps(locs(await text(`${origin}/sitemap.xml`)));
   const core: string[] = [];
@@ -78,12 +80,18 @@ async function main() {
   const day = Math.floor(Date.now() / 86_400_000);
   const slice = daySlice(rest, per, day);
   const urls = [...new Set([...core, ...slice])];
-  console.log(`${children.length} sitemaps, ${core.length} core + ${rest.length} other URLs; sending ${urls.length} (slice ${day % Math.max(1, Math.ceil(rest.length / per))} of ${Math.ceil(rest.length / per)})`);
+  console.log(
+    `${children.length} sitemaps, ${core.length} core + ${rest.length} other URLs; sending ${urls.length} (slice ${day % Math.max(1, Math.ceil(rest.length / per))} of ${Math.ceil(rest.length / per)})`,
+  );
   if (dry) return;
 
   let failed = false;
   for (const body of bodies(origin, key, urls)) {
-    const r = await fetch(ENDPOINT, { method: "POST", headers: { "content-type": "application/json; charset=utf-8" }, body: JSON.stringify(body) });
+    const r = await fetch(ENDPOINT, {
+      method: "POST",
+      headers: { "content-type": "application/json; charset=utf-8" },
+      body: JSON.stringify(body),
+    });
     console.log(`${body.urlList.length} URLs: ${statusText(r.status)}`);
     if (r.status !== 200 && r.status !== 202) failed = true;
   }
