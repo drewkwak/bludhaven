@@ -38,7 +38,8 @@ function Benefits() {
 }
 
 const s = stylex.create({
-  page: { height: "100dvh", display: "flex", flexDirection: "column", overflow: "hidden", backgroundColor: color.void },
+  // An app-like page: the questions and results scroll inside their own panes.
+  page: { height: "100%", display: "flex", flexDirection: "column", overflow: "auto", backgroundColor: color.void },
   top: {
     height: layout.cmd, flex: "none", display: "flex", alignItems: "center", gap: space.s6, paddingInline: space.s4,
     borderBottomWidth: layout.hairline, borderBottomStyle: "solid", borderBottomColor: color.rule, backgroundColor: color.panel,

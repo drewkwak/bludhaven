@@ -48,7 +48,7 @@ function Catalog() {
   const AXIS0 = Math.min(2000, Math.floor((Number.isFinite(first) ? first : 2000) / 5) * 5);
   const ticks = Array.from({ length: Math.floor((NOW - AXIS0) / 5) + 1 }, (_, i) => AXIS0 + i * 5);
   return (
-    <div {...stylex.props(s.page, part.docPage)}>
+    <div data-scroll="page" {...stylex.props(s.page, part.docPage)}>
       <header {...stylex.props(s.top, part.docTop)}>
         <a href={localHref("/")} {...stylex.props(s.brand)}><Logo /></a>
         <span {...stylex.props(s.crumb)}>{m.app_catalog()}</span>
@@ -109,7 +109,7 @@ function Catalog() {
 }
 
 const s = stylex.create({
-  page: { height: "100%", overflow: "auto", backgroundColor: color.panel },
+  page: { backgroundColor: color.panel },
   top: { height: layout.cmd, display: "flex", alignItems: "center", gap: "24px", paddingInline: "16px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, position: "sticky", top: 0, backgroundColor: color.panel, zIndex: 1 },
   brand: { display: "flex", alignItems: "center", gap: "10px", fontWeight: t.w600, fontSize: "15px", color: color.fg, textDecoration: "none" },
   crumb: { color: color.fg3, fontSize: t.sm },

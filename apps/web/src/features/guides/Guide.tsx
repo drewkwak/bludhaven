@@ -18,7 +18,7 @@ import type { GuideRow } from "./rows";
 
 export function GuideFrame({ crumb, children }: { crumb: string; children: ReactNode }) {
   return (
-    <div {...stylex.props(s.page, part.docPage)}>
+    <div data-scroll="page" {...stylex.props(s.page, part.docPage)}>
       <header {...stylex.props(s.top, part.docTop)}>
         <a href={localHref("/")} {...stylex.props(s.brand)}>
           <Logo />
@@ -157,7 +157,7 @@ const underline = {
 } as const;
 
 const s = stylex.create({
-  page: { height: "100%", overflow: "auto", backgroundColor: color.panel },
+  page: { backgroundColor: color.panel },
   top: {
     height: layout.cmd,
     display: "flex",

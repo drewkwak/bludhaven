@@ -36,7 +36,9 @@ export function getRouter() {
     // Routes are written once, without a language: /es/b/… is matched as /b/…, and every link the
     // router writes carries the current page's language prefix (ADR 0037).
     rewrite: { input: ({ url }) => deLocalizeUrl(url), output: ({ url }) => localizeUrl(url) },
-    scrollRestoration: false,
+    // Reading pages scroll the document (data-scroll="page"), so the router puts a new page at its top
+    // and Back or Forward at the spot it was left; the map's own window never scrolls.
+    scrollRestoration: true,
     defaultPreload: "intent",
     // Another building or place on the same page template starts fresh (its tabs, scroll and
     // drawn views), as it did when every link reloaded the document.

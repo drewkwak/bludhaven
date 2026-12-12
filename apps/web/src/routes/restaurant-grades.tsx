@@ -68,7 +68,7 @@ function Grades() {
     ["unscored", m.grades_k_none(), m.grades_k_unscored()],
   ];
   return (
-    <div {...stylex.props(s.page, part.docPage)}>
+    <div data-scroll="page" {...stylex.props(s.page, part.docPage)}>
       <header {...stylex.props(s.top, part.docTop)}>
         <a href={localHref("/")} {...stylex.props(s.brand)}>
           <Logo />
@@ -203,7 +203,7 @@ const underline = {
 } as const;
 
 const s = stylex.create({
-  page: { height: "100%", overflow: "auto", backgroundColor: color.panel },
+  page: { backgroundColor: color.panel },
   top: {
     height: layout.cmd,
     display: "flex",

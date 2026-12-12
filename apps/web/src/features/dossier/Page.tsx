@@ -35,7 +35,7 @@ export function DossierPage({ trail, kind, id, title, where, lede, actions, main
   trail: Crumb[]; kind: string; id?: string; title: string; where?: ReactNode; lede: ReactNode; actions?: ReactNode; main: ReactNode; side: ReactNode;
 }) {
   return (
-    <div {...stylex.props(s.page)}>
+    <div data-scroll="page" {...stylex.props(s.page)}>
       <TopBar trail={trail} />
       <main {...stylex.props(part.doc, s.main, s.cols)}>
         <section {...stylex.props(s.ident)}>
@@ -237,7 +237,7 @@ export function Empty({ children }: { children: ReactNode }) {
 
 export function Missing({ title, body }: { title: string; body: ReactNode }) {
   return (
-    <div {...stylex.props(s.page)}>
+    <div data-scroll="page" {...stylex.props(s.page)}>
       <div {...stylex.props(s.nf)} role="status">
         <p {...stylex.props(s.nfH)}>{title}</p>
         <p {...stylex.props(s.nfP)}>{body}</p>
@@ -258,7 +258,8 @@ export const pageStyles = stylex.create({
 
 const s = stylex.create({
   wideOnly: { display: { default: "inline-flex", [media.phone]: "none" } },
-  page: { height: "100%", overflow: "auto", backgroundColor: color.window, color: color.fg },
+  // The document scrolls (data-scroll="page", app.css), so Back on a phone returns to where you were.
+  page: { minHeight: "100%", overflowX: "clip", backgroundColor: color.window, color: color.fg },
   // On the window, like the app's own bar: no rule under it, the search box is the one edge.
   // The logo, the search box across the rest of the bar, then the theme switch and All places, all on
   // one center line, the box as far from the bar's top as from its bottom (as on the map).

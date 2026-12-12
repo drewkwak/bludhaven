@@ -38,7 +38,7 @@ export function Workspace({ header, trail, left, leftLabel, mid, midLabel, right
   // A pair page with nothing on the right (one home's answer, QA-208): two columns, no empty third.
   const one = pair && right == null;
   return (
-    <div {...stylex.props(s.page, pair && s.pagePair)}>
+    <div data-scroll="page" {...stylex.props(s.page, pair && s.pagePair)}>
       {header ?? <TopBar trail={trail ?? []} {...(trail?.length ? { about: trail.at(-1)!.label } : {})} />}
       <main {...stylex.props(s.grid, pair && s.gridPair, one && s.gridPairOne, one && midFirst && s.gridPairOneMid, simple && s.gridSimple)}>
         {leftLabel
@@ -82,12 +82,16 @@ export function Panel({ title, aside, caption, children, id }: { title: string; 
 
 const s = stylex.create({
   // One column that can shrink: an implicit auto column grows to its widest child and pushes the page off a phone.
-  page: { height: "100%", display: "grid", gridTemplateColumns: "minmax(0,1fr)", gridTemplateRows: { default: `${layout.cmd} auto minmax(0,1fr)`, [media.narrow]: "auto" },
+  // Wide, exactly the window: each column scrolls on its own. Narrower, the page is as tall as what it
+  // holds and the document scrolls (data-scroll="page", app.css), so Back on a phone lands where you
+  // were and the browser's toolbar tucks away as you read.
+  page: { height: { default: "100%", [media.narrow]: "auto" }, minHeight: "100%", display: "grid", gridTemplateColumns: "minmax(0,1fr)", gridTemplateRows: { default: `${layout.cmd} auto minmax(0,1fr)`, [media.narrow]: "auto" },
     // Never sideways: a wide child is clipped, not a reason for the page to scroll left and right.
-    overflowY: { default: "hidden", [media.narrow]: "auto" }, overflowX: "hidden", backgroundColor: color.window, color: color.fg, fontSize: t.md, lineHeight: t.lh },
+    // (clip, not hidden: hidden on one axis would turn the other's visible into a scroll box again.)
+    overflowY: { default: "hidden", [media.narrow]: "visible" }, overflowX: { default: "hidden", [media.narrow]: "clip" }, backgroundColor: color.window, color: color.fg, fontSize: t.md, lineHeight: t.lh },
   // Below the wide layout the rows pack to the top: stretched to the window, a short page (compare
   // with no homes picked yet) gave its bar a third of the screen as empty space.
-  pagePair: { gridTemplateRows: { default: `${layout.cmd} auto minmax(0,1fr)`, [media.narrow]: "auto", [media.phone]: "auto" }, overflowY: { default: "hidden", [media.narrow]: "auto", [media.phone]: "auto" }, overflowX: "hidden",
+  pagePair: { gridTemplateRows: { default: `${layout.cmd} auto minmax(0,1fr)`, [media.narrow]: "auto", [media.phone]: "auto" }, overflowY: { default: "hidden", [media.narrow]: "visible", [media.phone]: "visible" }, overflowX: { default: "hidden", [media.narrow]: "clip", [media.phone]: "clip" },
     alignContent: { default: null, [media.narrow]: "start", [media.phone]: "start" } },
   // Below the wide layout the page scrolls as one column, so the grid and its columns take their
   // content's height: a 0 minimum let the rows shrink to the window and the columns drew over each other.
