@@ -1,0 +1,152 @@
+[
+ {
+  "text": "NYC rodent complaints fell 25% from 2023 to 2025, three times as fast as the properties where inspectors found rats.",
+  "measures": "311 rodent complaints (all rodent descriptors) vs distinct tax lots with an Active Rat Signs inspection result, full years",
+  "check": "pct(c311[2025],c311[2023])==-25 and round(pct(c311[2025],c311[2023])/pct(lots[2025],lots[2023]))==3",
+  "result": "pass"
+ },
+ {
+  "text": "Rat complaints in New York fell three times as fast as the rats inspectors found",
+  "measures": "same as above; 'the rats inspectors found' = properties with active rat signs, not a rat count",
+  "check": "round(pct(c311[2025],c311[2023])/pct(lots[2025],lots[2023]))==3",
+  "result": "pass"
+ },
+ {
+  "text": "January to October of each year, so every year compares the same months.",
+  "measures": "method note for the Jan-Oct series",
+  "source": "build: lots_rat_janoct is filtered to months 1-10 in every year",
+  "result": "pass"
+ },
+ {
+  "text": "Rodent complaints to 311 fell 25% from 2023 to 2025, to 31,312.",
+  "measures": "311 rodent complaints, full years",
+  "check": "pct(c311[2025],c311[2023])==-25 and c311[2025]==31312 and all(v<0 for v in steps({y:c311[y] for y in (2023,2024,2025)}).values())",
+  "result": "pass"
+ },
+ {
+  "text": "found active rats at 25,023 properties in 2025, 8% fewer than in 2023, after a rise in 2024.",
+  "measures": "distinct tax lots with an Active Rat Signs result, full years",
+  "check": "lots[2025]==25023 and pct(lots[2025],lots[2023])==-8 and lots[2024]>lots[2023]",
+  "result": "pass"
+ },
+ {
+  "text": "The drop is getting bigger.",
+  "measures": "year-to-year change in Jan-Oct properties with active rat signs",
+  "check": "steps(jo)=={2024:7,2025:-12,2026:-19}",
+  "result": "pass"
+ },
+ {
+  "text": "From January to October 2026, inspectors found rats at 19,068 properties, 19% fewer than in the same months of 2025.",
+  "measures": "Jan-Oct distinct lots with active rat signs",
+  "check": "jo[2026]==19068 and pct(jo[2026],jo[2025])==-19",
+  "result": "pass"
+ },
+ {
+  "text": "Fewer than complaints suggest.",
+  "measures": "properties with rats fell less than complaints, 2023-2025",
+  "check": "pct(lots[2025],lots[2023]) > pct(c311[2025],c311[2023])",
+  "result": "pass"
+ },
+ {
+  "text": "From 2023 to 2025, complaints fell three times as fast as the properties where inspectors found rats.",
+  "measures": "same as the headline",
+  "check": "round(pct(c311[2025],c311[2023])/pct(lots[2025],lots[2023]))==3",
+  "result": "pass"
+ },
+ {
+  "text": "since November 2024, buildings with one to nine apartments have had to put their trash out in bins with lids",
+  "measures": "a city rule, not data",
+  "source": "NYC Sanitation, residential containerization rule for 1-9 unit buildings, effective Nov 12, 2024",
+  "result": "pass"
+ },
+ {
+  "text": "Change since 2023: rodent complaints to 311 fell 25% by 2025.",
+  "measures": "chart caption, index 2023=100",
+  "check": "D['idx']['complaints'][2]==75.0",
+  "result": "pass"
+ },
+ {
+  "text": "Properties where inspectors found rats fell 8%.",
+  "measures": "chart caption, index 2023=100",
+  "check": "D['idx']['rats'][2]==92.0",
+  "result": "pass"
+ },
+ {
+  "text": "In 2025, a first visit found active rats at 17.8% of properties.",
+  "measures": "share of Initial inspections with Active Rat Signs",
+  "check": "D['first']==17.8",
+  "result": "pass"
+ },
+ {
+  "text": "On the follow-up visits, 54.4% still had them.",
+  "measures": "share of Compliance (follow-up) inspections with Active Rat Signs; signs, not the same animals",
+  "check": "D['follow']==54.4",
+  "result": "pass"
+ },
+ {
+  "text": "More than half the time, the rats were still there when the inspector returned.",
+  "measures": "Compliance inspections with active rat signs, 2025",
+  "check": "D['follow']>50",
+  "result": "pass"
+ },
+ {
+  "text": "Share of rat inspections that found active rats in 2025: 17.8% of 144,314 first visits, and 54.4% of 40,856 follow-up visits.",
+  "measures": "inspection results by type, 2025",
+  "check": "(D['first'],D['first_n'],D['follow'],D['follow_n'])==(17.8,144314,54.4,40856)",
+  "result": "pass"
+ },
+ {
+  "text": "Which NYC neighborhoods have the most rats?",
+  "measures": "question heading; the answer below is properties with rat signs per tax lot",
+  "source": "heading; answered by the checked sentences under it",
+  "result": "pass"
+ },
+ {
+  "text": "Inspectors found rats at the largest share of properties in the South and West Bronx, Harlem, Inwood and Bushwick.",
+  "measures": "properties with active rat signs per tax lot, 2025, by NTA",
+  "check": "{t['nta'][:2] for t in top[:10]}=={'BX','MN','BK'} and any('Inwood' in t['name'] for t in top[:10]) and any('Harlem' in t['name'] for t in top[:10]) and any('Bushwick' in t['name'] for t in top[:10]) and not any('Bedford-Stuyvesant' in t['name'] for t in top[:12])",
+  "result": "pass"
+ },
+ {
+  "text": "In Concourse-Concourse Village in the Bronx, inspectors found rats at 611 of 1,444 properties in 2025, more than 4 in 10.",
+  "measures": "lots with active rat signs / tax lots in the NTA",
+  "check": "top[0]['name']=='Concourse-Concourse Village' and top[0]['n']==611 and [r['lots'] for r in N['nta2'] if r['nta']==top[0]['nta']]==[1444] and 611/1444>0.4",
+  "result": "pass"
+ },
+ {
+  "text": "Bedford-Stuyvesant (West) had the most properties with rats: 1,812, about 1 in 4 of its lots.",
+  "measures": "count of lots with active rat signs, 2025, by NTA",
+  "check": "max(N['nta2'],key=lambda r:r['r25'])['name']=='Bedford-Stuyvesant (West)' and max(r['r25'] for r in N['nta2'])==1812 and round(4*1812/7481)==1",
+  "result": "pass"
+ },
+ {
+  "text": "Inspectors don't only go where people complain.",
+  "measures": "how inspections are assigned",
+  "source": "NYC Health, Rat Information Portal: indexing inspections survey whole areas, besides complaint inspections",
+  "result": "pass"
+ },
+ {
+  "text": "So read this list as where rats were found, not a census of every rat.",
+  "measures": "caveat",
+  "source": "caveat on inspection coverage",
+  "result": "pass"
+ },
+ {
+  "text": "Neighborhoods where inspectors found rats at the most properties in 2025, per 100 tax lots:",
+  "measures": "chart caption, top 10 by rate",
+  "check": "[(t['name'],round(t['rate'])) for t in top[:10]]==[('Concourse-Concourse Village',42),('Fordham Heights',38),('Highbridge',36),('Manhattanville-West Harlem',36),('Bushwick (West)',36),('University Heights (North)-Fordham',35),('Inwood',34),('East Harlem (South)',34),('Norwood',33),('Mount Hope',32)]",
+  "result": "pass"
+ },
+ {
+  "text": "If they find rats, the owner gets an order to fix the problem and a deadline",
+  "measures": "process",
+  "source": "NYC Health, Rat Information Portal: failed inspections get a Commissioner's Order and a compliance inspection",
+  "result": "pass"
+ },
+ {
+  "text": "a third of the city's A-grade restaurants were cited for mice, rats or roaches.",
+  "measures": "from the Pier story a-grade-restaurants",
+  "source": "pier.nyc/s/a-grade-restaurants, checked in that story's build",
+  "result": "pass"
+ }
+]
