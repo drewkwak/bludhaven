@@ -9,8 +9,9 @@ import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { m } from "../../paraglide/messages.js";
-import { intlLocale, localHref } from "../../lib/i18n";
+import { getLocale, intlLocale, localHref } from "../../lib/i18n";
 import { cardDay, liveStories, type StoryCard } from "./list";
+import { storyIn } from "./translations";
 import { nyToday, relatedStories, wantOf, type Ask } from "./related";
 
 /** True in the end-to-end build (vite.config.ts); undefined under bun test. */
@@ -48,7 +49,11 @@ export function RelatedStories({
   const pool = relatedStories(wantOf(ask), all ?? liveStories(), today(), SHOWN + 1);
   const [from, setFrom] = useState<string>();
   useEffect(() => setFrom(cameFrom()), []);
-  const shown = pool.filter((st) => !from || !from.endsWith(st.path)).slice(0, SHOWN);
+  const l = getLocale();
+  const shown = pool
+    .filter((st) => !from || !from.endsWith(st.path))
+    .slice(0, SHOWN)
+    .map((st) => storyIn(st, l));
   if (!shown.length) return null;
   return frame(
     shown.length > 1 ? m.stories_related() : m.stories_related_one(),
@@ -67,11 +72,12 @@ export function RelatedStories({
               {...stylex.props(s.pic)}
             />
             <span {...stylex.props(s.text)}>
-              <span lang="en" {...stylex.props(s.title)}>
+              <span lang={st.translated ? undefined : "en"} {...stylex.props(s.title)}>
                 {st.title}
               </span>
               <span {...stylex.props(s.meta)}>
                 {st.place ?? m.stories_citywide()} · {cardDay(st, intlLocale())}
+                {st.markEnglish ? ` · ${m.stories_card_english()}` : null}
               </span>
             </span>
           </a>
@@ -88,14 +94,14 @@ const s = stylex.create({
     padding: 0,
     display: "grid",
     gap: space.s1,
-    marginInline: `calc(-1 * ${space.s2})`,
+    marginInline: "-8px",
   },
   row: {
     display: "grid",
-    gridTemplateColumns: { default: "88px minmax(0, 1fr)", [media.phone]: "96px minmax(0, 1fr)" },
+    gridTemplateColumns: "88px minmax(0, 1fr)",
     alignItems: "start",
     columnGap: space.s3,
-    padding: space.s2,
+    padding: "8px",
     color: "inherit",
     textDecoration: "none",
     borderRadius: shape.radiusMd,
