@@ -1,0 +1,9 @@
+{
+  "reason": "Dec 12: Pier Watch (PR 964). Building pages carry the Watch row and button (a bell icon, a few messages, the confirmed-link check); the form itself loads on first open (features/watch/Dialog.tsx). The row and button render nothing until email is on.",
+  "routes": {
+    "/b/$bbl": {
+      "js": 1.4,
+      "total": 1.8
+    }
+  }
+}
