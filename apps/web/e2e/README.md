@@ -21,6 +21,7 @@ bun run e2e --ui                             # Playwright's UI mode
 | `catalog.e2e.ts` | `/catalog` |
 | `a11y.e2e.ts` | axe (WCAG 2.2 AA + best practice) on every page and the main workspace states, a keyboard walk that checks each stop shows focus, the skip link, map-only shortcuts, and the nonce CSP with Trusted Types |
 | `layout.e2e.ts` | At 1280, 1440 and 1512 px, with and without a selection: Flat/3D stays in the map footer, nothing in the footer or top bar overlaps or is cut off, the side panel fits; screenshots of the footer |
+| `searching.e2e.ts` | A sent search shuts the lists under the box: none shows over "Searching…" or the answer, even one still loading when Enter was pressed; the next keystroke opens them again |
 
 Pages are compared with screenshots in `__screenshots__/`. They are taken in CI's image
 (`mcr.microsoft.com/playwright:v1.63.0-noble`), so a screenshot taken on a Mac will not match.

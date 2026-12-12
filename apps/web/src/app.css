@@ -91,3 +91,18 @@
 :root { --bh-light: 0; }
 @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --bh-light: 1; } }
 :root[data-theme="light"] { --bh-light: 1; }
+/* The crossfade between two pages opened in place, and between themes (lib/viewTransition): the
+   browser's own fade of the whole screen on the ease-out curve, as long as a sheet's entrance
+   (--bh-page, --bh-ease-out from the root). The new page's body rises into place as it fades in
+   (twice --bh-nudge). Reduced motion never starts one. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--bh-page);
+  animation-timing-function: var(--bh-ease-out);
+}
+::view-transition-group(bh-page) { animation: none; }
+::view-transition-new(bh-page) { animation: bh-rise var(--bh-page) var(--bh-ease-out) both; }
+@keyframes bh-rise { from { opacity: 0; translate: 0 calc(2 * var(--bh-nudge)); } }
+/* No cross-document fade (@view-transition) on full loads: the stories are documents of their own
+   that don't opt in, and a fade the browser starts and then drops on arrival throws errors into
+   them (InvalidStateError on story, home, Back). Pages opened in place fade; full loads don't. */

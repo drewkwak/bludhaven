@@ -13,9 +13,11 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
 import { createServerFn } from "@tanstack/react-start";
 import { readThemeCookie } from "./theme.server";
 import { PALETTES, type Palette, type Scheme } from "@bludhaven/ui/tokens/ink";
+import { fade } from "./viewTransition";
 
 export type { Scheme };
 /** What the reader picked; null follows the device. */
@@ -85,7 +87,9 @@ export function useThemeSwitch(): { scheme: Scheme; flip: () => void } {
   const scheme = useScheme();
   const flip = useCallback(() => {
     const next: Scheme = scheme === "light" ? "dark" : "light";
-    setPick(next === deviceScheme() ? null : next);
+    // The whole screen crossfades to the other theme (lib/viewTransition): the new colors are drawn
+    // inside the transition, so the change is in the DOM before the browser takes the new picture.
+    void fade("theme", () => flushSync(() => setPick(next === deviceScheme() ? null : next)));
   }, [scheme, setPick]);
   return { scheme, flip };
 }
