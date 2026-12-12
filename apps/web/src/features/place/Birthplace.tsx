@@ -28,6 +28,7 @@ import type { Nav } from "../shell/Workspace";
 import { Answer, s, type Next } from "./Answer";
 import { CountryItem, countrySub, H3, HereRow, HoodRows, pc, st, Years } from "./BirthplaceRows";
 import { m as msg } from "../../paraglide/messages.js";
+import { listSep } from "../../lib/andList";
 
 const SHOWN = 12;
 /** A borough's FIPS to the two letters its NTA ids start with. */
@@ -231,7 +232,7 @@ function OneCountry({
           list: hoods
             .slice(0, 3)
             .map((h) => hoodName(h.id))
-            .join(", "),
+            .join(listSep()),
         })
       : "",
   ]
@@ -291,7 +292,7 @@ function AllCountries({
   const top = list
     .slice(0, 3)
     .map((c) => countryIn(set, c.i, loc))
-    .join(", ");
+    .join(listSep());
   const lede = [missing ? msg.bp_not_counted() : "", list.length ? msg.bp_top_countries({ list: top }) : ""]
     .filter(Boolean)
     .join(" ");

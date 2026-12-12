@@ -19,6 +19,7 @@ import { applyLink } from "../../lib/benefits/links";
 import type { ProgramId, Why } from "../../lib/benefits/rules";
 import { intlLocale, localHref } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
+import { listSep } from "../../lib/andList";
 
 type Area = "food" | "health" | "money" | "kids" | "transit" | "home" | "other";
 
@@ -178,7 +179,7 @@ function whyText(w: Why): string {
 /** The deciding reason, or what would settle a maybe. */
 function reason(r: Screened): string {
   if (r.chance === "maybe" && r.needs.length)
-    return m.benefits_needs({ facts: r.needs.map((f) => FACT[f]().toLowerCase()).join(", ") });
+    return m.benefits_needs({ facts: r.needs.map((f) => FACT[f]().toLowerCase()).join(listSep()) });
   return r.why.map(whyText).join(" · ");
 }
 
@@ -189,7 +190,7 @@ function known(h: Household, f: Fact): string | undefined {
       if (!h.people.length) return undefined;
       const ages = h.people.map((p) => p.age).filter((a) => a !== undefined);
       const n = h.people.length === 1 ? m.benefits_one_person() : m.benefits_people({ n: String(h.people.length) });
-      return ages.length ? `${n} · ${m.benefits_ages_list({ ages: ages.join(", ") })}` : n;
+      return ages.length ? `${n} · ${m.benefits_ages_list({ ages: ages.join(listSep()) })}` : n;
     }
     case "income":
       return h.totalMonthly === undefined ? undefined : `${money(h.totalMonthly)} ${m.benefits_per_month()}`;

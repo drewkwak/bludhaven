@@ -27,6 +27,7 @@ import { betterNearby, type Better, type BetterVs, type NearbyRow } from "./bett
 import { coopClass, monthLong, prettyAddress, sideWord, usdWanWords } from "./format";
 import { partialSale } from "./card";
 import type { LotDeeds } from "./life";
+import { clauseSep } from "../../lib/andList";
 export { pickHeadlines, sunHeadline };
 
 // Kept here rather than imported from compare/flood and lib/heatSeason, so the building page's first
@@ -381,7 +382,7 @@ const HAZARD_DENSE = 2;
 const HAZARD_SMALL = 50;
 /** "Art Deco, built 1930–1931." (English keeps its lowercase "built" when there is no style.) */
 function styleBuilt(style: string | null | undefined, built: string | null | undefined) {
-  const s = `${[style, built ? m.bld_hl_lm_built({ years: built.replace(/\s*-\s*/, "–") }) : null].filter(Boolean).join(", ")}.`;
+  const s = `${[style, built ? m.bld_hl_lm_built({ years: built.replace(/\s*-\s*/, "–") }) : null].filter(Boolean).join(clauseSep())}.`;
   return getLocale() === "en" ? s : upperFirst(s);
 }
 /** A city program still running: no discharge date and no closed wording. */

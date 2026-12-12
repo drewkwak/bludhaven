@@ -3405,6 +3405,7 @@
   "bld_pl_rent": "Renta",
   "bld_pl_rent_cap": "Renta bruta mediana, margen de ±90%. Línea punteada: {of} típico. ACS de 5 años; los puntos huecos están en el tope de la encuesta.",
   "bld_pl_rent_cap_tract": "Renta bruta mediana, margen de ±90%. Línea discontinua: barrio. Línea punteada: {of} típico. ACS de 5 años; los puntos huecos están en el tope de la encuesta.",
+  "bld_pl_rent_source": "ACS de 5 años, renta bruta mediana",
   "bld_pl_right": "Lugares y edificios relacionados",
   "bld_pl_same_neighborhood": "mismo barrio",
   "bld_pl_share_bottom": "Entre el 1% más barato de {n} {ofs}",

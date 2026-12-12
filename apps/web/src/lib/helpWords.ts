@@ -174,4 +174,4 @@ export const helpNote = (note: string, l: Locale = getLocale()) =>
     : note
         .split(". ")
         .map((x) => helpWord(x, l))
-        .join(". ");
+        .join(l.startsWith("zh") ? "。" : ". ");

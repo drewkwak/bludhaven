@@ -3405,6 +3405,7 @@
   "bld_pl_rent": "Rent",
   "bld_pl_rent_cap": "Median gross rent, ±90% margin. Dotted: typical {of}. 5-year ACS; hollow is top-coded. {source}.",
   "bld_pl_rent_cap_tract": "Median gross rent, ±90% margin. Dashed: neighborhood. Dotted: typical {of}. 5-year ACS; hollow is top-coded. {source}.",
+  "bld_pl_rent_source": "ACS 5-year, median gross rent",
   "bld_pl_right": "Connected places and buildings",
   "bld_pl_same_neighborhood": "same neighborhood",
   "bld_pl_share_bottom": "Among the lowest 1% of {n} {ofs}",

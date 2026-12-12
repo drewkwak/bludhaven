@@ -2677,6 +2677,7 @@
   "bld_pl_rent": "租金",
   "bld_pl_rent_cap": "总租金中位数，±90%误差范围。点线：典型{of}。ACS五年期数据；空心点为封顶值（实际更高）。{source}。",
   "bld_pl_rent_cap_tract": "总租金中位数，±90%误差范围。虚线：社区。点线：典型{of}。ACS五年期数据；空心点为封顶值（实际更高）。{source}。",
+  "bld_pl_rent_source": "ACS五年期，总租金中位数",
   "bld_pl_right": "相关地点和大楼",
   "bld_pl_same_neighborhood": "同一社区",
   "bld_pl_share_bottom": "在{n}个{ofs}中属最低的1%",

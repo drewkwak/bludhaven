@@ -4,6 +4,7 @@
 import type { AspRule, AspSide } from "@bludhaven/schema/asp";
 import { m } from "../paraglide/messages.js";
 import { intlLocale } from "./i18n";
+import { listSep } from "./andList";
 
 /**
  * DOT's alternate side parking suspension calendar (nyc.gov/html/dot/html/motorist/alternate-side-parking.shtml),
@@ -329,7 +330,7 @@ export function daysText(days: number): string {
   const parts = runs.flatMap((r) =>
     r.length >= 3 ? [`${weekday(r[0]!, "short")}–${weekday(r.at(-1)!, "short")}`] : r.map((d) => weekday(d, "short")),
   );
-  return parts.length > 1 ? m.side_asp_and({ a: parts.slice(0, -1).join(", "), b: parts.at(-1)! }) : parts.join("");
+  return parts.length > 1 ? m.side_asp_and({ a: parts.slice(0, -1).join(listSep()), b: parts.at(-1)! }) : parts.join("");
 }
 
 /** The rules in words: "Mon & Thu 8:30–10 AM". Same times on several days are said once. */

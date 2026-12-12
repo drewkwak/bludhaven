@@ -29,6 +29,7 @@ import { listOf } from "./i18n";
 import { ComparePlace } from "../compare/ComparePlace";
 import { handoffHref } from "../../lib/handoff";
 import { upperFirst } from "../../lib/titleCase";
+import { clauseSep, sentenceGap } from "../../lib/andList";
 
 
 type Kind = PlaceView["kind"];
@@ -90,6 +91,9 @@ const GROUP_OF: Record<string, string> = {
 };
 
 
+/** The rent panel's source, built nightly in English (data.server), in the page's language. */
+const rentSource = (s: string) => (s === "ACS 5-year, median gross rent" ? m.bld_pl_rent_source() : s);
+
 export function PlacePage({ v }: { v: PlaceView }) {
   // Visits counted by neighborhood (ADR 0030): a neighborhood page, or the neighborhood a tract sits in.
   const nta = v.kind === "nta" ? v.id : v.kind === "tract" ? v.parents.find((p) => p.kind === "nta")?.id : undefined;
@@ -137,7 +141,7 @@ export function PlacePage({ v }: { v: PlaceView }) {
           rent: rentWords(latest.v!, latest.m, latest.top),
           detail: [latest.m != null ? moeUsd(latest.m, latest.v!) : null, latest.period, v.rent?.baseYear ? m.bld_pl_in_dollars({ year: v.rent.baseYear }) : null]
             .filter(Boolean)
-            .join(", "),
+            .join(clauseSep()),
           pct: ch ? pct(ch.pct) : "",
           since: base?.period ?? "",
         };
@@ -208,11 +212,11 @@ export function PlacePage({ v }: { v: PlaceView }) {
                 recentLabel={String(lastFull)} totalLabel={m.bld_pl_typical()} unitWord="year" ratio laneHref={laneHref}
                 ticks={ticks} fmt={(y) => String(y)}
                 caption={<>
-                  {m.bld_pl_strip_cap_marks()} {m.bld_pl_strip_cap_line({ of })}{" "}
-                  {(v.kind === "nta" ? m.bld_pl_strip_cap_cols_nta : m.bld_pl_strip_cap_cols)({ year: lastFull, of })} {m.bld_pl_strip_cap_hatch({ end })}
-                  {v.events.some((e) => e.crosswalked) ? ` ${m.bld_pl_strip_cap_moved()}` : ""}
+                  {m.bld_pl_strip_cap_marks()}{sentenceGap()}{m.bld_pl_strip_cap_line({ of })}{sentenceGap()}
+                  {(v.kind === "nta" ? m.bld_pl_strip_cap_cols_nta : m.bld_pl_strip_cap_cols)({ year: lastFull, of })}{sentenceGap()}{m.bld_pl_strip_cap_hatch({ end })}
+                  {v.events.some((e) => e.crosswalked) ? `${sentenceGap()}${m.bld_pl_strip_cap_moved()}` : ""}
                   {cappedNote(v.events, lastFull)}
-                  {" "}{m.bld_pl_source({ date: NY_DATE(v.events.map((e) => e.refreshed).sort().pop()!) })}
+                  {sentenceGap()}{m.bld_pl_source({ date: NY_DATE(v.events.map((e) => e.refreshed).sort().pop()!) })}
                 </>}
               />
             </div>
@@ -226,7 +230,7 @@ export function PlacePage({ v }: { v: PlaceView }) {
           ) : null}
           {v.rent && latest ? (
             <Panel title={m.bld_pl_rent()} aside={m.bld_pl_dollars({ year: v.rent.baseYear ?? "" })} id="rent"
-              caption={(v.kind === "tract" ? m.bld_pl_rent_cap_tract : m.bld_pl_rent_cap)({ of, source: v.rent.source })}>
+              caption={(v.kind === "tract" ? m.bld_pl_rent_cap_tract : m.bld_pl_rent_cap)({ of, source: rentSource(v.rent.source) })}>
               <RentBand rent={v.rent} label={m.bld_pl_this({ of })} typical={upperFirst(m.bld_pl_typical_of({ of }))} />
             </Panel>
           ) : null}
@@ -315,5 +319,5 @@ function cappedNote(events: readonly PlaceEvents[], year: number) {
     const had = cs.reduce((a, c) => a + c.count, 0), kept = cs.reduce((a, c) => a + c.counted, 0);
     return [m.bld_pl_capped_one({ count: cs.length, n: cs.length, label: laneLabel(e.ds, e.label), had: count(had), year, kept: count(kept) })];
   });
-  return parts.length ? ` ${m.bld_pl_capped({ list: parts.join("; ") })}` : "";
+  return parts.length ? `${sentenceGap()}${m.bld_pl_capped({ list: parts.join(clauseSep() === ", " ? "; " : "；") })}` : "";
 }

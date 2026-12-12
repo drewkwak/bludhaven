@@ -21,6 +21,7 @@ import { Rich } from "../../lib/rich";
 import type { ReactNode } from "react";
 import { openPage } from "../../lib/instantLinks";
 import { rentsHomes, useLotHomes } from "./lotHomes";
+import { listSep } from "../../lib/andList";
 
 const SEASONS = 7;
 const COLS = "minmax(0,1fr) 72px";
@@ -73,7 +74,7 @@ export function HeatSeason({ bbl, q, boot, ask }: { bbl: string; q?: string; boo
   const cur = d?.open ? d.seasons[d.seasons.length - 1] : undefined;
   const total = d?.seasons.reduce((a, x) => a + x.n, 0) ?? 0;
   const worst = d?.seasons.reduce((a, x) => (x.n > a.n ? x : a), d.seasons[0]!);
-  const months = (ms: number[]) => [...new Set(ms.map((m) => monthOf(m).month))].sort((a, b) => ((a + 2) % 12) - ((b + 2) % 12)).map(mon).join(", ");
+  const months = (ms: number[]) => [...new Set(ms.map((m) => monthOf(m).month))].sort((a, b) => ((a + 2) % 12) - ((b + 2) % 12)).map(mon).join(listSep());
   return (
     <Answer
       label={msg.pl_heat_label()}
