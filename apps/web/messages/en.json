@@ -10362,6 +10362,7 @@
   "side_trip_total_foot": "{#big}{n} min{/big} to {label}, on foot",
   "side_trip_walk": "Walk {n} min to {to}",
   "side_trip_work_chip": "Work: {label}",
+  "stories_card_english": "In English",
   "stories_citywide": "Citywide",
   "stories_claim": "What we found in the city's records.",
   "stories_in_english": "Stories are in English.",
