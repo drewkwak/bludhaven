@@ -91,7 +91,7 @@ test("a restaurant question on the home page opens the business, not a citywide 
   await open(page, "/");
   const guide = page.getByRole("region", { name: "Start here" });
   await guide.getByLabel("Type an address, a place or a question").fill("is Ovals Fixture Bagels clean");
-  await guide.getByRole("button", { name: /Get the answer/ }).click();
+  await guide.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page).toHaveURL(/\/biz\/90000001$/);
 });
 

@@ -16,6 +16,10 @@ export interface StoryCard {
   updated?: string;
   /** 640×360 picture (no words on it), for the home page's story cards. */
   cover: string;
+  /** A wide picture for the home page's lead (about 16:7, no words on it); the cover when none. */
+  hero?: string;
+  /** The records the story reads and their years, for the line under its headline: "Records 2022–2025". */
+  span?: string;
   /** What the cover picture shows, for screen readers and search engines. */
   coverAlt: string;
   /** The story's own share image (1200×630), shown on the /stories page. */
