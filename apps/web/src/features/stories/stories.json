@@ -1,5 +1,14 @@
 [
   {
+    "path": "/s/nyc-evictions-back-above-2019",
+    "title": "New York evicted more households last year than before the pandemic",
+    "dek": "17,786 residential evictions in 2025, about 75 every weekday. Look up any building’s evictions since 2017.",
+    "date": "2026-12-12",
+    "cover": "/s/nyc-evictions-back-above-2019/cover.jpg",
+    "coverAlt": "Black and orange bars for each week of evictions since 2017, with a long gap during the pandemic moratorium",
+    "card": "/s/nyc-evictions-back-above-2019/og.jpg?v=1"
+  },
+  {
     "path": "/s/nyc-shootings-record-low",
     "title": "New York had 688 shootings last year, the fewest in 20 years of police records. This year is lower.",
     "dek": "Every shooting since 2006 as a dot, and how your neighborhood changed.",
