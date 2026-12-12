@@ -6,7 +6,8 @@
 // Where it is skipped the change happens at once, as before: browsers without the API, reduced
 // motion, a hidden tab, the browser's own back/forward swipe (which already animates), and changes
 // that keep the same page (the map moving, a layer on, a tab picked: those have motion of their own).
-// The timing lives in app.css (::view-transition-*), read from the motion tokens.
+// The timing lives in app.css (::view-transition-*), read from the motion tokens. Only pages opened
+// in place fade; a full document load doesn't (see app.css).
 
 /** The kinds of change that fade; app.css may time them apart (`html[data-vt=…]`). */
 export type FadeKind = "page" | "theme";

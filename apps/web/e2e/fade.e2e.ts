@@ -1,7 +1,7 @@
 // The crossfade between pages and between themes (lib/viewTransition): a page opened in place and a
 // press of the theme switch each run inside one view transition; a change that keeps the same page
 // runs none; with reduced motion (the suite's default) nothing fades at all.
-import { expect, test, type Page } from "@playwright/test";
+import { devices, expect, test, type Page } from "@playwright/test";
 import { open } from "./helpers";
 
 /** Counts the view transitions the page starts from now on. */
@@ -83,4 +83,23 @@ test("reduced motion: the theme switch changes at once, with no transition", asy
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   expect(await fades(page)).toBe(0);
   expect(errors).toEqual([]);
+});
+
+test.describe("a story, its own document, on a phone", () => {
+  const { defaultBrowserType: _, ...phone } = devices["Pixel 7"];
+  test.use({ ...phone, reducedMotion: "no-preference" });
+
+  test("story, home, Back to the story: no errors from a dropped fade", async ({ page }) => {
+    const errors = await open(page, "/stories");
+    await page.locator('a[href*="/s/"]').first().tap();
+    await expect(page).toHaveURL(/\/s\/[\w-]+$/);
+    await page.locator('a[href="/"]').filter({ visible: true }).first().tap();
+    await expect(page).toHaveURL(/\/$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/s\/[\w-]+$/);
+    await page.goForward();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/s\/[\w-]+$/);
+    expect(errors).toEqual([]);
+  });
 });
