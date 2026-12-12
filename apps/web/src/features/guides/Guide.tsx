@@ -208,7 +208,8 @@ const s = stylex.create({
     minWidth: 0,
     height: layout.cmd,
     paddingInline: space.s4,
-    fontSize: t.md,
+    // 16 px on a phone: anything smaller and iPhone zooms the page in when the box is tapped.
+    fontSize: { default: t.md, [media.phone]: t.touchInput },
     color: color.fg,
     backgroundColor: color.raise,
     borderWidth: shape.border,
