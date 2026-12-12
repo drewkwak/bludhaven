@@ -89,6 +89,12 @@ for (const { slug, file, min, story } of STORIES) {
       expect(empty.map((m) => m[1])).toEqual([]);
     });
 
+    test("shares the same card version as the stories list", () => {
+      if (story.date < SEARCH_RULES_FROM) return;
+      const v = /og\.jpg\?v=(\d+)/.exec(story.card)?.[1];
+      for (const m of html.matchAll(/og\.jpg\?v=(\d+)/g)) expect(m[1]).toBe(v);
+    });
+
     test("carries one complete NewsArticle and breadcrumb", () => {
       const out = withLd(html, story, "https://example.org");
       const blocks = [...out.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
