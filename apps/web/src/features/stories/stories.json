@@ -6,6 +6,7 @@
     "place": "Fifth Avenue",
     "date": "2026-12-10",
     "cover": "/s/fifth-avenue-redesign/cover.jpg",
+    "coverAlt": "Fifth Avenue from directly above: yellow cabs and cars in the travel lanes beside a red bus lane, with crosswalks and rooftops on both sides",
     "card": "/s/fifth-avenue-redesign/og.jpg?v=5",
     "credit": {
       "text": "Aerial: NYC OTI orthophotos, 2024",
@@ -20,6 +21,7 @@
     "dek": "In similar buildings, 3%. And in the coldest December in 25 years, the buildings that cut barely burned more fuel.",
     "date": "2026-12-09",
     "cover": "/s/less-fuel-colder-apartments/cover.jpg",
+    "coverAlt": "The brick front of a New York walk-up apartment building with fire escapes and air conditioners in the windows",
     "card": "/s/less-fuel-colder-apartments/og.jpg?v=11",
     "credit": {
       "text": "Photo: David Berkowitz, CC BY 2.0",
@@ -34,6 +36,7 @@
     "place": "Subway",
     "date": "2026-12-07",
     "cover": "/s/subway-crime-after-midnight/cover.jpg",
+    "coverAlt": "The elevated 176 Street station on the 4 line at night, with a few riders on the platform",
     "card": "/s/subway-crime-after-midnight/og.jpg?v=5",
     "credit": {
       "text": "Photo: Michael Thuemmler, CC BY 2.0",
@@ -47,6 +50,7 @@
     "dek": "City health inspection records: A grades given at inspections that cited pests, by date, borough and score.",
     "date": "2026-12-06",
     "cover": "/s/a-grade-restaurants/cover.jpg",
+    "coverAlt": "A restaurant's letter-grade A card in a window, printed over the seal of the City of New York",
     "card": "/s/a-grade-restaurants/og.jpg?v=1",
     "span": "Inspections Nov 2023–Nov 2026"
   },
@@ -56,6 +60,7 @@
     "dek": "Felony assaults on Asian New Yorkers per resident, 2015 to 2024, from NYPD complaint records.",
     "date": "2026-12-06",
     "cover": "/s/assaults-on-asian-new-yorkers/cover.jpg",
+    "coverAlt": "Masked marchers at a night vigil holding a cardboard sign that reads We too are American",
     "card": "/s/assaults-on-asian-new-yorkers/og.jpg?v=5",
     "credit": {
       "text": "Photo: Andrew Ratto, CC BY 2.0",
@@ -70,6 +75,7 @@
     "place": "Flatbush",
     "date": "2026-12-05",
     "cover": "/s/building-sales-and-construction/cover.jpg",
+    "coverAlt": "An aerial view of Brooklyn blocks where Flatbush Avenue crosses Bedford Avenue, with row houses and apartment buildings",
     "card": "/s/building-sales-and-construction/og.jpg?v=5",
     "span": "Records 2018–2022"
   }

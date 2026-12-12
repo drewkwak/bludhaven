@@ -23,6 +23,7 @@ describe("story cards", () => {
   });
   test("every card's pictures are in public/", () => {
     for (const s of STORIES) expect(existsSync(join(pub, s.cover))).toBe(true);
+    for (const s of STORIES) expect(s.coverAlt.trim().length).toBeGreaterThan(20);
     // The share image comes with the story's page.
     for (const s of liveStories()) expect(existsSync(join(pub, s.card.split("?")[0] ?? ""))).toBe(true);
   });

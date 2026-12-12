@@ -18,6 +18,8 @@ export interface StoryCard {
   hero?: string;
   /** The records the story reads and their years, for the line under its headline: "Records 2022–2025". */
   span?: string;
+  /** What the cover picture shows, for screen readers and search engines. */
+  coverAlt: string;
   /** The story's own share image (1200×630), shown on the /stories page. */
   card: string;
   /** Credit for a picture that needs one, with its licence link. */

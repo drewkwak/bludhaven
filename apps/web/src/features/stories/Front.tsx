@@ -33,7 +33,7 @@ export function FrontStories() {
       <a href={localHref(lead.path)} data-reload="" {...stylex.props(s.lead)}>
         <img
           src={lead.hero ?? lead.cover}
-          alt=""
+          alt={lead.coverAlt}
           width={1600}
           height={700}
           decoding="async"
@@ -64,7 +64,7 @@ export function FrontStories() {
                     </span>
                     <img
                       src={st.cover}
-                      alt=""
+                      alt={st.coverAlt}
                       width={640}
                       height={360}
                       loading="lazy"
