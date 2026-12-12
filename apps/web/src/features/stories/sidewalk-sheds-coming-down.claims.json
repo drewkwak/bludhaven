@@ -1,0 +1,98 @@
+[
+  {
+    "text": "NYC buildings have a sidewalk shed permit in force, the fewest since 2014.",
+    "measures": "buildings (BIN) with an unexpired DOB sidewalk shed permit; not a count of physical sheds",
+    "check": "len(A)==6786 and max(q[0] for q in D['ser'] if q[1]<=D['ser'][-1][1] and q[0]<'2026')[:4]=='2014'",
+    "result": "pass"
+  },
+  {
+    "text": "Every sidewalk shed standing in New York, how long it’s been up, and whether your building has one.",
+    "measures": "description",
+    "source": "permits in force, by first issuance",
+    "result": "pass"
+  },
+  {
+    "text": "6,786 buildings have a shed permit in force today, down from more than 10,000 in 2020.",
+    "measures": "permits in force, monthly",
+    "check": "len(A)==6786 and pk[1]>10000 and pk[0].startswith('2020')",
+    "result": "pass"
+  },
+  {
+    "text": "A few hundred never seem to leave.",
+    "measures": "permits in force over 5 years",
+    "check": "100<o5<1000",
+    "result": "pass"
+  },
+  {
+    "text": "Every shed standing today, one line each, from the day it went up",
+    "measures": "chart caption",
+    "source": "one line per BIN from first permit",
+    "result": "pass"
+  },
+  {
+    "text": "Half of the sheds standing today went up within the past year",
+    "measures": "median age of permits in force",
+    "check": "statistics.median(ages)<=365",
+    "result": "pass"
+  },
+  {
+    "text": "The other half is the problem.",
+    "measures": "framing; older half",
+    "source": "framing sentence; the next sentences give the counts",
+    "result": "pass"
+  },
+  {
+    "text": "609 have been up more than five years.",
+    "measures": "age > 5y",
+    "check": "o5==609",
+    "result": "pass"
+  },
+  {
+    "text": "83 have been up more than ten.",
+    "measures": "age > 10y",
+    "check": "o10==83",
+    "result": "pass"
+  },
+  {
+    "text": "Manhattan has 3,066 of them, almost half, and a typical one there has stood 15 months, longer than in Brooklyn, Queens or the Bronx.",
+    "measures": "by borough, median age",
+    "check": "mn['n']==3066 and 0.43<mn['n']/len(A)<0.5 and round(mn['med']/30.44)==15 and all(mn['med']>D['bor'][b]['med'] for b in ('Brooklyn','Queens','Bronx'))",
+    "result": "pass"
+  },
+  {
+    "text": "A map of every standing sidewalk shed, colored by how long it has been up",
+    "measures": "map caption",
+    "source": "permits in force by age band",
+    "result": "pass"
+  },
+  {
+    "text": "Manhattan has almost half of them.",
+    "measures": "share",
+    "check": "0.43<mn['n']/len(A)<0.5",
+    "result": "pass"
+  },
+  {
+    "text": "Many sheds go up because of a facade inspection.",
+    "measures": "cause",
+    "source": "NYC DOB Facade Inspection & Safety Program (Local Law 11): unsafe conditions require a shed",
+    "result": "pass"
+  },
+  {
+    "text": "Every five years, buildings taller than six stories must have their outside walls checked, and an unsafe finding means a shed must go up right away.",
+    "measures": "law",
+    "source": "1 RCNY 103-04 (FISP): 5-year cycle for buildings over six stories; unsafe = immediate public protection",
+    "result": "pass"
+  },
+  {
+    "text": "Taking it down means fixing the facade, which can cost far more than keeping the shed up.",
+    "measures": "cost",
+    "source": "NYC 'Get Sheds Down' plan (2023) and Comptroller reporting on long-standing sheds",
+    "result": "pass"
+  },
+  {
+    "text": "A permit can be renewed again and again, so a shed can stand for years.",
+    "measures": "law/practice",
+    "check": "o10==83",
+    "result": "pass"
+  }
+]

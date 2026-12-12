@@ -1,0 +1,4 @@
+{
+  "reason": "Dec 12: the home first view carries the story registry (features/stories/stories.json: title, dek, place, date, cover) for the story list; the ten batch-one stories add their entries, about 1.2 KB gzip. Story pages themselves are Worker-served HTML and add nothing to the app bundle.",
+  "routes": { "/": { "js": 2, "total": 2 } }
+}

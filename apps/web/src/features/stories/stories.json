@@ -1,12 +1,129 @@
 [
   {
+    "path": "/s/rent-freeze-who-it-covers",
+    "title": "The rent freeze covers about a million apartments. One in five was built after 2000.",
+    "dek": "Where New York’s rent-stabilized apartments are, and what the freeze saves on yours.",
+    "date": "2026-12-12",
+    "cover": "/s/rent-freeze-who-it-covers/cover.jpg",
+    "coverAlt": "Looking up the brick face of an Art Deco apartment building on the Grand Concourse",
+    "card": "/s/rent-freeze-who-it-covers/og.jpg?v=3",
+    "credit": {
+      "text": "Photo: Enki323, CC BY-SA 4.0",
+      "href": "https://commons.wikimedia.org/wiki/File:StrollOnGrandConcourse_ArtDeco1.JPG"
+    }
+  },
+  {
+    "path": "/s/where-new-yorkers-were-born",
+    "title": "More than one in three New Yorkers was born abroad. Here’s where, neighborhood by neighborhood.",
+    "dek": "The most common birthplace in every NYC neighborhood, and a map for each of the city’s biggest immigrant groups.",
+    "date": "2026-12-12",
+    "cover": "/s/where-new-yorkers-were-born/cover.jpg",
+    "coverAlt": "A crowd fills Roosevelt Avenue at 74th Street in Jackson Heights, Queens",
+    "card": "/s/where-new-yorkers-were-born/og.jpg?v=3",
+    "credit": {
+      "text": "Photo: Jim.henderson, CC BY-SA 4.0",
+      "href": "https://commons.wikimedia.org/wiki/File:Little_Amal_at_Jackson_Heights%E2%80%93Roosevelt_Avenue-74th_St_HDR_2022_jeh.jpg"
+    }
+  },
+  {
+    "path": "/s/sidewalk-sheds-coming-down",
+    "title": "New York’s sidewalk sheds are coming down. One has stood for almost 25 years.",
+    "dek": "6,786 buildings have a shed permit in force, down from more than 10,000 in 2020. Check yours.",
+    "date": "2026-12-12",
+    "cover": "/s/sidewalk-sheds-coming-down/cover.jpg",
+    "coverAlt": "Looking down a long sidewalk shed in Manhattan, its steel arches overhead",
+    "card": "/s/sidewalk-sheds-coming-down/og.jpg?v=3",
+    "credit": {
+      "text": "Photo: Jim.henderson, CC BY-SA 4.0",
+      "href": "https://commons.wikimedia.org/wiki/File:205_W57_in_modern_sidewalk_shed_jeh.jpg"
+    }
+  },
+  {
+    "path": "/s/congestion-pricing-year-two",
+    "title": "Congestion pricing, year two: fewer private cars, more taxis and app cars",
+    "dek": "475,000 vehicles a day still drive into Manhattan below 60th Street. Who they are and where they come in.",
+    "date": "2026-12-12",
+    "cover": "/s/congestion-pricing-year-two/cover.jpg",
+    "coverAlt": "The Congestion Relief Zone toll sign on a Manhattan street at night",
+    "card": "/s/congestion-pricing-year-two/og.jpg?v=3",
+    "credit": {
+      "text": "Photo: MTA, edited by Mariordo, CC BY-SA 4.0",
+      "href": "https://commons.wikimedia.org/wiki/File:NYC_CRZ_Sign.jpg"
+    }
+  },
+  {
+    "path": "/s/how-long-311-takes",
+    "title": "How long does 311 take? An hour for noise. Almost a year for helicopters.",
+    "dek": "How long the city took to close 3.6 million requests in 2025, and what closed means.",
+    "date": "2026-12-12",
+    "cover": "/s/how-long-311-takes/cover.jpg",
+    "coverAlt": "Two orange traffic cones around a pothole on a New York street",
+    "card": "/s/how-long-311-takes/og.jpg?v=3",
+    "credit": {
+      "text": "Photo: David Shankbone, CC BY-SA 3.0",
+      "href": "https://commons.wikimedia.org/wiki/File:Large_pot_hole_on_2nd_Avenue_in_New_York_City.JPG"
+    }
+  },
+  {
+    "path": "/s/elevator-complaints-doubled",
+    "title": "Broken-elevator complaints in New York have doubled in ten years",
+    "dek": "23,066 calls to 311 in 2025. Half came from 545 buildings. Look up yours.",
+    "date": "2026-12-12",
+    "cover": "/s/elevator-complaints-doubled/cover.jpg",
+    "coverAlt": "A worker pressing the call button of a service elevator in a Manhattan building",
+    "card": "/s/elevator-complaints-doubled/og.jpg?v=4",
+    "credit": {
+      "text": "Photo: Deans Charbal, CC BY-SA 4.0",
+      "href": "https://commons.wikimedia.org/wiki/File:Service_elevator_at_15_West_81st_Street,_Upper_West_Side,_Manhattan.jpg"
+    }
+  },
+  {
+    "path": "/s/nyc-evictions-back-above-2019",
+    "title": "New York evicted more households last year than before the pandemic",
+    "dek": "17,786 residential evictions in 2025, about 70 every weekday. Look up any building’s evictions since 2017.",
+    "date": "2026-12-12",
+    "cover": "/s/nyc-evictions-back-above-2019/cover.jpg",
+    "coverAlt": "Apartment buildings and shops at West Fordham Road and University Avenue in the Bronx",
+    "card": "/s/nyc-evictions-back-above-2019/og.jpg?v=3",
+    "credit": {
+      "text": "Photo: Deansfa, CC BY-SA 4.0",
+      "href": "https://commons.wikimedia.org/wiki/File:Apartment_building_on_W_Fordham_Rd_and_University_Ave,_The_Bronx.jpg"
+    }
+  },
+  {
+    "path": "/s/nyc-shootings-record-low",
+    "title": "New York had 688 shootings last year, the fewest in 20 years of police records. This year is lower.",
+    "dek": "Every shooting since 2006 as a dot, and how your neighborhood changed.",
+    "date": "2026-12-12",
+    "cover": "/s/nyc-shootings-record-low/cover.jpg",
+    "coverAlt": "Rows of dots, one per shooting, for 2006 and 2021 in gray and the much shorter rows for 2025 and 2026 in yellow",
+    "card": "/s/nyc-shootings-record-low/og.jpg?v=3"
+  },
+  {
     "path": "/s/no-heat-complaints-record-winter",
     "title": "New York’s heat complaints hit a record last winter. Two in five came from 1,247 buildings.",
     "dek": "342,547 calls about no heat or hot water from October to May, up 22% in a year. Look up your building’s winter.",
     "date": "2026-12-12",
     "cover": "/s/no-heat-complaints-record-winter/cover.jpg",
-    "coverAlt": "Red bars for each day from October to May, rising to a peak in early February",
-    "card": "/s/no-heat-complaints-record-winter/og.jpg?v=1"
+    "coverAlt": "Snow blowing across an elevated subway platform at night, people waiting under the lights",
+    "card": "/s/no-heat-complaints-record-winter/og.jpg?v=3",
+    "credit": {
+      "text": "Photo: MTA, CC BY 2.0",
+      "href": "https://commons.wikimedia.org/wiki/File:61st_Street_%E2%80%93_Woodside_Flushing_Line_Station_in_snow;_Feburary_8-9,_2013_(8457456033).jpg"
+    }
+  },
+  {
+    "path": "/s/rat-complaints-down-rats-remain",
+    "title": "Rat complaints in New York fell three times as fast as the rats inspectors found",
+    "dek": "City health inspection records, property by property: where rats are, and where they’re leaving.",
+    "date": "2026-12-12",
+    "cover": "/s/rat-complaints-down-rats-remain/cover.jpg",
+    "coverAlt": "A brown rat on the tracks of a New York subway station",
+    "card": "/s/rat-complaints-down-rats-remain/og.jpg?v=4",
+    "credit": {
+      "text": "Photo: m01229 from USA, CC BY 2.0",
+      "href": "https://commons.wikimedia.org/wiki/File:Rat_in_NYC_subway_3_(cropped).jpg"
+    }
   },
   {
     "path": "/s/fifth-avenue-redesign",

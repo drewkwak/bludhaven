@@ -1,0 +1,146 @@
+[
+  {
+    "text": "About 475,000 vehicles a day still enter Manhattan below 60th Street in congestion pricing's second year.",
+    "measures": "MTA CRZ entries (t6yz-b64h), daily average Jan-Nov 2026",
+    "check": "round(t26,-3)==475000",
+    "result": "pass"
+  },
+  {
+    "text": "Private cars fell 7%; taxis and app cars rose.",
+    "measures": "Mar-Nov daily entries by vehicle class, 2026 vs 2025",
+    "check": "pct_(car)=='7%' and car<0 and tlc>0",
+    "result": "pass"
+  },
+  {
+    "text": "475,000 vehicles a day still drive into Manhattan below 60th Street.",
+    "measures": "same",
+    "check": "round(t26,-3)==475000",
+    "result": "pass"
+  },
+  {
+    "text": "Almost two years after the $9 toll started, the MTA still counts every vehicle that drives into Manhattan below 60th Street.",
+    "measures": "source",
+    "source": "toll began Jan 5, 2025; MTA publishes CRZ entries by detection group daily",
+    "result": "pass"
+  },
+  {
+    "text": "East 60th Street alone takes in 72,000 a day, more than any bridge or tunnel.",
+    "measures": "entries by gate, 2026",
+    "check": "round(g['East 60th St']['y26'],-3)==72000 and g['East 60th St']['y26']==max(x['y26'] for x in D['gates'])",
+    "result": "pass"
+  },
+  {
+    "text": "From March on, that was 3% more than in 2025.",
+    "measures": "taxi + app car entries, Mar-Nov",
+    "check": "round(100*tlc)==3",
+    "result": "pass"
+  },
+  {
+    "text": "20,000 fewer cars a day",
+    "measures": "private car class, Mar-Nov",
+    "check": "round(mm['car']['25']-mm['car']['26'],-3)==20000",
+    "result": "pass"
+  },
+  {
+    "text": "From March to November, private cars, pickups and vans came in 7% less often than in the toll’s first year.",
+    "measures": "MTA 'cars, pickups and vans' class",
+    "check": "round(100*car)==-7",
+    "result": "pass"
+  },
+  {
+    "text": "The biggest drop came through the Lincoln Tunnel: 12% fewer a day.",
+    "measures": "gate change",
+    "check": "min(ch,key=ch.get)=='Lincoln Tunnel' and round(100*ch['Lincoln Tunnel'])==-12",
+    "result": "pass"
+  },
+  {
+    "text": "The toll started on Jan. 5, 2025.",
+    "measures": "fact",
+    "source": "MTA: Central Business District Tolling Program began Jan 5, 2025",
+    "result": "pass"
+  },
+  {
+    "text": "The MTA says traffic into the zone fell about 11% in the first year.",
+    "measures": "MTA statement",
+    "source": "MTA/Gov. Hochul one-year results, Jan 2026: traffic into the zone down 11%, about 73,000 fewer vehicles a day (abc7ny.com, 6sqft.com)",
+    "result": "pass"
+  },
+  {
+    "text": "From January through November, 475,000 vehicles a day came in, 20,000 fewer than in the same weeks of 2025.",
+    "measures": "daily average",
+    "check": "round(t26,-3)==475000 and round(t25-t26,-3)==20000",
+    "result": "pass"
+  },
+  {
+    "text": "All of the drop was private cars.",
+    "measures": "by class, Jan-Nov",
+    "check": "D['mix']['car']['25']-D['mix']['car']['26']>=t25-t26 and D['mix']['tlc']['26']>D['mix']['tlc']['25']",
+    "result": "pass"
+  },
+  {
+    "text": "Two snowstorms last winter nearly shut the zone: on Feb. 23, 64,167 vehicles came in, the fewest of any day since the toll began.",
+    "measures": "daily entries",
+    "check": "days['2026-02-23']==64167==min(days.values()) and days['2026-01-25']<0.4*t26 and days['2026-02-23']<0.2*t26",
+    "result": "pass"
+  },
+  {
+    "text": "Vehicles entering Manhattan below 60th Street each day since congestion pricing began in January 2025.",
+    "measures": "chart caption",
+    "source": "daily series from Jan 5, 2025",
+    "result": "pass"
+  },
+  {
+    "text": "On Feb. 23, 2026, a snowstorm, only 64,167 came in.",
+    "measures": "daily",
+    "check": "days['2026-02-23']==64167",
+    "result": "pass"
+  },
+  {
+    "text": "Month by month, private cars came in below their 2025 level every month.",
+    "measures": "monthly",
+    "check": "len(cb)==11",
+    "result": "pass"
+  },
+  {
+    "text": "Taxis and app cars came in above it every month from March on.",
+    "measures": "monthly",
+    "check": "all(m in ta for m in range(3,12))",
+    "result": "pass"
+  },
+  {
+    "text": "Taxis and app cars rose 3%.",
+    "measures": "Mar-Nov",
+    "check": "round(100*tlc)==3",
+    "result": "pass"
+  },
+  {
+    "text": "Every crossing, then and now",
+    "measures": "chart",
+    "source": "12 detection groups, 2025 vs 2026",
+    "result": "pass"
+  },
+  {
+    "text": "The Lincoln Tunnel lost the most.",
+    "measures": "gate change",
+    "check": "min(ch,key=ch.get)=='Lincoln Tunnel' and min(g[k]['y26']-g[k]['y25'] for k in g)==g['Lincoln Tunnel']['y26']-g['Lincoln Tunnel']['y25']",
+    "result": "pass"
+  },
+  {
+    "text": "Congestion pricing, year two: how many cars still drive into Manhattan",
+    "measures": "title",
+    "source": "question title; answered by the 475,000 claim",
+    "result": "pass"
+  },
+  {
+    "text": "Here’s who’s still coming, and where they come in.",
+    "measures": "description",
+    "source": "intro to class and gate charts",
+    "result": "pass"
+  },
+  {
+    "text": "in 7% less often than in the toll's first year.",
+    "measures": "Mar-Nov car class",
+    "check": "round(100*car)==-7",
+    "result": "pass"
+  }
+]

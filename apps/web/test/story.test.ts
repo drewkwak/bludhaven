@@ -4,6 +4,7 @@ import { describe, expect, test } from "bun:test";
 import { readdirSync } from "node:fs";
 import { isStory, isStorySpanish, storyAt, storySpanish } from "../src/features/stories/paths";
 import { withLd } from "../src/features/stories/ld";
+import { isClaim, uncovered } from "./storyClaims";
 import type { StoryCard } from "../src/features/stories/list";
 import stories from "../src/features/stories/stories.json";
 
@@ -88,6 +89,12 @@ for (const { slug, file, min, story } of STORIES) {
       expect(empty.map((m) => m[1])).toEqual([]);
     });
 
+    test("shares the same card version as the stories list", () => {
+      if (story.date < SEARCH_RULES_FROM) return;
+      const v = /og\.jpg\?v=(\d+)/.exec(story.card)?.[1];
+      for (const m of html.matchAll(/og\.jpg\?v=(\d+)/g)) expect(m[1]).toBe(v);
+    });
+
     test("carries one complete NewsArticle and breadcrumb", () => {
       const out = withLd(html, story, "https://example.org");
       const blocks = [...out.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
@@ -110,3 +117,22 @@ for (const { slug, file, min, story } of STORIES) {
     });
   });
 }
+
+describe("story claims", () => {
+  // Every first/only/record/trend/cause sentence must be checked against the data by the story's build,
+  // which writes <slug>.claims.json and fails on any false claim. Stories from the search rules on.
+  for (const { slug, file, story } of STORIES) {
+    if (story.date < SEARCH_RULES_FROM) continue;
+    test(`${slug} checks every claim it makes`, async () => {
+      const dir = new URL("../src/features/stories/", import.meta.url);
+      const claimsFile = Bun.file(new URL(`${slug}.claims.json`, dir));
+      expect(await claimsFile.exists()).toBe(true);
+      const raw: unknown = await claimsFile.json();
+      const claims = Array.isArray(raw) ? raw.filter(isClaim) : [];
+      expect(claims.length).toBeGreaterThan(0);
+      for (const c of claims) expect(`${c.result}: ${c.text}`).toBe(`pass: ${c.text}`);
+      const html = await Bun.file(new URL(file, dir)).text();
+      expect(uncovered(html, claims)).toEqual([]);
+    });
+  }
+});

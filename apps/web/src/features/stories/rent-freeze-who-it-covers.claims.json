@@ -1,0 +1,74 @@
+[
+  {
+    "text": "That’s more than one in four homes in the city.",
+    "measures": "stabilized units (DHCR registrations 2024, via rentstab) / 2020 Census housing units",
+    "check": "tot/hu>0.25",
+    "result": "pass"
+  },
+  {
+    "text": "the biggest share of these apartments is in buildings put up between the world wars, and the typical one was built in",
+    "measures": "stabilized units by PLUTO year built",
+    "check": "ww==max(dec[k]+dec.get(k+10,0) for k in dec if k+10 in dec) and med==1931",
+    "result": "pass"
+  },
+  {
+    "text": "Since 2000, developers who took a property-tax break, mostly the program called 421-a, had to rent some or all of their apartments as stabilized.",
+    "measures": "law",
+    "source": "RPTL 421-a and successor 485-x require stabilized units in participating buildings",
+    "result": "pass"
+  },
+  {
+    "text": "The most, 268,000, are in buildings from the 1920s.",
+    "measures": "by decade built",
+    "check": "round(dec[1920],-3)==268000 and dec[1920]==max(dec.values())",
+    "result": "pass"
+  },
+  {
+    "text": "The board sets the most a landlord can raise a stabilized rent at renewal, once a year.",
+    "measures": "law",
+    "source": "Rent Guidelines Board, annual orders under the Rent Stabilization Law",
+    "result": "pass"
+  },
+  {
+    "text": "This time two-year leases are frozen too.",
+    "measures": "RGB Order 58",
+    "source": "RGB Order 58 (June 2026): 0% for one- and two-year renewals, Oct 1 2026 to Sept 30 2027",
+    "result": "pass"
+  },
+  {
+    "text": "The most a landlord could raise a one-year renewal, by year: 0% in 2015, 2016 and 2020, and again for leases from Oct. 1, 2026.",
+    "measures": "RGB orders 46-58",
+    "source": "RGB orders; 2021 first-six-months rule noted in methods",
+    "result": "pass"
+  },
+  {
+    "text": "The highest since 2014 was 3.25%, in 2022.",
+    "measures": "RGB one-year guideline",
+    "source": "RGB Order 54 (2022): 3.25% one-year",
+    "result": "pass"
+  },
+  {
+    "text": "Where it reaches most homes",
+    "measures": "heading",
+    "source": "heading over the share list",
+    "result": "pass"
+  },
+  {
+    "text": "In Stuyvesant Town, almost every apartment is stabilized.",
+    "measures": "stabilized units / housing units",
+    "check": "top[0]['name'].startswith('Stuyvesant') and top[0]['s']>=0.95",
+    "result": "pass"
+  },
+  {
+    "text": "After that, the list is the Bronx: in Mount Hope, Fordham Heights and Bedford Park, more than 8 in 10 homes are covered.",
+    "measures": "share by NTA",
+    "check": "[n['name'] for n in top[1:5]]==['Mount Hope','Fordham Heights','Mount Eden-Claremont (West)','Bedford Park'] and all(n['s']>0.8 for n in top[1:5])",
+    "result": "pass"
+  },
+  {
+    "text": "Neighborhoods with the highest share of rent-stabilized homes:",
+    "measures": "chart caption",
+    "check": "[round(100*n['s']) for n in top[:12]]==[100,88,87,85,83,77,77,73,72,71,69,69]",
+    "result": "pass"
+  }
+]
