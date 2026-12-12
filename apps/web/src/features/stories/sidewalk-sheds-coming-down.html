@@ -253,15 +253,14 @@ function map() {
   host.innerHTML = `<p class="ft">Standing sheds, by how long they’ve been up</p><div class="views" role="group" aria-label="Map view"><button type="button" data-v="city" aria-pressed="${mview === "city"}">Whole city</button><button type="button" data-v="mn" aria-pressed="${mview === "mn"}">Manhattan</button></div><div class="mapw"><canvas role="img" aria-label="Map of ${fmt(S.length)} standing sidewalk sheds, densest in Manhattan."></canvas></div><div class="mk"><span><i style="background:#8fb39a"></i>Under a year</span><span><i style="background:#2e4a3b"></i>1 to 5 years</span><span><i style="background:#9c3b1b"></i>Over 5 years</span></div>`;
   host.querySelectorAll(".views button").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); mview = b.dataset.v; map(); }));
   const cv = host.querySelector("canvas"), w = W(host.querySelector(".mapw")), dpr = Math.min(2, devicePixelRatio || 1);
-  const [X0, Y0, kx] = D.geo.p, pr = (lon, lat) => [(lon - X0) * kx * 1000, (Y0 - lat) * 1000];
-  let vb = D.geo.vb; if (mview === "mn") { const m = D.geo.mnvb; vb = [m[0] - 4, m[1] + 30, m[2] - m[0] + 8, (m[3] - m[1]) * 0.62]; }
+    let vb = D.geo.vb; if (mview === "mn") { const m = D.geo.mnvb; vb = [m[0] - 4, m[1] + 30, m[2] - m[0] + 8, (m[3] - m[1]) * 0.62]; }
   const h = Math.round(Math.min(innerHeight * 0.85, w * (vb[3] / vb[2]))), k = Math.min(w / vb[2], h / vb[3]), ox = (w - vb[2] * k) / 2, oy = (h - vb[3] * k) / 2;
   cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + "px";
   const cx = cv.getContext("2d"); cx.setTransform(dpr * k, 0, 0, dpr * k, dpr * (ox - vb[0] * k), dpr * (oy - vb[1] * k));
   cx.fillStyle = "#dcdbd4"; cx.fill(new Path2D(D.geo.city));
   const rr = (mview === "mn" ? 2.4 : 1.5) / k, pts = [];
   const order = S.map((s, i) => i).sort((a, b) => S[a].days - S[b].days);
-  for (const i of order) { const s = S[i]; if (s.la == null) continue; const [px, py] = pr(s.lo, s.la); pts.push([px, py, i]); cx.fillStyle = col(s.days); cx.globalAlpha = s.days > 1826 ? 1 : 0.8; cx.beginPath(); cx.arc(px, py, s.days > 1826 ? rr * 1.35 : rr, 0, 6.2832); cx.fill(); }
+  for (const i of order) { const s = S[i]; if (s.x == null) continue; const px = s.x, py = s.y; pts.push([px, py, i]); cx.fillStyle = col(s.days); cx.globalAlpha = s.days > 1826 ? 1 : 0.8; cx.beginPath(); cx.arc(px, py, s.days > 1826 ? rr * 1.35 : rr, 0, 6.2832); cx.fill(); }
   cx.globalAlpha = 1;
   if (!mtip) mtip = tipper(host.querySelector(".mapw")); else { mtip = tipper(host.querySelector(".mapw")); }
   cv.onclick = (e) => { e.stopPropagation(); const rb = cv.getBoundingClientRect(), mx = e.clientX - rb.left, my = e.clientY - rb.top, ux = (mx - ox) / k + vb[0], uy = (my - oy) / k + vb[1]; let best = null, bd = (14 / k) ** 2; for (const p of pts) { const dd = (p[0] - ux) ** 2 + (p[1] - uy) ** 2; if (dd < bd) { bd = dd; best = p; } } if (!best) return mtip.close(); mtip.show(shedHtml(S[best[2]]), mx, my); };
@@ -296,7 +295,7 @@ function lookup() {
 
 function all() { if (S.length) { planks(); map(); } series(); }
 series(); bor(); lookup();
-fetch("/s/sidewalk-sheds-coming-down/sheds.json").then((r) => r.json()).then((rows) => { S = rows.map(([bin, start, days, n, addr, b, la, lo]) => ({ bin, start, days, n, addr, boro: BOROS[b], la, lo })); planks(); map(); });
+fetch("/s/sidewalk-sheds-coming-down/sheds.json").then((r) => r.json()).then((rows) => { S = rows.map(([bin, start, days, n, addr, b, x, y]) => ({ bin, start, days, n, addr, boro: BOROS[b], x, y })); planks(); map(); });
 let rw = innerWidth; addEventListener("resize", () => { if (Math.abs(innerWidth - rw) < 40) return; rw = innerWidth; clearTimeout(window._r); window._r = setTimeout(all, 200); });
 </script>
 </body>
