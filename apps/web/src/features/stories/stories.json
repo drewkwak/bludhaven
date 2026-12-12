@@ -1,5 +1,14 @@
 [
   {
+    "path": "/s/how-long-311-takes",
+    "title": "How long does 311 take? An hour for noise. Almost a year for helicopters.",
+    "dek": "How long the city took to close 3.6 million requests in 2025, and what closed means.",
+    "date": "2026-12-12",
+    "cover": "/s/how-long-311-takes/cover.jpg",
+    "coverAlt": "A ladder of colored dots, one per 311 complaint type, stepping from an hour to a year",
+    "card": "/s/how-long-311-takes/og.jpg?v=1"
+  },
+  {
     "path": "/s/elevator-complaints-doubled",
     "title": "Broken-elevator complaints in New York have doubled in ten years",
     "dek": "23,066 calls to 311 in 2025. Half came from 545 buildings. Look up yours.",
