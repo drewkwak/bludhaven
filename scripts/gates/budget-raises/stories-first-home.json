@@ -1,0 +1,12 @@
+{
+  "reason": "Dec 12: on a laptop the start screen opens on the newest stories beside the guide, with a Stories/Map switch kept on the device; the map stays mounted under the pane. / JS +1 KB for the pane and switch. CSS +1 KB on every route because StyleX writes one stylesheet and the pane's classes add about 0.1 KB gzip to a sheet that sat at its cap; totals +1 where a route sat within that of its cap.",
+  "routes": {
+    "/": { "js": 1, "css": 1, "total": 1 },
+    "/t/$geoid": { "css": 1 },
+    "/b/$bbl": { "css": 1, "total": 1 },
+    "/places": { "css": 1 },
+    "/catalog": { "css": 1 },
+    "/o/$id": { "css": 1 },
+    "/compare": { "css": 1, "total": 1 }
+  }
+}

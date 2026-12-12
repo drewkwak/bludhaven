@@ -189,8 +189,8 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
           <span {...stylex.props(s.doorSub)}>{m.side_guide_benefits_sub()}</span>
         </a>
 
-        {/* The newest stories, on a phone (a laptop shows them under the map: Workspace). */}
-        <StoryShelf at="guide" />
+        {/* On a phone, the newest stories (a laptop shows them beside the guide: StoryFront). */}
+        <StoryShelf />
 
         {/* Recent searches and examples scroll in their own box, so the footer (with Donate) always shows. */}
         <div {...stylex.props(s.lists)}>
