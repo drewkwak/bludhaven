@@ -45,6 +45,9 @@ import { INBOX_PATH } from "./features/suggest/admin";
 import { SUGGEST_PATH } from "./features/suggest/shape";
 import { confirmResponse, signupResponse, unsubscribeResponse } from "./features/mail/list.server";
 import { CONFIRM_PATH, MAIL_PATH, UNSUBSCRIBE_PATH } from "./features/mail/shape";
+import { mailOn } from "./features/mail/send.server";
+import { letterOpsResponse } from "./features/letter/ops.server";
+import { LETTER_OPS_PATH, letterCron } from "./features/letter/send.server";
 import { paraglideMiddleware } from "./paraglide/server.js";
 import "./lib/serverFnLocale";
 
@@ -117,7 +120,7 @@ async function opsResponse(req: Request, md: boolean): Promise<Response> {
   return new Response(reportHtml(report), { headers: { ...headers, "content-type": "text/html; charset=utf-8" } });
 }
 
-export default createServerEntry({
+const entry = createServerEntry({
   async fetch(req) {
     const url = new URL(req.url);
     setPubOrigin(url.origin);
@@ -143,6 +146,18 @@ export default createServerEntry({
   },
 });
 
+/**
+ * The Worker: the app's fetch (TanStack Start's entry keeps only fetch), and the Cron Triggers in
+ * wrangler.jsonc, which today run the weekly letter (features/letter/send.server).
+ */
+export default {
+  fetch: entry.fetch,
+  async scheduled(event: ScheduledController) {
+    const out = await letterCron(event.cron, event.scheduledTime);
+    if (out !== undefined) console.log(JSON.stringify({ cron: event.cron, letter: out }));
+  },
+};
+
 async function route(req: Request, url: URL, nonce: string): Promise<Response> {
   {
     if (url.pathname === "/api/v1/ask" && req.method === "POST") return handleAsk(req);
@@ -163,6 +178,7 @@ async function route(req: Request, url: URL, nonce: string): Promise<Response> {
     if (url.pathname === MAIL_PATH && req.method === "POST") return signupResponse(req);
     if (url.pathname === CONFIRM_PATH && (req.method === "GET" || req.method === "POST")) return confirmResponse(req, url);
     if (url.pathname === UNSUBSCRIBE_PATH && (req.method === "GET" || req.method === "POST")) return unsubscribeResponse(req, url);
+    if (url.pathname === LETTER_OPS_PATH && (req.method === "GET" || req.method === "POST")) return letterOpsResponse(req, url);
     if (url.pathname === VISITS_API) return visitsApiResponse(req, url);
     if (isVisitsPage(url.pathname)) {
       const gate = await visitsPageGate(req);
@@ -190,7 +206,7 @@ async function route(req: Request, url: URL, nonce: string): Promise<Response> {
     // The stories: hand-built pages with their own policy (features/stories).
     if (url.pathname === GO_PATH && req.method === "GET") return goResponse(url);
     const story = storyAt(url.pathname);
-    if (story && (req.method === "GET" || req.method === "HEAD")) return storyResponse(story, site.origin, moneyFrom(env).donate);
+    if (story && (req.method === "GET" || req.method === "HEAD")) return storyResponse(story, site.origin, moneyFrom(env).donate, mailOn(env));
     const translated = req.method === "GET" || req.method === "HEAD" ? storyTranslationResponse(url.pathname, site.origin, moneyFrom(env).donate) : undefined;
     if (translated) return translated;
     const storyEs = storySpanish(url.pathname);

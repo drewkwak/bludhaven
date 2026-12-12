@@ -13,8 +13,10 @@ import { Logo } from "../brand/Logo";
 import { getLocale, intlLocale, localHref } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
 import { cardDay, shownStories, type StoryCard } from "./list";
+import { LetterSignup } from "../letter/Signup";
 
-export function StoriesPage({ stories = shownStories() }: { stories?: StoryCard[] }) {
+/** `mail`: this deployment sends email, so the weekly letter's signup shows under the heading. */
+export function StoriesPage({ stories = shownStories(), mail = false }: { stories?: StoryCard[]; mail?: boolean }) {
   return (
     <div data-scroll="page" {...stylex.props(part.docPage)}>
       <header {...stylex.props(s.top, part.docTop)}>
@@ -29,6 +31,7 @@ export function StoriesPage({ stories = shownStories() }: { stories?: StoryCard[
           <p {...stylex.props(s.label)}>{m.app_seo_stories()}</p>
           <h1 {...stylex.props(s.claim)}>{m.stories_claim()}</h1>
           {getLocale() !== "en" ? <p {...stylex.props(s.note)}>{m.stories_in_english()}</p> : null}
+          {mail ? <LetterSignup /> : null}
         </div>
         {stories.length ? (
           <ol {...stylex.props(s.grid)}>
