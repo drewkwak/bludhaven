@@ -103,7 +103,6 @@
 ::view-transition-group(bh-page) { animation: none; }
 ::view-transition-new(bh-page) { animation: bh-rise var(--bh-page) var(--bh-ease-out) both; }
 @keyframes bh-rise { from { opacity: 0; translate: 0 calc(2 * var(--bh-nudge)); } }
-/* A page that still opens with a full load (another language, a few search paths) fades the same way. */
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition { navigation: auto; }
-}
+/* No cross-document fade (@view-transition) on full loads: the stories are documents of their own
+   that don't opt in, and a fade the browser starts and then drops on arrival throws errors into
+   them (InvalidStateError on story, home, Back). Pages opened in place fade; full loads don't. */
