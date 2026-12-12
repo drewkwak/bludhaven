@@ -580,7 +580,7 @@ async function plannedNear(bbl: string, lon: number, lat: number): Promise<PlanN
 
 /** The lot's open HPD violations by name (hpdopen): files.lots5 + the BBL's first five digits, or
  * files.lots + its first four in sets published before the smaller shards. */
-async function openViolationsAt(bbl: string): Promise<BuildingView["openViol"]> {
+export async function openViolationsAt(bbl: string): Promise<BuildingView["openViol"]> {
   const m = await manifest("hpdopen").catch(() => undefined);
   const [p, n] = m?.files?.lots5 ? [m.files.lots5, 5] : [m?.files?.lots, 4];
   if (!p) return null;

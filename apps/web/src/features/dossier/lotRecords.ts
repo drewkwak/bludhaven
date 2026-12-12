@@ -51,19 +51,21 @@ type Lot = BlockFile[string];
  * per block, a "past" file (earlier years, weekly) and a "now" file (this year, daily); their rows are
  * merged per lane, newest first, and cut to per_lane, and their totals added.
  */
+type Read = <T>(path: string) => Promise<T>;
 async function lotOf(
   files: { index: string; lots?: string; maps?: string },
   bbl: string,
   perLane: number,
+  read: Read = pubJson,
 ): Promise<Lot | undefined> {
   const block = bbl.slice(0, 6);
-  if (files.lots) return (await pubJson<BlockFile>(`${files.lots}${block}.json`).catch(() => ({}) as BlockFile))[bbl];
+  if (files.lots) return (await read<BlockFile>(`${files.lots}${block}.json`).catch(() => ({}) as BlockFile))[bbl];
   if (!files.maps) return undefined;
-  const map = await pubJson<Record<string, { past?: string; now?: string }>>(
+  const map = await read<Record<string, { past?: string; now?: string }>>(
     `${files.maps}${bbl.slice(0, 4)}.json`,
   ).catch(() => ({}) as Record<string, { past?: string; now?: string }>);
   const paths = [map[block]?.past, map[block]?.now].filter((x): x is string => !!x);
-  const parts = (await Promise.all(paths.map((p) => pubJson<BlockFile>(p).catch(() => ({}) as BlockFile))))
+  const parts = (await Promise.all(paths.map((p) => read<BlockFile>(p).catch(() => ({}) as BlockFile))))
     .map((f) => f[bbl])
     .filter((x): x is Lot => !!x);
   return parts.length ? mergeLots(parts, perLane) : undefined;
@@ -97,4 +99,20 @@ export async function laneRecords(bbl: string, lane: string): Promise<LaneRecord
   let rows = (lot?.records[key] ?? []).map(recordOf);
   if (cls) rows = rows.filter((r) => r.type === cls);
   return { rows, total: cls ? rows.length : (lot?.total[key] ?? rows.length), from: index.from };
+}
+
+/**
+ * Every lane's records at a lot, newest first, read with `read` (the server passes its own reader).
+ * Undefined when the set is not published or the lot has none.
+ */
+export async function lotRecordsWith(read: Read, bbl: string): Promise<Record<string, LotRecord[]> | undefined> {
+  if (!/^\d{10}$/.test(bbl)) return undefined;
+  const root = await read<{ datasets?: Record<string, { manifest: string }> }>("manifest.json");
+  const entry = root.datasets?.lotrecords;
+  if (!entry) return undefined;
+  const m = await read<{ files?: { index?: string; lots?: string; maps?: string } }>(entry.manifest);
+  if (!m.files?.index || !(m.files.lots || m.files.maps)) return undefined;
+  const index = await read<{ per_lane?: number }>(m.files.index);
+  const lot = await lotOf({ index: m.files.index, lots: m.files.lots, maps: m.files.maps }, bbl, index.per_lane ?? 50, read);
+  return lot ? Object.fromEntries(Object.entries(lot.records).map(([k, rows]) => [k, rows.map(recordOf)])) : undefined;
 }
