@@ -12,6 +12,8 @@ export interface StoryCard {
   place?: string;
   /** The day it was published (YYYY-MM-DD). */
   date: string;
+  /** The day its numbers or text last changed (YYYY-MM-DD), when after `date`: the page's dateModified and the sitemap's lastmod. */
+  updated?: string;
   /** 640×360 picture (no words on it), for the home page's story cards. */
   cover: string;
   /** What the cover picture shows, for screen readers and search engines. */
