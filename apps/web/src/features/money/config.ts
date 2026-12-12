@@ -22,7 +22,7 @@ export interface Money {
   cardOff?: true;
 }
 
-/** Set for 30 days when a visitor closes the report's donation card; the server reads it, so it never flashes. */
+/** Set for 3 days when a visitor closes the report's donation card; the server reads it, so it never flashes. */
 export const DONATE_CARD_COOKIE = "donate_card";
 
 export interface MoneyEnv {
