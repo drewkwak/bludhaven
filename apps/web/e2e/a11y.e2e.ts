@@ -212,11 +212,18 @@ test.describe("moving pictures", () => {
     await open(page, "/donate");
     await page.getByRole("button", { name: "Pause" }).click();
     await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
-    // Paused means still: the drawing stops changing, shimmer and all.
+    // Paused means still: the drawing stops changing, shimmer and all, while the page keeps painting.
+    // Counted in the browser's own frames, not timers: the tests fix the page's clock, and a busy
+    // runner can stall a timed wait well past the test's limit.
     const frame = () => page.evaluate(() => document.querySelector("canvas")?.toDataURL());
-    await page.waitForTimeout(300);
+    const frames = (n: number) =>
+      page.evaluate((n) => new Promise<void>((done) => {
+        const step = () => (--n > 0 ? requestAnimationFrame(step) : done());
+        requestAnimationFrame(step);
+      }), n);
+    await frames(5);
     const first = await frame();
-    await page.waitForTimeout(800);
+    await frames(30);
     expect(await frame()).toBe(first);
   });
 });
