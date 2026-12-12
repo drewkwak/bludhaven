@@ -10,11 +10,11 @@ test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true
 
 const gap = (page: Page) =>
   page.evaluate(() => {
-    const box = document.activeElement!.getBoundingClientRect();
+    const box = document.activeElement?.getBoundingClientRect();
     const list = [...document.querySelectorAll('[role="region"]')]
       .map((e) => e.getBoundingClientRect())
       .find((r) => r.height > 0);
-    return list ? Math.round(list.top - box.bottom) : null;
+    return list && box ? Math.round(list.top - box.bottom) : null;
   });
 
 test("the home box's list stays under the box when the page under it moves", async ({ page }) => {
