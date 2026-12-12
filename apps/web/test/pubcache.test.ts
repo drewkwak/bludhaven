@@ -21,7 +21,7 @@ const stored = new Map<string, Response>();
     put: async (k: string, r: Response) => void stored.set(k, r),
   },
 };
-const { edgeDrawing, immutablePub, rootManifest, serverPubFetch, setPubOrigin } = await import("../src/lib/pub.server");
+const { edgeDerived, edgeDrawing, immutablePub, rootManifest, serverPubFetch, setPubOrigin } = await import("../src/lib/pub.server");
 
 // The cache and origin are globals of the test process: other files must not read this fake cache.
 afterAll(() => {
@@ -65,20 +65,6 @@ describe("published files on the server", () => {
     expect(gets).toBe(2);
   });
 
-  // Every page reads the root; a fresh isolate used to wait ~100 ms on R2 for it before its first byte.
-  test("the root manifest is read from R2 once a minute and shared with the data center's cache", async () => {
-    setPubOrigin("https://example.test");
-    gets = 0;
-    const [a, b] = await Promise.all([serverPubFetch("manifest.json"), rootManifest()]);
-    expect(await a.json()).toEqual(ROOT);
-    expect(b.generated_at).toBe(ROOT.generated_at);
-    await new Promise((r) => setTimeout(r, 0));
-    expect((await rootManifest()).generated_at).toBe(ROOT.generated_at);
-    expect(gets).toBe(1);
-    const kept = stored.get("https://example.test/__pub-cache/manifest.json");
-    expect(kept?.headers.get("cache-control")).toBe("public, max-age=60");
-  });
-
   test("a drawing asked for twice while it is made is made once, then comes from the cache", async () => {
     setPubOrigin("https://example.test");
     let made = 0;
@@ -104,5 +90,37 @@ describe("published files on the server", () => {
     await new Promise((r) => setTimeout(r, 0));
     expect((await edgeDrawing("streetmap.svg?b=bad", make)).status).toBe(502);
     expect(made).toBe(2);
+  });
+});
+
+describe("values every page shares", () => {
+  // Every page reads the root; a fresh isolate used to wait ~100 ms on R2 for it before its first byte.
+  test("the root manifest is read from R2 once a minute and shared with the data center's cache", async () => {
+    setPubOrigin("https://example.test");
+    gets = 0;
+    const [a, b] = await Promise.all([serverPubFetch("manifest.json"), rootManifest()]);
+    expect(await a.json()).toEqual(ROOT);
+    expect(b.generated_at).toBe(ROOT.generated_at);
+    await new Promise((r) => setTimeout(r, 0));
+    expect((await rootManifest()).generated_at).toBe(ROOT.generated_at);
+    expect(gets).toBe(1);
+    const kept = stored.get("https://example.test/__pub-cache/manifest.json");
+    expect(kept?.headers.get("cache-control")).toBe("public, max-age=60");
+  });
+
+  // /catalog's facts are made from ~450 manifests; a fresh isolate reads the kept copy instead.
+  test("a derived value asked for twice while it is made is made once, then comes from the cache", async () => {
+    setPubOrigin("https://example.test");
+    let made = 0;
+    const make = async () => {
+      made++;
+      await new Promise((r) => setTimeout(r, 5));
+      return { hpd: { years: [2024, 2025] } };
+    };
+    const key = "catalog-facts/v1/2026-12-12T00:00:00Z";
+    expect(await Promise.all([edgeDerived(key, make), edgeDerived(key, make)])).toEqual([{ hpd: { years: [2024, 2025] } }, { hpd: { years: [2024, 2025] } }]);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(await edgeDerived(key, make)).toEqual({ hpd: { years: [2024, 2025] } });
+    expect(made).toBe(1);
   });
 });

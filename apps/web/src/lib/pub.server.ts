@@ -184,6 +184,40 @@ interface Drawn {
   headers: [string, string][];
   body: ArrayBuffer;
 }
+/** Derived values being made in this isolate, by key: a second ask waits on the first. */
+const deriving = new Map<string, Promise<unknown>>();
+/**
+ * A JSON value derived from published files, kept a day in this data center's cache. `key` must
+ * name everything the value was made from (a root manifest's generated_at, a code version), so a
+ * kept value is never stale. A fresh isolate then reads one cached file instead of the hundreds the
+ * value was made from.
+ */
+export async function edgeDerived<T>(key: string, make: () => Promise<T>): Promise<T> {
+  const cache = dataCenterCache();
+  const url = `${origin}/__derived-cache/${key}`;
+  if (cache) {
+    const hit = await cache.match(url).catch(() => undefined);
+    if (hit) {
+      edgeHit();
+      return (await hit.json()) as T;
+    }
+  }
+  let p = deriving.get(key) as Promise<T> | undefined;
+  if (!p) {
+    p = make();
+    deriving.set(key, p);
+    const done = p.then(
+      async (v) => {
+        deriving.delete(key);
+        if (cache) await cache.put(url, new Response(JSON.stringify(v), { headers: { "cache-control": KEEP, "content-type": "application/json" } })).catch(() => {});
+      },
+      () => void deriving.delete(key),
+    );
+    keep(done);
+  }
+  return p;
+}
+
 /** Drawings being made in this isolate, by key: a second ask for one waits on the first. */
 const making = new Map<string, Promise<Drawn>>();
 const MAKING_MAX = 64;
