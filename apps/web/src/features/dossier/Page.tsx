@@ -265,7 +265,8 @@ export const pageStyles = stylex.create({
 const s = stylex.create({
   wideOnly: { display: { default: "inline-flex", [media.phone]: "none" } },
   // The document scrolls (data-scroll="page", app.css), so Back on a phone returns to where you were.
-  page: { minHeight: "100%", overflowX: "clip", backgroundColor: color.window, color: color.fg },
+  // No clip here: the document clips sideways, and a clipping box around the sticky bar shook it on iPhone.
+  page: { minHeight: "100%", backgroundColor: color.window, color: color.fg },
   // On the window, like the app's own bar: no rule under it, the search box is the one edge.
   // The logo, the search box across the rest of the bar, then the theme switch and All places, all on
   // one center line, the box as far from the bar's top as from its bottom (as on the map).
