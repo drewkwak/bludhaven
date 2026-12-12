@@ -18,7 +18,7 @@ import { groundResponse } from "./features/owners/ground.server";
 import { streetMapDrawing } from "./features/dossier/data.server";
 import { vitalsResponse } from "./features/perf/field.server";
 import { withTiming } from "./lib/timing.server";
-import { immutablePub, setPubOrigin } from "./lib/pub.server";
+import { immutablePub, serverPubFetch, setPubOrigin } from "./lib/pub.server";
 import { eventsResponse } from "./features/analytics/log.server";
 import { opsGate } from "./features/analytics/access.server";
 import { reportHtml, type Report } from "./features/analytics/report";
@@ -72,6 +72,12 @@ async function servePub(req: Request, path: string): Promise<Response | undefine
   if (bindings.TILES && path.startsWith("tiles/")) return bindings.TILES.fetch(req);
   const tile = await tileResponse(async (k, offset, length) => (await b.get(k, { range: { offset, length } }))?.arrayBuffer(), "pub/", path);
   if (tile) return tile;
+  // The root manifest comes through the server's own minute-long copy (lib/pub.server), not R2 each time.
+  if (path === "manifest.json") {
+    const r = await serverPubFetch(path);
+    if (r.status === 404) return new Response("not found", { status: 404 });
+    return new Response(r.body, { headers: { "content-type": "application/json", "cache-control": "public, max-age=60" } });
+  }
   const obj = await b.get(`pub/${path}`);
   if (!obj) return new Response("not found", { status: 404 });
   const hashed = immutablePub(path);

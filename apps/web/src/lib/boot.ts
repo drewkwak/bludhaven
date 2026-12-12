@@ -2,8 +2,8 @@
 // manifests. Server-rendered into the page, so the first view needs no manifest fetch (C4).
 import { createServerFn } from "@tanstack/react-start";
 import { indexEntry, loadDatasetDetails } from "@bludhaven/catalog";
-import { decodeDataset, decodeRoot, type DatasetManifest, type RootManifest } from "@bludhaven/schema";
-import { NotPublished, serverPubJson } from "./pub.server";
+import { decodeDataset, type DatasetManifest, type RootManifest } from "@bludhaven/schema";
+import { NotPublished, rootManifest, serverPubJson } from "./pub.server";
 import { sourceAt } from "./freshness";
 import { listedDatasets } from "./listed";
 
@@ -46,7 +46,7 @@ let cached: { at: number; boot: Boot } | undefined;
 
 async function load(): Promise<Boot> {
   if (cached && Date.now() - cached.at < 60_000) return cached.boot;
-  const root = decodeRoot(await serverPubJson("manifest.json"));
+  const root = await rootManifest();
   const [[entries, boroughLabels], lanes, details] = await Promise.all([
     // Only what the first view needs is inlined; every other dataset's manifest loads on demand.
     Promise.all(
@@ -105,7 +105,7 @@ let catalogCache: { at: string; rows: Promise<CatalogRow[]> } | undefined;
 
 /** Every live dataset in the root manifest (not only the inlined core), read once per root version. */
 async function catalogRows(): Promise<CatalogRow[]> {
-  const root = decodeRoot(await serverPubJson("manifest.json"));
+  const root = await rootManifest();
   if (catalogCache?.at === root.generated_at) return catalogCache.rows;
   const details = await loadDatasetDetails();
   const rows = Promise.all(

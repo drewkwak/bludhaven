@@ -1,12 +1,15 @@
-import { describe, expect, mock, test } from "bun:test";
+import { afterAll, describe, expect, mock, test } from "bun:test";
+import { MANIFEST_SCHEMA_VERSION } from "@bludhaven/schema";
 
 // A bucket that counts its reads, and a data center cache in memory.
+const ROOT = { schema_version: MANIFEST_SCHEMA_VERSION, generated_at: "2026-12-12T00:00:00Z", datasets: {} };
 let gets = 0;
 const bucket = {
   get: async (key: string) => {
     gets++;
     if (key.includes("/absent/")) return null;
-    const body = new TextEncoder().encode(JSON.stringify({ key }));
+    const json = key === "pub/manifest.json" ? JSON.stringify(ROOT) : JSON.stringify({ key });
+    const body = new TextEncoder().encode(json);
     return { size: body.byteLength, arrayBuffer: async () => body.buffer };
   },
 };
@@ -18,7 +21,13 @@ const stored = new Map<string, Response>();
     put: async (k: string, r: Response) => void stored.set(k, r),
   },
 };
-const { edgeDrawing, immutablePub, serverPubFetch, setPubOrigin } = await import("../src/lib/pub.server");
+const { edgeDrawing, immutablePub, rootManifest, serverPubFetch, setPubOrigin } = await import("../src/lib/pub.server");
+
+// The cache and origin are globals of the test process: other files must not read this fake cache.
+afterAll(() => {
+  setPubOrigin("");
+  delete (globalThis as { caches?: unknown }).caches;
+});
 
 describe("published files on the server", () => {
   test("versioned files are immutable; the root manifest is not", () => {
@@ -56,12 +65,18 @@ describe("published files on the server", () => {
     expect(gets).toBe(2);
   });
 
-  test("the root manifest always comes from R2", async () => {
+  // Every page reads the root; a fresh isolate used to wait ~100 ms on R2 for it before its first byte.
+  test("the root manifest is read from R2 once a minute and shared with the data center's cache", async () => {
+    setPubOrigin("https://example.test");
     gets = 0;
-    await serverPubFetch("manifest.json");
+    const [a, b] = await Promise.all([serverPubFetch("manifest.json"), rootManifest()]);
+    expect(await a.json()).toEqual(ROOT);
+    expect(b.generated_at).toBe(ROOT.generated_at);
     await new Promise((r) => setTimeout(r, 0));
-    await serverPubFetch("manifest.json");
-    expect(gets).toBe(2);
+    expect((await rootManifest()).generated_at).toBe(ROOT.generated_at);
+    expect(gets).toBe(1);
+    const kept = stored.get("https://example.test/__pub-cache/manifest.json");
+    expect(kept?.headers.get("cache-control")).toBe("public, max-age=60");
   });
 
   test("a drawing asked for twice while it is made is made once, then comes from the cache", async () => {

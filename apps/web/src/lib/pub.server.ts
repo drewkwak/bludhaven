@@ -1,7 +1,8 @@
 // Server-side reads of published files: the R2 binding in production, or PUB_ORIGIN (the dev
 // server, which serves the local bucket) in development.
 import * as workers from "cloudflare:workers";
-import { edgeHit, timedRead } from "./timing.server";
+import { decodeRoot, type RootManifest } from "@bludhaven/schema";
+import { edgeHit, keptHit, timedRead } from "./timing.server";
 
 /**
  * A published path whose content never changes: hashed file names and the versioned folders.
@@ -18,6 +19,8 @@ let origin = "";
 export function setPubOrigin(o: string) {
   origin = o;
 }
+/** This data center's cache, once a request has set the origin (none in tests or scripts). */
+const dataCenterCache = () => (origin && typeof caches !== "undefined" ? (caches as unknown as { default?: Cache }).default : undefined);
 // Outside the public paths, so a cached file is never answered for a real URL.
 const cacheKey = (path: string) => `${origin}/__pub-cache/${path}`;
 // A day: long enough to cover a day's cold starts, short enough to drop old versions.
@@ -31,7 +34,7 @@ const KEEP_MISSING = "public, max-age=3600";
  * each R2 round trip it skips shortens the queue.
  */
 async function edgeOrR2(bucket: R2Bucket, path: string): Promise<(ArrayBuffer & { size: number }) | null> {
-  const cache = origin && typeof caches !== "undefined" ? (caches as unknown as { default?: Cache }).default : undefined;
+  const cache = dataCenterCache();
   if (cache && keepable(path)) {
     const hit = await cache.match(cacheKey(path)).catch(() => undefined);
     if (hit) {
@@ -64,8 +67,87 @@ function keep(put: Promise<unknown>) {
   }
 }
 
+/** Development: the dev server, which serves the local bucket. */
+const devPubFetch = (e: { PUB_ORIGIN?: string }, path: string) => fetch(`${e.PUB_ORIGIN || "http://localhost:5180"}/pub/${path}`);
+
+/** The root manifest: the one published file a publish rewrites in place. */
+const ROOT = "manifest.json";
+/**
+ * How long a read of it serves: in this isolate's memory, and in this data center's cache. A
+ * publish shows within two of these. Every page reads the root (about 95 KB, ~100 ms from R2),
+ * and without the data center copy each fresh isolate paid that round trip before its first byte.
+ */
+const ROOT_MS = 60_000;
+const ROOT_KEEP = `public, max-age=${ROOT_MS / 1000}`;
+interface RootRead {
+  at: number;
+  text: Promise<string | null>;
+  decoded?: Promise<RootManifest>;
+}
+let rootRead: RootRead | undefined;
+
+async function readRoot(e: { PUB?: R2Bucket; PUB_ORIGIN?: string }): Promise<{ text: string; size: number } | null> {
+  if (!e.PUB) {
+    const r = await devPubFetch(e, ROOT);
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error(`${ROOT}: HTTP ${r.status}`);
+    const text = await r.text();
+    return { text, size: text.length };
+  }
+  const cache = dataCenterCache();
+  if (cache) {
+    const hit = await cache.match(cacheKey(ROOT)).catch(() => undefined);
+    if (hit) {
+      edgeHit();
+      const text = await hit.text();
+      return { text, size: text.length };
+    }
+  }
+  const o = await e.PUB.get(`pub/${ROOT}`);
+  if (!o) return null;
+  const text = new TextDecoder().decode(await o.arrayBuffer());
+  if (cache) keep(cache.put(cacheKey(ROOT), new Response(text, { headers: { "cache-control": ROOT_KEEP } })).catch(() => {}));
+  return { text, size: text.length };
+}
+
+/** The current read of the root: this isolate's when under ROOT_MS old (asks meanwhile share it), else a new one. */
+function currentRoot(): RootRead {
+  const age = rootRead ? Date.now() - rootRead.at : -1;
+  // A clock that went back (a test's, or an isolate's after a correction) counts as stale.
+  if (rootRead && age >= 0 && age < ROOT_MS) {
+    keptHit();
+    return rootRead;
+  }
+  const e = workers.env as { PUB?: R2Bucket; PUB_ORIGIN?: string };
+  const read: RootRead = { at: Date.now(), text: timedRead(() => readRoot(e), ROOT).then((r) => r?.text ?? null) };
+  read.text.catch(() => {
+    if (rootRead === read) rootRead = undefined;
+  });
+  rootRead = read;
+  return read;
+}
+
+/** The root manifest, decoded once per read. NotPublished before the first publish. */
+export function rootManifest(): Promise<RootManifest> {
+  const read = currentRoot();
+  if (!read.decoded) {
+    read.decoded = read.text.then((t) => {
+      if (!t?.trim()) throw new NotPublished(ROOT);
+      return decodeRoot(JSON.parse(t));
+    });
+    read.decoded.catch(() => {
+      if (rootRead === read) rootRead = undefined;
+    });
+  }
+  return read.decoded;
+}
+
 export async function serverPubFetch(path: string): Promise<Response> {
   const e = workers.env as { PUB?: R2Bucket; PUB_ORIGIN?: string };
+  if (path === ROOT) {
+    const text = await currentRoot().text;
+    return text == null ? new Response(null, { status: 404 }) : new Response(text);
+  }
   if (e.PUB) {
     // Read whole, so the timing covers the transfer and not only the first byte. Callers read
     // every file whole anyway.
@@ -73,7 +155,7 @@ export async function serverPubFetch(path: string): Promise<Response> {
     return body ? new Response(body) : new Response(null, { status: 404 });
   }
   return timedRead(async () => {
-    const r = await fetch(`${e.PUB_ORIGIN || "http://localhost:5180"}/pub/${path}`);
+    const r = await devPubFetch(e, path);
     const b = await r.arrayBuffer();
     return Object.assign(new Response(b, r), { size: b.byteLength });
   }, path);
@@ -112,7 +194,7 @@ const asResponse = (d: Drawn) => new Response(d.body.slice(0), { status: d.statu
  * cached. `key` is the drawing's path and query; only a 200 is kept.
  */
 export async function edgeDrawing(key: string, make: () => Promise<Response>): Promise<Response> {
-  const cache = origin && typeof caches !== "undefined" ? (caches as unknown as { default?: Cache }).default : undefined;
+  const cache = dataCenterCache();
   const url = `${origin}/__draw-cache/${key}`;
   if (cache) {
     const hit = await cache.match(url).catch(() => undefined);
