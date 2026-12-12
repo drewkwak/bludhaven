@@ -142,5 +142,29 @@
     "measures": "Mar-Nov car class",
     "check": "round(100*car)==-7",
     "result": "pass"
+  },
+  {
+    "text": "Private cars came in less often at every hour of the weekday.",
+    "measures": "MTA CRZ entries, class 1 (cars, pickups, vans), average weekday by hour, Jan 5-Nov 28 2026 vs same dates 2025, all 12 crossings",
+    "check": "all(sum(D['ghour'][g]['2026'][h][0] for g in D['ghour']) < sum(D['ghour'][g]['2025'][h][0] for g in D['ghour']) for h in range(24))",
+    "result": "pass"
+  },
+  {
+    "text": "Citywide, private cars came in 7% less often; taxis and app cars 1% more.",
+    "measures": "MTA CRZ entries by class, Jan 5-Nov 28 2026 vs same dates 2025",
+    "check": "pct_(carallchg)=='7%' and pct_(tlcallchg)=='1%' and carallchg<0<tlcallchg",
+    "result": "pass"
+  },
+  {
+    "text": "A little, then not.",
+    "measures": "MTA bus speeds (r6db-kkzj), weekday 7am-7pm, routes tagged CBD, Mar-Nov: 2024 vs 2025 vs 2026",
+    "check": "BY['CBD2025']>BY['CBD2024'] and BY['CBD2026']<BY['CBD2025']",
+    "result": "pass"
+  },
+  {
+    "text": "Yes, and this year more of the growth was in the zone.",
+    "measures": "MTA subway hourly ridership by station, Jan-Nov, stations in Manhattan south of 60th St vs all others, growth 2025->2026",
+    "check": "gsub('in2026','in2025')>gsub('out2026','out2025')>0",
+    "result": "pass"
   }
 ]
