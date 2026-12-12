@@ -36,6 +36,7 @@ import { m as msg } from "../../paraglide/messages.js";
 import { andList, sameOwner } from "../owners/words";
 import { groupTitle, lowerFirst, measureLabel, presetTitle } from "./words";
 import { openPage } from "../../lib/instantLinks";
+import { clauseSep, fullStop } from "../../lib/andList";
 
 const LETTERS = ["A", "B", "C", "D"];
 const REGISTRY = "https://criminaljustice.ny.gov/sex-offender-registry-search";
@@ -285,7 +286,7 @@ function Dossier({ p, i, letters, lotMonths, remove, at }: { p: Pair; i: number;
   const x = p.es[i]!;
   const two = p.es.length === 2;
   const other = two ? p.es[1 - i] : undefined;
-  const facts = x.lot ? [x.lot.homes != null ? msg.side_cmp_homes({ n: x.lot.homes, count: count(x.lot.homes) }) : null, x.lot.year ? msg.side_cmp_built({ year: x.lot.year }) : null, x.lot.kind?.toLowerCase()].filter(Boolean).join(", ") : null;
+  const facts = x.lot ? [x.lot.homes != null ? msg.side_cmp_homes({ n: x.lot.homes, count: count(x.lot.homes) }) : null, x.lot.year ? msg.side_cmp_built({ year: x.lot.year }) : null, x.lot.kind?.toLowerCase()].filter(Boolean).join(clauseSep()) : null;
   const hs = two ? standsOut(p, i, letters) : [];
   const led = ledBy(p.groups, at);
   const lead = led?.lead;
@@ -307,7 +308,7 @@ function Dossier({ p, i, letters, lotMonths, remove, at }: { p: Pair; i: number;
       {lead ? <DosSection g={lead} i={i} two={two} lotMonths={lotMonths} /> : null}
       {facts || hs.length ? (
         <p {...stylex.props(s.lede)}>
-          {facts ? <>{facts.charAt(0).toUpperCase() + facts.slice(1)}. </> : null}
+          {facts ? <>{facts.charAt(0).toUpperCase() + facts.slice(1)}{fullStop()} </> : null}
           {hs.map((h) => <Sentence key={h.text} text={h.text} tone={h.tone} />)}
           {two && !hs.length ? msg.side_cmp_nothing_apart({ other: letters[1 - i]! }) : null}
         </p>

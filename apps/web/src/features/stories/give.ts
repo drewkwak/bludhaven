@@ -30,11 +30,23 @@ const CHECKOUT =
   `.catch(function(){location.href=a.href})})})()</script>`;
 
 /** The story page with its donation line filled in, or with the empty mark taken out when the site takes no gifts. */
-export function withGive(html: string, donate: Money["donate"]): string {
+/** The line in a translated story's language: its text, the two links' words, and the donate page's prefix. */
+type Words = { text: string; five: string; or: string; other: string; end: string; prefix: string };
+const EN: Words = { text: GIVE_TEXT, five: "Chip in $5", or: " or ", other: "another amount", end: ".", prefix: "" };
+const WORDS: Record<string, Words> = {
+  en: EN,
+  "zh-hans": { text: "Pier对每个纽约人都免费：没有付费墙，没有广告，全靠读者捐款维持。", five: "捐5美元", or: "或", other: "其他金额", end: "。", prefix: "/zh-hans" },
+  "zh-hant": { text: "Pier對每個紐約人都免費：沒有付費牆，沒有廣告，全靠讀者捐款維持。", five: "捐5美元", or: "或", other: "其他金額", end: "。", prefix: "/zh-hant" },
+};
+
+export function withGive(html: string, donate: Money["donate"], lang = "en"): string {
   if (!donate) return html.replace(GIVE_MARK, "");
   const checkout = donate === "checkout";
+  const w = WORDS[lang] ?? EN;
+  const to = `${w.prefix}/donate`;
+  const space = lang === "en" ? " " : "";
   const line =
-    `<p data-give>${GIVE_TEXT} <a href="/donate"${checkout ? ` data-cents="${GIVE_CENTS}"` : ""}>Chip in $5</a> ` +
-    `or <a href="/donate">another amount</a>.</p>${STYLE}${checkout ? CHECKOUT : ""}`;
+    `<p data-give>${w.text}${space}<a href="${to}"${checkout ? ` data-cents="${GIVE_CENTS}"` : ""}>${w.five}</a>` +
+    `${w.or}<a href="${to}">${w.other}</a>${w.end}</p>${STYLE}${checkout ? CHECKOUT.replace('lang:"en"', `lang:${JSON.stringify(lang)}`) : ""}`;
   return html.replace(GIVE_MARK, line);
 }

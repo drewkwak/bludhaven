@@ -2,9 +2,12 @@
 import type { FoodInspection } from "@bludhaven/schema/businesses";
 import { m } from "../../paraglide/messages.js";
 import { FLAG_CODES, REPEATS, tierOf } from "../../lib/foodRules";
-import { getLocale } from "../../lib/i18n";
+import { getLocale, type Locale } from "../../lib/i18n";
 
-/** DOHMH's inspection types, part by part, in Spanish; a type with a part not listed stays as published. */
+/**
+ * DOHMH's inspection types, part by part, in each language but English; a type with a part not listed
+ * stays as published.
+ */
 const INSPECTION_ES: Record<string, string> = {
   "cycle inspection": "inspección de ciclo",
   "initial inspection": "inspección inicial",
@@ -19,6 +22,42 @@ const INSPECTION_ES: Record<string, string> = {
   "trans fat": "grasas trans",
   "calorie posting": "calorías en el menú",
   "inter-agency task force": "operativo interagencial",
+};
+
+const INSPECTION_ZH: Record<string, string> = {
+  "cycle inspection": "周期检查",
+  "initial inspection": "初次检查",
+  "re-inspection": "复查",
+  "reopening inspection": "重新开业检查",
+  "compliance inspection": "合规检查",
+  "second compliance inspection": "第二次合规检查",
+  "pre-permit (operational)": "发证前检查（营业中）",
+  "pre-permit (non-operational)": "发证前检查（未营业）",
+  "administrative miscellaneous": "行政事务",
+  "smoke-free air act": "无烟空气法",
+  "trans fat": "反式脂肪",
+  "calorie posting": "卡路里标示",
+  "inter-agency task force": "跨部门联合检查",
+};
+const INSPECTION_ZH_HANT: Record<string, string> = {
+  "cycle inspection": "週期檢查",
+  "initial inspection": "初次檢查",
+  "re-inspection": "複查",
+  "reopening inspection": "重新開業檢查",
+  "compliance inspection": "合規檢查",
+  "second compliance inspection": "第二次合規檢查",
+  "pre-permit (operational)": "發證前檢查（營業中）",
+  "pre-permit (non-operational)": "發證前檢查（未營業）",
+  "administrative miscellaneous": "行政事務",
+  "smoke-free air act": "無煙空氣法",
+  "trans fat": "反式脂肪",
+  "calorie posting": "卡路里標示",
+  "inter-agency task force": "跨部門聯合檢查",
+};
+const INSPECTION: Partial<Record<Locale, { words: Record<string, string>; join: string }>> = {
+  es: { words: INSPECTION_ES, join: ", " },
+  "zh-hans": { words: INSPECTION_ZH, join: "，" },
+  "zh-hant": { words: INSPECTION_ZH_HANT, join: "，" },
 };
 
 /** DOHMH closed it: "Establishment Closed by DOHMH…" or "…re-closed…", not "re-opened". */
@@ -72,9 +111,9 @@ export function inspectionWords(type: string): string {
     .split(/\s*\/\s*/)
     .map((p) => p.trim())
     .filter(Boolean);
-  const es = getLocale() === "es";
-  if (es && parts.every((p) => INSPECTION_ES[p.toLowerCase()])) {
-    const w = parts.map((p) => INSPECTION_ES[p.toLowerCase()]!).join(", ");
+  const t = INSPECTION[getLocale()];
+  if (t && parts.every((p) => t.words[p.toLowerCase()])) {
+    const w = parts.map((p) => t.words[p.toLowerCase()]!).join(t.join);
     return w.charAt(0).toUpperCase() + w.slice(1);
   }
   const s = parts

@@ -32,6 +32,7 @@ import { localHref } from "../../lib/i18n";
 import { m as msg } from "../../paraglide/messages.js";
 import { Rich } from "../../lib/rich";
 import type { ReactNode } from "react";
+import { clauseSep } from "../../lib/andList";
 
 const NONE = "\u0000";
 const OF = { tract: msg.pl_ev_of_tract, nta: msg.pl_cat_word_nta, zip: msg.pl_cat_word_zip } as const;
@@ -297,7 +298,7 @@ function Grades({ dataset, id, level, year }: { dataset: string; id: string; lev
       <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.title)}>{msg.pl_ev_grades()}</span><span>{st.year}</span></h3>
       <p {...stylex.props(s.gradeLede)}>
         {total === 0 ? msg.pl_ev_no_grades({ year: String(st.year) })
-          : thin ? msg.pl_ev_thin({ list: st.rows.filter((r) => r.here).map((r) => `${count(r.here)} ${r.label}`).join(", "), year: String(st.year) })
+          : thin ? msg.pl_ev_thin({ list: st.rows.filter((r) => r.here).map((r) => `${count(r.here)} ${r.label}`).join(clauseSep()), year: String(st.year) })
           : cityA != null
             ? <Rich parts={(msg.pl_ev_share_a_city).parts({ share: `${Math.round(shareA ?? 0)}%`, n: count(total), city: `${Math.round(cityA)}%` })} tags={BOLD} />
             : <Rich parts={(msg.pl_ev_share_a).parts({ share: `${Math.round(shareA ?? 0)}%`, n: count(total) })} tags={BOLD} />}

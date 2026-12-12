@@ -55,6 +55,7 @@ import { useEscape } from "../shell/useEscape";
 import { intlLocale, localHref } from "../../lib/i18n";
 import { Rich } from "../../lib/rich";
 import { m as msg } from "../../paraglide/messages.js";
+import { listSep } from "../../lib/andList";
 
 /** The map calls this module needs (features/viewer/Stage passes its RentMap). */
 export interface CurbMap {
@@ -433,7 +434,7 @@ function until(w: AspWindow, now: NyTime): string {
     const hol = ASP_HOLIDAYS[d];
     if (hol) skipped.push(msg.side_park_skipped({ holiday: holidayName(hol[0]), day: dayWord(d, now.day) }));
   }
-  return skipped.length ? msg.side_park_thats_in_skip({ left, holidays: skipped.join(", ") }) : msg.side_park_thats_in({ left });
+  return skipped.length ? msg.side_park_thats_in_skip({ left, holidays: skipped.join(listSep()) }) : msg.side_park_thats_in({ left });
 }
 
 /** The reminder links back to this map view, which shows the same curb. */

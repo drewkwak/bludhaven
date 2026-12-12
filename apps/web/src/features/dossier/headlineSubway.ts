@@ -196,6 +196,10 @@ export function subwayCandidates(bbl: string, f: SubwayFacts): Headline[] {
   return out;
 }
 
-/** "3rd" in English; "3.ª" in Spanish, where it says la línea. */
-const ordinal = (n: number) =>
-  getLocale() === "es" ? `${n}.ª` : `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
+/** "3rd" in English; "3.ª" in Spanish, where it says la línea; the number alone in Chinese ("第3"). */
+const ordinal = (n: number) => {
+  const l = getLocale();
+  if (l === "es") return `${n}.ª`;
+  if (l !== "en") return String(n);
+  return `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
+};

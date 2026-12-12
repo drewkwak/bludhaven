@@ -8,6 +8,7 @@ import { pubJson } from "../../lib/pub";
 import { getLocale } from "../../lib/i18n";
 import {
   cityCount,
+  cuisineName,
   cuisineOf,
   MIN_RESTAURANTS,
   placeCounts,
@@ -84,11 +85,10 @@ export function CuisineRank({
 type Words = { a: string; b: string; units: string };
 
 function wordsOf(x: CuisineAsk): Words {
-  const es = getLocale() === "es";
+  const l = getLocale();
   const label = (k: string | undefined) => {
     const c = cuisineOf(k);
-    if (!c) return "";
-    return es ? c.es : c.en;
+    return c ? cuisineName(c, l) : "";
   };
   const units = { zip: msg.cu_units_zip, nta: msg.cu_units_nta, borough: msg.cu_units_borough }[x.grain]();
   return { a: label(x.a), b: label(x.b), units };

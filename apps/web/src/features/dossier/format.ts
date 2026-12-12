@@ -3,6 +3,7 @@ import { monthOf } from "@bludhaven/schema/building";
 import { usd } from "@bludhaven/schema/format";
 import { article } from "../../lib/article";
 import { getLocale, intlLocale, type Locale } from "../../lib/i18n";
+import { m } from "../../paraglide/messages.js";
 
 const CLASS: Record<Locale, Record<string, string>> = {
   en: {
@@ -19,8 +20,22 @@ const CLASS: Record<Locale, Record<string, string>> = {
     P: "lugar de reunión pública", Q: "parque o área recreativa", R: "condominio", S: "edificio de viviendas con locales comerciales",
     T: "instalación de transporte", U: "instalación de servicios públicos", V: "lote vacío", W: "escuela o edificio educativo", Y: "edificio del gobierno", Z: "edificio",
   },
+  "zh-hans": {
+    A: "独户住宅", B: "双户住宅", C: "无电梯公寓楼", D: "有电梯公寓楼",
+    E: "仓库", F: "工厂", G: "车库或加油站", H: "酒店", I: "医疗大楼", J: "剧院",
+    K: "商店大楼", L: "阁楼式大楼", M: "宗教建筑", N: "收容机构或护理院", O: "办公大楼",
+    P: "公共集会场所", Q: "公园或户外休闲场所", R: "共管公寓", S: "住宅商铺混合大楼",
+    T: "交通设施", U: "公用设施", V: "空地", W: "学校或教育大楼", Y: "政府大楼", Z: "大楼",
+  },
+  "zh-hant": {
+    A: "獨戶住宅", B: "雙戶住宅", C: "無電梯公寓樓", D: "有電梯公寓樓",
+    E: "倉庫", F: "工廠", G: "車庫或加油站", H: "酒店", I: "醫療大樓", J: "劇院",
+    K: "商店大樓", L: "閣樓式大樓", M: "宗教建築", N: "收容機構或護理院", O: "辦公大樓",
+    P: "公共集會場所", Q: "公園或戶外休閒場所", R: "共管公寓", S: "住宅商鋪混合大樓",
+    T: "交通設施", U: "公用設施", V: "空地", W: "學校或教育大樓", Y: "政府大樓", Z: "大樓",
+  },
 };
-const COOP: Record<Locale, string> = { en: "co-op apartment building", es: "edificio de apartamentos en cooperativa" };
+const COOP: Record<Locale, string> = { en: "co-op apartment building", es: "edificio de apartamentos en cooperativa", "zh-hans": "合作公寓楼", "zh-hant": "合作公寓樓" };
 /** A co-op's building classes: residents own shares in the building (Fordham Hill, 2 Fifth Ave). */
 export const coopClass = (c: string | null | undefined) => /^(C6|C8|D0|D4)$/i.test(c ?? "");
 /** "C1" -> "walk-up apartment building", "D4" -> "co-op apartment building", in the page's language. */
@@ -28,11 +43,15 @@ export const buildingClass = (c: string | null | undefined) =>
   coopClass(c) ? COOP[getLocale()] : c ? CLASS[getLocale()][c[0]!.toUpperCase()] ?? null : null;
 
 /** The word for a building of no known class, the fallback for buildingClass. */
-export const buildingWord = () => (getLocale() === "es" ? "edificio" : "building");
+const BUILDING: Record<Locale, string> = { en: "building", es: "edificio", "zh-hans": "大楼", "zh-hant": "大樓" };
+export const buildingWord = () => BUILDING[getLocale()];
 
-/** The indefinite article a kind of building takes: "an" office building, "una" casa. */
-export const kindArticle = (kind: string) =>
-  getLocale() === "es" ? (/^(casa|fábrica|escuela|instalación)(\s|$)/.test(kind) ? "una" : "un") : article(kind);
+/** The indefinite article a kind of building takes: "an" office building, "una" casa; none in Chinese. */
+export const kindArticle = (kind: string) => {
+  const l = getLocale();
+  if (l === "es") return /^(casa|fábrica|escuela|instalación)(\s|$)/.test(kind) ? "una" : "un";
+  return l === "en" ? article(kind) : "";
+};
 
 const LAND_USE: Record<Locale, Record<string, string>> = {
   en: {
@@ -44,6 +63,16 @@ const LAND_USE: Record<Locale, Record<string, string>> = {
     "1": "Una y dos familias", "2": "Multifamiliar sin ascensor", "3": "Multifamiliar con ascensor", "4": "Mixto residencial y comercial",
     "5": "Comercial y oficinas", "6": "Industrial y manufactura", "7": "Transporte y servicios públicos", "8": "Instalaciones públicas e instituciones",
     "9": "Espacios abiertos y recreación", "10": "Estacionamiento", "11": "Terreno vacío",
+  },
+  "zh-hans": {
+    "1": "一至两户住宅", "2": "无电梯多户住宅", "3": "有电梯多户住宅", "4": "住宅商业混合",
+    "5": "商业和办公", "6": "工业和制造业", "7": "交通和公用设施", "8": "公共设施和机构",
+    "9": "开放空间和户外休闲", "10": "停车场", "11": "空地",
+  },
+  "zh-hant": {
+    "1": "一至兩戶住宅", "2": "無電梯多戶住宅", "3": "有電梯多戶住宅", "4": "住宅商業混合",
+    "5": "商業和辦公", "6": "工業和製造業", "7": "交通和公用設施", "8": "公共設施和機構",
+    "9": "開放空間和戶外休閒", "10": "停車場", "11": "空地",
   },
 };
 /** PLUTO's land use code in words. */
@@ -127,6 +156,8 @@ export function niceStep(x: number) {
 const SIDE: Record<Locale, Record<string, string>> = {
   en: {},
   es: { north: "norte", "north-east": "noreste", east: "este", "south-east": "sureste", south: "sur", "south-west": "suroeste", west: "oeste", "north-west": "noroeste" },
+  "zh-hans": { north: "北", "north-east": "东北", east: "东", "south-east": "东南", south: "南", "south-west": "西南", west: "西", "north-west": "西北" },
+  "zh-hant": { north: "北", "north-east": "東北", east: "東", "south-east": "東南", south: "南", "south-west": "西南", west: "西", "north-west": "西北" },
 };
 /** A compass side in the page's language: "north" in English, "norte" in Spanish. */
 export const sideWord = (side: string) => SIDE[getLocale()][side] ?? side;
@@ -134,12 +165,30 @@ export const sideWord = (side: string) => SIDE[getLocale()][side] ?? side;
 const GROUP: Record<Locale, Record<string, string>> = {
   en: {},
   es: { "Housing code": "Código de vivienda", Pests: "Plagas", Buildings: "Edificios", Ownership: "Propiedad", Street: "Calle", Other: "Otros" },
+  "zh-hans": { "Housing code": "住房法规", Pests: "虫害", Buildings: "大楼", Ownership: "产权", Street: "街道", Other: "其他" },
+  "zh-hant": { "Housing code": "住房法規", Pests: "蟲害", Buildings: "大樓", Ownership: "產權", Street: "街道", Other: "其他" },
 };
 /** A record type's group, as the strip heads it, in the page's language. */
 export const laneGroup = (g: string) => GROUP[getLocale()][g] ?? g;
 
-/** $4.11B, $3.85M, $610k, $9,500. */
+/** Chinese counts money by 万 (ten thousand) and 亿 (a hundred million), in each script's letters. */
+const WAN: Partial<Record<Locale, [string, string]>> = { "zh-hans": ["万", "亿"], "zh-hant": ["萬", "億"] };
+/** Ten-thousands or hundred-millions for a Chinese page (v at least 10,000), else null. */
+function wanAmount(v: number): string | null {
+  const wan = WAN[getLocale()];
+  if (!wan || v < 1e4) return null;
+  const [n, u] = v >= 1e8 ? [v / 1e8, wan[1]] : [v / 1e4, wan[0]];
+  return `${n >= 100 ? Math.round(n) : n.toFixed(n >= 10 ? 1 : 2).replace(/\.?0+$/, "")}${u}`;
+}
+/** Chinese money words for amounts written in words ("$4.11 billion"), else null. */
+export const usdWanWords = (v: number) => {
+  const wan = wanAmount(v);
+  return wan === null ? null : m.bld_usd_wan({ n: wan });
+};
+/** $4.11B, $3.85M, $610k, $9,500; in Chinese $41.1亿, $385万, $61万, as Chinese papers write money. */
 export function usdShort(v: number) {
+  const wan = wanAmount(v);
+  if (wan !== null) return `$${wan}`;
   if (v >= 1e9) return `$${(v / 1e9).toFixed(2).replace(/\.?0+$/, "")}B`;
   // $999,999 is "$1M", not "$1000k" (spot-check, Nov 30).
   if (v >= 1e6 || Math.round(v / 1e3) >= 1000) return `$${(v / 1e6).toFixed(v >= 1e7 ? 1 : 2).replace(/\.?0+$/, "")}M`;

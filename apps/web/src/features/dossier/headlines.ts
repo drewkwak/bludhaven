@@ -24,9 +24,10 @@ import { pickHeadlines, sunHeadline } from "./headlineSun";
 import { subwayCandidates } from "./headlineSubway";
 import type { SubwayFacts } from "../../lib/subway";
 import { betterNearby, type Better, type BetterVs, type NearbyRow } from "./betterNearby";
-import { coopClass, monthLong, prettyAddress, sideWord } from "./format";
+import { coopClass, monthLong, prettyAddress, sideWord, usdWanWords } from "./format";
 import { partialSale } from "./card";
 import type { LotDeeds } from "./life";
+import { clauseSep } from "../../lib/andList";
 export { pickHeadlines, sunHeadline };
 
 // Kept here rather than imported from compare/flood and lib/heatSeason, so the building page's first
@@ -116,6 +117,50 @@ const USE: Record<Locale, Record<string, string>> = {
     Z: "un lote de uso especial",
     "": "algo que no es un edificio de apartamentos",
   },
+  "zh-hans": {
+    E: "仓库",
+    F: "工厂",
+    G: "车库",
+    H: "酒店",
+    I: "医院或医疗大楼",
+    J: "剧院",
+    K: "商店大楼",
+    L: "阁楼式大楼",
+    M: "宗教建筑",
+    N: "机构用房",
+    O: "办公大楼",
+    P: "集会或文化场所",
+    Q: "公园或运动场所",
+    T: "交通用地",
+    U: "公用设施用地",
+    V: "空地",
+    W: "学校或大专院校",
+    Y: "政府大楼",
+    Z: "特殊用途地块",
+    "": "非公寓楼",
+  },
+  "zh-hant": {
+    E: "倉庫",
+    F: "工廠",
+    G: "車庫",
+    H: "酒店",
+    I: "醫院或醫療大樓",
+    J: "劇院",
+    K: "商店大樓",
+    L: "閣樓式大樓",
+    M: "宗教建築",
+    N: "機構用房",
+    O: "辦公大樓",
+    P: "集會或文化場所",
+    Q: "公園或運動場所",
+    T: "交通用地",
+    U: "公用設施用地",
+    V: "空地",
+    W: "學校或大專院校",
+    Y: "政府大樓",
+    Z: "特殊用途地塊",
+    "": "非公寓樓",
+  },
 };
 export function housingKind(lot: Pick<Lot, "o" | "c" | "u">): HousingKind {
   if (/HOUSING AUTHORITY|^NYCHA\b/i.test(lot.o ?? "")) return "public";
@@ -148,11 +193,12 @@ const WHOLE_SALE_YEARS = 10;
 const NEW_OWNER_YEARS = 3;
 /** "$870 million", "$4.1 million", "$650,000". */
 const usdWords = (v: number) =>
-  v >= 1e9
+  usdWanWords(v) ??
+  (v >= 1e9
     ? m.bld_hl_usd_billion({ n: num(+(v / 1e9).toFixed(2)) })
     : v >= 1e6
       ? m.bld_hl_usd_million({ n: num(+(v / 1e6).toFixed(v >= 1e8 ? 0 : 1)) })
-      : `$${count(Math.round(v))}`;
+      : `$${count(Math.round(v))}`);
 /** A decimal as the page's language writes it. */
 const num = (v: number) => (getLocale() === "en" ? String(v) : v.toLocaleString(intlLocale()));
 
@@ -336,7 +382,7 @@ const HAZARD_DENSE = 2;
 const HAZARD_SMALL = 50;
 /** "Art Deco, built 1930–1931." (English keeps its lowercase "built" when there is no style.) */
 function styleBuilt(style: string | null | undefined, built: string | null | undefined) {
-  const s = `${[style, built ? m.bld_hl_lm_built({ years: built.replace(/\s*-\s*/, "–") }) : null].filter(Boolean).join(", ")}.`;
+  const s = `${[style, built ? m.bld_hl_lm_built({ years: built.replace(/\s*-\s*/, "–") }) : null].filter(Boolean).join(clauseSep())}.`;
   return getLocale() === "en" ? s : upperFirst(s);
 }
 /** A city program still running: no discharge date and no closed wording. */

@@ -4,6 +4,8 @@
 // source line, and menus still match it when typed.
 
 import { TITLES_ES } from "./names.es";
+import { TITLES_ZH_HANS } from "./names.zh-hans";
+import { TITLES_ZH_HANT } from "./names.zh-hant";
 import { language } from "./language";
 
 /** id -> title, sentence case, for the datasets people reach most and those whose names say least. */
@@ -140,7 +142,7 @@ export function friendlyName(raw: string): string {
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : raw;
 }
 
-const IN: Record<string, Record<string, string>> = { es: TITLES_ES };
+const IN: Record<string, Record<string, string>> = { es: TITLES_ES, "zh-hans": TITLES_ZH_HANS, "zh-hant": TITLES_ZH_HANT };
 
 /** A dataset's human title in a language (the page's by default): listed, else its catalog name
  * tidied. Datasets with no title in that language keep their publisher's English name. */

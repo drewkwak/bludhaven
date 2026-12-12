@@ -10,11 +10,11 @@ export { getLocale, locales, type Locale };
  * The tag Intl formatters get. New York conventions for every language: es-US writes 1,234.5 and
  * $1,234 the way New Yorkers read them, where es-ES would write 1.234,5 €.
  */
-const INTL: Record<Locale, string> = { en: "en-US", es: "es-US" };
+const INTL: Record<Locale, string> = { en: "en-US", es: "es-US", "zh-hans": "zh-Hans-US", "zh-hant": "zh-Hant-US" };
 /** Open Graph's locale format. */
-const OG: Record<Locale, string> = { en: "en_US", es: "es_US" };
+const OG: Record<Locale, string> = { en: "en_US", es: "es_US", "zh-hans": "zh_CN", "zh-hant": "zh_TW" };
 /** Each language's name in itself, for a language picker. */
-export const NATIVE_NAME: Record<Locale, string> = { en: "English", es: "Español" };
+export const NATIVE_NAME: Record<Locale, string> = { en: "English", es: "Español", "zh-hans": "简体中文", "zh-hant": "繁體中文" }; // zh-hant: as written
 
 /**
  * Languages search engines may index. A language joins once its pages are translated end to end;

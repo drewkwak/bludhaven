@@ -55,4 +55,7 @@ test("free help and inspection types read in Spanish", async () => {
   expect(helpNote("Pets welcome. Something the city wrote")).toBe("Se admiten mascotas. Something the city wrote");
   expect(inspectionWords("Cycle Inspection / Re-inspection")).toBe("Inspección de ciclo, reinspección");
   expect(inspectionWords("Something New / Re-inspection")).toBe("Something new, re-inspection");
+  as("zh-hans");
+  expect(inspectionWords("Cycle Inspection / Re-inspection")).toBe("周期检查，复查");
+  expect(inspectionWords("Something New / Re-inspection")).toBe("Something new, re-inspection");
 });

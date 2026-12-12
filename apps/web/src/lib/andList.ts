@@ -8,3 +8,13 @@ export function andList(xs: readonly string[]): string {
     return xs.length < 3 ? xs.join(" and ") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
   return new Intl.ListFormat(intlLocale(), { type: "conjunction" }).format(xs);
 }
+
+const chinese = () => getLocale().startsWith("zh");
+/** The separator between list items: "、" in Chinese, ", " otherwise. */
+export const listSep = () => (chinese() ? "、" : ", ");
+/** The separator between facts or clauses: "，" in Chinese, ", " otherwise. */
+export const clauseSep = () => (chinese() ? "，" : ", ");
+/** A sentence's closing stop: "。" in Chinese, "." otherwise. */
+export const fullStop = () => (chinese() ? "。" : ".");
+/** The space between sentences: none after Chinese "。", one otherwise. */
+export const sentenceGap = () => (chinese() ? "" : " ");
