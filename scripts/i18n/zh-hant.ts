@@ -11,7 +11,6 @@
 // have its Traditional form in the same file, so a zh-hans edit without its zh-hant twin fails.
 import * as OpenCC from "opencc-js";
 import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { dirname, extname, join, relative } from "node:path";
 
 const ROOT = join(import.meta.dir, "../..");
@@ -148,7 +147,10 @@ function* sources(dir: string): Generator<string> {
 
 /** Text as Bun's formatter (gate G1) writes it, so the files it makes pass the format check. */
 function formatted(text: string, ext: string): string {
-  const tmp = join(tmpdir(), `zh-hant-${process.pid}${ext}`);
+  // Inside the repository, so the formatter reads the repository's own settings (bunfig.toml).
+  const dir = join(ROOT, "node_modules/.cache/zh-hant");
+  mkdirSync(dir, { recursive: true });
+  const tmp = join(dir, `${process.pid}${ext}`);
   writeFileSync(tmp, text);
   Bun.spawnSync(["bun", "fmt", "--no-script", "--write", tmp], { cwd: ROOT, stdout: "ignore", stderr: "ignore" });
   return readFileSync(tmp, "utf8");
@@ -163,7 +165,8 @@ export function sync(check: boolean): string[] {
     try {
       have = readFileSync(file, "utf8");
     } catch {}
-    if (have === want) continue;
+    // Layout is G1's to judge; a formatter that lays the file out differently is not a stale file.
+    if (have === want || (check && have.replace(/\s+/g, "") === want.replace(/\s+/g, ""))) continue;
     stale.push(relative(ROOT, file));
     if (check) continue;
     mkdirSync(dirname(file), { recursive: true });
