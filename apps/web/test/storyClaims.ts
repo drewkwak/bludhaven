@@ -49,6 +49,9 @@ export interface Claim {
   result: "pass" | "fail";
 }
 
+export const isClaim = (v: unknown): v is Claim =>
+  typeof v === "object" && v !== null && "text" in v && typeof v.text === "string" && "result" in v && "measures" in v;
+
 /** The claim sentences that no claim in the file covers. */
 export const uncovered = (html: string, claims: Claim[]) =>
   claimSentences(html).filter((s) => !claims.some((c) => s.includes(c.text)));
@@ -58,6 +61,7 @@ if (import.meta.main) {
   const dir = new URL("../src/features/stories/", import.meta.url);
   const html = await Bun.file(new URL(`${slug}.html`, dir)).text();
   const file = Bun.file(new URL(`${slug}.claims.json`, dir));
-  const claims: Claim[] = (await file.exists()) ? ((await file.json()) as Claim[]) : [];
+  const raw: unknown = (await file.exists()) ? await file.json() : [];
+  const claims = Array.isArray(raw) ? raw.filter(isClaim) : [];
   for (const s of uncovered(html, claims)) console.log(s);
 }

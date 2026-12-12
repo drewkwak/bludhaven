@@ -4,7 +4,7 @@ import { describe, expect, test } from "bun:test";
 import { readdirSync } from "node:fs";
 import { isStory, isStorySpanish, storyAt, storySpanish } from "../src/features/stories/paths";
 import { withLd } from "../src/features/stories/ld";
-import { type Claim, uncovered } from "./storyClaims";
+import { isClaim, uncovered } from "./storyClaims";
 import type { StoryCard } from "../src/features/stories/list";
 import stories from "../src/features/stories/stories.json";
 
@@ -111,9 +111,6 @@ for (const { slug, file, min, story } of STORIES) {
     });
   });
 }
-
-const isClaim = (v: unknown): v is Claim =>
-  typeof v === "object" && v !== null && "text" in v && typeof v.text === "string" && "result" in v && "measures" in v;
 
 describe("story claims", () => {
   // Every first/only/record/trend/cause sentence must be checked against the data by the story's build,
