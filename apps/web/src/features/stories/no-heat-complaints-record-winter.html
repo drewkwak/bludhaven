@@ -146,20 +146,23 @@ figure.c{max-width:calc(var(--col) + 120px)}
 .mo h4{margin:0 0 6px;font:600 14px var(--dial);color:var(--ink2);letter-spacing:.03em}
 .mo .g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
 .mo .g i{aspect-ratio:1;background:var(--off)}
-.mo .g i.on{background:var(--red)}
+.mo .g i.on{background:#ec9a85}
+.mo .g i.v{background:#8e1f0b}
 .mo .g i.x{background:none}
 .cal.ex .mo .g i.on{background:#e3a08f}
-.key{display:flex;gap:18px;margin:14px 0 0;font:500 14px var(--dial);color:var(--ink3);letter-spacing:.02em}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;margin:14px 0 0;font:500 14px var(--dial);color:var(--ink3);letter-spacing:.02em}.key span{white-space:nowrap}
+@media (max-width:520px){.key{flex-direction:column}}
 .key span::before{content:"";display:inline-block;width:11px;height:11px;margin:0 6px -1px 0;background:var(--off)}
-.key .k1::before{background:var(--red)}
+.key .k1::before{background:#ec9a85}
+.key .k2::before{background:#8e1f0b}
 .cal.ex .key .k1::before{background:#e3a08f}
-.facts{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:4px 40px;margin:24px 0 0}
+.facts{display:grid;grid-template-columns:repeat(4,auto);justify-content:start;gap:4px 40px;margin:24px 0 0}
 .facts div{font:600 26px/1.1 var(--dial);font-variant-numeric:tabular-nums}
 .facts div small{display:block;font:500 14px var(--dial);color:var(--ink3);letter-spacing:.02em;margin-top:4px}
 .res p{max-width:var(--col);margin:18px 0 0}
 .res p.go{font:600 18px var(--dial);letter-spacing:.01em}
 @media (max-width:760px){.mos{grid-template-columns:repeat(4,1fr);gap:16px 10px}}
-@media (max-width:520px){.look input{font-size:18px;padding:13px 10px}.look .mag{margin-left:12px}.look button[type=submit]{padding:0 16px;min-height:52px}.cal .big{font-size:38px}.facts{gap:4px 24px}.facts div{font-size:22px}.mo .g{gap:1.5px}}
+@media (max-width:520px){.look input{font-size:18px;padding:13px 10px}.look .mag{margin-left:12px}.look button[type=submit]{padding:0 16px;min-height:52px}.cal .big{font-size:38px}.facts{gap:14px 24px;grid-template-columns:repeat(2,auto)}.facts div{font-size:22px}.mo .g{gap:1.5px}}
 @media (prefers-reduced-motion:no-preference){.mo .g i.on{animation:pop .35s both}}
 @keyframes pop{from{opacity:0}to{opacity:1}}
 
@@ -222,7 +225,7 @@ footer a{text-decoration:none}
 <main>
 <div class="t">
 <p style="margin-top:2em">New Yorkers called the city about heat or hot water <b>342,547 times</b> last winter, from Oct. 1, 2025, to May 31, 2026. That's the most of any winter in Pier's copy of the city's housing complaints, which starts in 2023. It's 22% more than the winter before and 46% more than the one before that.</p>
-<p>Most of those calls came from buildings that went cold for a few days. A small group of buildings stayed cold for most of the season, and their tenants kept calling.</p>
+<p>Most buildings that called did so on a few days. A small group called for most of the season. A complaint isn't proof the heat was out, though: inspectors confirmed a heat violation at 2,453 buildings last winter, out of 38,293 that called.</p>
 </div>
 
 <h2>The calls come with the cold</h2>
@@ -238,18 +241,19 @@ footer a{text-decoration:none}
 </div>
 <figure class="c split" id="split"><figcaption class="tx">3% of the buildings that called made 39% of the complaints: 1,247 of the 38,293 buildings with a heat complaint called on 30 or more days.</figcaption></figure>
 
-<h2>The buildings that never warmed up</h2>
+<h2>The buildings that called all winter</h2>
 <div class="t">
 <p>Here are the 12 buildings with the most days of complaints, each drawn the same way as the strip at the top. Nine of them were built before 1941. Most are in the Bronx and northern Manhattan.</p>
+<p>None of the 12 got a heat violation last winter. A violation needs an inspector to find an apartment below the legal temperature during a visit. Of the 1,247 buildings that called on 30 days or more, 235 got one.</p>
 </div>
 <figure class="w"><div class="many" id="many"></div><p class="src">Days with at least one heat or hot water complaint, Oct. 1, 2025, to May 31, 2026. Neighborhoods are the city's 2020 neighborhood tabulation areas.</p></figure>
 
-<h2>The Bronx is the cold borough</h2>
+<h2>The Bronx calls the most</h2>
 <div class="t">
 <p>Across the city there were 111 heat complaints for every 1,000 apartments last winter. In Wakefield-Woodlawn, Pelham Parkway, Highbridge and Bedford Park, all in the Bronx, there were more than 340, three times the city rate.</p>
 <p>The low end is telling too. In Co-op City, whose 35 towers get their heat from the development's own power plant, there were fewer than 7 complaints per 1,000 apartments.</p>
 </div>
-<figure class="w map" id="map"><figcaption class="tx">Heat complaints per 1,000 apartments by neighborhood. The coldest neighborhoods were in the Bronx, at three times the city's rate of 111. Wakefield-Woodlawn had the highest rate, 370.</figcaption></figure>
+<figure class="w map" id="map"><figcaption class="tx">Heat complaints per 1,000 apartments by neighborhood. Bronx neighborhoods made the most heat complaints per apartment, up to three times the city's rate of 111. Wakefield-Woodlawn had the highest rate, 370.</figcaption></figure>
 
 <h2>Heat is the night complaint</h2>
 <div class="t">
@@ -259,7 +263,7 @@ footer a{text-decoration:none}
 <figure class="c chart" id="hours"><figcaption class="tx">Heat's share of all housing complaints by hour. Overnight, two of every three housing complaints are about heat: 71% from 5 to 6 a.m. At noon it's 34%.</figcaption></figure>
 
 <h2>How many days did your building complain about heat?</h2>
-<div class="t"><p>Type your address to see your building's last winter, one square per day. Red marks a day when someone filed a heat or hot water complaint about the building through 311. These are complaints, not confirmed outages: a cold day nobody reported stays gray.</p></div>
+<div class="t"><p>Type your address to see your building's last winter, one square per day. Light red marks a day someone filed a heat or hot water complaint about the building through 311. A complaint isn't proof of a cold apartment. Dark red marks a day an inspector found one and wrote a heat violation.</p></div>
 <section class="look" id="lookup">
   <form autocomplete="off" role="search"><svg class="mag" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><label for="addr" style="position:absolute;left:-9999px">Your building's address</label><input id="addr" name="q" placeholder="Your building's address" enterkeyhint="search"><button type="submit">Look up</button></form>
   <ul class="hits" id="hits"></ul>
@@ -415,7 +419,7 @@ async function map() {
   const breaks = [50, 100, 175, 250], cols = ["#f3ddd3", "#eab4a0", "#dd7f63", "#cf3a1d", "#8f2511"];
   const col = (v) => cols[breaks.filter((b) => v >= b).length];
   const rated = M.n.filter((r) => r.length > 3).sort((a, b) => b[3] - a[3]);
-  host.innerHTML = `<p class="ft">The coldest neighborhoods were in the Bronx, at three times the city's rate</p><div class="mapgrid"><div class="mp"></div><div><h3 class="rh">Complaints per 1,000 apartments</h3><ol class="rank">${rated.slice(0, 8).map((r) => `<li><span>${r[4]}</span><b>${Math.round(r[3])}</b></li>`).join("")}<li class="city"><span>Whole city</span><b>111</b></li></ol>
+  host.innerHTML = `<p class="ft">Bronx neighborhoods made the most heat complaints, up to three times the city's rate</p><div class="mapgrid"><div class="mp"></div><div><h3 class="rh">Complaints per 1,000 apartments</h3><ol class="rank">${rated.slice(0, 8).map((r) => `<li><span>${r[4]}</span><b>${Math.round(r[3])}</b></li>`).join("")}<li class="city"><span>Whole city</span><b>111</b></li></ol>
   <div class="legend">${cols.map((c, i) => `<span class="lg"><i style="background:${c}"></i>${["Under 50", "50-99", "100-174", "175-249", "250+"][i]}</span>`).join("")}</div></div></div><p class="src">Tap a neighborhood. Gray: parks, airports and areas with under 2,000 apartments.</p><p class="src" id="mapsel"></p>`;
   const svg = el("svg", { viewBox: `0 0 ${M.w} ${M.h}`, role: "img", "aria-label": "Map of heat complaints per 1,000 apartments by neighborhood. The highest rates, over 300, are across the central and northern Bronx and in upper Manhattan." }, host.querySelector(".mp"));
   const byName = {}, byCode = {};
@@ -464,7 +468,7 @@ function hours() {
 let LOOK = {};
 const B32 = "0123456789abcdefghijklmnopqrstuv";
 const unpack = (str) => { const bits = []; for (const ch of str) { const v = B32.indexOf(ch); for (let k = 0; k < 5; k++) bits.push((v >> k) & 1 ? "1" : "0"); } return bits.slice(0, D.n).join(""); };
-function calendar(host, bits, head, ex) {
+function calendar(host, bits, head, ex, vbits = "") {
   host.classList.toggle("ex", !!ex);
   const mos = document.createElement("div"); mos.className = "mos";
   let g, k = 0;
@@ -477,12 +481,12 @@ function calendar(host, bits, head, ex) {
       for (let j = 0; j < d.getUTCDay(); j++) g.appendChild(Object.assign(document.createElement("i"), { className: "x" }));
     }
     const c = document.createElement("i");
-    if (bits[i] === "1") { c.className = "on"; c.style.animationDelay = `${(k++ * 6) | 0}ms`; }
+    if (bits[i] === "1" || vbits[i] === "1") { c.className = vbits[i] === "1" ? "on v" : "on"; c.style.animationDelay = `${(k++ * 6) | 0}ms`; }
     c.title = dateLabel(i); g.appendChild(c);
   }
   host.innerHTML = head;
   host.appendChild(mos);
-  host.insertAdjacentHTML("beforeend", `<div class="key"><span class="k1">A heat or hot water complaint</span><span>No complaint</span></div>`);
+  host.insertAdjacentHTML("beforeend", `<div class="key"><span class="k1">Heat or hot water complaint</span><span class="k2">Inspector confirmed a heat violation</span><span>Neither</span></div>`);
 }
 function lookup() {
   const cal = $("#cal"), form = $("#lookup form"), input = $("#addr"), hits = $("#hits"), msg = $("#msg");
@@ -498,15 +502,16 @@ function lookup() {
     try { L = LOOK[shard] || (LOOK[shard] = await fetch(`${SLUG}look-${shard}.json`).then((r) => r.json())); } catch { msg.textContent = "That didn't load. Try again in a moment."; return; }
     msg.textContent = "";
     const bbl = L?.bins?.[hit.bin], rec = bbl && L.b[bbl];
-    const [days = 0, n = 0, prev = 0, units = 0, bm = ""] = rec || [];
+    const [days = 0, n = 0, prev = 0, units = 0, bm = "", vm = ""] = rec || [];
+    const vbits = vm ? unpack(vm) : "", vdays = [...vbits].filter((b) => b === "1").length;
     const bits = bm ? unpack(bm) : "0".repeat(D.n);
     const pct = days ? D.pctl.filter((p) => days > p).length : 0;
     const say = !days ? (prev ? "No one in the building called about heat last winter." : "No heat or hot water complaints last winter or the winter before.")
       : days >= 30 ? "That puts it among the 1,247 buildings that called on 30 or more days, the 3% that made 39% of the city's heat complaints."
       : days === 1 ? "Like 15,199 other buildings, it called on just one day."
       : `Of the 38,293 buildings that called at least once, it called on more days than about ${pct * 10}%.`;
-    calendar(cal, bits, `<div class="who"><p class="nm">${esc(hit.label)}<small>Oct. 1, 2025, to May 31, 2026</small></p><p class="big">${days} <small>of 243 days</small></p></div>`, false);
-    cal.insertAdjacentHTML("beforeend", `<div class="res"><div class="facts"><div>${fmt(n)}<small>heat complaints</small></div><div>${prev}<small>days the winter before</small></div>${units ? `<div>${units}<small>apartments</small></div>` : ""}</div><p>${say}</p><p class="go"><a href="${go(hit)}">See every complaint and violation for this building on Pier →</a></p></div>`);
+    calendar(cal, bits, `<div class="who"><p class="nm">${esc(hit.label)}<small>Oct. 1, 2025, to May 31, 2026</small></p><p class="big">${days} <small>of 243 days</small></p></div>`, false, vbits);
+    cal.insertAdjacentHTML("beforeend", `<div class="res"><div class="facts"><div>${fmt(n)}<small>heat complaints</small></div><div>${vdays}<small>days with a heat violation</small></div><div>${prev}<small>days the winter before</small></div>${units ? `<div>${units}<small>apartments</small></div>` : ""}</div><p>${say}</p><p class="go"><a href="${go(hit)}">See every complaint and violation for this building on Pier →</a></p></div>`);
   };
   form.addEventListener("submit", async (e) => {
     e.preventDefault(); const q = input.value.trim(); if (!q) return;
