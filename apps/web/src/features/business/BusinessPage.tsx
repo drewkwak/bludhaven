@@ -3,7 +3,7 @@
 // words; a DCWP business shows its licenses, inspections and consumer complaints. Both link to the
 // building page, where the lot's 311 complaints, violations and owner are.
 import * as stylex from "@stylexjs/stylex";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { count } from "@bludhaven/schema/format";
 import { formatBbl } from "@bludhaven/schema/building";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -25,7 +25,10 @@ import { ScoreScale } from "./ScoreScale";
 import { KindIcon } from "../search/KindIcon";
 import { DonateCard, DonateNudge } from "../money/Ask";
 import { m } from "../../paraglide/messages.js";
+import type { Ask } from "../stories/related";
 
+// Loaded beside the page rather than in its first bundle: it carries every story's card.
+const RelatedStories = lazy(() => import("../stories/RelatedStories").then((x) => ({ default: x.RelatedStories })));
 
 const SHOWN = 12;
 
@@ -51,6 +54,14 @@ const TIER: Record<Tier, () => string> = {
 };
 const pctOf = (n: number) => new Intl.NumberFormat(intlLocale(), { style: "percent" }).format(n / 100);
 const day = (d: string) => NY_DATE(`${d}T12:00:00Z`);
+
+/** What this page asks of the related stories. */
+const bizAsk = (v: BusinessView): Ask => ({
+  kind: "biz",
+  id: v.b.id,
+  boro: v.b.boro,
+  codes: v.b.inspections ? v.b.inspections.map((i) => i[5]) : null,
+});
 
 export function BusinessPage({ v }: { v: BusinessView }) {
   const b = v.b;
@@ -101,6 +112,7 @@ export function BusinessPage({ v }: { v: BusinessView }) {
         <>
           <DonateCard sx={s.ask} />
           <DonateNudge path={`/biz/${b.id}`} />
+          <Suspense fallback={null}><RelatedStories ask={bizAsk(v)} frame={(title, list) => <Section title={title} id="stories">{list}</Section>} /></Suspense>
           <Section title={m.biz_record()} id="record">
             <Facts
               single

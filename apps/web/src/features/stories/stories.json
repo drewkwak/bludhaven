@@ -4,6 +4,14 @@
     "title": "New York’s heat complaints hit a record last winter. Two in five came from 1,247 buildings.",
     "dek": "342,547 calls about no heat or hot water from October to May, up 22% in a year. Look up your building’s winter.",
     "date": "2026-12-12",
+    "on": [
+      "building",
+      "place"
+    ],
+    "topics": [
+      "heat",
+      "housing"
+    ],
     "cover": "/s/no-heat-complaints-record-winter/cover.jpg",
     "coverAlt": "Snow blowing across an elevated subway platform at night, people waiting under the lights",
     "card": "/s/no-heat-complaints-record-winter/og.jpg?v=3",
@@ -18,6 +26,18 @@
     "dek": "The plan for Fifth Avenue from 40th to 60th Street, lane by lane, and what bus, crash and ticket records say about the street today.",
     "place": "Fifth Avenue",
     "date": "2026-12-10",
+    "on": [
+      "building",
+      "place",
+      "biz"
+    ],
+    "topics": [
+      "streets"
+    ],
+    "areas": [
+      "MN0502",
+      "MN0604"
+    ],
     "cover": "/s/fifth-avenue-redesign/cover.jpg",
     "coverAlt": "Fifth Avenue from directly above: yellow cabs and cars in the travel lanes beside a red bus lane, with crosswalks and rooftops on both sides",
     "card": "/s/fifth-avenue-redesign/og.jpg?v=5",
@@ -31,6 +51,15 @@
     "title": "New York’s climate law aimed for efficient buildings. Where energy use fell, no-heat complaints jumped 75%",
     "dek": "In similar buildings, 3%. And in the coldest December in 25 years, the buildings that cut barely burned more fuel.",
     "date": "2026-12-09",
+    "on": [
+      "building",
+      "place"
+    ],
+    "topics": [
+      "heat",
+      "energy",
+      "housing"
+    ],
     "cover": "/s/less-fuel-colder-apartments/cover.jpg",
     "coverAlt": "The brick front of a New York walk-up apartment building with fire escapes and air conditioners in the windows",
     "card": "/s/less-fuel-colder-apartments/og.jpg?v=11",
@@ -45,6 +74,14 @@
     "dek": "NYPD complaint records set against MTA ridership: when, where and what kind of violence happens on the subway.",
     "place": "Subway",
     "date": "2026-12-07",
+    "on": [
+      "building",
+      "place"
+    ],
+    "topics": [
+      "subway",
+      "crime"
+    ],
     "cover": "/s/subway-crime-after-midnight/cover.jpg",
     "coverAlt": "The elevated 176 Street station on the 4 line at night, with a few riders on the platform",
     "card": "/s/subway-crime-after-midnight/og.jpg?v=5",
@@ -58,6 +95,14 @@
     "title": "A third of New York's A-grade restaurants were cited for mice, rats or roaches",
     "dek": "City health inspection records: A grades given at inspections that cited pests, by date, borough and score.",
     "date": "2026-12-06",
+    "on": [
+      "biz",
+      "place"
+    ],
+    "topics": [
+      "restaurants",
+      "pests"
+    ],
     "cover": "/s/a-grade-restaurants/cover.jpg",
     "coverAlt": "A restaurant's letter-grade A card in a window, printed over the seal of the City of New York",
     "card": "/s/a-grade-restaurants/og.jpg?v=1"
@@ -67,6 +112,13 @@
     "title": "Serious assaults on Asian New Yorkers have doubled",
     "dek": "Felony assaults on Asian New Yorkers per resident, 2015 to 2024, from NYPD complaint records.",
     "date": "2026-12-06",
+    "on": [
+      "place"
+    ],
+    "topics": [
+      "crime",
+      "hate"
+    ],
     "cover": "/s/assaults-on-asian-new-yorkers/cover.jpg",
     "coverAlt": "Masked marchers at a night vigil holding a cardboard sign that reads We too are American",
     "card": "/s/assaults-on-asian-new-yorkers/og.jpg?v=5",
@@ -81,6 +133,19 @@
     "dek": "Construction complaints the month a building sells, and what city records showed before the Flatbush collapse.",
     "place": "Flatbush",
     "date": "2026-12-05",
+    "on": [
+      "building",
+      "place"
+    ],
+    "topics": [
+      "sales",
+      "construction",
+      "housing"
+    ],
+    "areas": [
+      "BK1401",
+      "BK1402"
+    ],
     "cover": "/s/building-sales-and-construction/cover.jpg",
     "coverAlt": "An aerial view of Brooklyn blocks where Flatbush Avenue crosses Bedford Avenue, with row houses and apartment buildings",
     "card": "/s/building-sales-and-construction/og.jpg?v=5"

@@ -61,6 +61,10 @@ import { listOf, rich, slot } from "./i18n";
 import { upperFirst } from "../../lib/titleCase";
 import { clauseSep, listSep, sentenceGap } from "../../lib/andList";
 
+
+// Loaded beside the page rather than in its first bundle: it carries every story's card.
+const RelatedStories = lazy(() => import("../stories/RelatedStories").then((x) => ({ default: x.RelatedStories })));
+
 const START = monthIndex(2010, 1);
 // The 3D view (ADR 0022) is its own chunk, fetched after the page is idle or when the stage is pointed at.
 const Hologram = lazy(() => import("./stage/hologram/Hologram"));
@@ -494,6 +498,8 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               <DonateCard />
             </>} />
           <DonateNudge path={`/b/${v.bbl}`} />
+          <Suspense fallback={null}><RelatedStories ask={{ kind: "building", bbl: v.bbl, tags: (v.home?.pool ?? []).map((h) => h.tag), homes: lot.u ?? 0, nta: place.nta ?? undefined }}
+            frame={(title, list) => <Panel title={title} id="stories">{list}</Panel>} /></Suspense>
           {/* The other addresses and the lot number, after the report so the first screen is facts (audit, Nov 30). */}
           <p {...stylex.props(s.lotLine)}>
             {also.length ? <>{m.bld_also({ list: also.join(listSep()) })} · </> : null}
