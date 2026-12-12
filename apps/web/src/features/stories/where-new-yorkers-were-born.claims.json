@@ -1,0 +1,104 @@
+[
+  {
+    "text": "Where New Yorkers were born: the top country in every NYC neighborhood",
+    "measures": "ACS 2020-2024 5-year, place of birth for the foreign-born (B05006), by NTA",
+    "source": "title; the map shows the top country per NTA",
+    "result": "pass"
+  },
+  {
+    "text": "3.1 million New Yorkers, more than one in three, were born abroad.",
+    "measures": "ACS foreign-born population",
+    "check": "round(fb,-5)==3100000 and fb/pop>1/3",
+    "result": "pass"
+  },
+  {
+    "text": "The most common birthplace in every NYC neighborhood, from Census data.",
+    "measures": "description",
+    "source": "ACS B05006 by tract, summed to NTA",
+    "result": "pass"
+  },
+  {
+    "text": "More than one in three New Yorkers was born abroad.",
+    "measures": "same",
+    "check": "fb/pop>1/3",
+    "result": "pass"
+  },
+  {
+    "text": "The most common birthplace in every NYC neighborhood, and a map for each of the city’s biggest immigrant groups.",
+    "measures": "description",
+    "source": "page sections",
+    "result": "pass"
+  },
+  {
+    "text": "More than one in three New Yorkers was born in another country.",
+    "measures": "same",
+    "check": "fb/pop>1/3",
+    "result": "pass"
+  },
+  {
+    "text": "people in New York City were born abroad, in at least 130 countries.",
+    "measures": "ACS country lines with residents",
+    "check": "D['ncountries']==130",
+    "result": "pass"
+  },
+  {
+    "text": "In many neighborhoods, one birthplace stands out.",
+    "measures": "NTAs where the top country has at least twice the second",
+    "check": "sum(1 for n in ranked if sorted(n['c'],reverse=True)[0]>=2*sorted(n['c'],reverse=True)[1])/len(ranked)>=0.4",
+    "result": "pass"
+  },
+  {
+    "text": "Together they top the list in 105 of the city’s 197 neighborhoods with at least 1,000 residents born abroad.",
+    "measures": "top country by NTA",
+    "check": "tc['China']+tc['Dominican Republic']==105 and len(ranked)==197 and set(sorted(city,key=city.get)[-2:])=={'China','Dominican Republic'}",
+    "result": "pass"
+  },
+  {
+    "text": "And in Park Slope, Brooklyn Heights, Carroll Gardens and the West Village, the most common birthplace is the United Kingdom.",
+    "measures": "top country",
+    "check": "{n['name'] for n in ranked if n['top']=='United Kingdom'}=={'Brooklyn Heights','Carroll Gardens-Cobble Hill-Gowanus-Red Hook','Park Slope','West Village'}",
+    "result": "pass"
+  },
+  {
+    "text": "Where one place dominates, and where none does",
+    "measures": "heading",
+    "source": "heading over Inwood/Chinatown vs Forest Hills",
+    "result": "pass"
+  },
+  {
+    "text": "Forest Hills is the opposite: at least 100 residents each from 60 different countries, the most in the city.",
+    "measures": "countries with 100+ residents, by NTA (ACS estimates)",
+    "check": "fh['k']==60==max(n['k'] for n in N.values())",
+    "result": "pass"
+  },
+  {
+    "text": "One country, most of the neighbors",
+    "measures": "heading",
+    "check": "inw['topn']/inw['fb']>0.5 and ct['topn']/ct['fb']>0.5",
+    "result": "pass"
+  },
+  {
+    "text": "Countries with at least 100 residents",
+    "measures": "legend",
+    "source": "legend",
+    "result": "pass"
+  },
+  {
+    "text": "For 14 birthplaces, one in ten or more New Yorkers born there live in a single neighborhood.",
+    "measures": "max NTA share of each country's city total, countries with 10,000+",
+    "check": "sum(1 for x in C if city[x]>=10000 and max(n['c'][C.index(x)] for n in N.values())/city[x]>0.0995)==14",
+    "result": "pass"
+  },
+  {
+    "text": "The eight most concentrated: Nepal, 27% in Elmhurst; Guyana, 16% in South Ozone Park;",
+    "measures": "same",
+    "check": "[x for x,_ in sorted(((x,max(n['c'][C.index(x)] for n in N.values())/city[x]) for x in C if city[x]>=10000),key=lambda t:-t[1])[:8]]==['Nepal','Guyana','Ukraine','Greece','Haiti','Yemen','St. Lucia','Belarus'] or [x for x,_ in sorted(((x,max(n['c'][C.index(x)] for n in N.values())/city[x]) for x in C if city[x]>=10000),key=lambda t:-t[1])[:8]]==['Nepal','Guyana','Greece','Ukraine','Haiti','Yemen','St. Lucia','Belarus']",
+    "result": "pass"
+  },
+  {
+    "text": "Countries with at least 10,000 New Yorkers.",
+    "measures": "chart note",
+    "source": "filter",
+    "result": "pass"
+  }
+]
