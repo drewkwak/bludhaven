@@ -16,7 +16,7 @@ import { looksLikeAddress } from "../../lib/parse";
 import { addressChoice } from "../../lib/addressWords";
 import { listingAddress } from "../../lib/listing";
 import { placesTyped } from "../../lib/placeTyped";
-import { drop, dropAt } from "./drop";
+import { drop, dropAt, useDropTrack } from "./drop";
 import { KindIcon } from "./KindIcon";
 import type { AddressHit } from "./route";
 import { m } from "../../paraglide/messages.js";
@@ -173,6 +173,7 @@ function Addresses({
   }, [q, hits]);
   const pick = (h: AddressHit) => (h.href ? onHref(h.href) : onGo(h.label));
   const open = hits.length > 0 && !closed;
+  useDropTrack(open);
   const on = hits.at(active);
   useListKeys({
     input,

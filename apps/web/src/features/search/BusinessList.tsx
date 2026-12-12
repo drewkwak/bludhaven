@@ -24,7 +24,7 @@ import { nearPlace, splitPlace } from "../../lib/businessPlace";
 import type { Places } from "../../lib/data";
 import { m } from "../../paraglide/messages.js";
 import { intlLocale } from "../../lib/i18n";
-import { drop, dropAt } from "./drop";
+import { drop, dropAt, useDropTrack } from "./drop";
 import { KindIcon, type IconKind } from "./KindIcon";
 import type { LandlordHit } from "../../lib/landlordName";
 import type { SearchAs } from "./route";
@@ -176,6 +176,7 @@ export function BusinessSuggest({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);
   const open = hits.length + nPlaces + nLand > 0 && !closed;
+  useDropTrack(open);
   const rows = nPlaces + nLand + hits.length;
   // Places, then businesses, then landlords: landlords come last, so a row chosen ahead keeps its place when they arrive.
   const firstLand = nPlaces + hits.length;

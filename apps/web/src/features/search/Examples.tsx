@@ -19,7 +19,7 @@ const NUDGE = `calc(${space.s1} + ${space.s0})`;
 import { EXAMPLES_ID, type ExampleRow } from "../../lib/examples";
 import { localHref } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
-import { drop, dropAt } from "./drop";
+import { drop, dropAt, useDropTrack } from "./drop";
 import { KindIcon as Icon } from "./KindIcon";
 
 export function Examples({
@@ -46,6 +46,7 @@ export function Examples({
   /** Told when the rows are on the page and when they leave it. */
   onShown: (shown: boolean) => void;
 }) {
+  useDropTrack();
   useLayoutEffect(() => {
     onShown(true);
     return () => onShown(false);

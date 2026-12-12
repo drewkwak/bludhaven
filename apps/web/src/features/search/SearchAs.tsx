@@ -12,7 +12,7 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { SearchAs } from "./route";
 import { m } from "../../paraglide/messages.js";
-import { drop, dropAt } from "./drop";
+import { drop, dropAt, useDropTrack } from "./drop";
 import { KindIcon, type IconKind } from "./KindIcon";
 import { useReading, useSearchAs } from "../../lib/searchAs";
 
@@ -37,6 +37,7 @@ export function ReadTag({ text, input }: { text: string; input: HTMLInputElement
   const reading = useReading();
   const btn = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
+  useDropTrack(open);
   const picked = as !== "auto";
   // The kind picked; else, once there is text, what it reads as ("anything" when nothing more is known).
   let shown: SearchAs | null = null;
