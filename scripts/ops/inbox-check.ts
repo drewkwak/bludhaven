@@ -15,6 +15,7 @@ if (!account || !token || !zoneName || !worker) {
   );
   process.exit(2);
 }
+export {};
 const API = "https://api.cloudflare.com/client/v4";
 const auth = { authorization: `Bearer ${token}` };
 const site = `https://${zoneName}`;
@@ -120,9 +121,12 @@ const inbox = async (view: string) => {
   });
   return { status: r.status, html: await r.text() };
 };
-const counts = (html: string) =>
+const counts = (html: string): Record<string, number> =>
   Object.fromEntries(
-    [...html.matchAll(/<a href="\/ops\/inbox\?s=(\w+)"[^>]*>\w+ (\d+)<\/a>/g)].map((m) => [m[1], Number(m[2])]),
+    [...html.matchAll(/<a href="\/ops\/inbox\?s=(\w+)"[^>]*>\w+ (\d+)<\/a>/g)].map((m): [string, number] => [
+      m[1] ?? "",
+      Number(m[2]),
+    ]),
   );
 if (!cookie) console.log("Inbox counts: no owner pass (OWNER_KEY missing or refused)");
 else {
