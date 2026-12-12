@@ -33,6 +33,24 @@ function cameFrom(): string | undefined {
   }
 }
 
+/** Stories opened from a related row in this tab, so Back to the page shows the next fit instead. */
+const READ_KEY = "pier_read_stories";
+function readHere(): string[] {
+  try {
+    const v: unknown = JSON.parse(sessionStorage.getItem(READ_KEY) ?? "[]");
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+function markRead(path: string) {
+  try {
+    sessionStorage.setItem(READ_KEY, JSON.stringify([...new Set([...readHere(), path])].slice(-20)));
+  } catch {
+    // Private modes can refuse storage; the list then only skips the page the reader came from.
+  }
+}
+
 /**
  * `frame` puts the list in the page's own section (its Section or Panel, with the title as its
  * heading), so the stories read as one more part of the page; nothing is drawn when none fit.
@@ -47,11 +65,12 @@ export function RelatedStories({
   frame: (title: string, list: ReactNode) => ReactNode;
 }) {
   const pool = relatedStories(wantOf(ask), all ?? liveStories(), today(), SHOWN + 1);
-  const [from, setFrom] = useState<string>();
-  useEffect(() => setFrom(cameFrom()), []);
+  // Read after hydration, so the server's list and the first client render agree.
+  const [seen, setSeen] = useState<string[]>([]);
+  useEffect(() => setSeen([...readHere(), cameFrom() ?? ""].filter(Boolean)), []);
   const l = getLocale();
   const shown = pool
-    .filter((st) => !from || !from.endsWith(st.path))
+    .filter((st) => !seen.some((p) => p.endsWith(st.path)))
     .slice(0, SHOWN)
     .map((st) => storyIn(st, l));
   if (!shown.length) return null;
@@ -61,7 +80,7 @@ export function RelatedStories({
       {shown.map((st) => (
         <li key={st.path}>
           {/* Stories are Worker pages outside the router, so the link loads its page. */}
-          <a href={localHref(st.path)} data-reload="" {...stylex.props(s.row)}>
+          <a href={localHref(st.path)} data-reload="" onClick={() => markRead(st.path)} {...stylex.props(s.row)}>
             <img
               src={st.cover}
               alt=""
