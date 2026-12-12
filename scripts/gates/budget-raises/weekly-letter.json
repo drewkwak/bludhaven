@@ -1,0 +1,4 @@
+{
+  "reason": "Dec 12 (#963): /b measured 212.7 against 212.7 after the weekly letter: the /stories route's loader (getMailOn, a server-function stub) sits in the shared route tree. The signup form itself is in the /stories route chunk, and the story-end signup is inline in the story pages, which are outside the app.",
+  "routes": { "/b/$bbl": { "js": 1, "total": 1 } }
+}
