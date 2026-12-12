@@ -36,9 +36,10 @@ test("the building tab strip sticks under the top bar as the page scrolls", asyn
   // Where the top bar ends, before and after a further scroll.
   const under = () =>
     page.evaluate(() => {
-      const bar = document.querySelector("[data-scroll=page] header")!.getBoundingClientRect().bottom;
-      const t = document.querySelector("[role=tablist]")!.getBoundingClientRect().top;
-      return Math.round(t - bar);
+      const bar = document.querySelector("[data-scroll=page] header");
+      const tabs = document.querySelector("[role=tablist]");
+      if (!bar || !tabs) return null;
+      return Math.round(tabs.getBoundingClientRect().top - bar.getBoundingClientRect().bottom);
     });
   await page.evaluate((y) => scrollTo(0, y), start);
   await expect.poll(under).toBe(0);
