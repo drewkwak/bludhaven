@@ -9,6 +9,8 @@
 import type { StoryPath } from "./paths";
 import { STORY_POLICY } from "../../security";
 import { storyBeacon } from "./beacon";
+import { withLd } from "./ld";
+import { STORIES } from "./list";
 
 export { isStory, isStorySpanish, storyAt, storySpanish } from "./paths";
 
@@ -26,7 +28,9 @@ const PAGES: Record<string, string> = Object.fromEntries(
 export function storyResponse(path: StoryPath, origin: string): Response {
   const page = PAGES[path];
   if (page === undefined) return new Response("Not found", { status: 404 });
-  const html = page.replaceAll("__ORIGIN__", origin).replace("</body>", `${storyBeacon(path)}</body>`);
+  const story = STORIES.find((s) => s.path === path);
+  let html = page.replaceAll("__ORIGIN__", origin).replace("</body>", `${storyBeacon(path)}</body>`);
+  if (story) html = withLd(html, story, origin);
   return new Response(html, {
     headers: {
       "content-type": "text/html; charset=utf-8",

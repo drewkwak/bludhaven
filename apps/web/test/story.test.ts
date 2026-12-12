@@ -3,11 +3,16 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync } from "node:fs";
 import { isStory, isStorySpanish, storyAt, storySpanish } from "../src/features/stories/paths";
+import { withLd } from "../src/features/stories/ld";
+import type { StoryCard } from "../src/features/stories/list";
 import stories from "../src/features/stories/stories.json";
+
+/** Stories published before the search rules (Dec 12, 2026) keep their titles and descriptions. */
+const SEARCH_RULES_FROM = "2026-12-12";
 
 const STORIES = stories.map((s) => {
   const slug = s.path.slice("/s/".length);
-  return { slug, file: `${slug}.html`, min: 3 };
+  return { slug, file: `${slug}.html`, min: 3, story: s satisfies StoryCard };
 });
 
 test("every story in stories.json has its page, and every page has its entry", () => {
@@ -37,7 +42,7 @@ describe("story addresses", () => {
   });
 });
 
-for (const { slug, file, min } of STORIES) {
+for (const { slug, file, min, story } of STORIES) {
   const html = await Bun.file(new URL(`../src/features/stories/${file}`, import.meta.url)).text();
   const dir = new URL(`../public/s/${slug}/`, import.meta.url);
 
@@ -60,6 +65,41 @@ for (const { slug, file, min } of STORIES) {
     // box that opens a page through /go, the workspace hand-off, or a building or business page).
     test("has a way into Pier", () => {
       expect(/\/go\?|via=page#|["'`]\/b\/|["'`]\/biz\//.test(html)).toBe(true);
+    });
+
+    // Search and AI answers: what Google shows, what answer engines quote, and the text a crawler
+    // that runs no script still reads.
+    test("is findable: one h1, its own canonical, a search-length title and description", () => {
+      expect(html.match(/<h1\b/g)?.length).toBe(1);
+      expect(html).toContain(`<link rel="canonical" href="__ORIGIN__/s/${slug}">`);
+      expect(html).toMatch(/<html lang="en"/);
+      if (story.date < SEARCH_RULES_FROM) return;
+      const title = /<title>([^<]*)<\/title>/.exec(html)?.[1] ?? "";
+      const description = /<meta name="description" content="([^"]*)"/.exec(html)?.[1] ?? "";
+      expect(title.length).toBeLessThanOrEqual(70);
+      expect(description.length).toBeGreaterThanOrEqual(110);
+      expect(description.length).toBeLessThanOrEqual(160);
+    });
+
+    test("every chart carries its finding as text, for crawlers that run no script", () => {
+      const empty = [...html.matchAll(/<figure\b([^>]*)>([\s\S]*?)<\/figure>/g)].filter(
+        (m) => !(m[2] ?? "").replace(/<[^>]+>|\s/g, "") && !/aria-label="[^"]{20,}"/.test(m[1] ?? ""),
+      );
+      expect(empty.map((m) => m[1])).toEqual([]);
+    });
+
+    test("carries one complete NewsArticle and breadcrumb", () => {
+      const out = withLd(html, story, "https://example.org");
+      const blocks = [...out.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+      expect(blocks.length).toBe(1);
+      const parsed: unknown = JSON.parse(blocks[0]?.[1] ?? "{}");
+      const isRec = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
+      const graph = isRec(parsed) && Array.isArray(parsed["@graph"]) ? parsed["@graph"].filter(isRec) : [];
+      const article = graph.find((g) => g["@type"] === "NewsArticle") ?? {};
+      for (const k of ["headline", "description", "image", "datePublished", "dateModified", "author", "publisher", "mainEntityOfPage"])
+        expect(article[k]).toBeTruthy();
+      expect(String(article.headline).length).toBeLessThanOrEqual(110);
+      expect(graph.some((g) => g["@type"] === "BreadcrumbList")).toBe(true);
     });
 
     test("every file it asks for is in the story's folder", async () => {
