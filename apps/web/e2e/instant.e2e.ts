@@ -64,14 +64,15 @@ test("a compare page opened in place draws its map", async ({ page }) => {
 });
 
 // Every kind of page link on the pages people open most: none may reload the document. One link per
-// destination kind (/b, /n, /t, /z, /o, /places, the map), each from a fresh page.
+// destination kind (/b, /n, /t, /z, /o, /places, the map), each from a fresh page. A link marked
+// data-reload goes to a Worker page outside the router (a story), so it loads that page on purpose.
 for (const from of ["/b/1009720001", "/n/BK0301", "/t/36047026900"]) {
   test(`no page link on ${from} reloads the document`, async ({ page }) => {
     test.setTimeout(120_000);
     const errors = await open(page, from);
     const hrefs = await page.$$eval('header a[href^="/"], main a[href^="/"]', (as) =>
       as
-        .filter((a) => (a as HTMLElement).offsetParent && !a.hasAttribute("download") && !(a as HTMLAnchorElement).target)
+        .filter((a) => (a as HTMLElement).offsetParent && !a.hasAttribute("download") && !a.hasAttribute("data-reload") && !(a as HTMLAnchorElement).target)
         .map((a) => a.getAttribute("href")!)
         .filter((h) => !h.includes("#") && !/^\/(api|pub|og|tiles|assets)\/|\.[a-z0-9]+$/i.test(h)),
     );
