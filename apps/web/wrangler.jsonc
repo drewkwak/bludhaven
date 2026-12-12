@@ -17,5 +17,8 @@
   "durable_objects": { "bindings": [{ "name": "ASK_LEDGER", "class_name": "AskLedger" }, { "name": "SUGGESTIONS", "class_name": "SuggestionInbox" }, { "name": "MAIL", "class_name": "MailList" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AskLedger"] }, { "tag": "v2", "new_sqlite_classes": ["SuggestionInbox"] }, { "tag": "v3", "new_sqlite_classes": ["MailList"] }],
   // Email Sending (features/mail/send.server). Nothing is sent until MAIL_DOMAIN names an onboarded domain.
-  "send_email": [{ "name": "EMAIL" }]
+  "send_email": [{ "name": "EMAIL" }],
+  // The weekly letter (features/letter/send.server): Friday's preview to the owner, then Saturday's
+  // hourly sending runs. Both do nothing where mail is off (no MAIL_DOMAIN).
+  "triggers": { "crons": ["0 22 * * 5", "0 14-23 * * 6"] }
 }

@@ -13,9 +13,13 @@ import { Logo } from "../brand/Logo";
 import { getLocale, intlLocale, localHref } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
 import { cardDay, shownStories, type StoryCard } from "./list";
+import { LetterSignup } from "../letter/Signup";
+import { useMoney } from "../money/useMoney";
 import { storyIn } from "./translations";
 
 export function StoriesPage({ stories = shownStories() }: { stories?: StoryCard[] }) {
+  // Where this deployment sends email, the weekly letter's signup shows under the heading.
+  const mail = !!useMoney().mail;
   const l = getLocale();
   const cards = stories.map((st) => storyIn(st, l));
   return (
@@ -32,6 +36,7 @@ export function StoriesPage({ stories = shownStories() }: { stories?: StoryCard[
           <p {...stylex.props(s.label)}>{m.app_seo_stories()}</p>
           <h1 {...stylex.props(s.claim)}>{m.stories_claim()}</h1>
           {cards.every((c) => !c.translated && !c.markEnglish) && l !== "en" ? <p {...stylex.props(s.note)}>{m.stories_in_english()}</p> : null}
+          {mail ? <LetterSignup /> : null}
         </div>
         {stories.length ? (
           <ol {...stylex.props(s.grid)}>
