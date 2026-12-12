@@ -14,6 +14,8 @@ export interface StoryCard {
   date: string;
   /** 640×360 picture (no words on it), for the home page's story cards. */
   cover: string;
+  /** What the cover picture shows, for screen readers and search engines. */
+  coverAlt: string;
   /** The story's own share image (1200×630), shown on the /stories page. */
   card: string;
   /** Credit for a picture that needs one, with its licence link. */

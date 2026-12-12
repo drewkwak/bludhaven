@@ -41,7 +41,7 @@ export function StoryShelf({ at }: { at: "stage" | "guide" }) {
           {stories.map((st, i) => (
             <li key={st.path} data-glide="" {...stylex.props(s.item, i === 2 && s.third, i >= 3 && s.fourth)}>
               <a href={localHref(st.path)} data-reload="" {...stylex.props(s.row)}>
-                <img src={st.cover} alt="" width={640} height={360} loading="lazy" decoding="async" {...stylex.props(s.pic, s.picRow)} />
+                <img src={st.cover} alt={st.coverAlt} width={640} height={360} loading="lazy" decoding="async" {...stylex.props(s.pic, s.picRow)} />
                 <span {...stylex.props(s.rowText)}>
                   <span lang="en" {...stylex.props(s.rowTitle)}>{st.title}</span>
                   <span {...stylex.props(s.meta, s.rowMeta)}>{st.place ?? m.stories_citywide()} · {cardDay(st, intlLocale())}</span>
@@ -66,7 +66,7 @@ export function StoryShelf({ at }: { at: "stage" | "guide" }) {
         {stories.map((st) => (
           <li key={st.path} data-glide="" {...stylex.props(s.item)}>
             <a href={localHref(st.path)} data-reload="" {...stylex.props(s.card)}>
-              <img src={st.cover} alt="" width={640} height={360} loading="lazy" decoding="async" {...stylex.props(s.pic, s.picGuide)} />
+              <img src={st.cover} alt={st.coverAlt} width={640} height={360} loading="lazy" decoding="async" {...stylex.props(s.pic, s.picGuide)} />
               <span lang="en" {...stylex.props(s.title)}>{st.title}</span>
               <span {...stylex.props(s.meta)}>{st.place ?? m.stories_citywide()} · {cardDay(st, intlLocale())}</span>
             </a>
