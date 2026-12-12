@@ -12,7 +12,7 @@
 # copied from), for Ask's pool TURNSTILE_SITE_KEY, ASK_SUPPORT_URL and ASK_MONTH_CAP, and for the
 # private question report (ADR 0017) ACCESS_TEAM_DOMAIN and ACCESS_AUD.
 # Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, and optionally TURNSTILE_SECRET,
-# STRIPE_WEBHOOK_SECRET, STRIPE_SECRET_KEY (the donate page), ANALYTICS_SALT, and OWNER_KEY / QA_KEY (Ask's owner and QA pass, ask/pass.ts), which go up with the app's version and never touch a file in the repo.
+# STRIPE_WEBHOOK_SECRET, STRIPE_SECRET_KEY (the donate page), ANALYTICS_SALT, OWNER_KEY / QA_KEY (Ask's owner and QA pass, ask/pass.ts), and INDEXNOW_KEY (production: IndexNow, scripts/seo/indexnow.ts), which go up with the app's version and never touch a file in the repo.
 # Staging also deploys the refresh scheduler (apps/cron) when REFRESH_DISPATCH_TOKEN is set; with
 # RELEASE_DAILY=on it also starts deploy-production.yml once a day.
 # Production may serve the staging bucket's data (SHARED_DATA=on): the Workers only read pub/, so
@@ -191,6 +191,8 @@ jobs:
           ETHICALADS_TOKEN: ${{ secrets.ETHICALADS_TOKEN }}
           OWNER_KEY: ${{ secrets.OWNER_KEY }}
           QA_KEY: ${{ secrets.QA_KEY }}
+          # IndexNow's key, served at /<key>.txt so Bing can check it (features/seo/indexnow.ts).
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
           # /ops/visits reads the events back with a read-only token (Account Analytics Read).
           ANALYTICS_READ_TOKEN: ${{ secrets.ANALYTICS_READ_TOKEN }}
           ANALYTICS_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -198,7 +200,7 @@ jobs:
           # Ask's pool secrets ride along with the version when they are set; unset ones are left as
           # they are on the Worker. jq builds the JSON so no value is ever echoed.
           secrets=$(mktemp)
-          jq -n 'env | {TURNSTILE_SECRET, STRIPE_WEBHOOK_SECRET, STRIPE_SECRET_KEY, ANALYTICS_SALT, ETHICALADS_TOKEN, OWNER_KEY, QA_KEY, ANALYTICS_READ_TOKEN, ANALYTICS_ACCOUNT} | with_entries(select(.value != null and .value != ""))' > "$secrets"
+          jq -n 'env | {TURNSTILE_SECRET, STRIPE_WEBHOOK_SECRET, STRIPE_SECRET_KEY, ANALYTICS_SALT, ETHICALADS_TOKEN, OWNER_KEY, QA_KEY, INDEXNOW_KEY, ANALYTICS_READ_TOKEN, ANALYTICS_ACCOUNT} | with_entries(select(.value != null and .value != ""))' > "$secrets"
           bunx wrangler deploy -c dist/server/wrangler.json --message "$DEPLOY_SHA" --secrets-file "$secrets" | tee deploy.log
           shred -u "$secrets" 2>/dev/null || true
           # CUSTOM_DOMAIN may list several hostnames; the first is the main one.
@@ -230,6 +232,18 @@ jobs:
           else [ -n "$robots" ] || { echo "::error::indexing is off but the page has no noindex header"; fail=1; }; fi
           echo "indexing: ${robots:-allowed}"
           exit ${fail:-0}
+      - name: Tell IndexNow engines about the pages
+        # Production with indexing on and INDEXNOW_KEY set: the core pages and the day's slice of the
+        # rest go to Bing and the other IndexNow engines (scripts/seo/indexnow.ts). A refusal is
+        # flagged without failing the deploy, which is already live.
+        if: inputs.environment == 'production' && steps.web.outcome == 'success'
+        continue-on-error: true
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+        run: |
+          if [ -z "$INDEXNOW_KEY" ]; then echo "::notice::INDEXNOW_KEY is not set; nothing sent to IndexNow"; exit 0; fi
+          if [ -z "$SITE_ORIGIN" ] || [[ ! "${INDEXING,,}" =~ ^(1|on|true|yes)$ ]]; then echo "::notice::indexing is off; nothing sent to IndexNow"; exit 0; fi
+          bun scripts/seo/indexnow.ts || { echo "::warning::IndexNow did not take this run's URLs (see the log)"; exit 1; }
       - name: Keep this build's files for tabs opened on it
         if: always() && steps.web.outcome == 'success'
         # Hashed names never change, so nothing is overwritten with other bytes and nothing is

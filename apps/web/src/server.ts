@@ -9,6 +9,7 @@ import { makeApp, type Db } from "../../api/src/app";
 import { askStatus, handleAsk, handleStripe } from "./ask/handler";
 import { PASS_PATH, passResponse } from "./ask/pass";
 import { crawlResponse } from "./features/seo/crawl.server";
+import { indexNowKeyResponse } from "./features/seo/indexnow";
 import { siteFor } from "./features/seo/site.server";
 import { verifyMetaHtml, verifyTags } from "./features/seo/head";
 import { posterResponse } from "./features/poster/poster.server";
@@ -181,6 +182,8 @@ async function route(req: Request, url: URL, nonce: string): Promise<Response> {
     if (storyEs) return Response.redirect(`${site.origin}${storyEs}`, 301);
     const crawl = await crawlResponse(url.pathname, site);
     if (crawl) return crawl;
+    const indexNow = indexNowKeyResponse(url.pathname, (env as { INDEXNOW_KEY?: string }).INDEXNOW_KEY, site.index);
+    if (indexNow) return indexNow;
     // Share images are drawn by the image Worker (OG, behind Workers Cache); without it, the default card.
     if (url.pathname.startsWith("/og/") && url.pathname !== "/og/default.png") {
       if (bindings.OG) return bindings.OG.fetch(req);
