@@ -3,6 +3,7 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync } from "node:fs";
 import { isStory, isStorySpanish, storyAt, storySpanish } from "../src/features/stories/paths";
+import { GIVE_MARK } from "../src/features/stories/give";
 import { withLd } from "../src/features/stories/ld";
 import type { StoryCard } from "../src/features/stories/list";
 import stories from "../src/features/stories/stories.json";
@@ -63,6 +64,10 @@ for (const { slug, file, min, story } of STORIES) {
 
     // A story never ends a visit: each has a way into Pier about the reader's own place (a lookup
     // box that opens a page through /go, the workspace hand-off, or a building or business page).
+    test("marks one place for the donation line, in its running text", () => {
+      expect(html.split(GIVE_MARK).length - 1).toBe(1);
+    });
+
     test("has a way into Pier", () => {
       expect(/\/go\?|via=page#|["'`]\/b\/|["'`]\/biz\//.test(html)).toBe(true);
     });

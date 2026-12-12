@@ -34,6 +34,7 @@ import { subwayResponse } from "./features/subway/live.server";
 import { SUBWAY_LIVE_PATH } from "./lib/gtfsrt";
 import { sponsorResponse } from "./features/money/money.server";
 import { donateResponse } from "./features/money/donate.server";
+import { moneyFrom } from "./features/money/config";
 import { toSiteOrigin } from "./lib/siteOrigin";
 import { shortLink } from "./features/analytics/from";
 import { INTERNAL_PATH, internalResponse, isInternal, isRobot, markInternalPage } from "./lib/internal.server";
@@ -183,7 +184,7 @@ async function route(req: Request, url: URL, nonce: string): Promise<Response> {
     // The stories: hand-built pages with their own policy (features/stories).
     if (url.pathname === GO_PATH && req.method === "GET") return goResponse(url);
     const story = storyAt(url.pathname);
-    if (story && (req.method === "GET" || req.method === "HEAD")) return storyResponse(story, site.origin);
+    if (story && (req.method === "GET" || req.method === "HEAD")) return storyResponse(story, site.origin, moneyFrom(env).donate);
     const storyEs = storySpanish(url.pathname);
     if (storyEs) return Response.redirect(`${site.origin}${storyEs}`, 301);
     const crawl = await crawlResponse(url.pathname, site);
