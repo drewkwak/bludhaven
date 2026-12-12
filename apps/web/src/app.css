@@ -41,6 +41,10 @@
      the body fixed. A page that is exactly the window's height (the wide building layout, whose
      columns scroll on their own) leaves the document with nothing to scroll. */
   body:has(> [data-scroll="page"]) { overflow: visible; }
+  /* Never sideways, clipped once by the window itself. A clip on a box around a sticky bar (the top
+     bar, a building's tab strip) made iPhone Safari shake the bar while the page scrolled (Dec 12),
+     so reading pages put no overflow clip between the document and their sticky bars. */
+  html:has(> body > [data-scroll="page"]) { overflow-x: clip; }
   button, input { font: inherit; color: inherit; }
   button { cursor: pointer; }
   /* Soft corners on every control (shape.radius, handed down as --bh-radius). :where() keeps this at

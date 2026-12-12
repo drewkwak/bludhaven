@@ -86,12 +86,12 @@ const s = stylex.create({
   // holds and the document scrolls (data-scroll="page", app.css), so Back on a phone lands where you
   // were and the browser's toolbar tucks away as you read.
   page: { height: { default: "100%", [media.narrow]: "auto" }, minHeight: "100%", display: "grid", gridTemplateColumns: "minmax(0,1fr)", gridTemplateRows: { default: `${layout.cmd} auto minmax(0,1fr)`, [media.narrow]: "auto" },
-    // Never sideways: a wide child is clipped, not a reason for the page to scroll left and right.
-    // (clip, not hidden: hidden on one axis would turn the other's visible into a scroll box again.)
-    overflowY: { default: "hidden", [media.narrow]: "visible" }, overflowX: { default: "hidden", [media.narrow]: "clip" }, backgroundColor: color.window, color: color.fg, fontSize: t.md, lineHeight: t.lh },
+    // Narrower, nothing here clips: the document clips sideways (app.css). A clipping box around the
+    // sticky top bar and tab strip made them shake while an iPhone scrolled the page.
+    overflowY: { default: "hidden", [media.narrow]: "visible" }, overflowX: { default: "hidden", [media.narrow]: "visible" }, backgroundColor: color.window, color: color.fg, fontSize: t.md, lineHeight: t.lh },
   // Below the wide layout the rows pack to the top: stretched to the window, a short page (compare
   // with no homes picked yet) gave its bar a third of the screen as empty space.
-  pagePair: { gridTemplateRows: { default: `${layout.cmd} auto minmax(0,1fr)`, [media.narrow]: "auto", [media.phone]: "auto" }, overflowY: { default: "hidden", [media.narrow]: "visible", [media.phone]: "visible" }, overflowX: { default: "hidden", [media.narrow]: "clip", [media.phone]: "clip" },
+  pagePair: { gridTemplateRows: { default: `${layout.cmd} auto minmax(0,1fr)`, [media.narrow]: "auto", [media.phone]: "auto" }, overflowY: { default: "hidden", [media.narrow]: "visible", [media.phone]: "visible" }, overflowX: { default: "hidden", [media.narrow]: "visible", [media.phone]: "visible" },
     alignContent: { default: null, [media.narrow]: "start", [media.phone]: "start" } },
   // Below the wide layout the page scrolls as one column, so the grid and its columns take their
   // content's height: a 0 minimum let the rows shrink to the window and the columns drew over each other.
@@ -119,10 +119,11 @@ const s = stylex.create({
     gridTemplateAreas: { default: '"left mid"', [media.phone]: '"left" "mid"' } },
   col: { minWidth: 0, minHeight: { default: 0, [media.narrow]: "auto" }, overflowY: { default: "auto", [media.narrow]: "visible" },
     // A column scrolls up and down only: overflow-y auto alone made overflow-x auto too, so one wide line
-    // let the whole panel slide sideways and cut off its left edge.
-    overflowX: { default: "hidden", [media.narrow]: "clip" }, overscrollBehaviorY: "contain", scrollbarWidth: "thin" },
+    // let the whole panel slide sideways and cut off its left edge. Narrower, the document scrolls and
+    // clips sideways itself (app.css); a clip here shook the sticky tab strip on an iPhone.
+    overflowX: { default: "hidden", [media.narrow]: "visible" }, overscrollBehaviorY: "contain", scrollbarWidth: "thin" },
   colPair: { minHeight: { default: 0, [media.narrow]: "auto", [media.phone]: "auto" }, overflowY: { default: "auto", [media.narrow]: "visible", [media.phone]: "visible" },
-    overflowX: { default: "hidden", [media.narrow]: "clip", [media.phone]: "clip" } },
+    overflowX: { default: "hidden", [media.narrow]: "visible", [media.phone]: "visible" } },
   left: { gridArea: "left", display: "flex", flexDirection: "column", backgroundColor: color.panel, borderRadius: { default: shape.radiusLg, [media.phone]: 0 }, boxShadow: { default: depth.pane, [media.phone]: null } },
   mid: { gridArea: "mid", backgroundColor: color.void, borderRadius: { default: shape.radiusLg, [media.phone]: 0 }, boxShadow: { default: depth.pane, [media.phone]: null } },
   // 1fr, not minmax(0, 1fr): the map and the verdict above it keep their height and the column scrolls,
