@@ -156,7 +156,7 @@ footer .fl{display:flex;gap:20px}
   body{font-size:17px}
   .dek{font-size:21px}
   h2{font-size:25px}
-  .lab{font-size:10.5px}
+  .lab{font-size:12px}
   .l-today span{left:8px} .l-plan span{right:8px}
   .clock{gap:20px}
   .clock b{font-size:25px}
@@ -189,6 +189,10 @@ footer .fl{display:flex;gap:20px}
 
 /* The story's landmark only: it draws no box of its own. */
 main{display:contents}
+
+/* phone: 44 px tap target for the logo link */
+@media (pointer:coarse){a[aria-label="Pier home"]{display:inline-block;padding:11px;margin:-11px}}
+@media (pointer:coarse){.when button,.seg button,.replay,.skip{min-height:44px}.skip{min-width:44px}.handle{font-size:16px}}
 </style>
 </head>
 <body>
