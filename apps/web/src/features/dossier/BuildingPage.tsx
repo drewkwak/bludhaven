@@ -47,6 +47,7 @@ import { busiestHref } from "./links";
 import { BetterNearby, HeadlineList, LifeOfBuilding, SunRow } from "./HomeReport";
 import { walkMinutes } from "../../lib/subway";
 import { GlanceTabs } from "./GlanceTabs";
+import { WatchButton, WatchRow } from "../watch/Watch";
 import { DonateCard, DonateNudge } from "../money/Ask";
 import { firstGroup, glanceGroups, type GroupKey } from "./glance";
 import { pickHeadlines, sunHeadline, withSun } from "./headlineSun";
@@ -478,9 +479,11 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
             <div {...stylex.props(s.doRow)}>
               {/* A lot with no homes (a terminal, a stadium, an office tower) has no home to weigh. */}
               {(lot.u ?? 0) > 0 ? <a href={localHref(`/compare?e=lot:${v.bbl}`)} {...stylex.props(s.doBtn, s.doMain)}>{m.bld_compare()}</a> : null}
+              <WatchButton bbl={v.bbl} place={title} style={s.doBtn} />
               <Share title={title} text={m.bld_share_text({ title })} label={m.bld_share()} style={s.doBtn} />
             </div>
           </header>
+          <WatchRow bbl={v.bbl} place={title} />
           {report.sunLine ? <div {...stylex.props(s.pad)}><SunRow line={report.sunLine} onSun={() => sun.open(false)} /></div> : null}
           </div>
           <GlanceTabs groups={groups} panels={panels} first={firstGroup(pool)}
