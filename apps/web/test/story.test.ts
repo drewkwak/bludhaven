@@ -12,7 +12,7 @@ const SEARCH_RULES_FROM = "2026-12-12";
 
 const STORIES = stories.map((s) => {
   const slug = s.path.slice("/s/".length);
-  return { slug, file: `${slug}.html`, min: 3, story: s as StoryCard };
+  return { slug, file: `${slug}.html`, min: 3, story: s satisfies StoryCard };
 });
 
 test("every story in stories.json has its page, and every page has its entry", () => {
@@ -83,7 +83,7 @@ for (const { slug, file, min, story } of STORIES) {
 
     test("every chart carries its finding as text, for crawlers that run no script", () => {
       const empty = [...html.matchAll(/<figure\b([^>]*)>([\s\S]*?)<\/figure>/g)].filter(
-        (m) => !m[2]!.replace(/<[^>]+>|\s/g, "") && !/aria-label="[^"]{20,}"/.test(m[1]!),
+        (m) => !(m[2] ?? "").replace(/<[^>]+>|\s/g, "") && !/aria-label="[^"]{20,}"/.test(m[1] ?? ""),
       );
       expect(empty.map((m) => m[1])).toEqual([]);
     });
@@ -92,8 +92,10 @@ for (const { slug, file, min, story } of STORIES) {
       const out = withLd(html, story, "https://example.org");
       const blocks = [...out.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
       expect(blocks.length).toBe(1);
-      const graph = JSON.parse(blocks[0]![1]!)["@graph"] as Record<string, unknown>[];
-      const article = graph.find((g) => g["@type"] === "NewsArticle")!;
+      const parsed: unknown = JSON.parse(blocks[0]?.[1] ?? "{}");
+      const isRec = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
+      const graph = isRec(parsed) && Array.isArray(parsed["@graph"]) ? parsed["@graph"].filter(isRec) : [];
+      const article = graph.find((g) => g["@type"] === "NewsArticle") ?? {};
       for (const k of ["headline", "description", "image", "datePublished", "dateModified", "author", "publisher", "mainEntityOfPage"])
         expect(article[k]).toBeTruthy();
       expect(String(article.headline).length).toBeLessThanOrEqual(110);

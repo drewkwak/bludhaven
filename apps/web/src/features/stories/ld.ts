@@ -11,8 +11,12 @@ export function pageSources(html: string): string[] {
   const m = LD_RE.exec(html);
   if (!m) return [];
   try {
-    const based = (JSON.parse(m[1] ?? "{}") as { isBasedOn?: unknown }).isBasedOn;
-    const list = Array.isArray(based) ? based : based ? [based] : [];
+    const parsed: unknown = JSON.parse(m[1] ?? "{}");
+    const based: unknown =
+      typeof parsed === "object" && parsed !== null && "isBasedOn" in parsed ? parsed.isBasedOn : undefined;
+    let list: unknown[] = [];
+    if (Array.isArray(based)) list = based;
+    else if (based !== undefined) list = [based];
     return list.filter((u): u is string => typeof u === "string");
   } catch {
     return [];
