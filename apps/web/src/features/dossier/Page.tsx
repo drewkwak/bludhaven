@@ -31,8 +31,11 @@ const PageSuggest = lazy(() => import("../search/PageSuggest").then((x) => ({ de
 
 export interface Crumb { href?: string; label: string }
 
-export function DossierPage({ trail, kind, id, title, where, lede, actions, main, side }: {
-  trail: Crumb[]; kind: string; id?: string; title: string; where?: ReactNode; lede: ReactNode; actions?: ReactNode; main: ReactNode; side: ReactNode;
+export function DossierPage({ trail, kind, id, title, where, near, lede, actions, main, side }: {
+  trail: Crumb[]; kind: string; id?: string; title: string; where?: ReactNode;
+  /** Right under the address, above the lede: the one link a reader may have come for (a business's building). */
+  near?: ReactNode;
+  lede: ReactNode; actions?: ReactNode; main: ReactNode; side: ReactNode;
 }) {
   return (
     <div data-scroll="page" {...stylex.props(s.page)}>
@@ -42,6 +45,7 @@ export function DossierPage({ trail, kind, id, title, where, lede, actions, main
           <div {...stylex.props(s.ty)}><span>{kind}</span>{id ? <span {...stylex.props(s.id)}>{id}</span> : null}</div>
           <h1 {...stylex.props(s.h1)}>{title}</h1>
           {where ? <div {...stylex.props(s.where)}>{where}</div> : null}
+          {near}
           <p {...stylex.props(s.lede)}>{lede}</p>
           {actions ? <div {...stylex.props(s.actions)}>{actions}</div> : null}
         </section>

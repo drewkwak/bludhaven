@@ -6,8 +6,11 @@
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "main": "../src/server.ts",
-  "vars": { "PUB_ORIGIN": "http://localhost:5190", "AI_GATEWAY": "", "SITE_ORIGIN": "", "INDEXING": "", "TURNSTILE_SITE_KEY": "", "ASK_SUPPORT_URL": "", "ASK_MONTH_CAP": "", "ACCESS_TEAM_DOMAIN": "", "ACCESS_AUD": "" },
+  "vars": { "PUB_ORIGIN": "http://localhost:5190", "AI_GATEWAY": "", "SITE_ORIGIN": "", "INDEXING": "", "TURNSTILE_SITE_KEY": "", "ASK_SUPPORT_URL": "", "ASK_MONTH_CAP": "", "ACCESS_TEAM_DOMAIN": "", "ACCESS_AUD": "", "MAIL_DOMAIN": "mail.example.test" },
   "services": [{ "binding": "AI", "service": "bludhaven-fake-ai" }],
-  "durable_objects": { "bindings": [{ "name": "ASK_LEDGER", "class_name": "AskLedger" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AskLedger"] }]
+  // MAIL and EMAIL: the email lists with a local sender, so the Watch signup runs end to end;
+  // workerd keeps sent mail on disk and sends nothing.
+  "durable_objects": { "bindings": [{ "name": "ASK_LEDGER", "class_name": "AskLedger" }, { "name": "MAIL", "class_name": "MailList" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AskLedger"] }, { "tag": "v3", "new_sqlite_classes": ["MailList"] }],
+  "send_email": [{ "name": "EMAIL" }]
 }

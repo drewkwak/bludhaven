@@ -43,11 +43,14 @@ import { inboxResponse } from "./features/suggest/admin.server";
 import { VISITS_API, isVisitsPage, visitsApiResponse, visitsPageGate } from "./features/visits/visits.server";
 import { INBOX_PATH } from "./features/suggest/admin";
 import { SUGGEST_PATH } from "./features/suggest/shape";
+import { confirmResponse, signupResponse, unsubscribeResponse } from "./features/mail/list.server";
+import { CONFIRM_PATH, MAIL_PATH, UNSUBSCRIBE_PATH } from "./features/mail/shape";
 import { paraglideMiddleware } from "./paraglide/server.js";
 import "./lib/serverFnLocale";
 
 export { AskLedger } from "./ask/ledger";
 export { SuggestionInbox } from "./features/suggest/suggest.server";
+export { MailList } from "./features/mail/list.server";
 
 const start = createStartHandler(defaultStreamHandler);
 const bindings = env as { PUB?: R2Bucket; TILES?: Fetcher; DB?: D1Database; OG?: Fetcher };
@@ -157,6 +160,9 @@ async function route(req: Request, url: URL, nonce: string): Promise<Response> {
     if (url.pathname === "/ops/questions" || url.pathname === "/ops/questions.md") return opsResponse(req, url.pathname.endsWith(".md"));
     if (url.pathname === SUGGEST_PATH && req.method === "POST") return suggestResponse(req);
     if (url.pathname === INBOX_PATH) return inboxResponse(req, url);
+    if (url.pathname === MAIL_PATH && req.method === "POST") return signupResponse(req);
+    if (url.pathname === CONFIRM_PATH && (req.method === "GET" || req.method === "POST")) return confirmResponse(req, url);
+    if (url.pathname === UNSUBSCRIBE_PATH && (req.method === "GET" || req.method === "POST")) return unsubscribeResponse(req, url);
     if (url.pathname === VISITS_API) return visitsApiResponse(req, url);
     if (isVisitsPage(url.pathname)) {
       const gate = await visitsPageGate(req);

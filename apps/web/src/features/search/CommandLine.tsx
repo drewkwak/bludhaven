@@ -66,7 +66,7 @@ import { m } from "../../paraglide/messages.js";
 
 import { FILL_EVENT, NOTE_EVENT, NOTE_INLINE } from "../../lib/searchNote";
 import { NoteText } from "./NoteText";
-import { drop, dropAt } from "./drop";
+import { drop, dropAt, useDropTrack } from "./drop";
 import { KindIcon } from "./KindIcon";
 import { getLocale, localHref } from "../../lib/i18n";
 import { useEarlyTyping } from "../../lib/earlyTyping";
@@ -209,6 +209,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
   // the next keystroke, or until the search itself asks which one: a list found for the words, or
   // still on its way when Enter was pressed, never shows over "Searching…" or the answer.
   const [shut, setShutState] = useState(false);
+  useDropTrack(hits.length > 0 && !shut);
   // Read by the address lookup when it lands: one started as the search was sent stays unshown.
   const shutNow = useRef(false);
   const setShut = (v: boolean) => { shutNow.current = v; setShutState(v); };
@@ -671,7 +672,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
             places={typed === q ? placeRows : NO_ROWS} onPlace={(go) => { setText(go); void submit(go); }}
             areas={places} as={as} onReading={(k) => setListKind(k === "auto" ? null : k)} landlords={boot.root.datasets.landlords ? landlords : undefined} onLandlord={openLandlord}
             named={(t) => (places && boot.root.datasets.placenames && !looksLikeAddress(t)
-              ? import("../../lib/buildingByName").then((m) => m.namesBuilding(t, boot, places), () => false) : Promise.resolve(false))} /></Suspense> : null}
+              ? import("../../lib/buildingByName").then((m) => m.buildingNameTyped(t, boot, places), () => undefined) : Promise.resolve(undefined))} /></Suspense> : null}
         {showEx ? <Suspense fallback={null}><Examples rows={rows} anchor={input.current!} active={exAt} onPick={pickRow} onHover={(i) => { exByKey.current = false; setEx(i); }}
           onRemove={forget} onClear={() => { setForgot((f) => [...f, ...recent]); clearRecent(); setEx(-1); }} pages={pages} onShown={setExShown} /></Suspense> : null}
         {note && !hits.length && away.current?.isConnected && !away.current.closest(`[${NOTE_INLINE}]`) ? createPortal(

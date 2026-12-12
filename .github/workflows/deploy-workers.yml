@@ -50,6 +50,8 @@ jobs:
       WRANGLER_SEND_METRICS: "false"
       WORKER_SUFFIX: ${{ inputs.worker_suffix }}
       SITE_ORIGIN: ${{ vars.SITE_ORIGIN }}
+      MAIL_DOMAIN: ${{ vars.MAIL_DOMAIN }}
+      MAIL_POSTAL: ${{ vars.MAIL_POSTAL }}
       INDEXING: ${{ vars.INDEXING }}
       SITE_VERIFY: ${{ vars.SITE_VERIFY }}
       CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}

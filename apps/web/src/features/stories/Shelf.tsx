@@ -12,8 +12,9 @@ import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { m } from "../../paraglide/messages.js";
-import { intlLocale, localHref } from "../../lib/i18n";
+import { getLocale, intlLocale, localHref } from "../../lib/i18n";
 import { cardDay, HOME_STORIES, shownStories } from "./list";
+import { storyIn } from "./translations";
 
 // The pane's width decides how many cards fit beside one another, so each card keeps a readable
 // headline; the rest wait on /stories. The two ranges don't overlap, so neither depends on rule order.
@@ -23,7 +24,10 @@ const FITS_2 = "@container (max-width: 44rem)";
 export function StoryShelf({ at }: { at: "stage" | "guide" }) {
   const id = useId();
   const glide = useGlide("li");
-  const stories = shownStories().slice(0, HOME_STORIES);
+  const l = getLocale();
+  const stories = shownStories()
+    .slice(0, HOME_STORIES)
+    .map((st) => storyIn(st, l));
   if (!stories.length) return null;
   const stage = at === "stage";
   if (stage)
@@ -43,8 +47,8 @@ export function StoryShelf({ at }: { at: "stage" | "guide" }) {
               <a href={localHref(st.path)} data-reload="" {...stylex.props(s.row)}>
                 <img src={st.cover} alt={st.coverAlt} width={640} height={360} loading="lazy" decoding="async" {...stylex.props(s.pic, s.picRow)} />
                 <span {...stylex.props(s.rowText)}>
-                  <span lang="en" {...stylex.props(s.rowTitle)}>{st.title}</span>
-                  <span {...stylex.props(s.meta, s.rowMeta)}>{st.place ?? m.stories_citywide()} · {cardDay(st, intlLocale())}</span>
+                  <span lang={st.translated ? undefined : "en"} {...stylex.props(s.rowTitle)}>{st.title}</span>
+                  <span {...stylex.props(s.meta, s.rowMeta)}>{st.place ?? m.stories_citywide()} · {cardDay(st, intlLocale())}{st.markEnglish ? ` · ${m.stories_card_english()}` : null}</span>
                 </span>
               </a>
             </li>
@@ -67,8 +71,8 @@ export function StoryShelf({ at }: { at: "stage" | "guide" }) {
           <li key={st.path} data-glide="" {...stylex.props(s.item)}>
             <a href={localHref(st.path)} data-reload="" {...stylex.props(s.card)}>
               <img src={st.cover} alt={st.coverAlt} width={640} height={360} loading="lazy" decoding="async" {...stylex.props(s.pic, s.picGuide)} />
-              <span lang="en" {...stylex.props(s.title)}>{st.title}</span>
-              <span {...stylex.props(s.meta)}>{st.place ?? m.stories_citywide()} · {cardDay(st, intlLocale())}</span>
+              <span lang={st.translated ? undefined : "en"} {...stylex.props(s.title)}>{st.title}</span>
+              <span {...stylex.props(s.meta)}>{st.place ?? m.stories_citywide()} · {cardDay(st, intlLocale())}{st.markEnglish ? ` · ${m.stories_card_english()}` : null}</span>
             </a>
           </li>
         ))}

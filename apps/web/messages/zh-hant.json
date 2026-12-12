@@ -75,8 +75,15 @@
   "app_back_label": "返回上一步",
   "app_biz_branches": [
     {
-      "declarations": ["input count", "input n", "input name", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "input name",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{name}：共{n}個地點。加上街道或區名可縮小範圍。",
         "countPlural=*": "{name}：共{n}個地點。加上街道或區名可縮小範圍。"
@@ -86,6 +93,7 @@
   "app_biz_businesses": "商戶",
   "app_biz_enter_opens": "↵ 打開{place}",
   "app_biz_keys": "↵ 打開 · ↑↓ 選擇 · Esc 關閉",
+  "app_biz_kind_building": "大樓",
   "app_biz_landlords": "房東",
   "app_biz_license_active": "執照有效",
   "app_biz_license_lapsed": "執照已失效",
@@ -104,8 +112,15 @@
   "app_cap_alpr": "車牌識別器，由OpenStreetMap志願者標註，按運營方著色。",
   "app_cap_areas": [
     {
-      "declarations": ["input light", "input what", "input high", "input low"],
-      "selectors": ["light"],
+      "declarations": [
+        "input light",
+        "input what",
+        "input high",
+        "input low"
+      ],
+      "selectors": [
+        "light"
+      ],
       "match": {
         "light=yes": "{what}。顏色深表示{high}，淺表示{low}；斜線表示無數值。",
         "light=*": "{what}。顏色淺表示{high}，深表示{low}；斜線表示無數值。"
@@ -115,8 +130,14 @@
   "app_cap_areas_none": "{what}。{why}。",
   "app_cap_areas_short": [
     {
-      "declarations": ["input light", "input what", "input high"],
-      "selectors": ["light"],
+      "declarations": [
+        "input light",
+        "input what",
+        "input high"
+      ],
+      "selectors": [
+        "light"
+      ],
       "match": {
         "light=yes": "{what}。顏色深表示{high}。",
         "light=*": "{what}。顏色淺表示{high}。"
@@ -129,8 +150,12 @@
   "app_cap_bi_corr": "琥珀色：{a}較多。冰藍色：{b}較多。白色：兩者都高。相關性：{corr}。",
   "app_cap_blue": [
     {
-      "declarations": ["input light"],
-      "selectors": ["light"],
+      "declarations": [
+        "input light"
+      ],
+      "selectors": [
+        "light"
+      ],
       "match": {
         "light=yes": "藍色越淺越少，越深越多。",
         "light=*": "藍色越深越少，越淺越多。"
@@ -147,8 +172,12 @@
   "app_cap_help": "您附近的免費服務點。點選某一類別即可只看該類。",
   "app_cap_hex": [
     {
-      "declarations": ["input light"],
-      "selectors": ["light"],
+      "declarations": [
+        "input light"
+      ],
+      "selectors": [
+        "light"
+      ],
       "match": {
         "light=yes": "等大六邊形：顏色越深越多。",
         "light=*": "等大六邊形：顏色越亮越多。"
@@ -183,8 +212,14 @@
   "app_catalog": "數據目錄",
   "app_catalog_lede": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}個實時數據集。每個條形顯示有數據的年份；今年的數據尚不完整。",
         "countPlural=*": "{n}個實時數據集。每個條形顯示有數據的年份；今年的數據尚不完整。"
@@ -205,8 +240,14 @@
   "app_close": "關閉",
   "app_count_nta": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}個社區",
         "countPlural=*": "{n}個社區"
@@ -215,8 +256,14 @@
   ],
   "app_count_tract": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}個人口普查區",
         "countPlural=*": "{n}個人口普查區"
@@ -225,8 +272,14 @@
   ],
   "app_count_zip": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}個郵編區",
         "countPlural=*": "{n}個郵編區"
@@ -337,8 +390,14 @@
   "app_lens_median_rent": "總租金中位數",
   "app_lens_more": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "在上方輸入，搜索另外{n}個數據集",
         "countPlural=*": "在上方輸入，搜索另外{n}個數據集"
@@ -436,8 +495,14 @@
   "app_note_four_max": "最多同時進行四項搜索。點 × 移除一項，或重新開始。",
   "app_note_four_max_dropped": [
     {
-      "declarations": ["input count", "input list", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input list",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "最多四項：{list}未顯示。",
         "countPlural=*": "最多四項：{list}未顯示。"
@@ -490,8 +555,14 @@
   "app_seo_catalog_desc": "所有實時數據集：租金、住房法規違規、建築許可證、房產出售、驅逐、311和犯罪，附覆蓋範圍、來源、更新頻率和授權條款。",
   "app_seo_catalog_desc_n": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}個實時數據集：租金、住房法規違規、建築許可證、房產出售、驅逐、311和犯罪，附覆蓋範圍、來源、更新頻率和授權條款。",
         "countPlural=*": "{n}個實時數據集：租金、住房法規違規、建築許可證、房產出售、驅逐、311和犯罪，附覆蓋範圍、來源、更新頻率和授權條款。"
@@ -546,8 +617,14 @@
   "app_subway_sub": "點選車站查看下一班車",
   "app_table_areas": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}個區域",
         "countPlural=*": "{n}個區域"
@@ -559,8 +636,14 @@
   "app_table_count": "數量",
   "app_table_foot_counts": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}個區域。記錄數量。最後一欄：第1至第99百分位。",
         "countPlural=*": "{n}個區域。記錄數量。最後一欄：第1至第99百分位。"
@@ -569,8 +652,14 @@
   ],
   "app_table_foot_rent": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}個區域。圓點：變化在誤差範圍內。最後一欄：數值±90%，第1至第99百分位；箭頭表示超出刻度。",
         "countPlural=*": "{n}個區域。圓點：變化在誤差範圍內。最後一欄：數值±90%，第1至第99百分位；箭頭表示超出刻度。"
@@ -605,8 +694,14 @@
   "app_tip_nycha": "NYCHA住宅區",
   "app_tip_nycha_homes": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}個單位",
         "countPlural=*": "{n}個單位"
@@ -871,8 +966,14 @@
   "benefits_why_not_regulated": "須住在租金穩定或租金管制公寓",
   "benefits_why_over_kids": [
     {
-      "declarations": ["input amount", "input size", "input limit"],
-      "selectors": ["size"],
+      "declarations": [
+        "input amount",
+        "input size",
+        "input limit"
+      ],
+      "selectors": [
+        "size"
+      ],
       "match": {
         "size=1": "每年{amount} · 超過有1個孩子家庭的上限：{limit}",
         "size=*": "每年{amount} · 超過有{size}個孩子家庭的上限：{limit}"
@@ -885,8 +986,14 @@
   "benefits_why_regulated": "租金穩定或租金管制公寓",
   "benefits_why_under_kids": [
     {
-      "declarations": ["input amount", "input size", "input limit"],
-      "selectors": ["size"],
+      "declarations": [
+        "input amount",
+        "input size",
+        "input limit"
+      ],
+      "selectors": [
+        "size"
+      ],
       "match": {
         "size=1": "每年{amount} · 有1個孩子家庭的上限：{limit}",
         "size=*": "每年{amount} · 有{size}個孩子家庭的上限：{limit}"
@@ -902,15 +1009,20 @@
   "biz_band_a": "A級分數",
   "biz_band_b": "B級分數",
   "biz_band_c": "C級分數",
-  "biz_building": "所在大樓",
   "biz_building_sub": "311、違規、業主",
   "biz_built": "建於{date}。",
   "biz_category": "類別",
   "biz_closed_k": "已關閉",
   "biz_closures": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "過去三年曾被勒令停業1次。",
         "countPlural=*": "過去三年曾被勒令停業{n}次。"
@@ -925,8 +1037,15 @@
   "biz_cuisine": "菜系",
   "biz_dcwp_comp": [
     {
-      "declarations": ["input count", "input date", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input date",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{#b}{n}{/b}次消費者投訴，最近一次在{date}。",
         "countPlural=*": "{#b}{n}{/b}次消費者投訴，最近一次在{date}。"
@@ -935,8 +1054,16 @@
   ],
   "biz_dcwp_insp": [
     {
-      "declarations": ["input count", "input date", "input n", "input v", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input date",
+        "input n",
+        "input v",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "自{date}以來，DCWP檢查過{#b}{n}{/b}次，其中{#b}{v}{/b}次發現違規。",
         "countPlural=*": "自{date}以來，DCWP檢查過{#b}{n}{/b}次，其中{#b}{v}{/b}次發現違規。"
@@ -946,8 +1073,15 @@
   "biz_dcwp_insp_cap": "檢查員會核查價格、秤、收據、退款政策和規定須張貼的告示。",
   "biz_dcwp_insp_clean": [
     {
-      "declarations": ["input count", "input date", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input date",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "自{date}以來，DCWP檢查過{#b}{n}{/b}次，從未發現違規。",
         "countPlural=*": "自{date}以來，DCWP檢查過{#b}{n}{/b}次，從未發現違規。"
@@ -957,8 +1091,15 @@
   "biz_dcwp_inspections": "DCWP檢查",
   "biz_dcwp_lic": [
     {
-      "declarations": ["input count", "input more", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input more",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "持有{#b}{n}{/b}張有效DCWP執照{more}。",
         "countPlural=*": "持有{#b}{n}{/b}張有效DCWP執照{more}。"
@@ -973,8 +1114,15 @@
   "biz_flag_closed_reopened": "{date}被衛生局勒令停業，{reopened}重新開業",
   "biz_flag_repeat": [
     {
-      "declarations": ["input count", "input n", "input since", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "input since",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "自{since}以來，{n}次檢查都發現此項違規",
         "countPlural=*": "自{since}以來，{n}次檢查都發現此項違規"
@@ -1033,8 +1181,14 @@
   "biz_missing_body": "可能已永久結業或更改了記錄。請按⌘K用名稱搜索。",
   "biz_n_complaints": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}次投訴",
         "countPlural=*": "{n}次投訴"
@@ -1043,8 +1197,14 @@
   ],
   "biz_n_licenses": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}張執照",
         "countPlural=*": "{n}張執照"
@@ -1106,8 +1266,14 @@
   "biz_violations": "違規",
   "biz_w_critical": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "，其中{n}項嚴重",
         "countPlural=*": "，其中{n}項嚴重"
@@ -1116,8 +1282,13 @@
   ],
   "biz_w_points": [
     {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "分",
         "countPlural=*": "分"
@@ -1126,8 +1297,13 @@
   ],
   "biz_w_violations": [
     {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "項違規",
         "countPlural=*": "項違規"
@@ -1158,8 +1334,14 @@
   "bld_3d_floor_run": "{a}至{b}",
   "bld_3d_floors": [
     {
-      "declarations": ["input count", "input list", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input list",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{list}樓",
         "countPlural=*": "{list}樓"
@@ -1183,8 +1365,14 @@
   "bld_3d_more_open": "另有{n}項未結",
   "bld_3d_n_floors": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}層",
         "countPlural=*": "{n}層"
@@ -1199,8 +1387,14 @@
   "bld_3d_open_cls": "{n}項未結，{cls}",
   "bld_3d_open_n": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}項未結違規",
         "countPlural=*": "{n}項未結違規"
@@ -1256,8 +1450,14 @@
   "bld_bbl_title": "本物業在市府的區、地段和地塊編號（BBL）",
   "bld_bed_from": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "來自業主每年向市府提交的臭蟲報告（存檔{n}份）",
         "countPlural=*": "來自業主每年向市府提交的臭蟲報告（存檔{n}份）"
@@ -1269,8 +1469,15 @@
   "bld_bed_none": "{month}：無單位報告有臭蟲",
   "bld_bed_units": [
     {
-      "declarations": ["input count", "input n", "input month", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "input month",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{month}：{n}個單位報告有臭蟲",
         "countPlural=*": "{month}：{n}個單位報告有臭蟲"
@@ -1289,8 +1496,14 @@
   "bld_biz_closed": "{date}被衛生檢查員勒令停業",
   "bld_biz_serious": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}項嚴重問題",
         "countPlural=*": "{n}項嚴重問題"
@@ -1302,8 +1515,14 @@
   "bld_bl_below": "{what} · 低於一般水平",
   "bld_bl_count": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "3年內{n}項違規",
         "countPlural=*": "3年內{n}項違規"
@@ -1345,8 +1564,14 @@
   "bld_deed_records": "來自市府的房產記錄",
   "bld_deed_with": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "連同另外{n}處物業",
         "countPlural=*": "連同另外{n}處物業"
@@ -1381,8 +1606,15 @@
   "bld_facts_source_date": "來自市府的地塊檔案（PLUTO，{date}）。住宅戶數只計住宅單位；全部單位還包括商店和辦公室。",
   "bld_fixed_all_closed": [
     {
-      "declarations": ["input count", "input n", "input year", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "input year",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{year}年以來的那一項已結案",
         "countPlural=*": "{year}年以來的全部{n}項均已結案"
@@ -1391,8 +1623,15 @@
   ],
   "bld_fixed_before": [
     {
-      "declarations": ["input count", "input n", "input year", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "input year",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{year}年（圖表起點）之前至少開出了{n}項",
         "countPlural=*": "{year}年（圖表起點）之前至少開出了{n}項"
@@ -1401,8 +1640,16 @@
   ],
   "bld_fixed_closed_of": [
     {
-      "declarations": ["input count", "input n", "input all", "input year", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "input all",
+        "input year",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{year}年以來的{all}項中有{n}項已結案",
         "countPlural=*": "{year}年以來的{all}項中有{n}項已結案"
@@ -1411,8 +1658,14 @@
   ],
   "bld_fixed_dob_too": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "建築法規（DOB）另有記錄：{n}項違規",
         "countPlural=*": "建築法規（DOB）另有記錄：{n}項違規"
@@ -1428,8 +1681,14 @@
   "bld_floor_n": "{n}樓",
   "bld_floors": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}層",
         "countPlural=*": "{n}層"
@@ -1440,8 +1699,15 @@
   "bld_focus_all": "顯示所有記錄類型",
   "bld_focus_all_since": [
     {
-      "declarations": ["input count", "input n", "input month", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "input month",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{month}以來共{n}項，來自NYC Open Data。",
         "countPlural=*": "{month}以來共{n}項，來自NYC Open Data。"
@@ -1462,8 +1728,14 @@
   "bld_focus_show_all": "顯示全部{n}項",
   "bld_glance_311": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "12個月內311來電1次",
         "countPlural=*": "12個月內311來電{n}次"
@@ -1477,8 +1749,14 @@
   "bld_glance_network": "{buildings}棟樓，{homes}戶",
   "bld_glance_no_rats": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "3年內{n}次檢查均未發現老鼠",
         "countPlural=*": "3年內{n}次檢查均未發現老鼠"
@@ -1488,8 +1766,14 @@
   "bld_glance_rats_found": "3年內{n}次檢查中有{r}次發現老鼠",
   "bld_glance_stab": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}戶租金穩定住宅",
         "countPlural=*": "{n}戶租金穩定住宅"
@@ -1514,8 +1798,14 @@
   "bld_hl_bed_body": "業主每年都必須向市府申報臭蟲情況；這份申報提交於{when}。",
   "bld_hl_bed_title": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "在業主最近一次年度申報中，有{n}個公寓報告有臭蟲。",
         "countPlural=*": "在業主最近一次年度申報中，有{n}個公寓報告有臭蟲。"
@@ -1527,8 +1817,15 @@
   "bld_hl_boiler_one": "上次檢查時，鍋爐有缺陷。",
   "bld_hl_boiler_some": [
     {
-      "declarations": ["input count", "input n", "input of", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "input of",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{of}台鍋爐中有{n}台在上次檢查時有缺陷。",
         "countPlural=*": "{of}台鍋爐中有{n}台在上次檢查時有缺陷。"
@@ -1550,8 +1847,16 @@
   "bld_hl_delay_better": "{line}線是最準點的線路之一：延誤每年只讓通勤者多花約{h}小時。",
   "bld_hl_delay_fewer": [
     {
-      "declarations": ["input count", "input n", "input of", "input month", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "input of",
+        "input month",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "截至{month}的一年裡，{of}條線路中只有{n}條表現更好。",
         "countPlural=*": "截至{month}的一年裡，{of}條線路中只有{n}條表現更好。"
@@ -1573,8 +1878,15 @@
   "bld_hl_evict_lawyer": "被起訴驅逐的租戶可能獲得免費律師：請致電311。",
   "bld_hl_evict_title": [
     {
-      "declarations": ["input count", "input n", "input when", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "input when",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "過去三年，市府法警在這裡驅逐了{n}戶，最近一次在{when}。",
         "countPlural=*": "過去三年，市府法警在這裡驅逐了{n}戶，最近一次在{when}。"
@@ -1609,8 +1921,14 @@
   "bld_hl_go_nycha": "查看NYCHA維修熱線",
   "bld_hl_go_open": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "查看這{n}項未結違規",
         "countPlural=*": "查看這{n}項未結違規"
@@ -1637,8 +1955,14 @@
   "bld_hl_heat_lot": "以這棟樓的規模來說，這個數字很高。",
   "bld_hl_heat_lot_now": [
     {
-      "declarations": ["input count", "input now", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input now",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "以這棟樓的規模來說，這個數字很高；今年冬天到目前已有{now}次。",
         "countPlural=*": "以這棟樓的規模來說，這個數字很高；今年冬天到目前已有{now}次。"
@@ -1648,8 +1972,15 @@
   "bld_hl_heat_one_in": "約每{x}戶就有一次；大多數公寓樓一次都沒有。",
   "bld_hl_heat_one_in_now": [
     {
-      "declarations": ["input count", "input x", "input now", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input x",
+        "input now",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "約每{x}戶就有一次；大多數公寓樓一次都沒有。今年冬天到目前已有{now}次。",
         "countPlural=*": "約每{x}戶就有一次；大多數公寓樓一次都沒有。今年冬天到目前已有{now}次。"
@@ -1659,8 +1990,14 @@
   "bld_hl_heat_rule": "法定要求：10月至5月，白天室溫須達68°F。",
   "bld_hl_heat_title": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "去年冬天，租戶共提出{n}次暖氣或熱水投訴。",
         "countPlural=*": "去年冬天，租戶共提出{n}次暖氣或熱水投訴。"
@@ -1677,8 +2014,13 @@
   "bld_hl_hz_issued_year": "{year}年開出",
   "bld_hl_hz_never_closed": [
     {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "市房屋保護與發展局（HPD）一直沒有結案。",
         "countPlural=*": "市房屋保護與發展局（HPD）一直沒有結案。"
@@ -1687,8 +2029,14 @@
   ],
   "bld_hl_hz_plain": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "本樓仍有{n}項立即危險違規未結。",
         "countPlural=*": "本樓仍有{n}項立即危險違規未結。"
@@ -1697,8 +2045,15 @@
   ],
   "bld_hl_hz_plain_across": [
     {
-      "declarations": ["input count", "input n", "input homes", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "input homes",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "本樓仍有{n}項立即危險違規未結，全樓共{homes}戶。",
         "countPlural=*": "本樓仍有{n}項立即危險違規未結，全樓共{homes}戶。"
@@ -1715,7 +2070,9 @@
         "input homes",
         "local countPlural = count: plural"
       ],
-      "selectors": ["countPlural"],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "本樓仍有一項{year}年開出的立即危險違規未結，全樓共{homes}戶。",
         "countPlural=*": "本樓仍有{n}項立即危險違規未結（{when}），全樓共{homes}戶。"
@@ -1724,8 +2081,16 @@
   ],
   "bld_hl_hz_plain_dated": [
     {
-      "declarations": ["input count", "input n", "input year", "input when", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "input year",
+        "input when",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "本樓仍有一項{year}年開出的立即危險違規未結。",
         "countPlural=*": "本樓仍有{n}項立即危險違規未結（{when}）。"
@@ -1734,8 +2099,15 @@
   ],
   "bld_hl_hz_stale": [
     {
-      "declarations": ["input count", "input range", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input range",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "一項開出於{range}的立即危險違規在記錄上仍未結。",
         "countPlural=*": "{n}項開出於{range}的立即危險違規在記錄上仍未結。"
@@ -1744,8 +2116,15 @@
   ],
   "bld_hl_hz_topic": [
     {
-      "declarations": ["input count", "input topic", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input topic",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "本樓有一項立即危險違規未結：{topic}。",
         "countPlural=*": "本樓有{n}項立即危險違規未結，包括{topic}。"
@@ -1754,8 +2133,16 @@
   ],
   "bld_hl_hz_topic_across": [
     {
-      "declarations": ["input count", "input topic", "input homes", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input topic",
+        "input homes",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "本樓有一項立即危險違規未結：{topic}，全樓共{homes}戶。",
         "countPlural=*": "本樓有{n}項立即危險違規未結，包括{topic}，全樓共{homes}戶。"
@@ -1773,7 +2160,9 @@
         "input homes",
         "local countPlural = count: plural"
       ],
-      "selectors": ["countPlural"],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "本樓有一項{year}年開出的立即危險違規未結：{topic}，全樓共{homes}戶。",
         "countPlural=*": "本樓有{n}項立即危險違規未結（{when}），全樓共{homes}戶，其中包括{year}年開出的{topic}。"
@@ -1790,7 +2179,9 @@
         "input when",
         "local countPlural = count: plural"
       ],
-      "selectors": ["countPlural"],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "本樓有一項{year}年開出的立即危險違規未結：{topic}。",
         "countPlural=*": "本樓有{n}項立即危險違規未結（{when}），其中包括{year}年開出的{topic}。"
@@ -1799,8 +2190,14 @@
   ],
   "bld_hl_hz_unfixed": [
     {
-      "declarations": ["input count", "input who", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input who",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "未結：{who}尚未修復。",
         "countPlural=*": "未結：{who}尚未修復。"
@@ -1809,8 +2206,15 @@
   ],
   "bld_hl_hz_unfixed_recent": [
     {
-      "declarations": ["input count", "input who", "input recent", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input who",
+        "input recent",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "未結：{who}尚未修復；最近兩個月新增{recent}項。",
         "countPlural=*": "未結：{who}尚未修復；最近兩個月新增{recent}項。"
@@ -1821,8 +2225,15 @@
   "bld_hl_kind_body": "因此，以下資料針對的是本地塊及周邊街道。要查某個公寓，請搜索該公寓的地址。",
   "bld_hl_kind_mainly": [
     {
-      "declarations": ["input count", "input use", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input use",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "此地塊主要為{use}，有{n}戶住宅。",
         "countPlural=*": "此地塊主要為{use}，有{n}戶住宅。"
@@ -1854,8 +2265,14 @@
   "bld_hl_nycha_title": "這是公共住房，由紐約市房屋局（NYCHA）管理。",
   "bld_hl_open_in_all": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "共{n}項未結。",
         "countPlural=*": "共{n}項未結。"
@@ -1874,8 +2291,14 @@
   "bld_hl_quiet_title": "過去一年，這裡沒有住房投訴或違規。",
   "bld_hl_rats_bed": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "此外，在業主最近一次年度申報中，有{n}個公寓報告有臭蟲。",
         "countPlural=*": "此外，在業主最近一次年度申報中，有{n}個公寓報告有臭蟲。"
@@ -1885,8 +2308,16 @@
   "bld_hl_rats_body": "來自衛生局三年來對本地塊的檢查。",
   "bld_hl_rats_title": [
     {
-      "declarations": ["input count", "input rats", "input n", "input when", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input rats",
+        "input n",
+        "input when",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "最近{n}次檢查中有{rats}次發現老鼠，最近一次在{when}。",
         "countPlural=*": "最近{n}次檢查中有{rats}次發現老鼠，最近一次在{when}。"
@@ -1900,8 +2331,15 @@
   "bld_hl_sale_odds": "在類似的租金穩定大樓中，約每10棟有{x}棟在出售後兩年內失去了租金穩定單位。",
   "bld_hl_sale_odds_built": [
     {
-      "declarations": ["input count", "input x", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input x",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "在類似的租金穩定大樓中，約每10棟有{x}棟在出售後兩年內失去了租金穩定單位；本樓售出後已收到{n}次施工投訴。",
         "countPlural=*": "在類似的租金穩定大樓中，約每10棟有{x}棟在出售後兩年內失去了租金穩定單位；本樓售出後已收到{n}次施工投訴。"
@@ -1925,8 +2363,16 @@
   "bld_hl_sold_for": "這棟樓於{month}以{usd}售出。",
   "bld_hl_sold_for_with": [
     {
-      "declarations": ["input count", "input month", "input usd", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input month",
+        "input usd",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "這棟樓於{month}連同另外{n}處物業，以{usd}售出。",
         "countPlural=*": "這棟樓於{month}連同另外{n}處物業，以{usd}售出。"
@@ -1938,8 +2384,15 @@
   "bld_hl_stab_all": "這裡每個公寓都是租金穩定公寓。",
   "bld_hl_stab_lost": [
     {
-      "declarations": ["input count", "input n", "input year", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "input year",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "自{year}年以來，這棟樓已失去{n}個租金穩定公寓。",
         "countPlural=*": "自{year}年以來，這棟樓已失去{n}個租金穩定公寓。"
@@ -1951,8 +2404,15 @@
   "bld_hl_stab_nearly": "這裡幾乎所有公寓都是租金穩定公寓。",
   "bld_hl_stab_none_now": [
     {
-      "declarations": ["input count", "input n", "input year", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "input year",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{year}年，這棟樓有{n}個租金穩定公寓。最新稅單上一個都沒有。",
         "countPlural=*": "{year}年，這棟樓有{n}個租金穩定公寓。最新稅單上一個都沒有。"
@@ -1962,8 +2422,14 @@
   "bld_hl_stab_of": "{year}年稅單顯示，{homes}戶中有{n}戶。",
   "bld_hl_stab_some": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "這裡有{n}個公寓是租金穩定公寓。",
         "countPlural=*": "這裡有{n}個公寓是租金穩定公寓。"
@@ -1980,7 +2446,9 @@
         "input first",
         "local countPlural = count: plural"
       ],
-      "selectors": ["countPlural"],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "按{year}年稅單，這裡有{n}個租金穩定公寓，少於{first}年最初稅單上的{peak}個。",
         "countPlural=*": "按{year}年稅單，這裡有{n}個租金穩定公寓，少於{first}年最初稅單上的{peak}個。"
@@ -2065,8 +2533,15 @@
   "bld_hl_usd_million": "{n}百萬美元",
   "bld_hl_vac_few": [
     {
-      "declarations": ["input count", "input month", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input month",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "本樓有一個單位被下達騰空令，最近一次在{month}。",
         "countPlural=*": "本樓有{n}個單位被下達騰空令，最近一次在{month}。"
@@ -2075,8 +2550,16 @@
   ],
   "bld_hl_vac_few_why": [
     {
-      "declarations": ["input count", "input reason", "input month", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input reason",
+        "input month",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "本樓有一個單位被下達騰空令，最近一次是{month}因{reason}發出。",
         "countPlural=*": "本樓有{n}個單位被下達騰空令，最近一次是{month}因{reason}發出。"
@@ -2085,8 +2568,15 @@
   ],
   "bld_hl_vac_open": [
     {
-      "declarations": ["input count", "input month", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input month",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "這裡有一項{month}發出的騰空令仍然有效。",
         "countPlural=*": "這裡有{n}項騰空令仍然有效，最近一項發於{month}。"
@@ -2095,8 +2585,16 @@
   ],
   "bld_hl_vac_open_why": [
     {
-      "declarations": ["input count", "input reason", "input month", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input reason",
+        "input month",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "這裡有一項{month}因{reason}發出的騰空令仍然有效。",
         "countPlural=*": "這裡有{n}項騰空令仍然有效，最近一項是{month}因{reason}發出。"
@@ -2108,8 +2606,14 @@
   "bld_hl_vac_total": "記錄在案的共{n}項。",
   "bld_hl_vac_units_many": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "市府以不宜居住為由，下令騰空{n}戶住宅，記錄中未見這些命令的撤銷日期。",
         "countPlural=*": "市府以不宜居住為由，下令騰空{n}戶住宅，記錄中未見這些命令的撤銷日期。"
@@ -2118,8 +2622,14 @@
   ],
   "bld_hl_vac_units_one": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "市府以不宜居住為由，下令騰空{n}戶住宅，記錄中未見該命令的撤銷日期。",
         "countPlural=*": "市府以不宜居住為由，下令騰空{n}戶住宅，記錄中未見該命令的撤銷日期。"
@@ -2135,8 +2645,14 @@
   "bld_hl_years_range": "{a}至{b}",
   "bld_homes": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}個住宅單位",
         "countPlural=*": "{n}個住宅單位"
@@ -2145,8 +2661,14 @@
   ],
   "bld_homes_count": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}個住宅單位",
         "countPlural=*": "{n}個住宅單位"
@@ -2166,8 +2688,14 @@
   "bld_lede_built": "建於{year}年的{kind}",
   "bld_lede_floors": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "，共{n}層",
         "countPlural=*": "，共{n}層"
@@ -2176,8 +2704,14 @@
   ],
   "bld_lede_homes": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "，有{n}個住宅單位",
         "countPlural=*": "，有{n}個住宅單位"
@@ -2193,8 +2727,15 @@
   "bld_lede_owner": "，業主為{owner}",
   "bld_lede_owner_more": [
     {
-      "declarations": ["input count", "input owner", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input owner",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "，業主為{owner}，該業主在全市另有{n}個地塊",
         "countPlural=*": "，業主為{owner}，該業主在全市另有{n}個地塊"
@@ -2218,8 +2759,15 @@
   "bld_life_deed_half": "登記了一份{usd}的契據，涉及一半產權。",
   "bld_life_deed_half_others": [
     {
-      "declarations": ["input count", "input usd", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input usd",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "登記了一份{usd}的契據，涉及一半產權，連同另外{n}處房產一起。",
         "countPlural=*": "登記了一份{usd}的契據，涉及一半產權，連同另外{n}處房產一起。"
@@ -2230,8 +2778,15 @@
   "bld_life_deed_nominal": "契據易手但沒有實際價格，屬於產權轉讓而非出售。",
   "bld_life_deed_others": [
     {
-      "declarations": ["input count", "input usd", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input usd",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "登記了一份{usd}的契據，連同另外{n}處房產一起。",
         "countPlural=*": "登記了一份{usd}的契據，連同另外{n}處房產一起。"
@@ -2241,8 +2796,16 @@
   "bld_life_deed_pct": "登記了一份{usd}的契據，涉及{pct}%的產權。",
   "bld_life_deed_pct_others": [
     {
-      "declarations": ["input count", "input usd", "input pct", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input usd",
+        "input pct",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "登記了一份{usd}的契據，涉及{pct}%的產權，連同另外{n}處房產一起。",
         "countPlural=*": "登記了一份{usd}的契據，涉及{pct}%的產權，連同另外{n}處房產一起。"
@@ -2252,8 +2815,15 @@
   "bld_life_loan": "業主以這棟樓作抵押，借款{usd}。",
   "bld_life_loan_others": [
     {
-      "declarations": ["input count", "input usd", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input usd",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "業主以這棟樓及另外{n}處房產作抵押，借款{usd}。",
         "countPlural=*": "業主以這棟樓及另外{n}處房產作抵押，借款{usd}。"
@@ -2263,8 +2833,15 @@
   "bld_life_refi": "業主重新貸款，尚欠{usd}。",
   "bld_life_refi_others": [
     {
-      "declarations": ["input count", "input n", "input usd", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "input usd",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "業主連同另外{n}處房產重新貸款，尚欠{usd}。",
         "countPlural=*": "業主連同另外{n}處房產重新貸款，尚欠{usd}。"
@@ -2278,8 +2855,16 @@
   "bld_life_shed": "搭起了人行道棚架，至今仍未拆除。",
   "bld_life_stab_down": [
     {
-      "declarations": ["input count", "input n", "input peak", "input year", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "input peak",
+        "input year",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "租金穩定單位減少到{n}個，{year}年時有{peak}個。",
         "countPlural=*": "租金穩定單位減少到{n}個，{year}年時有{peak}個。"
@@ -2288,8 +2873,14 @@
   ],
   "bld_life_stab_first": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "現存最早的稅單上列有{n}個租金穩定單位。",
         "countPlural=*": "現存最早的稅單上列有{n}個租金穩定單位。"
@@ -2302,8 +2893,15 @@
   "bld_life_tb_began": "{name}開始生效。",
   "bld_life_tb_began_homes": [
     {
-      "declarations": ["input count", "input name", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input name",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{name}開始生效，涉及{n}個住宅單位。",
         "countPlural=*": "{name}開始生效，涉及{n}個住宅單位。"
@@ -2317,8 +2915,14 @@
   "bld_life_ucp": "市府責令業主從根源上解決漏水或黴菌問題。",
   "bld_life_unit_sales": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "這是自2003年以來這裡{n}宗公寓交易中最新的一宗。",
         "countPlural=*": "這是自2003年以來這裡{n}宗公寓交易中最新的一宗。"
@@ -2327,8 +2931,15 @@
   ],
   "bld_life_unit_sales_typical": [
     {
-      "declarations": ["input count", "input n", "input usd", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "input usd",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "這是自2003年以來這裡{n}宗公寓交易中最新的一宗；近兩年一般成交價為{usd}。",
         "countPlural=*": "這是自2003年以來這裡{n}宗公寓交易中最新的一宗；近兩年一般成交價為{usd}。"
@@ -2348,8 +2959,14 @@
   "bld_lot_title": "地塊{bbl}",
   "bld_lots": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}個地塊",
         "countPlural=*": "{n}個地塊"
@@ -2369,8 +2986,15 @@
   "bld_net_noname": "這個{link}沒有登記公司名稱，共有{n}個住宅單位。",
   "bld_net_one_of": [
     {
-      "declarations": ["input count", "input owner", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input owner",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "這棟樓的業主{owner}，是HPD登記資料關聯起來的{n}個業主名稱之一。",
         "countPlural=*": "這棟樓的業主{owner}，是HPD登記資料關聯起來的{n}個業主名稱之一。"
@@ -2398,7 +3022,9 @@
         "input to",
         "local countPlural = count: plural"
       ],
-      "selectors": ["countPlural"],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{where}，HPD在{from}至{to}期間開出了{n}項住房法規違規。",
         "countPlural=*": "{where}，HPD在{from}至{to}期間開出了{n}項住房法規違規。"
@@ -2418,7 +3044,9 @@
         "input min",
         "local countPlural = count: plural"
       ],
-      "selectors": ["countPlural"],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{where}，HPD在{from}至{to}期間開出了{n}項住房法規違規：每100個住宅單位{rate}項，高於{pct}%擁有{min}個以上住宅單位的房東。",
         "countPlural=*": "{where}，HPD在{from}至{to}期間開出了{n}項住房法規違規：每100個住宅單位{rate}項，高於{pct}%擁有{min}個以上住宅單位的房東。"
@@ -2427,8 +3055,14 @@
   ],
   "bld_nr_homes": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}個住宅單位",
         "countPlural=*": "{n}個住宅單位"
@@ -2448,7 +3082,9 @@
         "input min",
         "local countPlural = count: plural"
       ],
-      "selectors": ["countPlural"],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{where}，HPD在{from}至{to}期間開出了{n}項住房法規違規：每100個住宅單位{rate}項，低於{pct}%擁有{min}個以上住宅單位的房東。",
         "countPlural=*": "{where}，HPD在{from}至{to}期間開出了{n}項住房法規違規：每100個住宅單位{rate}項，低於{pct}%擁有{min}個以上住宅單位的房東。"
@@ -2466,7 +3102,9 @@
         "input rate",
         "local countPlural = count: plural"
       ],
-      "selectors": ["countPlural"],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{where}，HPD在{from}至{to}期間開出了{n}項住房法規違規：每100個住宅單位{rate}項。",
         "countPlural=*": "{where}，HPD在{from}至{to}期間開出了{n}項住房法規違規：每100個住宅單位{rate}項。"
@@ -2475,8 +3113,15 @@
   ],
   "bld_nr_size": [
     {
-      "declarations": ["input count", "input n", "input homes", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "input homes",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}棟大樓，{homes}個住宅單位。",
         "countPlural=*": "{n}棟大樓，{homes}個住宅單位。"
@@ -2485,8 +3130,16 @@
   ],
   "bld_nr_size_names": [
     {
-      "declarations": ["input count", "input n", "input homes", "input names", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "input homes",
+        "input names",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}棟大樓，{homes}個住宅單位，分屬{names}個業主名稱。",
         "countPlural=*": "{n}棟大樓，{homes}個住宅單位，分屬{names}個業主名稱。"
@@ -2495,8 +3148,15 @@
   ],
   "bld_nr_this_one": [
     {
-      "declarations": ["input count", "input n", "input homes", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "input homes",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "這棟樓：同樣3年內{n}項，共{homes}。",
         "countPlural=*": "這棟樓：同樣3年內{n}項，共{homes}。"
@@ -2508,8 +3168,14 @@
   "bld_nr_where_here": "這棟樓",
   "bld_nr_where_others": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "這棟樓及其他{n}棟樓合計",
         "countPlural=*": "這棟樓及其他{n}棟樓合計"
@@ -2518,8 +3184,16 @@
   ],
   "bld_nr_worst_at": [
     {
-      "declarations": ["input count", "input address", "input n", "input homes", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input address",
+        "input n",
+        "input homes",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "按每戶計最差的是{address}：3年內{n}項HPD違規，共{homes}。",
         "countPlural=*": "按每戶計最差的是{address}：3年內{n}項HPD違規，共{homes}。"
@@ -2528,8 +3202,15 @@
   ],
   "bld_nr_worst_here": [
     {
-      "declarations": ["input count", "input n", "input homes", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "input homes",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "這是該網絡中最差的大樓：3年內{n}項HPD違規，共{homes}。",
         "countPlural=*": "這是該網絡中最差的大樓：3年內{n}項HPD違規，共{homes}。"
@@ -2541,8 +3222,14 @@
   "bld_nycha_body": "租金約為家庭收入的30%。維修要找NYCHA（MyNYCHA應用程序或718-707-7771），而不是311，所以下面的市府記錄只反映了部分問題。",
   "bld_open": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}項未結",
         "countPlural=*": "{n}項未結"
@@ -2551,8 +3238,15 @@
   ],
   "bld_open_hazard": [
     {
-      "declarations": ["input count", "input n", "input c", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "input c",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}項未結 · {c}項立即危險",
         "countPlural=*": "{n}項未結 · {c}項立即危險"
@@ -2564,8 +3258,14 @@
   "bld_or_more": "{v}或以上",
   "bld_orders": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}項命令，不屬危險違規",
         "countPlural=*": "{n}項命令，不屬危險違規"
@@ -2574,8 +3274,16 @@
   ],
   "bld_own_owns": [
     {
-      "declarations": ["input count", "input owner", "input n", "input lots", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input owner",
+        "input n",
+        "input lots",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{owner}在全市{lots}上擁有{n}個住宅單位。",
         "countPlural=*": "{owner}在全市{lots}上擁有{n}個住宅單位。"
@@ -2585,8 +3293,14 @@
   "bld_owner_group": "登記業主{owner}，屬於一個{group}",
   "bld_owner_group_link": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "擁有{n}棟大樓的房東集團",
         "countPlural=*": "擁有{n}棟大樓的房東集團"
@@ -2622,7 +3336,9 @@
         "input n",
         "local countPlural = count: plural"
       ],
-      "selectors": ["countPlural"],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{label}：{year}年有一處地點登記了{had}條，按{kept}條計算",
         "countPlural=*": "{label}：{year}年有{n}處地點登記了{had}條，按{kept}條計算"
@@ -2647,8 +3363,14 @@
   "bld_pl_most_active_cap": "先按HPD違規數、再按記錄總數排列，近36個月。",
   "bld_pl_n_homes": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}個住宅單位",
         "countPlural=*": "{n}個住宅單位"
@@ -2664,8 +3386,14 @@
   "bld_pl_none_title": "沒有{what}{id}",
   "bld_pl_on_lots": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "分佈在{n}個稅務地塊上",
         "countPlural=*": "分佈在{n}個稅務地塊上"
@@ -2731,8 +3459,16 @@
   "bld_pv_bit_worse_head": "略差於平均水平",
   "bld_pv_body": [
     {
-      "declarations": ["input count", "input n", "input from", "input to", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "input from",
+        "input to",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "HPD在{from}至{to}期間開出了{n}項住房法規違規。",
         "countPlural=*": "HPD在{from}至{to}期間開出了{n}項住房法規違規。"
@@ -2749,7 +3485,9 @@
         "input to",
         "local countPlural = count: plural"
       ],
-      "selectors": ["countPlural"],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "HPD在{from}至{to}期間，對其{b}棟大樓共開出了{n}項住房法規違規。",
         "countPlural=*": "HPD在{from}至{to}期間，對其{b}棟大樓共開出了{n}項住房法規違規。"
@@ -2767,7 +3505,9 @@
         "input rate",
         "local countPlural = count: plural"
       ],
-      "selectors": ["countPlural"],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "HPD在{from}至{to}期間，對其{b}棟大樓共開出了{n}項住房法規違規：每100個住宅單位{rate}項。",
         "countPlural=*": "HPD在{from}至{to}期間，對其{b}棟大樓共開出了{n}項住房法規違規：每100個住宅單位{rate}項。"
@@ -2784,7 +3524,9 @@
         "input rate",
         "local countPlural = count: plural"
       ],
-      "selectors": ["countPlural"],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "HPD在{from}至{to}期間開出了{n}項住房法規違規：每100個住宅單位{rate}項。",
         "countPlural=*": "HPD在{from}至{to}期間開出了{n}項住房法規違規：每100個住宅單位{rate}項。"
@@ -2822,8 +3564,14 @@
   "bld_rats_no_visits": "沒有檢查",
   "bld_rats_none": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}次檢查均未發現",
         "countPlural=*": "{n}次檢查均未發現"
@@ -2832,8 +3580,14 @@
   ],
   "bld_records": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}條記錄",
         "countPlural=*": "{n}條記錄"
@@ -2857,8 +3611,14 @@
   "bld_sales_cap_life": "大事記列出房產記錄中的契據，這些可能不在交易檔案中。",
   "bld_sales_n": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}宗交易",
         "countPlural=*": "{n}宗交易"
@@ -2877,8 +3637,14 @@
   "bld_small_owner": "一至兩戶住宅通常由個人擁有，因此不顯示業主，也不作關聯。",
   "bld_sold_ago": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "這棟樓一個月前出售",
         "countPlural=*": "這棟樓{n}個月前出售"
@@ -2889,8 +3655,15 @@
   "bld_sold_bill_before": "這裡的稅單：{year}年有{n}個租金穩定單位，{beforeYear}年為{before}個。",
   "bld_sold_dob": [
     {
-      "declarations": ["input count", "input month", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input month",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "自{month}出售以來，建築局（DOB）收到了{n}次有關這棟樓的投訴。",
         "countPlural=*": "自{month}出售以來，建築局（DOB）收到了{n}次有關這棟樓的投訴。"
@@ -2918,8 +3691,15 @@
   "bld_sold_times": "{year}年價格的{x}倍",
   "bld_sold_work": [
     {
-      "declarations": ["input count", "input month", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input month",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "自{month}出售以來，市府收到了{n}次關於無證施工、超時施工或違反停工令施工的投訴。",
         "countPlural=*": "自{month}出售以來，市府收到了{n}次關於無證施工、超時施工或違反停工令施工的投訴。"
@@ -2930,8 +3710,14 @@
   "bld_sources": "來源：{sources}。",
   "bld_stab_all": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "全部{n}個住宅單位",
         "countPlural=*": "全部{n}個住宅單位"
@@ -2958,8 +3744,14 @@
   "bld_stab_slider": "按稅單年份顯示的租金穩定單位",
   "bld_stab_some": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}個住宅單位",
         "countPlural=*": "{n}個住宅單位"
@@ -2968,8 +3760,15 @@
   ],
   "bld_stab_some_of": [
     {
-      "declarations": ["input count", "input n", "input of", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "input of",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{of}個住宅單位中的{n}個",
         "countPlural=*": "{of}個住宅單位中的{n}個"
@@ -2979,8 +3778,14 @@
   "bld_stab_title": "租金穩定單位",
   "bld_stab_units": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}個租金穩定單位",
         "countPlural=*": "{n}個租金穩定單位"
@@ -3023,8 +3828,14 @@
   "bld_sun_about": "約{x}",
   "bld_sun_about_hours": [
     {
-      "declarations": ["input count", "input x", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input x",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "約{x}小時",
         "countPlural=*": "約{x}小時"
@@ -3039,8 +3850,14 @@
   "bld_sun_floors": "頂層直射陽光{top}，底層{ground}，當天白晝共{up}小時。",
   "bld_sun_hours": [
     {
-      "declarations": ["input count", "input x", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input x",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{x}小時",
         "countPlural=*": "{x}小時"
@@ -3105,8 +3922,14 @@
   "bld_ut_energy": "能源評級",
   "bld_ut_fewer": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "另有{n}家供應商申報只覆蓋本街區一小部分。",
         "countPlural=*": "另有{n}家供應商申報只覆蓋本街區一小部分。"
@@ -3152,8 +3975,14 @@
   "bld_view_then": "昔日",
   "bld_violations": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}項違規",
         "countPlural=*": "{n}項違規"
@@ -3167,8 +3996,15 @@
   "bld_winter_sun": "冬季日照：",
   "bld_worst_of": [
     {
-      "declarations": ["input count", "input k", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input k",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}項中最嚴重的{k}項",
         "countPlural=*": "{n}項中最嚴重的{k}項"
@@ -3235,8 +4071,13 @@
   "ch_city_med": "全市中位數{v}",
   "ch_cond": [
     {
-      "declarations": ["input keep", "input v"],
-      "selectors": ["keep"],
+      "declarations": [
+        "input keep",
+        "input v"
+      ],
+      "selectors": [
+        "keep"
+      ],
       "match": {
         "keep=ge": "{v}或以上",
         "keep=le": "{v}或以下",
@@ -3252,8 +4093,12 @@
   ],
   "ch_cond_med": [
     {
-      "declarations": ["input keep"],
-      "selectors": ["keep"],
+      "declarations": [
+        "input keep"
+      ],
+      "selectors": [
+        "keep"
+      ],
       "match": {
         "keep=above": "高於全市中位數",
         "keep=*": "低於全市中位數"
@@ -3265,8 +4110,18 @@
   "ch_empty_one": "沒有任何{one}能通過唯一的一層（{label}）。改為按該層列出全部{n}個{many}。",
   "ch_h_link": [
     {
-      "declarations": ["input word", "input a", "input b", "input n", "input many", "input dir", "input up"],
-      "selectors": ["word"],
+      "declarations": [
+        "input word",
+        "input a",
+        "input b",
+        "input n",
+        "input many",
+        "input dir",
+        "input up"
+      ],
+      "selectors": [
+        "word"
+      ],
       "match": {
         "word=none": "在{n}個{many}中，{a}和{b}沒有明顯關聯",
         "word=too_few": "{many}太少，無法判斷{a}和{b}是否相關",
@@ -3277,8 +4132,12 @@
   "ch_h_set": "{n}個{many}中有{k}個符合",
   "ch_kick": [
     {
-      "declarations": ["input level"],
-      "selectors": ["level"],
+      "declarations": [
+        "input level"
+      ],
+      "selectors": [
+        "level"
+      ],
       "match": {
         "level=nta": "疊加搜索 · 按社區",
         "level=zip": "疊加搜索 · 按郵編",
@@ -3345,8 +4204,14 @@
   "ch_missing": "{label}還沒有按地區統計，因此無法疊加。",
   "ch_more_less": [
     {
-      "declarations": ["input dir", "input kind"],
-      "selectors": ["kind", "dir"],
+      "declarations": [
+        "input dir",
+        "input kind"
+      ],
+      "selectors": [
+        "kind",
+        "dir"
+      ],
       "match": {
         "kind=value, dir=up": "高",
         "kind=value, dir=*": "低",
@@ -3368,8 +4233,13 @@
   "ch_ratio": "在全部{n}個{many}中，{rule}的{k}個，其{b}比率是其餘地區的{ratio}倍；其中{above}個高於全市比率。",
   "ch_ratio_has": [
     {
-      "declarations": ["input keep", "input label"],
-      "selectors": ["keep"],
+      "declarations": [
+        "input keep",
+        "input label"
+      ],
+      "selectors": [
+        "keep"
+      ],
       "match": {
         "keep=none": "沒有{label}",
         "keep=*": "有{label}"
@@ -3389,8 +4259,13 @@
   "ch_stack_all": "起點：所有{many}",
   "ch_stack_in": [
     {
-      "declarations": ["input many", "input place"],
-      "selectors": ["place"],
+      "declarations": [
+        "input many",
+        "input place"
+      ],
+      "selectors": [
+        "place"
+      ],
       "match": {
         "place=Bronx": "起點：布朗士的所有{many}",
         "place=*": "起點：{place}的所有{many}"
@@ -3401,8 +4276,12 @@
   "ch_too_small_one": "先排除1個：居民或住戶太少無法計算比率，或沒有公佈數據",
   "ch_unit": [
     {
-      "declarations": ["input norm"],
-      "selectors": ["norm"],
+      "declarations": [
+        "input norm"
+      ],
+      "selectors": [
+        "norm"
+      ],
       "match": {
         "norm=res": "每萬名居民",
         "norm=homes": "每千戶",
@@ -3416,8 +4295,12 @@
   "ch_upgraded_rule": "{rule}（每個{one}都有）",
   "ch_word": [
     {
-      "declarations": ["input word"],
-      "selectors": ["word"],
+      "declarations": [
+        "input word"
+      ],
+      "selectors": [
+        "word"
+      ],
       "match": {
         "word=none": "沒有明顯關聯",
         "word=weak": "弱關聯",
@@ -3429,8 +4312,12 @@
   ],
   "ch_word_short": [
     {
-      "declarations": ["input word"],
-      "selectors": ["word"],
+      "declarations": [
+        "input word"
+      ],
+      "selectors": [
+        "word"
+      ],
       "match": {
         "word=none": "沒有明顯關聯",
         "word=weak": "弱",
@@ -3555,8 +4442,15 @@
   "guide_row_lost": "−{n}/{of}",
   "guide_row_open": [
     {
-      "declarations": ["input count", "input n", "input homes", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "input homes",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}項未結 · {homes}戶",
         "countPlural=*": "{n}項未結 · {homes}戶"
@@ -3568,8 +4462,12 @@
   "hate_asian": "反亞裔",
   "hate_bias": [
     {
-      "declarations": ["input bias"],
-      "selectors": ["bias"],
+      "declarations": [
+        "input bias"
+      ],
+      "selectors": [
+        "bias"
+      ],
       "match": {
         "bias=asian": "反亞裔仇恨犯罪",
         "bias=jewish": "反猶太仇恨犯罪",
@@ -3599,7 +4497,9 @@
         "input peak",
         "input peakYear"
       ],
-      "selectors": ["dir"],
+      "selectors": [
+        "dir"
+      ],
       "match": {
         "dir=up": "{year}年有{n}起{what}，高於{prevYear}年的{prev}起。最高紀錄：{peakYear}年{peak}起。",
         "dir=down": "{year}年有{n}起{what}，低於{prevYear}年的{prev}起。最高紀錄：{peakYear}年{peak}起。",
@@ -3632,8 +4532,14 @@
   "legend_amount_sub": "每月金額（美元），{dollars}，{period}",
   "legend_areas_cells": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}個網格",
         "countPlural=*": "{n}個網格"
@@ -3642,8 +4548,14 @@
   ],
   "legend_areas_nta": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}個社區",
         "countPlural=*": "{n}個社區"
@@ -3652,8 +4564,14 @@
   ],
   "legend_areas_other": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}個地區",
         "countPlural=*": "{n}個地區"
@@ -3662,8 +4580,14 @@
   ],
   "legend_areas_tract": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}個人口普查區",
         "countPlural=*": "{n}個人口普查區"
@@ -3672,8 +4596,14 @@
   ],
   "legend_areas_zip": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}個郵編區",
         "countPlural=*": "{n}個郵編區"
@@ -3693,8 +4623,14 @@
   "legend_count_change_sub": "{from}至{to}，每個{unit}。紫色為下降，琥珀色為上升，點狀表示變化可能出於偶然",
   "legend_count_sub": [
     {
-      "declarations": ["input light", "input unit", "input period"],
-      "selectors": ["light"],
+      "declarations": [
+        "input light",
+        "input unit",
+        "input period"
+      ],
+      "selectors": [
+        "light"
+      ],
       "match": {
         "light=yes": "每個{unit}的數量，{period}。顏色越深越多",
         "light=*": "每個{unit}的數量，{period}。顏色越淺越多"
@@ -3713,8 +4649,14 @@
   "legend_gray_rings": "以灰色顯示在圓環之下",
   "legend_hex_sub": [
     {
-      "declarations": ["input light", "input width", "input period"],
-      "selectors": ["light"],
+      "declarations": [
+        "input light",
+        "input width",
+        "input period"
+      ],
+      "selectors": [
+        "light"
+      ],
       "match": {
         "light=yes": "每個{width}米六邊形內的數量，{period}。顏色越深越多",
         "light=*": "每個{width}米六邊形內的數量，{period}。顏色越淺越多"
@@ -3775,8 +4717,14 @@
   "pl2_here": "本地",
   "pl2_homes": [
     {
-      "declarations": ["input count", "input n", "local c = count: plural"],
-      "selectors": ["c"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local c = count: plural"
+      ],
+      "selectors": [
+        "c"
+      ],
       "match": {
         "c=one": "{n}套住房",
         "c=*": "{n}套住房"
@@ -3786,8 +4734,12 @@
   "pl2_how_changed": "{name}有何變化？",
   "pl2_level_many": [
     {
-      "declarations": ["input level"],
-      "selectors": ["level"],
+      "declarations": [
+        "input level"
+      ],
+      "selectors": [
+        "level"
+      ],
       "match": {
         "level=nta": "社區",
         "level=zip": "郵編區",
@@ -3797,8 +4749,12 @@
   ],
   "pl2_level_one": [
     {
-      "declarations": ["input level"],
-      "selectors": ["level"],
+      "declarations": [
+        "input level"
+      ],
+      "selectors": [
+        "level"
+      ],
       "match": {
         "level=nta": "社區",
         "level=zip": "郵編區",
@@ -3814,8 +4770,15 @@
   "pl2_mc_lede": "最近一個完整月份，與之前最多3年的同月相比。差距超過泊松離散度的{z}倍時才顯示。",
   "pl2_mc_moved": [
     {
-      "declarations": ["input count", "input n", "input total", "local c = count: plural"],
-      "selectors": ["c"],
+      "declarations": [
+        "input count",
+        "input n",
+        "input total",
+        "local c = count: plural"
+      ],
+      "selectors": [
+        "c"
+      ],
       "match": {
         "c=one": "{total}個數據集中，有{n}個的變化超出隨機波動。",
         "c=*": "{total}個數據集中，有{n}個的變化超出隨機波動。"
@@ -3833,8 +4796,14 @@
   "pl2_more": "較多",
   "pl2_mr_beside": [
     {
-      "declarations": ["input count", "input list", "local c = count: plural"],
-      "selectors": ["c"],
+      "declarations": [
+        "input count",
+        "input list",
+        "local c = count: plural"
+      ],
+      "selectors": [
+        "c"
+      ],
       "match": {
         "c=one": "{list}只列在旁邊供參考，不計入排名。",
         "c=*": "{list}只列在旁邊供參考，不計入排名。"
@@ -3857,7 +4826,11 @@
         "input boro",
         "input list"
       ],
-      "selectors": ["dir", "inBoro", "tenth"],
+      "selectors": [
+        "dir",
+        "inBoro",
+        "tenth"
+      ],
       "match": {
         "dir=low, inBoro=yes, tenth=yes": "綜合{list}按居民人均計算，{name}是{boro}最安全的{one}，每一項都排在最低的10%。",
         "dir=low, inBoro=yes, tenth=*": "綜合{list}按居民人均計算，{name}是{boro}最安全的{one}。",
@@ -3895,8 +4868,16 @@
   "pl2_mr_shootings": "槍擊",
   "pl2_mr_title": [
     {
-      "declarations": ["input dir", "input inBoro", "input many", "input boro"],
-      "selectors": ["dir", "inBoro"],
+      "declarations": [
+        "input dir",
+        "input inBoro",
+        "input many",
+        "input boro"
+      ],
+      "selectors": [
+        "dir",
+        "inBoro"
+      ],
       "match": {
         "dir=low, inBoro=yes": "{boro}最安全的{many}（按居民人均）",
         "dir=low, inBoro=*": "最安全的{many}（按居民人均）",
@@ -3918,8 +4899,15 @@
   "pl2_ms_jump": "{label}從{from}年到{to}年增加了一倍多（已圈出），可能是記錄方式改變所致。",
   "pl2_ms_kick": [
     {
-      "declarations": ["input c", "input n", "input name", "local cp = c: plural"],
-      "selectors": ["cp"],
+      "declarations": [
+        "input c",
+        "input n",
+        "input name",
+        "local cp = c: plural"
+      ],
+      "selectors": [
+        "cp"
+      ],
       "match": {
         "cp=one": "{n}項指標 · {name}",
         "cp=*": "{n}項指標 · {name}"
@@ -3931,8 +4919,15 @@
   "pl2_ms_lines_aria": "歷年變化曲線：{said}",
   "pl2_ms_lining": [
     {
-      "declarations": ["input c", "input n", "input name", "local cp = c: plural"],
-      "selectors": ["cp"],
+      "declarations": [
+        "input c",
+        "input n",
+        "input name",
+        "local cp = c: plural"
+      ],
+      "selectors": [
+        "cp"
+      ],
       "match": {
         "cp=one": "正在彙總{name}的{n}項指標…",
         "cp=*": "正在彙總{name}的{n}項指標…"
@@ -3943,8 +4938,14 @@
   "pl2_ms_measures": "指標",
   "pl2_ms_missing": [
     {
-      "declarations": ["input c", "input list", "local cp = c: plural"],
-      "selectors": ["cp"],
+      "declarations": [
+        "input c",
+        "input list",
+        "local cp = c: plural"
+      ],
+      "selectors": [
+        "cp"
+      ],
       "match": {
         "cp=one": "{list}沒有按人口普查區統計，因此未列入。",
         "cp=*": "{list}沒有按人口普查區統計，因此未列入。"
@@ -3963,8 +4964,14 @@
   "pl2_ms_pick": "請選一個地方來對照這些指標：在上方輸入社區名稱。",
   "pl2_ms_rate_city": [
     {
-      "declarations": ["input per", "input rate", "input city"],
-      "selectors": ["per"],
+      "declarations": [
+        "input per",
+        "input rate",
+        "input city"
+      ],
+      "selectors": [
+        "per"
+      ],
       "match": {
         "per=homes": "每年每千套住房{rate}；全市{city}",
         "per=residents": "每年每千名居民{rate}；全市{city}",
@@ -3980,8 +4987,15 @@
   "pl2_ms_since": "{moved}（自{year}年以來）。",
   "pl2_ms_stage_aria": [
     {
-      "declarations": ["input c", "input n", "input name", "local cp = c: plural"],
-      "selectors": ["cp"],
+      "declarations": [
+        "input c",
+        "input n",
+        "input name",
+        "local cp = c: plural"
+      ],
+      "selectors": [
+        "cp"
+      ],
       "match": {
         "cp=one": "{name}的{n}項指標",
         "cp=*": "{name}的{n}項指標"
@@ -3993,8 +5007,14 @@
   "pl2_ms_tract_few": "{tract}：住房太少，無法判斷",
   "pl2_ms_tract_rate": [
     {
-      "declarations": ["input per", "input tract", "input rate"],
-      "selectors": ["per"],
+      "declarations": [
+        "input per",
+        "input tract",
+        "input rate"
+      ],
+      "selectors": [
+        "per"
+      ],
       "match": {
         "per=homes": "{tract}：每年每千套住房{rate}",
         "per=residents": "{tract}：每年每千名居民{rate}",
@@ -4005,8 +5025,14 @@
   "pl2_n_of": "{n}/{total}",
   "pl2_nd_big": [
     {
-      "declarations": ["input level", "input rate", "input typical"],
-      "selectors": ["level"],
+      "declarations": [
+        "input level",
+        "input rate",
+        "input typical"
+      ],
+      "selectors": [
+        "level"
+      ],
       "match": {
         "level=nta": "白天每千名居民{rate} · 一般社區{typical}",
         "level=*": "白天每千名居民{rate} · 一般人口普查區{typical}"
@@ -4017,8 +5043,12 @@
   "pl2_nd_headline_rate": "{call}：{where}在{year}年有{n}宗白天噪音投訴，每千名居民{rate}宗，高於{p}%的{grain}。",
   "pl2_nd_kick": [
     {
-      "declarations": ["input level"],
-      "selectors": ["level"],
+      "declarations": [
+        "input level"
+      ],
+      "selectors": [
+        "level"
+      ],
       "match": {
         "level=nta": "趨勢 · 311噪音，上午7點至晚上10點 · 社區",
         "level=tract": "趨勢 · 311噪音，上午7點至晚上10點 · 人口普查區",
@@ -4029,8 +5059,18 @@
   "pl2_nd_label": "白天噪音",
   "pl2_nd_lede": [
     {
-      "declarations": ["input own", "input vs", "input year", "input place", "input n", "input grain"],
-      "selectors": ["own", "vs"],
+      "declarations": [
+        "input own",
+        "input vs",
+        "input year",
+        "input place",
+        "input n",
+        "input grain"
+      ],
+      "selectors": [
+        "own",
+        "vs"
+      ],
       "match": {
         "own=yes, vs=yes": "311噪音投訴，上午7點至晚上10點，{year}年，{place}（所在人口普查區），每千名居民，與全部{n}個{grain}比較。",
         "own=yes, vs=*": "311噪音投訴，上午7點至晚上10點，{year}年，{place}（所在人口普查區）。",
@@ -4058,7 +5098,10 @@
         "input city",
         "input per"
       ],
-      "selectors": ["ofCity", "perHome"],
+      "selectors": [
+        "ofCity",
+        "perHome"
+      ],
       "match": {
         "ofCity=yes, perHome=yes": "{from}年至{to}年，{name}的{what}最多：{n}，佔全市{city}的{share}%，相當於每千套現有住房{per}。",
         "ofCity=yes, perHome=*": "{from}年至{to}年，{name}的{what}最多：{n}，佔全市{city}的{share}%。",
@@ -4083,8 +5126,12 @@
   "pl2_nh_unpublished": "住房數據庫尚未發佈。",
   "pl2_nh_what": [
     {
-      "declarations": ["input units"],
-      "selectors": ["units"],
+      "declarations": [
+        "input units"
+      ],
+      "selectors": [
+        "units"
+      ],
       "match": {
         "units=yes": "淨新增公寓",
         "units=*": "新建樓宇工程"
@@ -4094,8 +5141,14 @@
   "pl2_nn_at_night": "夜間",
   "pl2_nn_big": [
     {
-      "declarations": ["input level", "input rate", "input typical"],
-      "selectors": ["level"],
+      "declarations": [
+        "input level",
+        "input rate",
+        "input typical"
+      ],
+      "selectors": [
+        "level"
+      ],
       "match": {
         "level=nta": "夜間每千名居民{rate} · 一般社區{typical}",
         "level=*": "夜間每千名居民{rate} · 一般人口普查區{typical}"
@@ -4107,8 +5160,12 @@
   "pl2_nn_from": "{year}年為{n}",
   "pl2_nn_grain": [
     {
-      "declarations": ["input level"],
-      "selectors": ["level"],
+      "declarations": [
+        "input level"
+      ],
+      "selectors": [
+        "level"
+      ],
       "match": {
         "level=nta": "社區",
         "level=*": "人口普查區"
@@ -4119,8 +5176,12 @@
   "pl2_nn_headline_rate": "{call}：{where}在{year}年有{n}宗夜間噪音投訴，每千名居民{rate}宗，高於{p}%的{grain}。",
   "pl2_nn_kick": [
     {
-      "declarations": ["input level"],
-      "selectors": ["level"],
+      "declarations": [
+        "input level"
+      ],
+      "selectors": [
+        "level"
+      ],
       "match": {
         "level=nta": "趨勢 · 311噪音，晚上10點至上午7點 · 社區",
         "level=tract": "趨勢 · 311噪音，晚上10點至上午7點 · 人口普查區",
@@ -4131,8 +5192,18 @@
   "pl2_nn_label": "夜間噪音",
   "pl2_nn_lede": [
     {
-      "declarations": ["input own", "input vs", "input year", "input place", "input n", "input grain"],
-      "selectors": ["own", "vs"],
+      "declarations": [
+        "input own",
+        "input vs",
+        "input year",
+        "input place",
+        "input n",
+        "input grain"
+      ],
+      "selectors": [
+        "own",
+        "vs"
+      ],
       "match": {
         "own=yes, vs=yes": "311噪音投訴，晚上10點至上午7點，{year}年，{place}（所在人口普查區），每千名居民，與全部{n}個{grain}比較。",
         "own=yes, vs=*": "311噪音投訴，晚上10點至上午7點，{year}年，{place}（所在人口普查區）。",
@@ -4149,8 +5220,15 @@
   "pl2_nn_of_timed": "佔有時間記錄投訴的{share}",
   "pl2_nn_rail": [
     {
-      "declarations": ["input pctile", "input rate", "input grain", "local o = pctile: plural type=ordinal"],
-      "selectors": ["o"],
+      "declarations": [
+        "input pctile",
+        "input rate",
+        "input grain",
+        "local o = pctile: plural type=ordinal"
+      ],
+      "selectors": [
+        "o"
+      ],
       "match": {
         "o=one": "每千名居民{rate}；在{grain}中處於第{pctile}百分位",
         "o=two": "每千名居民{rate}；在{grain}中處於第{pctile}百分位",
@@ -4224,7 +5302,10 @@
         "input routes",
         "local c = count: plural"
       ],
-      "selectors": ["c", "lines"],
+      "selectors": [
+        "c",
+        "lines"
+      ],
       "match": {
         "c=one, lines=yes": "距{address}最近的地鐵入口在{m}米外，步行約{min}分鐘：{station}，{routes}。",
         "c=one, lines=*": "距{address}最近的地鐵入口在{m}米外，步行約{min}分鐘：{station}。",
@@ -4249,7 +5330,10 @@
         "input routes",
         "local c = count: plural"
       ],
-      "selectors": ["c", "lines"],
+      "selectors": [
+        "c",
+        "lines"
+      ],
       "match": {
         "c=one, lines=yes": "步行{walk}分鐘內有{n}個車站，可搭{routes}。",
         "c=one, lines=*": "步行{walk}分鐘內有{n}個車站。",
@@ -4269,8 +5353,13 @@
   "pl2_ns_walk_note": "步行：按直線距離的{detour}倍、每分鐘{speed}米計算。",
   "pl2_pctile_avg": [
     {
-      "declarations": ["input n", "local o = n: plural type=ordinal"],
-      "selectors": ["o"],
+      "declarations": [
+        "input n",
+        "local o = n: plural type=ordinal"
+      ],
+      "selectors": [
+        "o"
+      ],
       "match": {
         "o=one": "平均處於第{n}百分位",
         "o=two": "平均處於第{n}百分位",
@@ -4309,8 +5398,17 @@
   "pl2_pf_kick": "本地概況",
   "pl2_pf_move_sub": [
     {
-      "declarations": ["input vsCity", "input prev", "input before", "input n", "input year", "input pc"],
-      "selectors": ["vsCity"],
+      "declarations": [
+        "input vsCity",
+        "input prev",
+        "input before",
+        "input n",
+        "input year",
+        "input pc"
+      ],
+      "selectors": [
+        "vsCity"
+      ],
       "match": {
         "vsCity=yes": "{before}年{prev} → {year}年{n} · 全市{pc}",
         "vsCity=*": "{before}年{prev} → {year}年{n}"
@@ -4324,8 +5422,16 @@
   "pl2_pf_note": "最近一個完整年度；有住房的地方按每套住房計算。突出：排在最高或最低5%，且超出隨機波動。變化：同比變化超出隨機波動，且與全市變化相差25%以上。",
   "pl2_pf_nothing": [
     {
-      "declarations": ["input level", "input sized", "input pct", "input homes"],
-      "selectors": ["level", "sized"],
+      "declarations": [
+        "input level",
+        "input sized",
+        "input pct",
+        "input homes"
+      ],
+      "selectors": [
+        "level",
+        "sized"
+      ],
       "match": {
         "level=nta, sized=yes": "這裡沒有任何一項在所有社區中排在最高或最低{pct}%且超出隨機波動（已按其{homes}套住房調整）。",
         "level=nta, sized=*": "這裡沒有任何一項在所有社區中排在最高或最低{pct}%且超出隨機波動。",
@@ -4349,7 +5455,11 @@
         "input n",
         "local c = count: plural"
       ],
-      "selectors": ["c", "level", "sized"],
+      "selectors": [
+        "c",
+        "level",
+        "sized"
+      ],
       "match": {
         "c=one, level=nta, sized=yes": "與全部{areas}個社區相比，有一項數據較為突出（已按其{homes}套住房調整）。",
         "c=one, level=nta, sized=*": "與全部{areas}個社區相比，有一項數據較為突出。",
@@ -4373,8 +5483,13 @@
   "pl2_prec_busy_none": "上班族、購物者或訪客多而居民少的警察分局，按居民人均計算的數值會偏高。",
   "pl2_prec_busy_why": [
     {
-      "declarations": ["input count", "local c = count: plural"],
-      "selectors": ["c"],
+      "declarations": [
+        "input count",
+        "local c = count: plural"
+      ],
+      "selectors": [
+        "c"
+      ],
       "match": {
         "c=one": "在這些地方，按居民人均計算的比率反映的是上班族和訪客，而不是當地居民面臨的風險，因此不列入排名和地圖。",
         "c=*": "在這些地方，按居民人均計算的比率反映的是上班族和訪客，而不是當地居民面臨的風險，因此不列入排名和地圖。"
@@ -4385,8 +5500,16 @@
   "pl2_prec_fewest": "從低到高",
   "pl2_prec_headline": [
     {
-      "declarations": ["input dir", "input precinct", "input unit", "input rate", "input year"],
-      "selectors": ["dir"],
+      "declarations": [
+        "input dir",
+        "input precinct",
+        "input unit",
+        "input rate",
+        "input year"
+      ],
+      "selectors": [
+        "dir"
+      ],
       "match": {
         "dir=low": "{precinct}按居民人均計算的{unit}最少：{year}年每千人{rate}。",
         "dir=*": "{precinct}按居民人均計算的{unit}最多：{year}年每千人{rate}。"
@@ -4398,8 +5521,13 @@
   "pl2_prec_label": "警察分局排名",
   "pl2_prec_lede": [
     {
-      "declarations": ["input dir", "input n"],
-      "selectors": ["dir"],
+      "declarations": [
+        "input dir",
+        "input n"
+      ],
+      "selectors": [
+        "dir"
+      ],
       "match": {
         "dir=low": "{n}個以住宅為主的警察分局，比率從低到高排列。刻線：中位數。",
         "dir=*": "{n}個以住宅為主的警察分局，比率從高到低排列。刻線：中位數。"
@@ -4417,8 +5545,13 @@
   "pl2_prec_shootings": "各警察分局槍擊案",
   "pl2_prec_title": [
     {
-      "declarations": ["input k", "input measure"],
-      "selectors": ["k"],
+      "declarations": [
+        "input k",
+        "input measure"
+      ],
+      "selectors": [
+        "k"
+      ],
       "match": {
         "k=complaints": "犯罪報案",
         "k=felony": "重罪報案",
@@ -4430,8 +5563,12 @@
   ],
   "pl2_prec_unit": [
     {
-      "declarations": ["input k"],
-      "selectors": ["k"],
+      "declarations": [
+        "input k"
+      ],
+      "selectors": [
+        "k"
+      ],
       "match": {
         "k=complaints": "報案",
         "k=felony": "重罪",
@@ -4457,7 +5594,11 @@
         "input cityPc",
         "input pc3"
       ],
-      "selectors": ["dir", "city", "three"],
+      "selectors": [
+        "dir",
+        "city",
+        "three"
+      ],
       "match": {
         "dir=up, city=yes, three=up": "{to}年{name}的{what}上升：{now}，前一年為{before}（{pc}；全市{cityPc}），三年來呈上升（{pc3}）。",
         "dir=up, city=yes, three=down": "{to}年{name}的{what}上升：{now}，前一年為{before}（{pc}；全市{cityPc}），三年來呈下降（{pc3}）。",
@@ -4489,8 +5630,13 @@
   "pl2_pt_in_year": "{year}年",
   "pl2_pt_kick": [
     {
-      "declarations": ["input level", "input what"],
-      "selectors": ["level"],
+      "declarations": [
+        "input level",
+        "input what"
+      ],
+      "selectors": [
+        "level"
+      ],
       "match": {
         "level=nta": "趨勢 · {what} · 社區",
         "level=zip": "趨勢 · {what} · 郵編區",
@@ -4512,8 +5658,15 @@
   "pl2_pv_had": "{period}年，{name}的{words}為{n}，{standing}。",
   "pl2_pv_headline": [
     {
-      "declarations": ["input many", "input call", "input name", "input reasons"],
-      "selectors": ["many"],
+      "declarations": [
+        "input many",
+        "input call",
+        "input name",
+        "input reasons"
+      ],
+      "selectors": [
+        "many"
+      ],
       "match": {
         "many=yes": "{call}：{name}{reasons}。",
         "many=*": "{call}：{name}{reasons}。"
@@ -4523,8 +5676,16 @@
   "pl2_pv_hours": "犯罪統計涵蓋全天，沒有按小時的數字。",
   "pl2_pv_kick": [
     {
-      "declarations": ["input by", "input dated", "input name", "input period"],
-      "selectors": ["by", "dated"],
+      "declarations": [
+        "input by",
+        "input dated",
+        "input name",
+        "input period"
+      ],
+      "selectors": [
+        "by",
+        "dated"
+      ],
       "match": {
         "by=count, dated=yes": "{name}與紐約市一般社區比較，按數量 · {period}",
         "by=count, dated=*": "{name}與紐約市一般社區比較，按數量",
@@ -4547,8 +5708,14 @@
   "pl2_pv_walk": "在您平時出行的時段親自走走看。",
   "pl2_r311_closed": [
     {
-      "declarations": ["input count", "input n", "local c = count: plural"],
-      "selectors": ["c"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local c = count: plural"
+      ],
+      "selectors": [
+        "c"
+      ],
       "match": {
         "c=one": "已結案{n}宗",
         "c=*": "已結案{n}宗"
@@ -4557,8 +5724,14 @@
   ],
   "pl2_r311_closed_requests": [
     {
-      "declarations": ["input count", "input n", "local c = count: plural"],
-      "selectors": ["c"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local c = count: plural"
+      ],
+      "selectors": [
+        "c"
+      ],
       "match": {
         "c=one": "已結案請求{n}宗",
         "c=*": "已結案請求{n}宗"
@@ -4569,8 +5742,16 @@
   "pl2_r311_every": "所有類型的請求",
   "pl2_r311_headline": [
     {
-      "declarations": ["input vsCity", "input what", "input name", "input days", "input city"],
-      "selectors": ["vsCity"],
+      "declarations": [
+        "input vsCity",
+        "input what",
+        "input name",
+        "input days",
+        "input city"
+      ],
+      "selectors": [
+        "vsCity"
+      ],
       "match": {
         "vsCity=yes": "{name}的{what}結案最慢：平均{days}天，全市為{city}天。",
         "vsCity=*": "{name}的{what}結案最慢：平均{days}天。"
@@ -4596,8 +5777,15 @@
   "pl2_rel_lede": "每個點代表一個至少有{min}套住房的住宅社區：一邊是其{first}年至{last}年每千套住房的{name}，另一邊是其典型人口普查區{from}年至{to}年經通脹調整後的租金變化。",
   "pl2_rel_link": [
     {
-      "declarations": ["input dir", "input n", "input name", "input corr"],
-      "selectors": ["dir"],
+      "declarations": [
+        "input dir",
+        "input n",
+        "input name",
+        "input corr"
+      ],
+      "selectors": [
+        "dir"
+      ],
       "match": {
         "dir=up": "在{n}個社區中，每套住房的{name}越多，租金漲幅往往越大：等級相關係數為{corr}。",
         "dir=*": "在{n}個社區中，每套住房的{name}越多，租金漲幅往往越小：等級相關係數為{corr}。"
@@ -4615,8 +5803,15 @@
   "pl2_rest_closed": "已停業",
   "pl2_rest_failing": [
     {
-      "declarations": ["input count", "input n", "input total", "local c = count: plural"],
-      "selectors": ["c"],
+      "declarations": [
+        "input count",
+        "input n",
+        "input total",
+        "local c = count: plural"
+      ],
+      "selectors": [
+        "c"
+      ],
       "match": {
         "c=one": "這裡的{total}家餐館中，有{n}家最近一次檢查不合格。",
         "c=*": "這裡的{total}家餐館中，有{n}家最近一次檢查不合格。"
@@ -4640,7 +5835,10 @@
         "input failing",
         "local c = count: plural"
       ],
-      "selectors": ["kind", "c"],
+      "selectors": [
+        "kind",
+        "c"
+      ],
       "match": {
         "kind=yes, c=one": "{where}有{n}家{cuisine}餐館：{a}家獲A級，{failing}家最近一次檢查不合格。",
         "kind=yes, c=*": "{where}有{n}家{cuisine}餐館：{a}家獲A級，{failing}家最近一次檢查不合格。",
@@ -4662,7 +5860,11 @@
         "input points",
         "local c = score: plural"
       ],
-      "selectors": ["kind", "c", "noCritical"],
+      "selectors": [
+        "kind",
+        "c",
+        "noCritical"
+      ],
       "match": {
         "kind=yes, c=one, noCritical=yes": "{name}在{where}近期{cuisine}餐館中檢查成績最好：A級，{points}分，無嚴重違規。",
         "kind=yes, c=one, noCritical=*": "{name}在{where}近期{cuisine}餐館中檢查成績最好：A級，{points}分。",
@@ -4693,7 +5895,12 @@
         "local r = reopened: plural",
         "local s = still: plural"
       ],
-      "selectors": ["scoped", "c", "r", "s"],
+      "selectors": [
+        "scoped",
+        "c",
+        "r",
+        "s"
+      ],
       "match": {
         "scoped=yes, c=one, r=one, s=one": "過去{months}個月，{where}有{n}家餐館被衛生局勒令停業；其中{r}家已重新開業，{s}家仍在停業。",
         "scoped=yes, c=one, r=one, s=*": "過去{months}個月，{where}有{n}家餐館被衛生局勒令停業；其中{r}家已重新開業，{s}家仍在停業。",
@@ -4727,7 +5934,11 @@
         "input date",
         "local c = count: plural"
       ],
-      "selectors": ["scoped", "c", "latest"],
+      "selectors": [
+        "scoped",
+        "c",
+        "latest"
+      ],
       "match": {
         "scoped=yes, c=one, latest=yes": "{where}有{n}家餐館在最近一次檢查中被衛生局勒令停業；最近一家是{name}，{date}停業。",
         "scoped=yes, c=one, latest=*": "{where}有{n}家餐館在最近一次檢查中被衛生局勒令停業。",
@@ -4743,8 +5954,14 @@
   "pl2_rl_closed_now_none": "{where}沒有餐館在最近一次檢查中被勒令停業。",
   "pl2_rl_critical": [
     {
-      "declarations": ["input count", "input n", "local c = count: plural"],
-      "selectors": ["c"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local c = count: plural"
+      ],
+      "selectors": [
+        "c"
+      ],
       "match": {
         "c=one": "{n}項嚴重違規",
         "c=*": "{n}項嚴重違規"
@@ -4754,8 +5971,16 @@
   "pl2_rl_cuisines": "各類菜系中最乾淨的餐館",
   "pl2_rl_failing": [
     {
-      "declarations": ["input count", "input n", "input total", "input where", "local c = count: plural"],
-      "selectors": ["c"],
+      "declarations": [
+        "input count",
+        "input n",
+        "input total",
+        "input where",
+        "local c = count: plural"
+      ],
+      "selectors": [
+        "c"
+      ],
       "match": {
         "c=one": "{where}的{total}家餐館中，有{n}家在最近一次檢查中不合格。",
         "c=*": "{where}的{total}家餐館中，有{n}家在最近一次檢查中不合格。"
@@ -4777,7 +6002,10 @@
         "input cuisine",
         "local c = count: plural"
       ],
-      "selectors": ["kind", "c"],
+      "selectors": [
+        "kind",
+        "c"
+      ],
       "match": {
         "kind=yes, c=one": "最近一次評級為A，違規扣分最少的排在前面。這裡{total}家{cuisine}餐館中有{n}家符合。",
         "kind=yes, c=*": "最近一次評級為A，違規扣分最少的排在前面。這裡{total}家{cuisine}餐館中有{n}家符合。",
@@ -4792,8 +6020,14 @@
   "pl2_rl_l_history": "{date}以來衛生局勒令停業的記錄，最新的排在前面。已恢復營業：之後的檢查已合格。",
   "pl2_rl_l_near": [
     {
-      "declarations": ["input widened", "input dist", "input where"],
-      "selectors": ["widened"],
+      "declarations": [
+        "input widened",
+        "input dist",
+        "input where"
+      ],
+      "selectors": [
+        "widened"
+      ],
       "match": {
         "widened=yes": "{where}周邊{dist}以內，由近及遠（已擴大範圍：800米內沒有）。不合格：被勒令停業、評級為C或扣分達28分以上。",
         "widened=*": "{where}周邊{dist}以內，由近及遠。不合格：被勒令停業、評級為C或扣分達28分以上。"
@@ -4821,7 +6055,10 @@
         "input score",
         "local c = count: plural"
       ],
-      "selectors": ["c", "tail"],
+      "selectors": [
+        "c",
+        "tail"
+      ],
       "match": {
         "c=one, tail=closed": "{where}周邊{dist}以內的{total}家餐館中，有{n}家在最近一次檢查中不合格；最近的一家是{name}，距離{away}，已被勒令停業。",
         "c=one, tail=score": "{where}周邊{dist}以內的{total}家餐館中，有{n}家在最近一次檢查中不合格；最近的一家是{name}，距離{away}，扣{score}分。",
@@ -4845,7 +6082,10 @@
         "input words",
         "local c = count: plural"
       ],
-      "selectors": ["scoped", "c"],
+      "selectors": [
+        "scoped",
+        "c"
+      ],
       "match": {
         "scoped=yes, c=one": "{where}的{total}家餐館中，有{n}家在最近一次檢查中因{words}被記違規。",
         "scoped=yes, c=*": "{where}的{total}家餐館中，有{n}家在最近一次檢查中因{words}被記違規。",
@@ -4866,8 +6106,14 @@
   "pl2_rl_t_pest": "因{words}被記違規的餐館",
   "pl2_rl_tract_at": [
     {
-      "declarations": ["input boroKnown", "input address", "input boro"],
-      "selectors": ["boroKnown"],
+      "declarations": [
+        "input boroKnown",
+        "input address",
+        "input boro"
+      ],
+      "selectors": [
+        "boroKnown"
+      ],
       "match": {
         "boroKnown=yes": "{boro} {address}所在的人口普查區",
         "boroKnown=*": "{address}所在的人口普查區"
@@ -4876,8 +6122,15 @@
   ],
   "pl2_rl_unit": [
     {
-      "declarations": ["input scope", "input n", "input dist", "input where"],
-      "selectors": ["scope"],
+      "declarations": [
+        "input scope",
+        "input n",
+        "input dist",
+        "input where"
+      ],
+      "selectors": [
+        "scope"
+      ],
       "match": {
         "scope=near": "{where}周邊{dist}以內{n}家",
         "scope=place": "{where}{n}家",
@@ -4903,7 +6156,11 @@
         "input n",
         "local p = critical: plural"
       ],
-      "selectors": ["scored", "crit", "p"],
+      "selectors": [
+        "scored",
+        "crit",
+        "p"
+      ],
       "match": {
         "scored=yes, crit=yes, p=one": "{date}檢查，扣{score}分，{n}項嚴重違規。",
         "scored=yes, crit=yes, p=*": "{date}檢查，扣{score}分，{n}項嚴重違規。",
@@ -4939,8 +6196,17 @@
   "pl2_rv_capped": "已達人口普查數據上限，實際可能更高。",
   "pl2_rv_headline": [
     {
-      "declarations": ["input side", "input call", "input name", "input rent", "input p", "input city"],
-      "selectors": ["side"],
+      "declarations": [
+        "input side",
+        "input call",
+        "input name",
+        "input rent",
+        "input p",
+        "input city"
+      ],
+      "selectors": [
+        "side"
+      ],
       "match": {
         "side=above": "{call}：{name}的租金中位數為{rent}，比典型社區的{city}高約{p}%。",
         "side=below": "{call}：{name}的租金中位數為{rent}，比典型社區的{city}低約{p}%。",
@@ -4959,8 +6225,14 @@
   "pl2_rv_note": "包括長期租戶；市場要價租金更高。",
   "pl2_rv_rank": [
     {
-      "declarations": ["input hi", "input p", "input n"],
-      "selectors": ["hi"],
+      "declarations": [
+        "input hi",
+        "input p",
+        "input n"
+      ],
+      "selectors": [
+        "hi"
+      ],
       "match": {
         "hi=yes": "高於{n}個社區中的{p}%",
         "hi=*": "低於{n}個社區中的{p}%"
@@ -4970,8 +6242,12 @@
   "pl2_rv_reading": "正在讀取各社區租金…",
   "pl2_rv_rise": [
     {
-      "declarations": ["input pace"],
-      "selectors": ["pace"],
+      "declarations": [
+        "input pace"
+      ],
+      "selectors": [
+        "pace"
+      ],
       "match": {
         "pace=same": "與典型社區漲幅相近（按今天的美元計）",
         "pace=faster": "漲得比典型社區快（按今天的美元計）",
@@ -4988,8 +6264,18 @@
   "pl2_sc_label": "有多少租金穩定公寓",
   "pl2_sc_lede": [
     {
-      "declarations": ["input dir", "input change", "input from", "input city", "input share", "input all"],
-      "selectors": ["dir", "city"],
+      "declarations": [
+        "input dir",
+        "input change",
+        "input from",
+        "input city",
+        "input share",
+        "input all"
+      ],
+      "selectors": [
+        "dir",
+        "city"
+      ],
       "match": {
         "dir=down, city=yes": "比{from}年稅單少{change}個。",
         "dir=up, city=yes": "比{from}年稅單多{change}個。",
@@ -5019,8 +6305,16 @@
   "pl2_sd_dev": "NYCHA住宅區",
   "pl2_sd_dev_near": [
     {
-      "declarations": ["input more", "input m", "input rent", "input per", "input diff"],
-      "selectors": ["more"],
+      "declarations": [
+        "input more",
+        "input m",
+        "input rent",
+        "input per",
+        "input diff"
+      ],
+      "selectors": [
+        "more"
+      ],
       "match": {
         "more=yes": "{m}米範圍內的典型普查區租金為{rent}（{per}），高出{diff}。",
         "more=*": "{m}米範圍內的典型普查區租金為{rent}（{per}）。"
@@ -5031,8 +6325,14 @@
   "pl2_sd_developments": "住宅區",
   "pl2_sd_devs": [
     {
-      "declarations": ["input c", "input n", "local cp = c: plural"],
-      "selectors": ["cp"],
+      "declarations": [
+        "input c",
+        "input n",
+        "local cp = c: plural"
+      ],
+      "selectors": [
+        "cp"
+      ],
       "match": {
         "cp=one": "{n}個住宅區",
         "cp=*": "{n}個住宅區"
@@ -5044,8 +6344,14 @@
   "pl2_sd_excluded": "“附近”不包括以NYCHA為主的普查區。",
   "pl2_sd_h2": [
     {
-      "declarations": ["input amount", "input rel"],
-      "selectors": ["amount", "rel"],
+      "declarations": [
+        "input amount",
+        "input rel"
+      ],
+      "selectors": [
+        "amount",
+        "rel"
+      ],
       "match": {
         "amount=yes, rel=inside": "NYCHA普查區的租金",
         "amount=yes, rel=outside": "遠離NYCHA的租金",
@@ -5058,8 +6364,14 @@
   ],
   "pl2_sd_label": [
     {
-      "declarations": ["input rel", "input out", "input around"],
-      "selectors": ["rel"],
+      "declarations": [
+        "input rel",
+        "input out",
+        "input around"
+      ],
+      "selectors": [
+        "rel"
+      ],
       "match": {
         "rel=inside": "NYCHA普查區",
         "rel=outside": "距NYCHA超過{out}米的普查區",
@@ -5080,7 +6392,11 @@
         "input out",
         "input around"
       ],
-      "selectors": ["rel", "amount", "diff"],
+      "selectors": [
+        "rel",
+        "amount",
+        "diff"
+      ],
       "match": {
         "rel=inside, amount=yes, diff=unlike": "以NYCHA用地為主的典型普查區每月租金為{value}，無法與全市典型普查區比較。",
         "rel=inside, amount=yes, diff=points": "以NYCHA用地為主的典型普查區每月租金為{value}，與全市典型普查區相差{d}個百分點。",
@@ -5119,8 +6435,17 @@
   "pl2_sd_mostly": "以NYCHA用地為主",
   "pl2_sd_near": [
     {
-      "declarations": ["input amount", "input diff", "input out", "input value", "input d"],
-      "selectors": ["amount", "diff"],
+      "declarations": [
+        "input amount",
+        "input diff",
+        "input out",
+        "input value",
+        "input d"
+      ],
+      "selectors": [
+        "amount",
+        "diff"
+      ],
       "match": {
         "amount=yes, diff=unlike": "NYCHA附近普查區的租金無法與距離超過{out}米的普查區比較（{value}）。",
         "amount=yes, diff=points": "NYCHA附近普查區的租金與距離超過{out}米的普查區相差{d}個百分點（{value}）。",
@@ -5145,8 +6470,16 @@
   "pl2_sd_real": "扣除通脹後",
   "pl2_sd_rent": [
     {
-      "declarations": ["input nominal", "input rent", "input city", "input per", "input base"],
-      "selectors": ["nominal"],
+      "declarations": [
+        "input nominal",
+        "input rent",
+        "input city",
+        "input per",
+        "input base"
+      ],
+      "selectors": [
+        "nominal"
+      ],
       "match": {
         "nominal=yes": "NYCHA租戶平均每月付{rent}（按收入計算），全市典型普查區為{city}（{per}）。",
         "nominal=*": "NYCHA租戶平均每月付{rent}（按收入計算），全市典型普查區為{city}（{per}，按{base}年美元計）。"
@@ -5163,8 +6496,16 @@
   "pl2_sd_sort": "排序",
   "pl2_sd_step": [
     {
-      "declarations": ["input amount", "input rel", "input n", "input ref"],
-      "selectors": ["amount", "rel"],
+      "declarations": [
+        "input amount",
+        "input rel",
+        "input n",
+        "input ref"
+      ],
+      "selectors": [
+        "amount",
+        "rel"
+      ],
       "match": {
         "amount=yes, rel=inside": "第{n}步：第{ref}步範圍內的租金",
         "amount=yes, rel=outside": "第{n}步：第{ref}步範圍外的租金",
@@ -5182,8 +6523,14 @@
   "pl2_sd_touches": "相鄰",
   "pl2_sd_tracts": [
     {
-      "declarations": ["input c", "input n", "local cp = c: plural"],
-      "selectors": ["cp"],
+      "declarations": [
+        "input c",
+        "input n",
+        "local cp = c: plural"
+      ],
+      "selectors": [
+        "cp"
+      ],
       "match": {
         "cp=one": "{n}個普查區",
         "cp=*": "{n}個普查區"
@@ -5192,8 +6539,14 @@
   ],
   "pl2_sd_tracts_near": [
     {
-      "declarations": ["input c", "input n", "local cp = c: plural"],
-      "selectors": ["cp"],
+      "declarations": [
+        "input c",
+        "input n",
+        "local cp = c: plural"
+      ],
+      "selectors": [
+        "cp"
+      ],
       "match": {
         "cp=one": "NYCHA附近{n}個普查區",
         "cp=*": "NYCHA附近{n}個普查區"
@@ -5206,8 +6559,16 @@
   "pl2_sd_try_outside": "遠離NYCHA的租金",
   "pl2_sd_where": [
     {
-      "declarations": ["input c", "input n", "input apts", "input pop", "local cp = c: plural"],
-      "selectors": ["cp"],
+      "declarations": [
+        "input c",
+        "input n",
+        "input apts",
+        "input pop",
+        "local cp = c: plural"
+      ],
+      "selectors": [
+        "cp"
+      ],
       "match": {
         "cp=one": "{n}個已繪入地圖的住宅區 · {apts}套公寓 · {pop}人",
         "cp=*": "{n}個已繪入地圖的住宅區 · {apts}套公寓 · {pop}人"
@@ -5230,7 +6591,9 @@
         "input first",
         "input city"
       ],
-      "selectors": ["cityLost"],
+      "selectors": [
+        "cityLost"
+      ],
       "match": {
         "cityLost=yes": "{from}至{to}年間，{name}房地產稅單上的租金穩定公寓流失最多：共{lost}個，佔原有{first}個的{share}。全市共流失{city}個。",
         "cityLost=*": "{from}至{to}年間，{name}房地產稅單上的租金穩定公寓流失最多：共{lost}個，佔原有{first}個的{share}。"
@@ -5263,7 +6626,10 @@
         "input city",
         "input ratio"
       ],
-      "selectors": ["vsCity", "times"],
+      "selectors": [
+        "vsCity",
+        "times"
+      ],
       "match": {
         "vsCity=yes, times=yes": "{name}的{what}中{part}的比例最高：{pct}（{total}箇中有{n}個），全市為{city}（{ratio}倍）。",
         "vsCity=yes, times=*": "{name}的{what}中{part}的比例最高：{pct}（{total}箇中有{n}個），全市為{city}。",
@@ -5289,8 +6655,14 @@
   "pl2_sr_what": "{dataset}記錄",
   "pl2_stack_measure": [
     {
-      "declarations": ["input per", "input label", "input role"],
-      "selectors": ["per"],
+      "declarations": [
+        "input per",
+        "input label",
+        "input role"
+      ],
+      "selectors": [
+        "per"
+      ],
       "match": {
         "per=homes": "每千戶{label}：{role}",
         "per=*": "每千名居民{label}：{role}"
@@ -5310,8 +6682,15 @@
   "pl2_tl_headline_per": "按規模計算，{borough}的{address}未糾正住房法規違規最多：每戶{rate}項，{units}戶共{open}項。",
   "pl2_tl_kick": [
     {
-      "declarations": ["input per", "input dated", "input date"],
-      "selectors": ["per", "dated"],
+      "declarations": [
+        "input per",
+        "input dated",
+        "input date"
+      ],
+      "selectors": [
+        "per",
+        "dated"
+      ],
       "match": {
         "per=yes, dated=yes": "排名 · 每戶未糾正HPD違規 · 大樓 · 截至{date}",
         "per=yes, dated=*": "排名 · 每戶未糾正HPD違規 · 大樓",
@@ -5322,8 +6701,13 @@
   ],
   "pl2_tl_lede": [
     {
-      "declarations": ["input per", "input min"],
-      "selectors": ["per"],
+      "declarations": [
+        "input per",
+        "input min"
+      ],
+      "selectors": [
+        "per"
+      ],
       "match": {
         "per=yes": "未糾正指HPD尚未記錄該問題已修好。按每戶計算，只統計至少{min}戶的大樓，以免雙戶住宅裡一個單位有問題就排到最前。點擊每一行可打開該大樓的報告卡。",
         "per=*": "未糾正指HPD尚未記錄該問題已修好。按數量計算，因此最大的大樓排在前面；改按每戶計算可比較不同規模的大樓。點擊每一行可打開該大樓的報告卡。"
@@ -5339,8 +6723,14 @@
   "pl2_tl_per_val": "每戶{rate}項",
   "pl2_tl_rail": [
     {
-      "declarations": ["input dwell", "input open", "input units"],
-      "selectors": ["dwell"],
+      "declarations": [
+        "input dwell",
+        "input open",
+        "input units"
+      ],
+      "selectors": [
+        "dwell"
+      ],
       "match": {
         "dwell=yes": "{units}戶共{open}項未糾正HPD違規",
         "dwell=*": "{open}項未糾正HPD違規"
@@ -5356,8 +6746,13 @@
   "pl2_typical": "典型",
   "pl2_vi_by_year": [
     {
-      "declarations": ["input partial", "input list"],
-      "selectors": ["partial"],
+      "declarations": [
+        "input partial",
+        "input list"
+      ],
+      "selectors": [
+        "partial"
+      ],
       "match": {
         "partial=yes": "按年份：{list}（截至目前）。",
         "partial=*": "按年份：{list}。"
@@ -5376,7 +6771,10 @@
         "input place",
         "local c = count: plural"
       ],
-      "selectors": ["t", "c"],
+      "selectors": [
+        "t",
+        "c"
+      ],
       "match": {
         "t=murder, c=one": "{from}年以來，{name}共記錄{n}起謀殺案；最近一起發生在{month}，地點{place}。",
         "t=murder, c=*": "{from}年以來，{name}共記錄{n}起謀殺案；最近一起發生在{month}，地點{place}。",
@@ -5387,8 +6785,13 @@
   ],
   "pl2_vi_kick": [
     {
-      "declarations": ["input t", "input name"],
-      "selectors": ["t"],
+      "declarations": [
+        "input t",
+        "input name"
+      ],
+      "selectors": [
+        "t"
+      ],
       "match": {
         "t=murder": "記錄 · NYPD記錄的謀殺案 · {name}",
         "t=*": "記錄 · NYPD記錄的槍擊事件 · {name}"
@@ -5398,8 +6801,13 @@
   "pl2_vi_kinds": "{name}有哪些類型的犯罪？",
   "pl2_vi_label": [
     {
-      "declarations": ["input t", "input name"],
-      "selectors": ["t"],
+      "declarations": [
+        "input t",
+        "input name"
+      ],
+      "selectors": [
+        "t"
+      ],
       "match": {
         "t=murder": "{name}的謀殺案",
         "t=*": "{name}的槍擊事件"
@@ -5409,8 +6817,16 @@
   "pl2_vi_lede": "地圖上每個帶編號的圓點代表一起案件，位置以NYPD公佈的為準。NYPD會把每起案件移到所在街區的中間或最近的路口，因此圓點標示的是街區，而不是具體大樓。",
   "pl2_vi_map_unit": [
     {
-      "declarations": ["input subset", "input n", "input total", "input name", "input from"],
-      "selectors": ["subset"],
+      "declarations": [
+        "input subset",
+        "input n",
+        "input total",
+        "input name",
+        "input from"
+      ],
+      "selectors": [
+        "subset"
+      ],
       "match": {
         "subset=yes": "{from}年以來{name}共{total}起，顯示最近{n}起",
         "subset=*": "{from}年以來{name}共{n}起"
@@ -5419,8 +6835,14 @@
   ],
   "pl2_vi_none": [
     {
-      "declarations": ["input t", "input name", "input from"],
-      "selectors": ["t"],
+      "declarations": [
+        "input t",
+        "input name",
+        "input from"
+      ],
+      "selectors": [
+        "t"
+      ],
       "match": {
         "t=murder": "{from}年以來，{name}沒有謀殺案記錄。",
         "t=*": "{from}年以來，{name}沒有槍擊事件記錄。"
@@ -5429,8 +6851,12 @@
   ],
   "pl2_vi_note": [
     {
-      "declarations": ["input t"],
-      "selectors": ["t"],
+      "declarations": [
+        "input t"
+      ],
+      "selectors": [
+        "t"
+      ],
       "match": {
         "t=murder": "NYPD記錄的謀殺及非過失殺人案，按月統計。",
         "t=*": "NYPD記錄的槍擊事件，按月統計。致死的槍擊也計入謀殺案。"
@@ -5440,8 +6866,12 @@
   "pl2_vi_precinct": "NYPD第{pct}警察分局",
   "pl2_vi_reading": [
     {
-      "declarations": ["input t"],
-      "selectors": ["t"],
+      "declarations": [
+        "input t"
+      ],
+      "selectors": [
+        "t"
+      ],
       "match": {
         "t=murder": "正在讀取NYPD謀殺案地點…",
         "t=*": "正在讀取NYPD槍擊事件地點…"
@@ -5450,8 +6880,12 @@
   ],
   "pl2_vi_recent": [
     {
-      "declarations": ["input t"],
-      "selectors": ["t"],
+      "declarations": [
+        "input t"
+      ],
+      "selectors": [
+        "t"
+      ],
       "match": {
         "t=murder": "最近的謀殺案",
         "t=*": "最近的槍擊事件"
@@ -5460,8 +6894,16 @@
   ],
   "pl2_vi_record": [
     {
-      "declarations": ["input fatal", "input shot", "input month", "input n"],
-      "selectors": ["fatal", "shot"],
+      "declarations": [
+        "input fatal",
+        "input shot",
+        "input month",
+        "input n"
+      ],
+      "selectors": [
+        "fatal",
+        "shot"
+      ],
       "match": {
         "fatal=yes, shot=yes": "{month}，致死，{n}人中槍。",
         "fatal=yes, shot=*": "{month}，致死。",
@@ -5474,8 +6916,12 @@
   ],
   "pl2_vi_title": [
     {
-      "declarations": ["input t"],
-      "selectors": ["t"],
+      "declarations": [
+        "input t"
+      ],
+      "selectors": [
+        "t"
+      ],
       "match": {
         "t=murder": "謀殺案",
         "t=*": "槍擊事件"
@@ -5484,8 +6930,12 @@
   ],
   "pl2_vi_unpublished": [
     {
-      "declarations": ["input t"],
-      "selectors": ["t"],
+      "declarations": [
+        "input t"
+      ],
+      "selectors": [
+        "t"
+      ],
       "match": {
         "t=murder": "謀殺案地點數據尚未發佈。",
         "t=*": "槍擊事件地點數據尚未發佈。"
@@ -5494,8 +6944,12 @@
   ],
   "pl2_vi_where_other": [
     {
-      "declarations": ["input t"],
-      "selectors": ["t"],
+      "declarations": [
+        "input t"
+      ],
+      "selectors": [
+        "t"
+      ],
       "match": {
         "t=murder": "謀殺案發生在哪裡？",
         "t=*": "槍擊事件發生在哪裡？"
@@ -5518,8 +6972,14 @@
   "pl2_wr_headline": "{name}步行可達的設施最多：{list}。",
   "pl2_wr_item": [
     {
-      "declarations": ["input park", "input value", "input label"],
-      "selectors": ["park"],
+      "declarations": [
+        "input park",
+        "input value",
+        "input label"
+      ],
+      "selectors": [
+        "park"
+      ],
       "match": {
         "park=yes": "{label}{value}",
         "park=*": "{label}每平方公里{value}"
@@ -5556,7 +7016,10 @@
         "input pc",
         "input month"
       ],
-      "selectors": ["one", "call"],
+      "selectors": [
+        "one",
+        "call"
+      ],
       "match": {
         "one=yes, call=rise": "{where}{year}年1月記錄的{what}為{now}，{prev}年同期為{last}：{pc}，增幅超出正常年度波動。",
         "one=yes, call=drop": "{where}{year}年1月記錄的{what}為{now}，{prev}年同期為{last}：{pc}，降幅超出正常年度波動。",
@@ -5571,8 +7034,13 @@
   "pl2_ytd_label": "{where}：今年對比去年",
   "pl2_ytd_lede": [
     {
-      "declarations": ["input one", "input month"],
-      "selectors": ["one"],
+      "declarations": [
+        "input one",
+        "input month"
+      ],
+      "selectors": [
+        "one"
+      ],
       "match": {
         "one=yes": "每年比較相同月份（1月）。明顯：超出泊松分佈離散度的2倍。",
         "one=*": "每年比較相同月份（1月至{month}）。明顯：超出泊松分佈離散度的2倍。"
@@ -5584,8 +7052,15 @@
   "pl2_ytd_note": "遲報的記錄仍可能計入最近幾個月。",
   "pl2_ytd_rail": [
     {
-      "declarations": ["input one", "input n", "input year", "input month"],
-      "selectors": ["one"],
+      "declarations": [
+        "input one",
+        "input n",
+        "input year",
+        "input month"
+      ],
+      "selectors": [
+        "one"
+      ],
       "match": {
         "one=yes": "{n}，{year}年1月",
         "one=*": "{n}，{year}年1月至{month}"
@@ -5641,8 +7116,15 @@
   "pl_aff_note_change": "每行的變化是扣除通脹後自{since}年以來租金中位數的變化；{since}年是與本次調查沒有重疊年份的上一次5年期調查。",
   "pl_aff_note_change_shared": [
     {
-      "declarations": ["input count", "input n", "input since", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "input since",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "每行的變化是扣除通脹後自{since}年以來租金中位數的變化，{since}年是現有最早的社區調查（兩次調查有1年重疊，因此變化被低估）。",
         "countPlural=*": "每行的變化是扣除通脹後自{since}年以來租金中位數的變化，{since}年是現有最早的社區調查（兩次調查有{n}年重疊，因此變化被低估）。"
@@ -5710,8 +7192,14 @@
   "pl_bike_note": "這不是對照研究：車道往往建在騎車人和事故本來就多的地方，建成後騎車人數會增加，而且NYPD漏記了許多騎車人受傷的情況。之前受傷不足10人的社區不計入。",
   "pl_bike_points_better": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "比對照組好{n}個百分點",
         "countPlural=*": "比對照組好{n}個百分點"
@@ -5720,8 +7208,14 @@
   ],
   "pl_bike_points_worse": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "比對照組差{n}個百分點",
         "countPlural=*": "比對照組差{n}個百分點"
@@ -5770,8 +7264,15 @@
   "pl_cam_faces": "朝向{dir}",
   "pl_cam_flock": [
     {
-      "declarations": ["input count", "input n", "input place", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "input place",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{place}已標註{n}個Flock Safety攝像頭",
         "countPlural=*": "{place}已標註{n}個Flock Safety攝像頭"
@@ -5795,8 +7296,15 @@
   "pl_cam_only": "只包括車牌識別器，不含其他攝像頭。",
   "pl_cam_readers": [
     {
-      "declarations": ["input count", "input n", "input place", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "input place",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{place}已標註{n}個車牌識別器",
         "countPlural=*": "{place}已標註{n}個車牌識別器"
@@ -5907,14 +7415,19 @@
   "pl_cmpm_note": "按每名居民或每戶計算；訪客多的地方數字偏高。租金為所有租客的中位數；+表示達到人口普查上限。",
   "pl_cmpm_ord": [
     {
-      "declarations": ["input n", "local nOrd = n: plural type=ordinal"],
+      "declarations": [
+        "input n",
+        "local nOrd = n: plural type=ordinal"
+      ],
       "match": {
         "nOrd=*": "第{n}百分位",
         "nOrd=few": "第{n}百分位",
         "nOrd=one": "第{n}百分位",
         "nOrd=two": "第{n}百分位"
       },
-      "selectors": ["nOrd"]
+      "selectors": [
+        "nOrd"
+      ]
     }
   ],
   "pl_cmpm_per_homes": "每千戶 · 一般為{typical}",
@@ -5937,8 +7450,14 @@
   "pl_crime_missing": "{name}的犯罪類型數據尚未發佈。",
   "pl_crime_murders": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "其中1宗是謀殺。",
         "countPlural=*": "其中{n}宗是謀殺。"
@@ -6165,8 +7684,15 @@
   "pl_fact_no_sale": "沒有{where}整體出售並附有價格的記錄。",
   "pl_fact_no_sale_parts": [
     {
-      "declarations": ["input count", "input n", "input where", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "input where",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "沒有{where}整體出售並附有價格的記錄；現有的1份契據看起來是部分出售或產權轉讓。",
         "countPlural=*": "沒有{where}整體出售並附有價格的記錄；現有的{n}份契據看起來是部分出售或產權轉讓。"
@@ -6184,8 +7710,16 @@
   "pl_fact_part": "部分地塊或產權轉讓",
   "pl_fact_parts": [
     {
-      "declarations": ["input count", "input homes", "input n", "input under", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input homes",
+        "input n",
+        "input under",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "下面有1份契據的金額低於每戶{under}（該地塊共{homes}戶），因此很可能是部分地塊出售或產權轉讓，而不是整棟樓出售。",
         "countPlural=*": "下面有{n}份契據的金額低於每戶{under}（該地塊共{homes}戶），因此很可能是部分地塊出售或產權轉讓，而不是整棟樓出售。"
@@ -6209,8 +7743,16 @@
   "pl_fc_brushed": "{n}個人口普查區中有{lit}個介於{lo}至{hi}之間，已在地圖上勾出。",
   "pl_fc_clear": [
     {
-      "declarations": ["input count", "input clear", "input n", "input rest", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input clear",
+        "input n",
+        "input rest",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}個人口普查區中，有{clear}個的變化超出誤差範圍；其餘{rest}個在誤差範圍內，無法判斷是否真有變化。",
         "countPlural=*": "{n}個人口普查區中，有{clear}個的變化超出誤差範圍；其餘{rest}個在誤差範圍內，無法判斷是否真有變化。"
@@ -6251,8 +7793,16 @@
   "pl_fc_rank_change": "其典型人口普查區的租金變化在{of}個社區中排{ord}。",
   "pl_fc_rank_change_tied": [
     {
-      "declarations": ["input count", "input of", "input ord", "input tied", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input of",
+        "input ord",
+        "input tied",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "其典型人口普查區的租金變化在{of}個社區中排{ord}，與另外{tied}個社區並列。",
         "countPlural=*": "其典型人口普查區的租金變化在{of}個社區中排{ord}，與另外{tied}個社區並列。"
@@ -6261,8 +7811,16 @@
   ],
   "pl_fc_rank_change_tied_cap": [
     {
-      "declarations": ["input count", "input of", "input ord", "input tied", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input of",
+        "input ord",
+        "input tied",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "其典型人口普查區的租金變化在{of}個社區中排{ord}，與另外{tied}個達到人口普查上限的社區並列。",
         "countPlural=*": "其典型人口普查區的租金變化在{of}個社區中排{ord}，與另外{tied}個達到人口普查上限的社區並列。"
@@ -6272,8 +7830,16 @@
   "pl_fc_rank_rent": "其典型人口普查區的租金在{of}個社區中排{ord}。",
   "pl_fc_rank_rent_tied": [
     {
-      "declarations": ["input count", "input of", "input ord", "input tied", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input of",
+        "input ord",
+        "input tied",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "其典型人口普查區的租金在{of}個社區中排{ord}，與另外{tied}個社區並列。",
         "countPlural=*": "其典型人口普查區的租金在{of}個社區中排{ord}，與另外{tied}個社區並列。"
@@ -6282,8 +7848,16 @@
   ],
   "pl_fc_rank_rent_tied_cap": [
     {
-      "declarations": ["input count", "input of", "input ord", "input tied", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input of",
+        "input ord",
+        "input tied",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "其典型人口普查區的租金在{of}個社區中排{ord}，與另外{tied}個達到人口普查上限的社區並列。",
         "countPlural=*": "其典型人口普查區的租金在{of}個社區中排{ord}，與另外{tied}個達到人口普查上限的社區並列。"
@@ -6337,14 +7911,20 @@
   "pl_gent_rail": "{value}，高於{pct}%的社區",
   "pl_gent_sub": [
     {
-      "declarations": ["input n", "input start", "local nOrd = n: plural type=ordinal"],
+      "declarations": [
+        "input n",
+        "input start",
+        "local nOrd = n: plural type=ordinal"
+      ],
       "match": {
         "nOrd=*": "起點{start} · 平均位於第{n}百分位",
         "nOrd=few": "起點{start} · 平均位於第{n}百分位",
         "nOrd=one": "起點{start} · 平均位於第{n}百分位",
         "nOrd=two": "起點{start} · 平均位於第{n}百分位"
       },
-      "selectors": ["nOrd"]
+      "selectors": [
+        "nOrd"
+      ]
     }
   ],
   "pl_health_age_adjusted": "已按年齡調整，居民較年長或較年輕的地區也能公平比較。",
@@ -6390,8 +7970,15 @@
   "pl_heat_lede": "每個供暖季向HPD提出的暖氣和熱水投訴（10月至5月；白天須達68°F，夜間須達62°F）。",
   "pl_heat_lede_all": [
     {
-      "declarations": ["input count", "input n", "input seasons", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "input seasons",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "過去{seasons}個供暖季共{n}宗投訴。",
         "countPlural=*": "過去{seasons}個供暖季共{n}宗投訴。"
@@ -6400,8 +7987,16 @@
   ],
   "pl_heat_lede_all_cur": [
     {
-      "declarations": ["input count", "input cur", "input n", "input seasons", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input cur",
+        "input n",
+        "input seasons",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "過去{seasons}個供暖季共{n}宗投訴，本季至今{cur}宗。",
         "countPlural=*": "過去{seasons}個供暖季共{n}宗投訴，本季至今{cur}宗。"
@@ -6421,8 +8016,16 @@
   "pl_heat_so_far_lead": "本季（{season}）至今{n}宗。",
   "pl_heat_total": [
     {
-      "declarations": ["input count", "input here", "input n", "input seasons", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input here",
+        "input n",
+        "input seasons",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "過去{seasons}個供暖季，{here}共有{n}宗向HPD提出的暖氣或熱水投訴。",
         "countPlural=*": "過去{seasons}個供暖季，{here}共有{n}宗向HPD提出的暖氣或熱水投訴。"
@@ -6439,7 +8042,9 @@
         "input seasons",
         "local countPlural = count: plural"
       ],
-      "selectors": ["countPlural"],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "過去{seasons}個供暖季，{here}共有{n}宗向HPD提出的暖氣或熱水投訴；本季至今{cur}宗。",
         "countPlural=*": "過去{seasons}個供暖季，{here}共有{n}宗向HPD提出的暖氣或熱水投訴；本季至今{cur}宗。"
@@ -6457,7 +8062,9 @@
         "input worst",
         "local countPlural = count: plural"
       ],
-      "selectors": ["countPlural"],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "過去{seasons}個供暖季，{here}共有{n}宗向HPD提出的暖氣或熱水投訴，最多的是{worst}（{k}宗）。",
         "countPlural=*": "過去{seasons}個供暖季，{here}共有{n}宗向HPD提出的暖氣或熱水投訴，最多的是{worst}（{k}宗）。"
@@ -6476,7 +8083,9 @@
         "input worst",
         "local countPlural = count: plural"
       ],
-      "selectors": ["countPlural"],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "過去{seasons}個供暖季，{here}共有{n}宗向HPD提出的暖氣或熱水投訴，最多的是{worst}（{k}宗）；本季至今{cur}宗。",
         "countPlural=*": "過去{seasons}個供暖季，{here}共有{n}宗向HPD提出的暖氣或熱水投訴，最多的是{worst}（{k}宗）；本季至今{cur}宗。"
@@ -6582,7 +8191,9 @@
         "input unit",
         "local countPlural = count: plural"
       ],
-      "selectors": ["countPlural"],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}宗{unit} · {buildings}棟樓共{homes}戶",
         "countPlural=*": "{n}宗{unit} · {buildings}棟樓共{homes}戶"
@@ -6607,7 +8218,9 @@
         "input to",
         "local countPlural = count: plural"
       ],
-      "selectors": ["countPlural"],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{lots}棟樓共{homes}戶。{title}，{from}至{to}：",
         "countPlural=*": "{lots}棟樓共{homes}戶。{title}，{from}至{to}："
@@ -6637,14 +8250,19 @@
   "pl_next_who_owns": "這棟樓的業主是誰？",
   "pl_ordinal": [
     {
-      "declarations": ["input n", "local nOrd = n: plural type=ordinal"],
+      "declarations": [
+        "input n",
+        "local nOrd = n: plural type=ordinal"
+      ],
       "match": {
         "nOrd=*": "第{n}",
         "nOrd=few": "第{n}",
         "nOrd=one": "第{n}",
         "nOrd=two": "第{n}"
       },
-      "selectors": ["nOrd"]
+      "selectors": [
+        "nOrd"
+      ]
     }
   ],
   "pl_places_crumb": "地點",
@@ -6652,8 +8270,14 @@
   "pl_places_lede": "{ntas}個社區、{tracts}個人口普查區和{zips}個郵編，各有專頁：租金及其誤差範圍，逐年的住房法規、建築、311和犯罪記錄，以及記錄最多的大樓。人口普查區列在所屬社區的頁面上。",
   "pl_places_ntas": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}個社區",
         "countPlural=*": "{n}個社區"
@@ -6663,8 +8287,14 @@
   "pl_places_title": "紐約市所有地點",
   "pl_places_tracts": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}個人口普查區",
         "countPlural=*": "{n}個人口普查區"
@@ -6684,8 +8314,16 @@
   "pl_rats_col_rats": "老鼠",
   "pl_rats_found": [
     {
-      "declarations": ["input count", "input here", "input month", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input here",
+        "input month",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "過去三年在{here}發現過一次老鼠，時間為{month}。",
         "countPlural=*": "過去三年在{here}發現老鼠{n}次，最近一次在{month}。"
@@ -6702,7 +8340,9 @@
         "input others",
         "local countPlural = count: plural"
       ],
-      "selectors": ["countPlural"],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "過去三年在{here}發現過一次老鼠，時間為{month}；街區上的{others}也發現了老鼠。",
         "countPlural=*": "過去三年在{here}發現老鼠{n}次，最近一次在{month}；街區上的{others}也發現了老鼠。"
@@ -6717,8 +8357,14 @@
   "pl_rats_loading": "正在讀取本街區的檢查記錄…",
   "pl_rats_lots": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}個地塊",
         "countPlural=*": "{n}個地塊"
@@ -6734,8 +8380,14 @@
   "pl_rats_on_the_block": "本街區",
   "pl_rats_other_lots": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}個其他地塊",
         "countPlural=*": "{n}個其他地塊"
@@ -6771,8 +8423,14 @@
   "pl_work_col_permits": "許可證",
   "pl_work_filed": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "申報工程{n}項",
         "countPlural=*": "申報工程{n}項"
@@ -6781,8 +8439,14 @@
   ],
   "pl_work_issued": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "簽發許可證{n}張",
         "countPlural=*": "簽發許可證{n}張"
@@ -6793,8 +8457,14 @@
   "pl_work_job_an": "{kind}",
   "pl_work_jobs": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}項工程",
         "countPlural=*": "{n}項工程"
@@ -6816,7 +8486,9 @@
         "input what",
         "local countPlural = count: plural"
       ],
-      "selectors": ["countPlural"],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "隔壁有{n}個地塊有施工記錄：{lot}在過去兩年有{what}，最近一次在{month}。",
         "countPlural=*": "隔壁有{n}個地塊有施工記錄：{lot}在過去兩年有{what}，最近一次在{month}。"
@@ -6834,7 +8506,9 @@
         "input what",
         "local countPlural = count: plural"
       ],
-      "selectors": ["countPlural"],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "隔壁有{n}個地塊有施工記錄：{lot}在過去兩年有{what}，最近一次在{month}；規模最大的是{job}。",
         "countPlural=*": "隔壁有{n}個地塊有施工記錄：{lot}在過去兩年有{what}，最近一次在{month}；規模最大的是{job}。"
@@ -6855,7 +8529,9 @@
         "input nearest",
         "local countPlural = count: plural"
       ],
-      "selectors": ["countPlural"],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "過去兩年{here}隔壁沒有申報記錄；同一街區另有{n}個地塊有施工記錄，最近的是{nearest}（{away}）。",
         "countPlural=*": "過去兩年{here}隔壁沒有申報記錄；同一街區另有{n}個地塊有施工記錄，最近的是{nearest}（{away}）。"
@@ -6870,8 +8546,16 @@
   "pl_work_this_building_month": "本樓 · {month}",
   "pl_x_among": [
     {
-      "declarations": ["input count", "input n", "input top", "input where", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "input top",
+        "input where",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "全市最危險的{top}個路口中，有{n}個在{where}。",
         "countPlural=*": "全市最危險的{top}個路口中，有{n}個在{where}。"
@@ -6889,7 +8573,9 @@
         "input rows",
         "local countPlural = count: plural"
       ],
-      "selectors": ["countPlural"],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "這{rows}個路口中，{protected}個在{m}米內有受保護的自行車道，{other}個有畫線或共用車道，{none}個沒有。",
         "countPlural=*": "這{rows}個路口中，{protected}個在{m}米內有受保護的自行車道，{other}個有畫線或共用車道，{none}個沒有。"
@@ -6898,8 +8584,14 @@
   ],
   "pl_x_crashes": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}起車禍",
         "countPlural=*": "{n}起車禍"
@@ -6942,8 +8634,15 @@
   "pl_x_worst_injured": "{n}人受傷",
   "pl_x_worst_killed": [
     {
-      "declarations": ["input count", "input killed", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input killed",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{killed}人死亡，{n}人受傷",
         "countPlural=*": "{killed}人死亡，{n}人受傷"
@@ -7089,8 +8788,14 @@
   "search_input_label": "搜索地址、地點或提問",
   "search_landlord_buildings": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}棟大樓",
         "countPlural=*": "{n}棟大樓"
@@ -7099,8 +8804,15 @@
   ],
   "search_landlord_row": [
     {
-      "declarations": ["input count", "input n", "input name", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "input name",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{name}，{n}棟大樓",
         "countPlural=*": "{name}，{n}棟大樓"
@@ -7131,8 +8843,14 @@
   "search_which_one": "哪一個？",
   "seo_b_311": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}次311請求",
         "countPlural=*": "{n}次311請求"
@@ -7143,8 +8861,14 @@
   "seo_b_built": "{year}年建成的",
   "seo_b_dob": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}項DOB和ECB違規",
         "countPlural=*": "{n}項DOB和ECB違規"
@@ -7153,8 +8877,14 @@
   ],
   "seo_b_f_open": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}項未結HPD違規",
         "countPlural=*": "{n}項未結HPD違規"
@@ -7164,8 +8894,14 @@
   "seo_b_f_sold": "最近一次於{month}以{usd}出售",
   "seo_b_f_stab": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{year}年稅單上有{n}個租金穩定單位",
         "countPlural=*": "{year}年稅單上有{n}個租金穩定單位"
@@ -7176,8 +8912,14 @@
   "seo_b_facts": "{list}。",
   "seo_b_floors": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}層",
         "countPlural=*": "{n}層"
@@ -7186,8 +8928,14 @@
   ],
   "seo_b_homes": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "，共{n}戶",
         "countPlural=*": "，共{n}戶"
@@ -7196,8 +8944,14 @@
   ],
   "seo_b_hpd": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}項HPD違規",
         "countPlural=*": "{n}項HPD違規"
@@ -7209,8 +8963,15 @@
   "seo_b_owner": "業主：{owner}。",
   "seo_b_owner_more": [
     {
-      "declarations": ["input count", "input owner", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input owner",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "業主：{owner}，另有{n}個地塊。",
         "countPlural=*": "業主：{owner}，另有{n}個地塊。"
@@ -7222,8 +8983,14 @@
   "seo_b_rent": "所在人口普查區租金中位數{rent}（{period}）。",
   "seo_b_t_311": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}次311投訴",
         "countPlural=*": "{n}次311投訴"
@@ -7233,8 +9000,14 @@
   "seo_b_t_landmark": "紐約市地標",
   "seo_b_t_open": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}項未結違規",
         "countPlural=*": "{n}項未結違規"
@@ -7244,8 +9017,14 @@
   "seo_b_t_sold": "{year}年以{usd}售出",
   "seo_b_t_stab": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}個租金穩定單位",
         "countPlural=*": "{n}個租金穩定單位"
@@ -7255,8 +9034,14 @@
   "seo_b_t_vacate": "騰空令",
   "seo_b_t_viol": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "2010年以來{n}項違規",
         "countPlural=*": "2010年以來{n}項違規"
@@ -7275,8 +9060,14 @@
   "seo_pl_alt": "{name}：租金和記錄",
   "seo_pl_hpd": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "每年{n}項HPD違規。",
         "countPlural=*": "每年{n}項HPD違規。"
@@ -7442,8 +9233,15 @@
   "side_city_most_zips": "最多的郵編",
   "side_city_moved_down": [
     {
-      "declarations": ["input years", "input pct", "input title", "local yearsPlural = years: plural"],
-      "selectors": ["yearsPlural"],
+      "declarations": [
+        "input years",
+        "input pct",
+        "input title",
+        "local yearsPlural = years: plural"
+      ],
+      "selectors": [
+        "yearsPlural"
+      ],
       "match": {
         "yearsPlural=one": "{title}在{years}年內下降了{pct}%",
         "yearsPlural=*": "{title}在{years}年內下降了{pct}%"
@@ -7452,8 +9250,14 @@
   ],
   "side_city_moved_flat": [
     {
-      "declarations": ["input years", "input title", "local yearsPlural = years: plural"],
-      "selectors": ["yearsPlural"],
+      "declarations": [
+        "input years",
+        "input title",
+        "local yearsPlural = years: plural"
+      ],
+      "selectors": [
+        "yearsPlural"
+      ],
       "match": {
         "yearsPlural=one": "{title}在{years}年內保持平穩",
         "yearsPlural=*": "{title}在{years}年內保持平穩"
@@ -7462,8 +9266,15 @@
   ],
   "side_city_moved_up": [
     {
-      "declarations": ["input years", "input pct", "input title", "local yearsPlural = years: plural"],
-      "selectors": ["yearsPlural"],
+      "declarations": [
+        "input years",
+        "input pct",
+        "input title",
+        "local yearsPlural = years: plural"
+      ],
+      "selectors": [
+        "yearsPlural"
+      ],
       "match": {
         "yearsPlural=one": "{title}在{years}年內上升了{pct}%",
         "yearsPlural=*": "{title}在{years}年內上升了{pct}%"
@@ -7485,8 +9296,14 @@
   "side_city_tip_ask": "點擊提問",
   "side_city_tip_busiest": [
     {
-      "declarations": ["input rank", "input n", "local rankPlural = rank: plural type=ordinal"],
-      "selectors": ["rankPlural"],
+      "declarations": [
+        "input rank",
+        "input n",
+        "local rankPlural = rank: plural type=ordinal"
+      ],
+      "selectors": [
+        "rankPlural"
+      ],
       "match": {
         "rankPlural=one": "{n}箇中第{rank}繁忙",
         "rankPlural=two": "{n}箇中第{rank}繁忙",
@@ -7500,8 +9317,14 @@
   "side_city_tip_count": "{n}宗{noun}",
   "side_city_tip_highest": [
     {
-      "declarations": ["input rank", "input n", "local rankPlural = rank: plural type=ordinal"],
-      "selectors": ["rankPlural"],
+      "declarations": [
+        "input rank",
+        "input n",
+        "local rankPlural = rank: plural type=ordinal"
+      ],
+      "selectors": [
+        "rankPlural"
+      ],
       "match": {
         "rankPlural=one": "{n}箇中第{rank}高",
         "rankPlural=two": "{n}箇中第{rank}高",
@@ -7514,8 +9337,14 @@
   "side_city_tip_kind": "{kind}：{n}箇中佔{top}個",
   "side_city_tip_most": [
     {
-      "declarations": ["input rank", "input n", "local rankPlural = rank: plural type=ordinal"],
-      "selectors": ["rankPlural"],
+      "declarations": [
+        "input rank",
+        "input n",
+        "local rankPlural = rank: plural type=ordinal"
+      ],
+      "selectors": [
+        "rankPlural"
+      ],
       "match": {
         "rankPlural=one": "{n}箇中第{rank}多",
         "rankPlural=two": "{n}箇中第{rank}多",
@@ -7528,8 +9357,14 @@
   "side_city_tip_rent": "每月{money}，租金中位數",
   "side_city_tip_requests": [
     {
-      "declarations": ["input n", "input year", "local nPlural = n: plural"],
-      "selectors": ["nPlural"],
+      "declarations": [
+        "input n",
+        "input year",
+        "local nPlural = n: plural"
+      ],
+      "selectors": [
+        "nPlural"
+      ],
       "match": {
         "nPlural=one": "{year}年{n}個服務請求",
         "nPlural=*": "{year}年{n}個服務請求"
@@ -7604,8 +9439,14 @@
   "side_cmp_flood_vs": "{mine}；{other}：{theirs}",
   "side_cmp_folded": [
     {
-      "declarations": ["input n", "input count", "local nPlural = n: plural"],
-      "selectors": ["nPlural"],
+      "declarations": [
+        "input n",
+        "input count",
+        "local nPlural = n: plural"
+      ],
+      "selectors": [
+        "nPlural"
+      ],
       "match": {
         "nPlural=one": "另有{count}項差距太小或相同",
         "nPlural=*": "另有{count}項差距太小或相同"
@@ -7622,8 +9463,14 @@
   "side_cmp_hl_fewer": "附近的{what}比{other}少{pair}",
   "side_cmp_hl_homes": [
     {
-      "declarations": ["input n", "input count", "local nPlural = n: plural"],
-      "selectors": ["nPlural"],
+      "declarations": [
+        "input n",
+        "input count",
+        "local nPlural = n: plural"
+      ],
+      "selectors": [
+        "nPlural"
+      ],
       "match": {
         "nPlural=one": "（共{count}戶）",
         "nPlural=*": "（共{count}戶）"
@@ -7642,8 +9489,14 @@
   "side_cmp_hl_times": "附近的{what}是{other}的{times}倍{pair}",
   "side_cmp_homes": [
     {
-      "declarations": ["input n", "input count", "local nPlural = n: plural"],
-      "selectors": ["nPlural"],
+      "declarations": [
+        "input n",
+        "input count",
+        "local nPlural = n: plural"
+      ],
+      "selectors": [
+        "nPlural"
+      ],
       "match": {
         "nPlural=one": "{count}戶",
         "nPlural=*": "{count}戶"
@@ -7718,8 +9571,14 @@
   "side_cmp_owner": "業主",
   "side_cmp_owner_group": [
     {
-      "declarations": ["input n", "input count", "local nPlural = n: plural"],
-      "selectors": ["nPlural"],
+      "declarations": [
+        "input n",
+        "input count",
+        "local nPlural = n: plural"
+      ],
+      "selectors": [
+        "nPlural"
+      ],
       "match": {
         "nPlural=one": "，屬於一個擁有{count}棟大樓的房東集團",
         "nPlural=*": "，屬於一個擁有{count}棟大樓的房東集團"
@@ -7728,8 +9587,14 @@
   ],
   "side_cmp_owner_part": [
     {
-      "declarations": ["input n", "input count", "local nPlural = n: plural"],
-      "selectors": ["nPlural"],
+      "declarations": [
+        "input n",
+        "input count",
+        "local nPlural = n: plural"
+      ],
+      "selectors": [
+        "nPlural"
+      ],
       "match": {
         "nPlural=one": "，屬於一個{#a}擁有{count}棟大樓的房東集團{/a}",
         "nPlural=*": "，屬於一個{#a}擁有{count}棟大樓的房東集團{/a}"
@@ -7742,8 +9607,13 @@
   "side_cmp_pair_win": "{w}在{of}項中勝{by}項",
   "side_cmp_pctile": [
     {
-      "declarations": ["input n", "local nPlural = n: plural type=ordinal"],
-      "selectors": ["nPlural"],
+      "declarations": [
+        "input n",
+        "local nPlural = n: plural type=ordinal"
+      ],
+      "selectors": [
+        "nPlural"
+      ],
       "match": {
         "nPlural=one": "第{n}百分位",
         "nPlural=two": "第{n}百分位",
@@ -7963,8 +9833,14 @@
   "side_owner_head_owner": "業主",
   "side_owner_homes": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}戶",
         "countPlural=*": "{n}戶"
@@ -7991,8 +9867,14 @@
   "side_owner_lede_names": "{#b}{lots}{/b}個地塊，共{#b}{homes}{/b}戶，使用{#b}{names}{/b}個業主名稱。",
   "side_owner_link_addr": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "一個共用的營業地址",
         "countPlural=*": "{n}個共用的營業地址"
@@ -8001,8 +9883,14 @@
   ],
   "side_owner_link_deed": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "旗下公司之間的一宗交易",
         "countPlural=*": "旗下公司之間的{n}宗交易"
@@ -8011,8 +9899,14 @@
   ],
   "side_owner_link_org": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "同一個公司名稱擁有多個地塊",
         "countPlural=*": "{n}個公司名稱各自擁有多個地塊"
@@ -8021,8 +9915,14 @@
   ],
   "side_owner_link_person": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "一位負責人為多棟大樓簽字",
         "countPlural=*": "{n}位負責人各自為多棟大樓簽字"
@@ -8039,8 +9939,14 @@
   "side_owner_most_tag": "此處比率最高 · ",
   "side_owner_n_lots": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}個地塊",
         "countPlural=*": "{n}個地塊"
@@ -8083,8 +9989,13 @@
   "side_owner_src_pluto_at": "PLUTO（{date}）",
   "side_owner_stat_boros": [
     {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "區",
         "countPlural=*": "區"
@@ -8096,8 +10007,13 @@
   "side_owner_stat_lots": "地塊",
   "side_owner_stat_names": [
     {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "業主名稱",
         "countPlural=*": "業主名稱"
@@ -8126,7 +10042,10 @@
         "local violationsPlural = violations: plural",
         "local homesPlural = homes: plural"
       ],
-      "selectors": ["violationsPlural", "homesPlural"],
+      "selectors": [
+        "violationsPlural",
+        "homesPlural"
+      ],
       "match": {
         "violationsPlural=one, homesPlural=one": "最差的大樓是{#a}{address}{/a}：{h}戶，3年內有{v}項違規。",
         "violationsPlural=one, homesPlural=*": "最差的大樓是{#a}{address}{/a}：{h}戶，3年內有{v}項違規。",
@@ -8142,8 +10061,14 @@
   "side_park_curbs_label": "門前路邊，按當前狀態著色",
   "side_park_day_hours": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "1天{n}小時",
         "countPlural=*": "1天{n}小時"
@@ -8167,8 +10092,14 @@
   "side_park_hol_unknown": "（節假日安排尚未公佈）",
   "side_park_hours": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}小時",
         "countPlural=*": "{n}小時"
@@ -8177,8 +10108,15 @@
   ],
   "side_park_hours_min": [
     {
-      "declarations": ["input count", "input min", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input min",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}小時{min}分鐘",
         "countPlural=*": "{n}小時{min}分鐘"
@@ -8282,7 +10220,9 @@
         "input peak",
         "local rankPlural = rank: plural type=ordinal"
       ],
-      "selectors": ["rankPlural"],
+      "selectors": [
+        "rankPlural"
+      ],
       "match": {
         "rankPlural=one": "{hour}：{peak}人進站。工作日每天{day}人進站，在{of}個車站中排第{rank}",
         "rankPlural=two": "{hour}：{peak}人進站。工作日每天{day}人進站，在{of}個車站中排第{rank}",
@@ -8293,8 +10233,14 @@
   ],
   "side_sub_delay_v": [
     {
-      "declarations": ["input rank", "input h", "local rankPlural = rank: plural type=ordinal"],
-      "selectors": ["rankPlural"],
+      "declarations": [
+        "input rank",
+        "input h",
+        "local rankPlural = rank: plural type=ordinal"
+      ],
+      "selectors": [
+        "rankPlural"
+      ],
       "match": {
         "rankPlural=one": "{#bullet/} 約{h}小時（第{rank}）",
         "rankPlural=two": "{#bullet/} 約{h}小時（第{rank}）",
@@ -8316,8 +10262,14 @@
   "side_sub_late_none": "沒有列車停靠",
   "side_sub_late_stops": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}條線路停靠",
         "countPlural=*": "{n}條線路停靠"
@@ -8349,8 +10301,15 @@
   "side_sub_step_free": "無障礙",
   "side_sub_step_free_worked": [
     {
-      "declarations": ["input count", "input n", "input pct", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "input pct",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "無障礙。過去一年電梯正常運行時間為{pct}%",
         "countPlural=*": "無障礙。過去一年{n}部電梯正常運行時間為{pct}%"
@@ -8388,7 +10347,9 @@
         "input toward",
         "local stopsPlural = stops: plural"
       ],
-      "selectors": ["stopsPlural"],
+      "selectors": [
+        "stopsPlural"
+      ],
       "match": {
         "stopsPlural=one": "{#bullet/} 從{from}往{toward}方向，坐{n}站到{to}",
         "stopsPlural=*": "{#bullet/} 從{from}往{toward}方向，坐{n}站到{to}"
@@ -8401,6 +10362,7 @@
   "side_trip_total_foot": "步行{#big}{n}分鐘{/big}到{label}",
   "side_trip_walk": "步行{n}分鐘到{to}",
   "side_trip_work_chip": "工作地點：{label}",
+  "stories_card_english": "英文",
   "stories_citywide": "全市",
   "stories_claim": "我們在市府記錄中的發現。",
   "stories_in_english": "報道為英文。",
@@ -8482,7 +10444,9 @@
         "input names",
         "local countPlural = count: plural"
       ],
-      "selectors": ["countPlural"],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "這裡的{list}中有{inspected}家同時作為餐飲場所接受檢查。其中{hits}家符合：{names}。",
         "countPlural=*": "這裡的{list}中有{inspected}家同時作為餐飲場所接受檢查。其中{hits}家符合：{names}。"
@@ -8492,8 +10456,15 @@
   "tpl_ask_also_more": "另外{n}個",
   "tpl_ask_also_no_match": [
     {
-      "declarations": ["input count", "input inspected", "input list", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input inspected",
+        "input list",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "這裡的{list}中有{inspected}家同時作為餐飲場所接受檢查，但都不是所問的類型。",
         "countPlural=*": "這裡的{list}中有{inspected}家同時作為餐飲場所接受檢查，但都不是所問的類型。"
@@ -8518,8 +10489,14 @@
   "tpl_ask_deep": "深度分析",
   "tpl_ask_earlier": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "之前的{n}個問題",
         "countPlural=*": "之前的{n}個問題"
@@ -8534,8 +10511,14 @@
   "tpl_ask_how_route": "{route}。數字來自地圖本身的數據，絕不來自AI。",
   "tpl_ask_how_steps": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "{n}個步驟 · 答案是怎麼得出的",
         "countPlural=*": "{n}個步驟 · 答案是怎麼得出的"
@@ -8556,8 +10539,14 @@
   "tpl_ask_pool_label": "共享額度中剩餘的問題",
   "tpl_ask_pool_left": [
     {
-      "declarations": ["input count", "input n", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
       "match": {
         "countPlural=one": "剩餘{n}個問題",
         "countPlural=*": "剩餘{n}個問題"
@@ -8586,8 +10575,12 @@
   "tpl_blk_apart_item": "{name}（每千{of}{rate}，共{n}）",
   "tpl_blk_area_many": [
     {
-      "declarations": ["input level"],
-      "selectors": ["level"],
+      "declarations": [
+        "input level"
+      ],
+      "selectors": [
+        "level"
+      ],
       "match": {
         "level=nta": "社區",
         "level=zip": "郵編區",
@@ -8597,8 +10590,12 @@
   ],
   "tpl_blk_area_one": [
     {
-      "declarations": ["input level"],
-      "selectors": ["level"],
+      "declarations": [
+        "input level"
+      ],
+      "selectors": [
+        "level"
+      ],
       "match": {
         "level=nta": "社區",
         "level=zip": "郵編區",
@@ -8653,8 +10650,15 @@
   "tpl_blk_share": "佔全市比例",
   "tpl_blk_split": [
     {
-      "declarations": ["input a", "input b", "input diff", "input dir"],
-      "selectors": ["dir"],
+      "declarations": [
+        "input a",
+        "input b",
+        "input diff",
+        "input dir"
+      ],
+      "selectors": [
+        "dir"
+      ],
       "match": {
         "dir=higher": "{a}的典型人口普查區比{b}高{diff}。",
         "dir=*": "{a}的典型人口普查區比{b}低{diff}。"
@@ -8677,8 +10681,14 @@
   "tpl_building_call_yes": "大致可以",
   "tpl_building_fewer": [
     {
-      "declarations": ["input vs", "input peers", "input lanes"],
-      "selectors": ["vs"],
+      "declarations": [
+        "input vs",
+        "input peers",
+        "input lanes"
+      ],
+      "selectors": [
+        "vs"
+      ],
       "match": {
         "vs=peers": "每戶{lanes}少於{peers}",
         "vs=*": "每戶{lanes}少於同街區其他樓宇"
@@ -8687,8 +10697,15 @@
   ],
   "tpl_building_good": [
     {
-      "declarations": ["input vs", "input peers", "input good", "input span"],
-      "selectors": ["vs"],
+      "declarations": [
+        "input vs",
+        "input peers",
+        "input good",
+        "input span"
+      ],
+      "selectors": [
+        "vs"
+      ],
       "match": {
         "vs=peers": "{span}{good}，且沒有哪方面明顯比{peers}差。",
         "vs=*": "{span}{good}，且沒有哪方面明顯比鄰近樓宇差。"
@@ -8706,8 +10723,12 @@
   "tpl_building_row_few": "鄰近樓宇太少，無法比較",
   "tpl_building_row_fewer": [
     {
-      "declarations": ["input vs"],
-      "selectors": ["vs"],
+      "declarations": [
+        "input vs"
+      ],
+      "selectors": [
+        "vs"
+      ],
       "match": {
         "vs=peers": "按戶計，少於同規模樓宇",
         "vs=*": "按戶計，少於同街區"
@@ -8716,8 +10737,13 @@
   ],
   "tpl_building_row_more": [
     {
-      "declarations": ["input vs", "input pct"],
-      "selectors": ["vs"],
+      "declarations": [
+        "input vs",
+        "input pct"
+      ],
+      "selectors": [
+        "vs"
+      ],
       "match": {
         "vs=peers": "按戶計，比同規模樓宇多約{pct}%",
         "vs=*": "按戶計，比同街區多約{pct}%"
@@ -8727,8 +10753,12 @@
   "tpl_building_row_no_homes": "沒有住宅單位記錄，無法比較",
   "tpl_building_row_none_both": [
     {
-      "declarations": ["input vs"],
-      "selectors": ["vs"],
+      "declarations": [
+        "input vs"
+      ],
+      "selectors": [
+        "vs"
+      ],
       "match": {
         "vs=peers": "本樓和同規模樓宇都沒有",
         "vs=*": "本樓和同街區都沒有"
@@ -8737,8 +10767,12 @@
   ],
   "tpl_building_row_none_they_some": [
     {
-      "declarations": ["input vs"],
-      "selectors": ["vs"],
+      "declarations": [
+        "input vs"
+      ],
+      "selectors": [
+        "vs"
+      ],
       "match": {
         "vs=peers": "沒有，而同規模樓宇有",
         "vs=*": "沒有，而同街區有"
@@ -8747,8 +10781,12 @@
   ],
   "tpl_building_row_same": [
     {
-      "declarations": ["input vs"],
-      "selectors": ["vs"],
+      "declarations": [
+        "input vs"
+      ],
+      "selectors": [
+        "vs"
+      ],
       "match": {
         "vs=peers": "按戶計，與同規模樓宇大致相同",
         "vs=*": "按戶計，與同街區大致相同"
@@ -8757,8 +10795,12 @@
   ],
   "tpl_building_row_they_none": [
     {
-      "declarations": ["input vs"],
-      "selectors": ["vs"],
+      "declarations": [
+        "input vs"
+      ],
+      "selectors": [
+        "vs"
+      ],
       "match": {
         "vs=peers": "而同規模樓宇沒有",
         "vs=*": "而同街區其他樓宇沒有"
@@ -8767,8 +10809,13 @@
   ],
   "tpl_building_row_times": [
     {
-      "declarations": ["input vs", "input times"],
-      "selectors": ["vs"],
+      "declarations": [
+        "input vs",
+        "input times"
+      ],
+      "selectors": [
+        "vs"
+      ],
       "match": {
         "vs=peers": "按戶計，約為同規模樓宇的{times}倍",
         "vs=*": "按戶計，約為同街區的{times}倍"
@@ -8777,8 +10824,14 @@
   ],
   "tpl_building_same": [
     {
-      "declarations": ["input vs", "input peers", "input span"],
-      "selectors": ["vs"],
+      "declarations": [
+        "input vs",
+        "input peers",
+        "input span"
+      ],
+      "selectors": [
+        "vs"
+      ],
       "match": {
         "vs=peers": "{span}每戶記錄數與{peers}大致相同。",
         "vs=*": "{span}每戶記錄數與同街區其他樓宇大致相同。"
@@ -8790,8 +10843,15 @@
   "tpl_building_thin_no_homes": "市府記錄顯示此地塊沒有住宅單位，因此無法按戶計算記錄。",
   "tpl_building_worse": [
     {
-      "declarations": ["input vs", "input peers", "input worse", "input span"],
-      "selectors": ["vs"],
+      "declarations": [
+        "input vs",
+        "input peers",
+        "input worse",
+        "input span"
+      ],
+      "selectors": [
+        "vs"
+      ],
       "match": {
         "vs=peers": "{span}每戶{worse}多於{peers}。",
         "vs=*": "{span}每戶{worse}多於同街區其他樓宇。"
@@ -8800,8 +10860,16 @@
   ],
   "tpl_building_worse_though": [
     {
-      "declarations": ["input vs", "input peers", "input worse", "input span", "input good"],
-      "selectors": ["vs"],
+      "declarations": [
+        "input vs",
+        "input peers",
+        "input worse",
+        "input span",
+        "input good"
+      ],
+      "selectors": [
+        "vs"
+      ],
       "match": {
         "vs=peers": "{span}每戶{worse}多於{peers}，不過{good}。",
         "vs=*": "{span}每戶{worse}多於同街區其他樓宇，不過{good}。"
@@ -8817,8 +10885,13 @@
   "tpl_compare_within_default": "犯罪、住房法規違規和老鼠",
   "tpl_corr": [
     {
-      "declarations": ["input w", "input r"],
-      "selectors": ["w"],
+      "declarations": [
+        "input w",
+        "input r"
+      ],
+      "selectors": [
+        "w"
+      ],
       "match": {
         "w=none": "沒有明顯關聯，{r}",
         "w=weak_pos": "弱正相關，{r}",
@@ -8864,8 +10937,13 @@
   "tpl_help_restroom": "洗手間 · {kind}",
   "tpl_holiday": [
     {
-      "declarations": ["input h", "input name"],
-      "selectors": ["h"],
+      "declarations": [
+        "input h",
+        "input name"
+      ],
+      "selectors": [
+        "h"
+      ],
       "match": {
         "h=*": "{name}"
       }
@@ -8900,8 +10978,13 @@
   "tpl_kind_citywide": "全市",
   "tpl_kind_dot": [
     {
-      "declarations": ["input label", "input on"],
-      "selectors": ["on"],
+      "declarations": [
+        "input label",
+        "input on"
+      ],
+      "selectors": [
+        "on"
+      ],
       "match": {
         "on=yes": "{label}執照有效",
         "on=*": "{label}執照已失效"
@@ -8918,8 +11001,12 @@
   "tpl_measure_bedbug_units": "有臭蟲的單位",
   "tpl_measures_adverb": [
     {
-      "declarations": ["input s"],
-      "selectors": ["s"],
+      "declarations": [
+        "input s"
+      ],
+      "selectors": [
+        "s"
+      ],
       "match": {
         "s=slight": "關聯較弱",
         "s=moderate": "關聯中等",
@@ -8945,8 +11032,12 @@
   "tpl_measures_none": "在{n}個人口普查區中，{a}較多的地方，{b}沒有明顯較多或較少。",
   "tpl_measures_strength": [
     {
-      "declarations": ["input s"],
-      "selectors": ["s"],
+      "declarations": [
+        "input s"
+      ],
+      "selectors": [
+        "s"
+      ],
       "match": {
         "s=slight": "較弱",
         "s=moderate": "中等",
@@ -8996,8 +11087,12 @@
   "tpl_people_white": "白人",
   "tpl_per_of": [
     {
-      "declarations": ["input per"],
-      "selectors": ["per"],
+      "declarations": [
+        "input per"
+      ],
+      "selectors": [
+        "per"
+      ],
       "match": {
         "per=homes": "戶",
         "per=*": "名居民"
@@ -9006,8 +11101,15 @@
   ],
   "tpl_pf_fewer": [
     {
-      "declarations": ["input one", "input many", "input per", "input pct"],
-      "selectors": ["per"],
+      "declarations": [
+        "input one",
+        "input many",
+        "input per",
+        "input pct"
+      ],
+      "selectors": [
+        "per"
+      ],
       "match": {
         "per=homes": "按住宅單位數計，少於{pct}%的{many}",
         "per=*": "少於{pct}%的{many}"
@@ -9016,8 +11118,14 @@
   ],
   "tpl_pf_fewer_any": [
     {
-      "declarations": ["input one", "input many", "input per"],
-      "selectors": ["per"],
+      "declarations": [
+        "input one",
+        "input many",
+        "input per"
+      ],
+      "selectors": [
+        "per"
+      ],
       "match": {
         "per=homes": "按住宅單位數計，少於其他任何{one}",
         "per=*": "少於其他任何{one}"
@@ -9026,8 +11134,12 @@
   ],
   "tpl_pf_many": [
     {
-      "declarations": ["input level"],
-      "selectors": ["level"],
+      "declarations": [
+        "input level"
+      ],
+      "selectors": [
+        "level"
+      ],
       "match": {
         "level=nta": "社區",
         "level=zip": "郵編區",
@@ -9037,8 +11149,15 @@
   ],
   "tpl_pf_more": [
     {
-      "declarations": ["input one", "input many", "input per", "input pct"],
-      "selectors": ["per"],
+      "declarations": [
+        "input one",
+        "input many",
+        "input per",
+        "input pct"
+      ],
+      "selectors": [
+        "per"
+      ],
       "match": {
         "per=homes": "按住宅單位數計，多於{pct}%的{many}",
         "per=*": "多於{pct}%的{many}"
@@ -9047,8 +11166,14 @@
   ],
   "tpl_pf_more_any": [
     {
-      "declarations": ["input one", "input many", "input per"],
-      "selectors": ["per"],
+      "declarations": [
+        "input one",
+        "input many",
+        "input per"
+      ],
+      "selectors": [
+        "per"
+      ],
       "match": {
         "per=homes": "按住宅單位數計，多於其他任何{one}",
         "per=*": "多於其他任何{one}"
@@ -9057,8 +11182,12 @@
   ],
   "tpl_pf_one": [
     {
-      "declarations": ["input level"],
-      "selectors": ["level"],
+      "declarations": [
+        "input level"
+      ],
+      "selectors": [
+        "level"
+      ],
       "match": {
         "level=nta": "社區",
         "level=zip": "郵編區",
@@ -9139,8 +11268,14 @@
   "tpl_place_words_shootings": "槍擊",
   "tpl_rent_vs_city": [
     {
-      "declarations": ["input k", "input pct", "input abs"],
-      "selectors": ["k"],
+      "declarations": [
+        "input k",
+        "input pct",
+        "input abs"
+      ],
+      "selectors": [
+        "k"
+      ],
       "match": {
         "k=same": "與全市典型人口普查區大致相同（{pct}）",
         "k=more": "高於全市典型人口普查區（{pct}）",
@@ -9167,8 +11302,12 @@
   "tpl_slot_tract": "{tract}，{nta}",
   "tpl_standout_boro_of": [
     {
-      "declarations": ["input boro"],
-      "selectors": ["boro"],
+      "declarations": [
+        "input boro"
+      ],
+      "selectors": [
+        "boro"
+      ],
       "match": {
         "boro=Bronx": "布朗士的",
         "boro=*": "{boro}的"
@@ -9185,8 +11324,16 @@
   "tpl_standout_lot_facts": "{year}年{n} · 每千戶{rate}，同類樓宇{peer}",
   "tpl_standout_lot_rank": [
     {
-      "declarations": ["input rank", "input what", "input of", "input like", "input times"],
-      "selectors": ["rank"],
+      "declarations": [
+        "input rank",
+        "input what",
+        "input of",
+        "input like",
+        "input times"
+      ],
+      "selectors": [
+        "rank"
+      ],
       "match": {
         "rank=1": "在{of}棟{like}中，{what}比率最高，是它們的{times}倍。",
         "rank=2": "在{of}棟{like}中，{what}比率第二高，是它們的{times}倍。",
@@ -9202,8 +11349,17 @@
   "tpl_standout_many_zip": "郵編區",
   "tpl_standout_rank": [
     {
-      "declarations": ["input rank", "input what", "input boro", "input of", "input many", "input times"],
-      "selectors": ["rank"],
+      "declarations": [
+        "input rank",
+        "input what",
+        "input boro",
+        "input of",
+        "input many",
+        "input times"
+      ],
+      "selectors": [
+        "rank"
+      ],
       "match": {
         "rank=1": "在{boro}{of}個{many}中，{what}比率最高，是全區的{times}倍。",
         "rank=2": "在{boro}{of}個{many}中，{what}比率第二高，是全區的{times}倍。",
@@ -9234,8 +11390,13 @@
   "tpl_ways_shelter_women": "單身女性：Franklin Shelter，1122 Franklin Ave, Bronx。24小時開放",
   "tpl_where": [
     {
-      "declarations": ["input cmp", "input n"],
-      "selectors": ["cmp"],
+      "declarations": [
+        "input cmp",
+        "input n"
+      ],
+      "selectors": [
+        "cmp"
+      ],
       "match": {
         "cmp=top": "{n}最多的",
         "cmp=bottom": "{n}最少的",
@@ -9247,8 +11408,12 @@
   ],
   "tpl_where_rent": [
     {
-      "declarations": ["input k"],
-      "selectors": ["k"],
+      "declarations": [
+        "input k"
+      ],
+      "selectors": [
+        "k"
+      ],
       "match": {
         "k=top_ch": "租金漲幅最大的",
         "k=top_amt": "租金最高的",

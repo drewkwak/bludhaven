@@ -48,6 +48,9 @@ export interface Deployment {
   aiGateway?: string;
   /** The public origin canonical URLs use, and whether search engines may index (both off on staging). */
   siteOrigin?: string;
+  /** Email Sending's onboarded subdomain (features/mail); unset, the site sends no mail. */
+  mailDomain?: string;
+  mailPostal?: string;
   indexing?: string;
   /** SITE_VERIFY: ownership-check meta tags (name=token pairs). */
   siteVerify?: string;
@@ -92,6 +95,8 @@ export function deploymentFromEnv(): Deployment | undefined {
     d1: id ? { id, name: env("D1_DATABASE_NAME") ?? "addresses" } : undefined,
     aiGateway: env("AI_GATEWAY"),
     siteOrigin: env("SITE_ORIGIN"),
+    mailDomain: env("MAIL_DOMAIN"),
+    mailPostal: env("MAIL_POSTAL"),
     indexing: env("INDEXING"),
     siteVerify: env("SITE_VERIFY"),
     og: env("OG_WORKER") !== "off",
@@ -175,6 +180,9 @@ export function webConfig(base: Record<string, unknown>, tilesBase: Record<strin
       ACCESS_AUD: d.accessAud ?? "",
       // The product-events dataset, so /ops/visits can read it back (features/visits).
       EVENTS_DATASET: analyticsDataset(base, d, "events"),
+      // Pier Watch and the weekly letter (features/mail): no mail until a sending domain is set.
+      MAIL_DOMAIN: d.mailDomain ?? "",
+      MAIL_POSTAL: d.mailPostal ?? "",
     },
     r2_buckets: [{ binding: "PUB", bucket_name: d.bucket }],
     ...(d.d1 ? { d1_databases: [{ binding: "DB", database_name: d.d1.name, database_id: d.d1.id }] } : {}),
