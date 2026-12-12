@@ -9,6 +9,7 @@
 import type { StoryPath } from "./paths";
 import { STORY_POLICY } from "../../security";
 import { storyBeacon } from "./beacon";
+import { langOf } from "../analytics/shape";
 import type { Money } from "../money/config";
 import { withGive } from "./give";
 import { withLetter } from "../letter/inline";
@@ -33,7 +34,7 @@ export function storyTranslationResponse(path: string, origin: string, donate?: 
   if (page === undefined) return undefined;
   const lang = path.split("/")[1] ?? "";
   const english = path.slice(lang.length + 1);
-  let html = page.replaceAll("__ORIGIN__", origin).replace("</body>", `${storyBeacon(english)}</body>`);
+  let html = page.replaceAll("__ORIGIN__", origin).replace("</body>", `${storyBeacon(english, langOf(path))}</body>`);
   html = withGive(html, donate, lang);
   return new Response(html, {
     headers: {

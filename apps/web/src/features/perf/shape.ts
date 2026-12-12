@@ -44,9 +44,12 @@ const KNOWN = new Set([
   "/benefits", "/donate", "/suggest", "/accessibility",
 ]);
 
-/** The route's shape: the Spanish site's pages count as their English page; a business page is /biz. */
+/**
+ * The route's shape: the Spanish and Chinese sites' pages count as their English page (the language
+ * travels apart, in the events beacon's l); a business page is /biz.
+ */
 export function routeShape(path: string): string {
-  const en = path.replace(/^\/es(?=\/|$)/, "") || "/";
+  const en = path.replace(/^\/(?:es|zh-hans|zh-hant)(?=\/|$)/, "") || "/";
   const m = /^\/(t|b|n|z|d|f|o|s)\/[^/]+\/?$/.exec(en);
   if (m) return `/${m[1]}/:id`;
   if (/^\/biz\/[^/]+\/?$/.test(en)) return "/biz";
