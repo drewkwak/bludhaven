@@ -150,6 +150,10 @@ footer a{text-decoration:none}
 .mp{position:relative}
 .mnote{position:absolute;margin:0;transform:translate(6px,-50%);font:500 15px/1.25 var(--dial);color:var(--ink);background:color-mix(in srgb,var(--paper) 85%,transparent);padding:2px 4px;white-space:nowrap}
 .mnote b{font-weight:600}
+.mlab,.mbor{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;pointer-events:none;text-shadow:0 0 3px var(--paper),0 0 3px var(--paper),0 0 2px var(--paper)}
+.mlab{font:600 14px var(--dial);color:var(--ink)}
+.mbor{font:500 15px var(--dial);color:var(--ink3);letter-spacing:.06em}
+@media (max-width:560px){.mlab{font-size:12px}.mbor{font-size:13px}}
 .mnote.end{transform:translate(calc(-100% - 6px),-50%);text-align:right}
 .nlist{margin:10px 0 4px;padding-left:1.4em;font:500 15px/1.35 var(--dial);color:var(--ink)}
 .nlist li{margin:0 0 4px}.nlist b{font-weight:600}
@@ -388,10 +392,18 @@ async function map() {
   host.innerHTML = `<p class="ft">The coldest neighborhoods were in the Bronx, at three times the city's rate</p><div class="mapgrid"><div class="mp"></div><div><h3 class="rh">Complaints per 1,000 apartments</h3><ol class="rank">${rated.slice(0, 8).map((r) => `<li><span>${r[4]}</span><b>${Math.round(r[3])}</b></li>`).join("")}<li class="city"><span>Whole city</span><b>111</b></li></ol>
   <div class="legend">${cols.map((c, i) => `<span class="lg"><i style="background:${c}"></i>${["Under 50", "50-99", "100-174", "175-249", "250+"][i]}</span>`).join("")}</div></div></div><p class="src">Tap a neighborhood. Gray: parks, airports and areas with under 2,000 apartments.</p><p class="src" id="mapsel"></p>`;
   const svg = el("svg", { viewBox: `0 0 ${M.w} ${M.h}`, role: "img", "aria-label": "Map of heat complaints per 1,000 apartments by neighborhood. The highest rates, over 300, are across the central and northern Bronx and in upper Manhattan." }, host.querySelector(".mp"));
-  const byName = {};
-  for (const r of M.n) { const p = el("path", { d: r[1], fill: r.length > 3 ? col(r[3]) : "#dbe1e5" }, svg); byName[r[4] || r[2]] = p; if (r.length > 3) { p.style.cursor = "pointer"; p.addEventListener("click", (e) => { svg.querySelectorAll(".on").forEach((q) => q.classList.remove("on")); p.classList.add("on"); svg.appendChild(p); $("#mapsel").innerHTML = `<b style="color:#16202a">${r[4]}</b>: ${Math.round(r[3])} complaints per 1,000 apartments (${fmt(r[6])} complaints, ${fmt(r[5])} apartments)`; e.stopPropagation(); }); } }
+  const byName = {}, byCode = {};
+  for (const r of M.n) { const p = el("path", { d: r[1], fill: r.length > 3 ? col(r[3]) : "#dbe1e5" }, svg); byName[r[4] || r[2]] = p; byCode[r[0]] = p; if (r.length > 3) { p.style.cursor = "pointer"; p.addEventListener("click", (e) => { svg.querySelectorAll(".on").forEach((q) => q.classList.remove("on")); p.classList.add("on"); svg.appendChild(p); $("#mapsel").innerHTML = `<b style="color:#16202a">${r[4]}</b>: ${Math.round(r[3])} complaints per 1,000 apartments (${fmt(r[6])} complaints, ${fmt(r[5])} apartments)`; e.stopPropagation(); }); } }
   // two notes drawn on the map
   const mp = host.querySelector(".mp"), small = mp.getBoundingClientRect().width < 520, out = [];
+  // place names, so readers can tell Flatbush from Crown Heights
+  const center = (codes) => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, n = 0; for (const [c, p] of Object.entries(byCode)) if (codes.some((k) => c.startsWith(k))) { const b = p.getBBox(); x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.width); y1 = Math.max(y1, b.y + b.height); n++; } return n ? [(x0 + x1) / 2, (y0 + y1) / 2] : null; };
+  const place = (codes, txt, cls, phone = true, dx = 0, dy = 0) => { if (small && !phone) return; const c = center(codes); if (!c) return; mp.insertAdjacentHTML("beforeend", `<span class="${cls}" style="left:${(100 * (c[0] + dx)) / M.w}%;top:${(100 * (c[1] + dy)) / M.h}%">${txt}</span>`); };
+  place(["SI"], "Staten Island", "mbor"); place(["QN"], "Queens", "mbor", true, 60, 40); place(["BK"], "Brooklyn", "mbor", true, 60, 110); place(["BX"], "Bronx", "mbor", true, 40, -75); place(["MN"], "Manhattan", "mbor", true, -95, 40);
+  place(["BK1401", "BK1402"], "Flatbush", "mlab"); place(["BK1701", "BK1702", "BK1703", "BK1704"], "East Flatbush", "mlab", false, 40, -4); place(["BK0802", "BK0901"], "Crown Heights", "mlab", false);
+  place(["BK0301", "BK0302"], "Bed-Stuy", "mlab", false); place(["MN1201", "MN1202"], "Washington Heights", "mlab", true, -70, 0); place(["MN1001", "MN1002"], "Harlem", "mlab", false, -40, 0);
+  place(["BX0501", "BX0502", "BX0503", "BX0701"], "Fordham", "mlab", false, 0, 0); place(["BX0401", "BX0402", "BX0403"], "Highbridge", "mlab", false, -10, 6);
+
   const note = (name, html, dx, dy, end) => { const p = Object.entries(byName).find(([n]) => n.startsWith(name)); if (!p) return; const b = p[1].getBBox(), cx = b.x + b.width / 2, cy = b.y + b.height / 2;
     el("circle", { cx, cy, r: small ? 9 : 5, fill: "#16202a", stroke: "#eef1f2", "stroke-width": 2 }, svg);
     if (small) { out.push(html); const t = el("text", { x: cx + 14, y: cy + 14, class: "note", style: "font-size:44px;font-weight:600;paint-order:stroke;stroke:#eef1f2;stroke-width:8px" }, svg); t.textContent = out.length; return; }
@@ -399,7 +411,7 @@ async function map() {
     mp.insertAdjacentHTML("beforeend", `<p class="mnote${end ? " end" : ""}" style="left:${(100 * tx) / M.w}%;top:${(100 * ty) / M.h}%">${html}</p>`); };
   note("Wakefield", "<b>Wakefield-Woodlawn: 370</b><br>the highest rate in the city", -200, 30, true);
   note("Co-op City", "<b>Co-op City: under 7</b><br>35 towers heated by<br>their own power plant", 120, 60);
-  if (small) mp.insertAdjacentHTML("afterend", `<ol class="nlist">${out.map((h) => `<li>${h.replace(/<br>/g, " ")}</li>`).join("")}</ol>`);
+  if (small) mp.insertAdjacentHTML("afterend", `<ol class="nlist">${out.map((h) => `<li>${h.replace("<br>", ", ").replace(/<br>/g, " ")}</li>`).join("")}</ol>`);
 }
 
 /* heat's share of all housing complaints, by hour */
