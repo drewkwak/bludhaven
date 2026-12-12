@@ -534,8 +534,6 @@
   "app_privacy_counts": "Counts of what happens",
   "app_privacy_counts_p": "Page views by kind of page (a tract page, not which tract; a business page does name the business, a public record), a few clicks on answers (a follow-up, a row opened), and page speed (Core Web Vitals). Visits to place and building pages are also counted by the neighborhood they are in, never the building, with nothing to tie one visit to another, so we can tell a local sponsor how many people look at their area. Nothing about your device beyond whether the screen is phone-sized.",
   "app_privacy_desc": "What Pier keeps about visits and questions: redacted questions and counts, for three months, with no cookies for tracking, no accounts, no third-party trackers and no tracking ads.",
-  "app_privacy_email": "Email",
-  "app_privacy_email_p": "If you sign up for the weekly stories email or Pier Watch, we keep your address, the list, its language and the page you signed up on. We don’t track opens or clicks. Mail goes out through Cloudflare, and your address is never sold or shared. Unsubscribing deletes it.",
   "app_privacy_h1": "What we keep",
   "app_privacy_lede": "This site is about places, not people. Here is everything it keeps about visits and questions.",
   "app_privacy_months": "Three months, then gone",

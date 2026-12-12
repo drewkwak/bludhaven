@@ -534,8 +534,6 @@
   "app_privacy_counts": "Conteos de lo que pasa",
   "app_privacy_counts_p": "Visitas por tipo de página (una página de sector censal, no cuál; la página de un negocio sí lo nombra, porque es un registro público), algunos clics en las respuestas (una pregunta de seguimiento, una fila abierta) y la velocidad de la página (Core Web Vitals). Las visitas a páginas de lugares y edificios también se cuentan por el barrio donde están, nunca por el edificio, sin nada que conecte una visita con otra, para poder decirle a un patrocinador local cuánta gente mira su zona. De tu dispositivo, solo si la pantalla es del tamaño de un teléfono.",
   "app_privacy_desc": "Lo que Pier guarda de las visitas y las preguntas: preguntas sin datos personales y conteos, por tres meses, sin cookies de rastreo, sin cuentas, sin rastreadores de terceros y sin anuncios que te rastreen.",
-  "app_privacy_email": "Email",
-  "app_privacy_email_p": "Si te suscribes al email semanal de reportajes o a Pier Watch, guardamos tu dirección, la lista, su idioma y la página donde te suscribiste. No rastreamos aperturas ni clics. Los emails salen por Cloudflare y tu dirección nunca se vende ni se comparte. Al darte de baja, se borra.",
   "app_privacy_h1": "Lo que guardamos",
   "app_privacy_lede": "Este sitio trata de lugares, no de personas. Esto es todo lo que guarda de las visitas y las preguntas.",
   "app_privacy_months": "Tres meses y se borra",
