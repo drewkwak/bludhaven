@@ -1,0 +1,122 @@
+[
+  {
+    "text": "NYC elevator complaints doubled in ten years.",
+    "measures": "311 elevator complaints (all elevator descriptors), 2015 vs 2025",
+    "check": "2<=yrs[2025]/yrs[2015]<2.3",
+    "result": "pass"
+  },
+  {
+    "text": "NYC got 23,066 elevator complaints in 2025, twice as many as in 2015.",
+    "measures": "same",
+    "check": "yrs[2025]==23066 and round(yrs[2025]/yrs[2015])==2",
+    "result": "pass"
+  },
+  {
+    "text": "Half came from 545 buildings, nearly half in the Bronx.",
+    "measures": "buildings (BBL) with 10+ complaints in 2025; their borough",
+    "check": "N['ten'][0]==545 and N['ten'][1]*2>=N['total25']*0.99 and 0.44<=HV_BX/545<0.5",
+    "result": "pass"
+  },
+  {
+    "text": "Broken-elevator complaints in New York have doubled in ten years",
+    "measures": "same as the first",
+    "check": "2<=yrs[2025]/yrs[2015]<2.3",
+    "result": "pass"
+  },
+  {
+    "text": "Half came from 545 buildings.",
+    "measures": "same",
+    "check": "N['ten'][0]==545 and abs(N['ten'][1]/N['total25']-0.5)<0.02",
+    "result": "pass"
+  },
+  {
+    "text": "New Yorkers called 311 about broken elevators 23,066 times last year, twice as often as in 2015",
+    "measures": "complaints, not callers",
+    "check": "yrs[2025]==23066 and round(yrs[2025]/yrs[2015])==2",
+    "result": "pass"
+  },
+  {
+    "text": "Half of those calls came from 545 buildings, and nearly half of those buildings are in the Bronx.",
+    "measures": "same",
+    "check": "0.44<=HV_BX/545<0.5",
+    "result": "pass"
+  },
+  {
+    "text": "Every building with an elevator complaint in 2025",
+    "measures": "map caption",
+    "source": "each dot is a BBL with at least one 2025 elevator complaint",
+    "result": "pass"
+  },
+  {
+    "text": "In 2025, New Yorkers made 23,066 complaints to 311 about elevators, more than twice the 10,784 in 2015.",
+    "measures": "complaints",
+    "check": "yrs[2015]==10784 and yrs[2025]>2*yrs[2015]",
+    "result": "pass"
+  },
+  {
+    "text": "Complaints dipped in 2020, passed their old high in 2023 and have set a new one every year since.",
+    "measures": "year to year",
+    "check": "yrs[2020]<yrs[2019] and max(yrs[y] for y in range(2015,2023))==yrs[2019] and yrs[2023]>yrs[2019] and yrs[2022]<yrs[2019] and yrs[2025]>yrs[2024]>yrs[2023]",
+    "result": "pass"
+  },
+  {
+    "text": "A few hundred buildings make half the calls",
+    "measures": "same as 545",
+    "check": "N['ten'][0]==545",
+    "result": "pass"
+  },
+  {
+    "text": "5,526 buildings got at least one elevator complaint last year.",
+    "measures": "BBLs",
+    "check": "N['nbuild']==5526",
+    "result": "pass"
+  },
+  {
+    "text": "But 545 buildings got ten or more, and between them they made half of all the complaints in the city: 11,456.",
+    "measures": "same",
+    "check": "N['ten']==[545,11456] and abs(11456/N['total25']-0.5)<0.01",
+    "result": "pass"
+  },
+  {
+    "text": "Nearly half the buildings (46%) got a single call.",
+    "measures": "histogram",
+    "check": "round(100*N['hist'][0][2]/N['nbuild'])==46",
+    "result": "pass"
+  },
+  {
+    "text": "Half the buildings, twice the complaints",
+    "measures": "Bronx vs Manhattan elevator apartment buildings (PLUTO class D)",
+    "check": "0.45<bx['nd']/mn['nd']<0.55 and 1.8<(bx['per']*bx['nd'])/(mn['per']*mn['nd'])<2.2",
+    "result": "pass"
+  },
+  {
+    "text": "The Bronx has about half as many elevator apartment buildings as Manhattan, and twice as many complaints about them.",
+    "measures": "same",
+    "check": "0.45<bx['nd']/mn['nd']<0.55 and 1.8<(bx['per']*bx['nd'])/(mn['per']*mn['nd'])<2.2",
+    "result": "pass"
+  },
+  {
+    "text": "Last year Bronx elevator buildings got 245 complaints for every 100 buildings.",
+    "measures": "class D buildings",
+    "check": "bx['per']==245",
+    "result": "pass"
+  },
+  {
+    "text": "Four in ten Bronx elevator buildings had at least one complaint.",
+    "measures": "class D buildings",
+    "check": "38<=bx['share']<=44",
+    "result": "pass"
+  },
+  {
+    "text": "If it stays broken, keep reporting it: repeat complaints are part of the record.",
+    "measures": "advice",
+    "source": "311 logs each complaint separately; DOB inspects on complaints",
+    "result": "pass"
+  },
+  {
+    "text": "Every elevator in the city needs a test and inspection every year.",
+    "measures": "law",
+    "source": "NYC Building Code / RCNY 103-02: annual Category 1 test and periodic inspection",
+    "result": "pass"
+  }
+]

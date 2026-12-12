@@ -1,0 +1,146 @@
+[
+  {
+    "text": "NYC marshals carried out 17,786 residential evictions in 2025, more than in 2019.",
+    "measures": "executed residential evictions (marshals' records, 6z8x-wfk4)",
+    "check": "yrs[2025]==17786 and yrs[2025]>yrs[2019]",
+    "result": "pass"
+  },
+  {
+    "text": "Where evictions are most common, and any building's count since 2017.",
+    "measures": "description",
+    "source": "page sections: rate map + building lookup from 2017",
+    "result": "pass"
+  },
+  {
+    "text": "17,786 residential evictions in 2025, about 70 every weekday.",
+    "measures": "evictions / weekdays in 2025",
+    "check": "round(yrs[2025]/sum(1 for d in range(365) if (datetime.date(2025,1,1)+datetime.timedelta(d)).weekday()<5),-1)==70",
+    "result": "pass"
+  },
+  {
+    "text": "Look up any building's evictions since 2017.",
+    "measures": "lookup",
+    "source": "building lookup covers executed evictions 2017 on",
+    "result": "pass"
+  },
+  {
+    "text": "This year is on track to be the first drop since the moratorium ended.",
+    "measures": "Jan 1 to the last record date, by year",
+    "check": "all(v>0 for v in steps({y:yrs[y] for y in range(2021,2026)}).values()) and ytd[2026]<ytd[2025]",
+    "result": "pass"
+  },
+  {
+    "text": "That’s about 70 every weekday, more than in 2019 (17,036), the last full year before the pandemic, and the most since 2018.",
+    "measures": "full years",
+    "check": "yrs[2019]==17036 and yrs[2025]>max(yrs[y] for y in range(2019,2025)) and yrs[2018]>yrs[2025]",
+    "result": "pass"
+  },
+  {
+    "text": "For almost two years, evictions all but stopped.",
+    "measures": "executed evictions Apr 2020 to Jan 2022",
+    "check": "yrs[2021]<200 and yrs[2020]<0.2*yrs[2019]",
+    "result": "pass"
+  },
+  {
+    "text": "From March 2020 a state moratorium put nearly every case on hold.",
+    "measures": "law",
+    "source": "NY executive orders and the COVID-19 Emergency Eviction and Foreclosure Prevention Act; moratorium ended Jan 15, 2022",
+    "result": "pass"
+  },
+  {
+    "text": "In all of 2021, marshals evicted 160 households.",
+    "measures": "executed residential evictions",
+    "check": "yrs[2021]==160",
+    "result": "pass"
+  },
+  {
+    "text": "The moratorium ended in January 2022, and evictions climbed every year after: 4,026 in 2022, 12,021 in 2023, 15,453 in 2024 and 17,786 in 2025.",
+    "measures": "full years",
+    "check": "[yrs[y] for y in range(2022,2026)]==[4026,12021,15453,17786] and all(v>0 for v in steps({y:yrs[y] for y in range(2022,2026)}).values())",
+    "result": "pass"
+  },
+  {
+    "text": "This year is the first dip since then.",
+    "measures": "year to date vs same date last year",
+    "check": "ytd[2026]<ytd[2025] and all(v>0 for v in steps({y:yrs[y] for y in range(2021,2026)}).values())",
+    "result": "pass"
+  },
+  {
+    "text": "6% fewer than by the same date last year.",
+    "measures": "year to date",
+    "check": "ytd[2026]==16269 and round(100*(ytd[2025]-ytd[2026])/ytd[2025])==6",
+    "result": "pass"
+  },
+  {
+    "text": "The Bronx has the most evictions, 5,660 last year.",
+    "measures": "by borough, 2025",
+    "check": "bx[8]==5660==max(x['y'][8] for x in B5)",
+    "result": "pass"
+  },
+  {
+    "text": "But Queens rose the most:",
+    "measures": "change vs 2019 by borough",
+    "check": "chg(qn[2],qn[8])==max(chg(x['y'][2],x['y'][8]) for x in B5) and chg(qn[2],qn[8])==24 and qn[8]==4152",
+    "result": "pass"
+  },
+  {
+    "text": "The Bronx and Brooklyn are still a little under their 2019 counts.",
+    "measures": "by borough",
+    "check": "bx[2]>bx[8]>0.85*bx[2] and bk[2]>bk[8]>0.85*bk[2]",
+    "result": "pass"
+  },
+  {
+    "text": "the nine neighborhoods where evictions are most common are all in the Bronx.",
+    "measures": "evictions per 1,000 occupied homes by NTA, 2025",
+    "check": "all(r['id'].startswith('BX') for r in top[:9])",
+    "result": "pass"
+  },
+  {
+    "text": "In Mount Hope, marshals carried out 296 evictions last year, 18 for every 1,000 homes.",
+    "measures": "NTA rate",
+    "check": "mh['n']==296 and round(mh['rate'])==18 and top[0] is mh",
+    "result": "pass"
+  },
+  {
+    "text": "The nine neighborhoods with the highest rates are all in the Bronx.",
+    "measures": "same",
+    "check": "all(r['id'].startswith('BX') for r in top[:9])",
+    "result": "pass"
+  },
+  {
+    "text": "Marshals record the building for every eviction.",
+    "measures": "data",
+    "source": "each executed eviction record carries BIN/BBL (records without one are counted in the methods)",
+    "result": "pass"
+  },
+  {
+    "text": "Type an address to see how many happened there each year since 2017.",
+    "measures": "lookup",
+    "source": "lookup",
+    "result": "pass"
+  },
+  {
+    "text": "A landlord can’t change the locks, remove your things or shut off services to force you out.",
+    "measures": "law",
+    "source": "NYC Admin Code 26-521 (unlawful eviction)",
+    "result": "pass"
+  },
+  {
+    "text": "A marshal has to serve a written notice of eviction at least 14 days before carrying it out.",
+    "measures": "law",
+    "source": "NY RPAPL 749, as amended by the HSTPA 2019",
+    "result": "pass"
+  },
+  {
+    "text": "The city’s right-to-counsel law gives tenants in Housing Court a free lawyer",
+    "measures": "law",
+    "source": "NYC Admin Code 26-1301 et seq.; full representation up to 200% FPL",
+    "result": "pass"
+  },
+  {
+    "text": "Only a marshal can evict you",
+    "measures": "law",
+    "source": "NYC: only a city marshal or sheriff can carry out an eviction with a warrant (RPAPL 749; Admin Code 26-521)",
+    "result": "pass"
+  }
+]

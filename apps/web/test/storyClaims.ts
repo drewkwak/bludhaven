@@ -31,7 +31,7 @@ export function claimSentences(html: string): string[] {
       /<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<section class="methods"[\s\S]*?<\/section>|<footer[\s\S]*?<\/footer>/g,
       " ",
     )
-    .replace(/<\/(p|h1|h2|h3|li|figcaption|div|dd|dt|td|th)>/g, "\n")
+    .replace(/<\/(p|h1|h2|h3|h4|li|figcaption|div|dd|dt|td|th)>|<br\s*\/?>|<\/b>(?=[A-Z])/g, "\n")
     .replace(/<[^>]+>/g, "");
   const lines = [...meta, ...decode(body).split("\n")];
   const out = lines
