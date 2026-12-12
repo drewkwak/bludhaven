@@ -10,9 +10,9 @@
 // this conversion. The check holds them to it: any Simplified run of Chinese in a source file must
 // have its Traditional form in the same file, so a zh-hans edit without its zh-hant twin fails.
 import * as OpenCC from "opencc-js";
-import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { extname, join, relative } from "node:path";
+import { dirname, extname, join, relative } from "node:path";
 
 const ROOT = join(import.meta.dir, "../..");
 const MESSAGES = join(ROOT, "apps/web/messages");
@@ -48,6 +48,7 @@ export const hantCatalog = () =>
   ).replace(/_ZH_HANS\b/g, "_ZH_HANT")}`;
 
 const LANG = join(ROOT, "apps/web/src/lib/lang");
+const STORIES = join(ROOT, "apps/web/src/features/stories");
 const toHk = OpenCC.Converter({ from: "cn", to: "hk" });
 /** Simplified letters with more than one Traditional form, by sense (发: 發 send, 髮 hair). */
 const MORE: Record<string, string> = {
@@ -88,10 +89,34 @@ export function hantLetters(): string {
 }
 
 /** Generated files, and what each should hold. */
+/** A story's Simplified page as its Traditional page: letters, its own addresses, language tags and fonts. */
+export const hantStory = (html: string) =>
+  toHant(html)
+    .replaceAll("/zh-hans/", "/zh-hant/")
+    .replace('lang="zh-Hans"', 'lang="zh-Hant"')
+    .replace('content="zh_CN"', 'content="zh_TW"')
+    .replaceAll('"PingFang SC"', '"PingFang TC"')
+    .replaceAll('"Hiragino Sans GB"', '"Hiragino Sans TC"')
+    .replaceAll('"Microsoft YaHei"', '"Microsoft JhengHei"')
+    .replaceAll('"Noto Sans CJK SC"', '"Noto Sans CJK TC"')
+    .replaceAll('"Noto Sans SC"', '"Noto Sans TC"')
+    .replaceAll(
+      '"Songti SC","Noto Serif CJK SC","Noto Serif SC",SimSun',
+      '"Songti TC","Noto Serif CJK TC","Noto Serif TC",PMingLiU',
+    );
+
+/** Stories translated to Chinese: written in Simplified under stories/zh-hans/, generated under stories/zh-hant/. */
+function storyPages(): [string, () => string][] {
+  return readdirSync(join(STORIES, "zh-hans"))
+    .filter((f) => f.endsWith(".html"))
+    .map((f) => [join(STORIES, "zh-hant", f), () => hantStory(readFileSync(join(STORIES, "zh-hans", f), "utf8"))]);
+}
+
 const GENERATED: [string, () => string][] = [
   [join(MESSAGES, "zh-hant.json"), hantMessages],
   [join(CATALOG, "names.zh-hant.ts"), hantCatalog],
   [join(LANG, "zh-trad.gen.ts"), hantLetters],
+  ...storyPages(),
 ];
 
 /** Runs of Chinese (with its punctuation): the units the check compares. */
@@ -133,14 +158,16 @@ function formatted(text: string, ext: string): string {
 export function sync(check: boolean): string[] {
   const stale: string[] = [];
   for (const [file, make] of GENERATED) {
-    const want = file.endsWith(".gen.ts") ? make() : formatted(make(), extname(file));
+    const want = file.endsWith(".gen.ts") || file.endsWith(".html") ? make() : formatted(make(), extname(file));
     let have = "";
     try {
       have = readFileSync(file, "utf8");
     } catch {}
     if (have === want) continue;
     stale.push(relative(ROOT, file));
-    if (!check) writeFileSync(file, want);
+    if (check) continue;
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, want);
   }
   // Only files with a zh-hant table: a phrasebook reads both scripts and keeps Simplified patterns.
   for (const p of sources(join(ROOT, "apps/web/src"))) {

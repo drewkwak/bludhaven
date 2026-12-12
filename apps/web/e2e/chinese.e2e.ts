@@ -40,3 +40,14 @@ test("English and Spanish pages download no Chinese text", async ({ page }) => {
   }
   expect(files).toEqual([]);
 });
+
+test("a translated story is served in Chinese, out of search, at both scripts' addresses", async ({ page }) => {
+  for (const [path, title] of [
+    ["/zh-hans/s/assaults-on-asian-new-yorkers", "亚裔纽约人遭受的严重伤害案翻了一倍"],
+    ["/zh-hant/s/assaults-on-asian-new-yorkers", "亞裔紐約人遭受的嚴重傷害案翻了一倍"],
+  ] as const) {
+    const res = await page.goto(path);
+    expect(res?.headers()["x-robots-tag"]).toBe("noindex");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(title);
+  }
+});

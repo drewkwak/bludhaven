@@ -16,6 +16,34 @@ import { STORIES } from "./list";
 
 export { isStory, isStorySpanish, storyAt, storySpanish } from "./paths";
 
+/** Stories translated into a language: ./<lang>/<slug>.html is /<lang>/s/<slug> (Chinese, noindex for now). */
+const TRANSLATED: Record<string, string> = Object.fromEntries(
+  Object.entries(import.meta.glob<string>("./zh-*/*.html", { query: "?raw", import: "default", eager: true })).map(
+    ([file, html]) => {
+      const [lang, name] = file.slice(2, -".html".length).split("/");
+      return [`/${lang}/s/${name}`, html];
+    },
+  ),
+);
+
+/** A translated story's page at its own address, or undefined when the story has none in that language. */
+export function storyTranslationResponse(path: string, origin: string, donate?: Money["donate"]): Response | undefined {
+  const page = TRANSLATED[path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path];
+  if (page === undefined) return undefined;
+  const lang = path.split("/")[1] ?? "";
+  const english = path.slice(lang.length + 1);
+  let html = page.replaceAll("__ORIGIN__", origin).replace("</body>", `${storyBeacon(english)}</body>`);
+  html = withGive(html, donate, lang);
+  return new Response(html, {
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "public, max-age=300",
+      "content-security-policy": STORY_POLICY,
+      "x-robots-tag": "noindex",
+    },
+  });
+}
+
 /** Every page in this folder, by its address: ./<slug>.html is /s/<slug>. */
 const PAGES: Record<string, string> = Object.fromEntries(
   Object.entries(import.meta.glob<string>("./*.html", { query: "?raw", import: "default", eager: true })).map(
