@@ -1,5 +1,14 @@
 [
   {
+    "path": "/s/rent-freeze-who-it-covers",
+    "title": "The rent freeze covers about a million apartments. One in five was built after 2000.",
+    "dek": "Where New York’s rent-stabilized apartments are, and what the freeze saves on yours.",
+    "date": "2026-12-12",
+    "cover": "/s/rent-freeze-who-it-covers/cover.jpg",
+    "coverAlt": "A dot map of rent-stabilized apartments in Manhattan and the Bronx, older buildings in black and newer ones in blue",
+    "card": "/s/rent-freeze-who-it-covers/og.jpg?v=1"
+  },
+  {
     "path": "/s/where-new-yorkers-were-born",
     "title": "More than one in three New Yorkers was born abroad. Here’s where, neighborhood by neighborhood.",
     "dek": "The most common birthplace in every NYC neighborhood, and a map for each of the city’s biggest immigrant groups.",
