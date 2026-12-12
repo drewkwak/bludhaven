@@ -1,5 +1,23 @@
 [
   {
+    "path": "/s/no-heat-complaints-record-winter",
+    "title": "New York’s heat complaints hit a record last winter. Two in five came from 1,247 buildings.",
+    "dek": "342,547 calls about no heat or hot water from October to May, up 22% in a year. Look up your building’s winter.",
+    "date": "2026-12-12",
+    "cover": "/s/no-heat-complaints-record-winter/cover.jpg",
+    "coverAlt": "Red bars for each day from October to May, rising to a peak in early February",
+    "card": "/s/no-heat-complaints-record-winter/og.jpg?v=1"
+  },
+  {
+    "path": "/s/rat-complaints-down-rats-remain",
+    "title": "New Yorkers complain about rats a quarter less than in 2023. Only this year did inspectors start finding fewer.",
+    "dek": "City health inspection records, property by property: where rats are, and where they’re leaving.",
+    "date": "2026-12-12",
+    "cover": "/s/rat-complaints-down-rats-remain/cover.jpg",
+    "coverAlt": "A map of Manhattan, the Bronx and Brooklyn with a brown dot at each property where inspectors found rats",
+    "card": "/s/rat-complaints-down-rats-remain/og.jpg?v=1"
+  },
+  {
     "path": "/s/fifth-avenue-redesign",
     "title": "Mamdani’s Fifth Avenue plan takes two lanes from cars. Here’s what the street looks like now.",
     "dek": "The plan for Fifth Avenue from 40th to 60th Street, lane by lane, and what bus, crash and ticket records say about the street today.",
