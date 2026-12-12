@@ -1,0 +1,110 @@
+[
+  {
+    "text": "Wait times for every NYC complaint, 2025",
+    "measures": "description",
+    "source": "all 311 service requests created in 2025, time to closed date",
+    "result": "pass"
+  },
+  {
+    "text": "How long 311 takes in NYC: about an hour for noise, a day and a half for no heat, almost a year for helicopters.",
+    "measures": "median hours from created to closed, 2025, by type",
+    "check": "0.75<g('Noise - Residential|NYPD')<1.5 and 1.4<g('HEAT/HOT WATER|HPD')/24<1.75 and 300<heli['med']/24<365",
+    "result": "pass"
+  },
+  {
+    "text": "A day and a half for heat.",
+    "measures": "median, HPD heat/hot water",
+    "check": "1.4<g('HEAT/HOT WATER|HPD')/24<1.75",
+    "result": "pass"
+  },
+  {
+    "text": "An hour for noise.",
+    "measures": "median, NYPD residential noise (72 minutes)",
+    "check": "0.75<g('Noise - Residential|NYPD')<1.5",
+    "result": "pass"
+  },
+  {
+    "text": "Almost a year for helicopters.",
+    "measures": "median, EDC helicopter noise, open ones counted to year end",
+    "check": "300<heli['med']/24<365",
+    "result": "pass"
+  },
+  {
+    "text": "Line: until 9 in 10 were closed.",
+    "measures": "legend",
+    "source": "90th percentile",
+    "result": "pass"
+  },
+  {
+    "text": "The city closed half of all residential noise complaints within",
+    "measures": "median",
+    "check": "dur(g('Noise - Residential|NYPD'))=='72 minutes'",
+    "result": "pass"
+  },
+  {
+    "text": "And the slowest common complaint, helicopter noise, sat open for a typical 11 months, and almost half were still open at the end of the year.",
+    "measures": "median and open share",
+    "check": "round(heli['med']/24/30.44)==11 and 0.4<heli['open']/heli['n']<0.5 and heli['med']==max(t(k)['med'] for k in T if int(T[k]['n'])>=10000)",
+    "result": "pass"
+  },
+  {
+    "text": "Nearly every one is closed 60 days after it’s filed, give or take a few hours.",
+    "measures": "DOHMH food establishment",
+    "check": "abs(food['med']-1440)<3 and food['p90']-food['med']<10",
+    "result": "pass"
+  },
+  {
+    "text": "Police close half of noise calls within about an hour.",
+    "measures": "median",
+    "check": "0.75<g('Noise - Residential|NYPD')<1.5",
+    "result": "pass"
+  },
+  {
+    "text": "9,434 of the 20,554 filed in 2025 were still open at year’s end.",
+    "measures": "helicopter noise",
+    "check": "heli['open']==9434 and heli['n']==20554",
+    "result": "pass"
+  },
+  {
+    "text": "Everything else inside an apartment takes one to two weeks for the typical complaint, and one in ten waits more than seven weeks.",
+    "measures": "HPD complaint types other than heat",
+    "check": "all(6.5<=h['med']/24<=15 for h in nh) and all(h['p90']/24/7>7 for h in nh)",
+    "result": "pass"
+  },
+  {
+    "text": "9 in 10 no-heat complaints were closed within about three days.",
+    "measures": "p90 HPD heat",
+    "check": "2.75<hpd[0]['p90']/24<3.25",
+    "result": "pass"
+  },
+  {
+    "text": "it took 51 to 87 days for 9 in 10 to close.",
+    "measures": "p90 by HPD type",
+    "check": "round(min(h['p90'] for h in nh)/24)==51 and round(max(h['p90'] for h in nh)/24)==87",
+    "result": "pass"
+  },
+  {
+    "text": "For most complaints the police and Sanitation handle, the Bronx waits longest.",
+    "measures": "borough medians among the 40 most common types",
+    "check": "len(bxslow)/len(pd)>0.5",
+    "result": "pass"
+  },
+  {
+    "text": "A residential noise complaint there took",
+    "measures": "borough medians",
+    "check": "(1.5<bx<2.25 and round(mn*60)==53 and 1.9<bx/mn<2.1)",
+    "result": "pass"
+  },
+  {
+    "text": "A missed trash pickup took 6 days, three times as long as in Queens.",
+    "measures": "DSNY missed collection medians",
+    "check": "round(bb['Missed Collection']['Bronx'][1]/24)==6 and 2.9<bb['Missed Collection']['Bronx'][1]/qn<3.3",
+    "result": "pass"
+  },
+  {
+    "text": "Pier keeps every 311 request by address.",
+    "measures": "product",
+    "source": "Pier address pages list 311 requests",
+    "result": "pass"
+  }
+]
