@@ -35,6 +35,12 @@
   @supports (corner-shape: squircle) { *, *::before, *::after { corner-shape: squircle; } }
   html, body { height: 100%; margin: 0; }
   body { overflow: hidden; font-feature-settings: "kern"; }
+  /* A reading page (a building, a place, a business, a list) scrolls the document itself, not a box
+     inside it. Only then does a phone's browser do its own work: Back returns to the spot you left,
+     the toolbar tucks away as you read, and a tap on the status bar goes to the top. The map keeps
+     the body fixed. A page that is exactly the window's height (the wide building layout, whose
+     columns scroll on their own) leaves the document with nothing to scroll. */
+  body:has(> [data-scroll="page"]) { overflow: visible; }
   button, input { font: inherit; color: inherit; }
   button { cursor: pointer; }
   /* Soft corners on every control (shape.radius, handed down as --bh-radius). :where() keeps this at

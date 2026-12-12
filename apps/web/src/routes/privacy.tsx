@@ -34,7 +34,7 @@ const ITEMS = (): [string, string, string?][] => [
 function Privacy() {
   const contact = useContact();
   return (
-    <div {...stylex.props(s.page, part.docPage)}>
+    <div data-scroll="page" {...stylex.props(s.page, part.docPage)}>
       <header {...stylex.props(s.top, part.docTop)}>
         <a href={localHref("/")} {...stylex.props(s.brand)}><Logo /></a>
         <span {...stylex.props(s.crumb)}>{m.app_privacy()}</span>
@@ -63,7 +63,7 @@ function Privacy() {
 }
 
 const s = stylex.create({
-  page: { height: "100%", overflow: "auto", backgroundColor: color.panel },
+  page: { backgroundColor: color.panel },
   top: { height: layout.cmd, display: "flex", alignItems: "center", gap: "24px", paddingInline: "16px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, position: "sticky", top: 0, backgroundColor: color.panel },
   brand: { display: "flex", alignItems: "center", gap: "10px", fontWeight: t.w600, fontSize: t.md, color: color.fg, textDecoration: "none" },
   crumb: { color: color.fg3, fontSize: t.sm },
