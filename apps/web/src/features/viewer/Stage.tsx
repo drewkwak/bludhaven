@@ -221,6 +221,21 @@ export const Stage = forwardRef<StageApi, {
   // A sideways trackpad swipe is the browser's Back, not a map move (lib/swipe).
   useEffect(() => (stageEl.current ? letSwipeBack(stageEl.current) : undefined), []);
 
+  // A phone has no hover to give warning, so the first drag on the picture would only start the
+  // live map and never move it (the map waits for that press to end). With the stage on screen, a
+  // phone starts the map once the page is quiet instead, so the first drag pans.
+  useEffect(() => {
+    const el = stageEl.current;
+    if (want || !el || quiet || !matchMedia("(pointer: coarse)").matches || typeof IntersectionObserver === "undefined") return;
+    let stop: (() => void) | undefined;
+    const io = new IntersectionObserver(([en]) => {
+      if (!en?.isIntersecting || stop) return;
+      stop = afterFirstFrame(() => startTransition(() => setWant(true)));
+    });
+    io.observe(el);
+    return () => (io.disconnect(), stop?.());
+  }, [want, quiet]);
+
   // Intent: anything that reaches for the map starts it. So does leaving the pictured view.
   useEffect(() => {
     const el = stageEl.current;
