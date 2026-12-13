@@ -27,3 +27,10 @@ test("bad input never reaches the page address", async () => {
     }),
   ).toBe("/");
 });
+
+test("a translated story's box opens the page in its own language", async () => {
+  expect(await go("bin=1015862&l=es")).toBe("/es/b/1008350041#home-report");
+  expect(await go("bin=1999999&t=36061007600&l=zh-hans")).toBe("/zh-hans/t/36061007600");
+  expect(await go("l=zh-hant")).toBe("/zh-hant/");
+  expect(await go("l=//evil.example")).toBe("/");
+});

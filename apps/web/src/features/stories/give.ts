@@ -35,6 +35,14 @@ type Words = { text: string; five: string; or: string; other: string; end: strin
 const EN: Words = { text: GIVE_TEXT, five: "Chip in $5", or: " or ", other: "another amount", end: ".", prefix: "" };
 const WORDS: Record<string, Words> = {
   en: EN,
+  es: {
+    text: "Pier es gratis para todos los neoyorquinos: sin muro de pago, sin anuncios. Las donaciones de los lectores lo mantienen así.",
+    five: "Aporta $5",
+    or: " o ",
+    other: "otra cantidad",
+    end: ".",
+    prefix: "/es",
+  },
   "zh-hans": { text: "Pier对每个纽约人都免费：没有付费墙，没有广告，全靠读者捐款维持。", five: "捐5美元", or: "或", other: "其他金额", end: "。", prefix: "/zh-hans" },
   "zh-hant": { text: "Pier對每個紐約人都免費：沒有付費牆，沒有廣告，全靠讀者捐款維持。", five: "捐5美元", or: "或", other: "其他金額", end: "。", prefix: "/zh-hant" },
 };
@@ -44,7 +52,7 @@ export function withGive(html: string, donate: Money["donate"], lang = "en"): st
   const checkout = donate === "checkout";
   const w = WORDS[lang] ?? EN;
   const to = `${w.prefix}/donate`;
-  const space = lang === "en" ? " " : "";
+  const space = lang.startsWith("zh") ? "" : " ";
   const line =
     `<p data-give>${w.text}${space}<a href="${to}"${checkout ? ` data-cents="${GIVE_CENTS}"` : ""}>${w.five}</a>` +
     `${w.or}<a href="${to}">${w.other}</a>${w.end}</p>${STYLE}${checkout ? CHECKOUT.replace('lang:"en"', `lang:${JSON.stringify(lang)}`) : ""}`;

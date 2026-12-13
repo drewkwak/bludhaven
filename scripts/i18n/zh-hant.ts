@@ -92,6 +92,7 @@ export function hantLetters(): string {
 export const hantStory = (html: string) =>
   toHant(html)
     .replaceAll("/zh-hans/", "/zh-hant/")
+    .replaceAll('l: "zh-hans"', 'l: "zh-hant"')
     .replace('lang="zh-Hans"', 'lang="zh-Hant"')
     .replace('content="zh_CN"', 'content="zh_TW"')
     .replaceAll('"PingFang SC"', '"PingFang TC"')

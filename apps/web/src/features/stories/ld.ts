@@ -32,8 +32,11 @@ const publisher = (origin: string) => ({
 });
 
 /** The page's JSON-LD graph. */
-export function storyLd(story: StoryCard, origin: string, sources: string[], description: string) {
+/** `page` is what the page itself says: its description and its language. */
+export function storyLd(story: StoryCard, origin: string, sources: string[], page: { description: string; lang: string }) {
+  const { description, lang } = page;
   const url = `${origin}${story.path}`;
+  const prefix = lang === "en" ? "" : `/${lang}`;
   const image = [story.card, story.cover].map((p) => `${origin}${p}`);
   return {
     "@context": "https://schema.org",
@@ -48,7 +51,7 @@ export function storyLd(story: StoryCard, origin: string, sources: string[], des
         image,
         datePublished: story.date,
         dateModified: story.updated ?? story.date,
-        inLanguage: "en",
+        inLanguage: lang,
         isAccessibleForFree: true,
         author: { "@id": `${origin}/#pier` },
         publisher: publisher(origin),
@@ -60,14 +63,17 @@ export function storyLd(story: StoryCard, origin: string, sources: string[], des
       {
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Pier", item: `${origin}/` },
-          { "@type": "ListItem", position: 2, name: "Stories", item: `${origin}/stories` },
+          { "@type": "ListItem", position: 1, name: "Pier", item: `${origin}${prefix}/` },
+          { "@type": "ListItem", position: 2, name: STORIES_WORD[lang] ?? "Stories", item: `${origin}${prefix}/stories` },
           { "@type": "ListItem", position: 3, name: story.title, item: url },
         ],
       },
     ],
   };
 }
+
+/** "Stories" in each language a story is translated into. */
+const STORIES_WORD: Record<string, string> = { es: "Reportajes", "zh-hans": "报道", "zh-hant": "報道" };
 
 /** A readable name for a source link: the publisher's portal and the dataset id. */
 function datasetName(u: string): string {
@@ -85,10 +91,13 @@ function datasetName(u: string): string {
   }
 }
 
-/** The page with its own JSON-LD (if any) replaced by the full graph, placed before </head>. */
-export function withLd(html: string, story: StoryCard, origin: string): string {
+/**
+ * The page with its own JSON-LD (if any) replaced by the full graph, placed before </head>. A
+ * translated page passes its language and a card with its own words and address.
+ */
+export function withLd(html: string, story: StoryCard, origin: string, lang = "en"): string {
   const description = /<meta name="description" content="([^"]*)"/.exec(html)?.[1] ?? story.dek;
-  const ld = storyLd(story, origin, pageSources(html), decode(description));
+  const ld = storyLd(story, origin, pageSources(html), { description: decode(description), lang });
   const json = JSON.stringify(ld).replaceAll("<", "\\u003c");
   return html.replace(LD_RE, "").replace("</head>", `<script type="application/ld+json">${json}</script>\n</head>`);
 }

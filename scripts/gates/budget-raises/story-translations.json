@@ -1,0 +1,9 @@
+{
+  "reason": "Dec 13: every story translated into Spanish and Chinese (PR 975). The home shelf shows each story's card in the page's language, so translations.ts carries a title, dek and cover alt for 7 stories in es, zh-hans and zh-hant (about 2.8 KB gzip on /). Splitting the table per language so each page loads only its own words is follow-up.",
+  "routes": {
+    "/": {
+      "js": 3.0,
+      "total": 3.0
+    }
+  }
+}

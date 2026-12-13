@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="市府第五大道新方案（40街至60街）：每条车道怎么变，以及巴士、车祸和罚单记录显示它可能解决哪些问题。">
+<link rel="canonical" href="__ORIGIN__/zh-hans/s/fifth-avenue-redesign">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:site_name" content="Pier">
+<meta property="og:title" content="曼达尼的第五大道方案从汽车手中拿走两条车道。这条街现在是这个样子。">
+<meta property="og:description" content="市府第五大道新方案（40街至60街）：每条车道怎么变，以及巴士、车祸和罚单记录显示它可能解决哪些问题。">
+<meta property="og:url" content="__ORIGIN__/zh-hans/s/fifth-avenue-redesign">
+<meta property="og:image" content="__ORIGIN__/s/fifth-avenue-redesign/og.jpg?v=5">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="从空中俯瞰51街路口的第五大道，配有标题">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="曼达尼的第五大道方案从汽车手中拿走两条车道。这条街现在是这个样子。">
+<meta name="twitter:description" content="市府第五大道新方案（40街至60街）：每条车道怎么变，以及巴士、车祸和罚单记录显示它可能解决哪些问题。">
+<meta name="twitter:image" content="__ORIGIN__/s/fifth-avenue-redesign/og.jpg?v=5">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#17181a">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" as="image" href="/s/fifth-avenue-redesign/aerial-hero.jpg" media="(min-width: 761px)">
+<title>第五大道改造方案：曼达尼从汽车手中拿走两条车道 · Pier</title>
+<style>
+@font-face{font-family:Over;src:url(/s/fifth-avenue-redesign/fonts/overpass-latin-wght-normal.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:Lit;src:url(/s/fifth-avenue-redesign/fonts/literata-latin-opsz-normal.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Lit;src:url(/s/fifth-avenue-redesign/fonts/literata-latin-opsz-italic.woff2) format('woff2');font-weight:400;font-style:italic;font-display:swap}
+:root{
+  color-scheme:dark;
+  /* asphalt, street paint and sidewalk concrete */
+  --asphalt:#17181a; --asphalt2:#1f2023; --lane:#3a3c41; --rule:#2e3034;
+  --ink:#f1efe9; --ink2:#cbc7be; --ink3:#918d86;
+  --walk:#d9d3c5; --bus:#e0563f; --bike:#3fb57f; --car:#6c6f77; --paint:#f4c542;
+  --sans:Over,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC",ui-sans-serif,system-ui,sans-serif; --serif:Lit,"Songti SC","Noto Serif CJK SC","Noto Serif SC",SimSun,Georgia,serif;
+  --col:660px;
+}
+*{box-sizing:border-box}
+html{background:var(--asphalt);color:var(--ink);-webkit-text-size-adjust:100%}
+body{margin:0;font:18px/1.65 var(--serif)}
+a{color:inherit;text-decoration-color:var(--ink3);text-underline-offset:3px}
+@media (hover:hover) and (pointer:fine){a:hover{text-decoration-color:var(--paint)}}
+b,strong{font-weight:600;font-family:var(--sans);font-size:.96em}
+.n{font-family:var(--sans);font-weight:700;font-variant-numeric:tabular-nums}
+.bus{color:var(--bus)} .bike{color:var(--bike)} .walk{color:var(--walk)} .pt{color:var(--paint)}
+
+/* opener: the street itself, full bleed, with the lanes named in place */
+.open{position:relative;height:100svh;min-height:560px;overflow:hidden;background:#0d0e0f}
+.frame{position:absolute;left:50%;top:0;width:max(100%,calc(100svh * 1900 / 990));aspect-ratio:1900/990;transform:translateX(-50%) scale(1.08);transform-origin:50% 40%;animation:drift 26s ease-out forwards}
+.frame img{display:block;width:100%;height:100%}
+@keyframes drift{to{transform:translateX(-50%) scale(1)}}
+.open::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,14,15,.55) 0%,rgba(13,14,15,0) 22%,rgba(13,14,15,0) 50%,rgba(13,14,15,.86) 76%,rgba(13,14,15,.97) 100%);pointer-events:none}
+.mast{position:absolute;z-index:3;left:clamp(20px,3vw,44px);top:clamp(16px,2.2vw,30px)}
+.mast a{display:block}
+.lock{display:flex!important;align-items:center;gap:12px;text-decoration:none}
+.lock .an{padding-left:12px;border-left:1.5px solid rgba(241,239,233,.55);font:700 14px/24px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--ink)}
+.logo{height:24px;width:auto;display:block}
+.future{position:absolute;inset:0;--p:-12%;-webkit-mask-image:linear-gradient(90deg,#000 calc(var(--p) - 12%),transparent calc(var(--p) + 12%));mask-image:linear-gradient(90deg,#000 calc(var(--p) - 12%),transparent calc(var(--p) + 12%))}
+.future img{width:100%;height:100%;display:block}
+.when{position:absolute;z-index:3;right:clamp(20px,3vw,44px);top:clamp(16px,2.2vw,30px);display:flex;gap:18px}
+.when button{font:700 12.5px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:rgba(241,239,233,.6);background:none;border:0;padding:6px 0 5px;border-bottom:2px solid transparent;cursor:pointer;text-shadow:0 1px 3px rgba(0,0,0,.8);transition:color .3s,border-color .3s}
+.when button[aria-pressed="true"]{color:var(--paint);border-bottom-color:var(--paint)}
+.hd{position:absolute;z-index:3;left:clamp(20px,4vw,64px);right:clamp(20px,4vw,64px);bottom:clamp(54px,8vh,96px);margin:0}
+.kick{margin:0 0 12px;font:700 13px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--paint)}
+.hd h1{margin:0;font:800 clamp(32px,4.4vw,64px)/1.04 var(--sans);letter-spacing:-.02em;max-width:15em;text-wrap:balance}
+.hd h1 .w{opacity:0;transition:opacity .5s ease}
+.hd h1 .w.on{opacity:1}
+.hd h1 em{font-style:normal;color:var(--paint)}
+.skip{position:absolute;z-index:3;right:clamp(20px,3vw,44px);bottom:18px;font:500 12px var(--sans);color:var(--ink3);background:none;border:0;padding:6px 0;cursor:pointer}
+.credit{margin:0;padding:8px clamp(20px,3vw,44px) 0;font:400 12px var(--sans);color:var(--ink3);text-align:right}
+.credit a{text-decoration:none}
+
+.dekrow{max-width:var(--col);margin:34px auto 0;padding:0 22px}
+.dek{margin:0;font:400 25px/1.4 var(--serif)}
+.by{margin:18px 0 0;font:500 13px/1.5 var(--sans);color:var(--ink3);letter-spacing:.01em}
+article{max-width:var(--col);margin:0 auto;padding:36px 22px 30px}
+article p{margin:0 0 1.1em}
+h2{margin:60px 0 14px;font:800 30px/1.12 var(--sans);letter-spacing:-.015em}
+h2 .no{display:block;margin:0 0 10px;font:700 13px/1 var(--sans);letter-spacing:.14em;color:var(--paint);text-transform:uppercase}
+
+/* figures */
+figure{margin:30px 0 40px}
+.wide{width:min(1040px,calc(100vw - 28px));margin-left:50%;transform:translateX(-50%)}
+.ft{margin:0 0 4px;font:700 18px/1.3 var(--sans)}
+.fs{margin:0 0 14px;font:400 14.5px/1.45 var(--sans);color:var(--ink3)}
+.src{margin:10px 0 0;font:400 12.5px/1.45 var(--sans);color:var(--ink3)}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font-family:var(--sans);fill:var(--ink3);font-size:13px}
+.k{display:inline-block;width:11px;height:11px;border-radius:2px;vertical-align:-1px;margin:0 5px 0 0}
+
+/* segmented control, one line */
+.seg{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:var(--asphalt2);border:1px solid var(--rule);margin:0 0 16px}
+.seg button{white-space:nowrap;font:600 14px/1 var(--sans);color:var(--ink2);background:none;border:0;border-radius:999px;padding:9px 14px 8px;cursor:pointer;transition:background .25s,color .25s}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#111}
+.seg button:focus-visible{outline:2px solid var(--paint);outline-offset:2px}
+
+
+
+/* the race: a camera over the real avenue */
+.track{position:relative;overflow:hidden;border-radius:4px;background:#0d0e0f}
+.world{position:relative;transform-origin:0 0;will-change:transform}
+.world img{display:block;width:100%;height:auto;filter:saturate(.8) brightness(.92)}
+.world svg{position:absolute;inset:0;width:100%;height:100%}
+.clock{display:flex;align-items:flex-end;gap:30px;margin:14px 0 0;flex-wrap:wrap;font:500 14px/1.3 var(--sans);color:var(--ink2)}
+.clock b{display:block;font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink);letter-spacing:-.01em}
+.clock .c-bus b{color:var(--bus)}
+.verdict{margin:0;flex:1 1 220px;min-height:1.4em;font:700 19px/1.3 var(--sans);color:var(--paint);opacity:0;transition:opacity .6s}
+.verdict.on{opacity:1}
+.replay{font:600 13px var(--sans);color:var(--ink2);background:none;border:0;border-bottom:1px solid var(--ink3);padding:4px 0;cursor:pointer}
+
+/* before / after on the aerial */
+.cmp{position:relative;overflow:hidden;border-radius:4px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.cmp img{display:block;width:100%;height:auto}
+.cmp .plan{position:absolute;inset:0;clip-path:inset(0 0 0 50%)}
+.cmp .plan img{width:100%;height:100%;object-fit:cover}
+.lab{position:absolute;inset:0;pointer-events:none;font:700 12.5px/1 var(--sans);color:#fff;text-shadow:0 1px 2px #000,0 0 8px rgba(0,0,0,.9)}
+.lab span{position:absolute;transform:translateY(-50%);white-space:nowrap;transition:opacity .3s}
+.l-today span{left:12px}
+.l-plan span{right:12px}
+.lab .g{color:#9ff0c6}
+.cap{position:absolute;top:10px;font:800 12px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--paint);text-shadow:0 1px 3px #000}
+.c-l{left:12px} .c-r{right:12px}
+.handle{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;z-index:3}
+.bar{position:absolute;top:0;bottom:0;left:50%;width:2px;margin-left:-1px;background:var(--paint);pointer-events:none;z-index:2}
+.bar i{position:absolute;top:50%;left:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:var(--paint);box-shadow:0 1px 6px rgba(0,0,0,.6)}
+.bar i::before,.bar i::after{content:"";position:absolute;top:10px;border:5px solid transparent}
+.bar i::before{left:3px;border-right-color:#111}
+.bar i::after{right:3px;border-left-color:#111}
+.handle:focus-visible+.bar i{outline:2px solid #fff;outline-offset:2px}
+
+/* the crash ribbon */
+.rib{font:500 13px/1 var(--sans)}
+.rib .row{display:grid;grid-template-columns:62px 1fr 44px;align-items:center;gap:10px;padding:5px 8px;border-radius:6px}
+@media (hover:hover) and (pointer:fine){.rib .row:hover{background:var(--asphalt2)}}
+.rib .st{color:var(--ink2);text-align:right;font-variant-numeric:tabular-nums}
+.rib .dots{display:flex;flex-wrap:wrap;gap:3px;min-height:12px;border-left:3px solid var(--lane);padding-left:10px}
+.rib .d{width:9px;height:9px;border-radius:50%}
+.rib .d.p{background:var(--walk)} .rib .d.b{background:var(--bike)} .rib .d.o{background:var(--car)}
+.rib .x{font:800 13px/1 var(--sans);color:var(--bus);width:10px;text-align:center}
+.rib .tot{color:var(--ink3);font-variant-numeric:tabular-nums}
+.rib .pk{padding:3px 8px 8px;color:var(--ink3)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin:0 0 12px;font:500 13.5px var(--sans);color:var(--ink2)}
+.legend .d{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+
+.tip{position:absolute;pointer-events:none;background:#0d0e0f;border:1px solid var(--rule);border-radius:8px;padding:8px 10px 7px;font:500 13px/1.4 var(--sans);color:var(--ink);white-space:nowrap;opacity:0;transition:opacity .12s;z-index:5}
+.tip b{font-size:13px}
+
+.note{margin:44px 0 0;padding:20px 0 0;border-top:1px solid var(--rule);font:400 14.5px/1.55 var(--sans);color:var(--ink2)}
+.note h3{margin:0 0 8px;font:700 13px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--ink3)}
+.note p{margin:0 0 .8em}
+footer{max-width:var(--col);margin:0 auto;padding:30px 22px 60px;display:flex;align-items:center;justify-content:space-between;font:500 14px var(--sans)}
+footer a{text-decoration:none;color:var(--ink2)}
+footer .fl{display:flex;gap:20px}
+
+@media (max-width:760px){
+  body{font-size:17px}
+  .dek{font-size:21px}
+  h2{font-size:25px}
+  .lab{font-size:12px}
+  .l-today span{left:8px} .l-plan span{right:8px}
+  .clock{gap:20px}
+  .clock b{font-size:25px}
+  .seg button{padding:9px 11px 8px;font-size:13.5px}
+  .hd{bottom:64px}
+  .when{top:54px;left:20px;right:auto}
+  .frame{width:max(100%,calc(100svh * 780 / 990));aspect-ratio:780/990}
+}
+@media (prefers-reduced-motion:reduce){
+  .frame{animation:none;transform:translateX(-50%)}
+  .hd h1 .w{opacity:1;transition:none}
+}
+
+/* your street: the reader's own address, opened on Pier (/go) */
+.yours{margin:48px 0 8px;padding:22px 20px 20px;background:var(--asphalt2);border-radius:14px;position:relative;overflow:hidden}
+.yours::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:repeating-linear-gradient(90deg,var(--paint) 0 26px,transparent 26px 44px)}
+.yours h3{margin:4px 0 6px;font:800 22px/1.2 var(--sans);letter-spacing:-.01em}
+.yours p{margin:0 0 14px;font:400 15.5px/1.5 var(--sans);color:var(--ink2)}
+.yours form{display:flex;gap:8px}
+.yours input{flex:1;min-width:0;font:500 17px/1 var(--sans);color:var(--ink);background:var(--asphalt);border:1.5px solid var(--lane);border-radius:10px;padding:13px 14px}
+.yours input::placeholder{color:var(--ink3)}
+.yours input:focus{outline:none;border-color:var(--paint)}
+.yours button{font:700 15px/1 var(--sans);color:#111;background:var(--paint);border:0;border-radius:10px;padding:0 18px;cursor:pointer}
+.yours button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.yours ul{list-style:none;margin:8px 0 0;padding:0}
+.yours li a,.yours li span{display:block;padding:12px 4px;border-top:1px solid var(--rule);font:500 16px/1.3 var(--sans);text-decoration:none}
+.yours li a:focus{color:var(--paint);outline:none}
+@media (hover:hover) and (pointer:fine){.yours li a:hover{color:var(--paint)}}
+.yours li span{color:var(--ink3)}
+
+/* The story's landmark only: it draws no box of its own. */
+main{display:contents}
+
+/* phone: 44 px tap target for the logo link */
+@media (pointer:coarse){a[aria-label="Pier首页"]{display:inline-block;padding:11px;margin:-11px}}
+@media (pointer:coarse){.when button,.seg button,.replay,.skip{min-height:44px}.skip{min-width:44px}.handle{font-size:16px}}
+</style>
+<style>h1{line-height:1.16!important;letter-spacing:0!important}h2{line-height:1.3!important;letter-spacing:0!important}</style>
+</head>
+<body>
+<header class="open" id="open">
+  <div class="mast"><a href="/zh-hans/" aria-label="Pier首页" class="lock"><svg class="logo" viewBox="0 0 103.91 32" role="img" aria-label="Pier"><path d="M3 7h26v3.6h-26ZM6 10.6h3.6v8.4h-3.6ZM14.2 10.6h3.6v8.4h-3.6ZM22.4 10.6h3.6v8.4h-3.6ZM45.24 4.97h3.56v22.07h-3.56ZM48.81 4.97h11v3.56h-11ZM56.24 8.53h3.56v6.11h-3.56ZM48.81 14.64h11v3.56h-11ZM64.05 4.97h3.56v22.07h-3.56ZM71.86 4.97h3.56v22.07h-3.56ZM75.42 4.97h9.68v3.56h-9.68ZM75.42 14.22h7.29v3.56h-7.29ZM75.42 23.47h9.68v3.56h-9.68ZM89.35 4.97h3.56v22.07h-3.56ZM92.91 4.97h11v3.56h-11ZM100.35 8.53h3.56v6.11h-3.56ZM92.91 14.64h11v3.56h-11ZM95.46 18.21H99.56L103.91 27.03H99.81Z" fill="#f1efe9"/><path d="M6 21.4h3.6v2.6h-3.6ZM14.2 21.4h3.6v4.6h-3.6ZM22.4 21.4h3.6v6.6h-3.6Z" fill="#f1efe9" opacity=".5"/><path d="M1.5 19h29v2.4h-29Z" fill="#a9dcff"/></svg></a></div>
+  <div class="frame">
+    <picture>
+      <source media="(max-width:760px)" srcset="/s/fifth-avenue-redesign/aerial-hero-narrow.jpg" width="780" height="990">
+      <img src="/s/fifth-avenue-redesign/aerial-hero.jpg" width="1900" height="990" alt="从空中俯瞰50街和51街之间的第五大道：圣帕特里克大教堂、三条车道上的车流、两条红色巴士专用道，以及洛克菲勒中心外拥挤的人行道">
+    </picture>
+    <picture class="future" id="future">
+      <source media="(max-width:760px)" srcset="/s/fifth-avenue-redesign/aerial-hero-plan-narrow.jpg?v=2" width="780" height="990">
+      <img src="/s/fifth-avenue-redesign/aerial-hero-plan.jpg?v=2" width="1900" height="990" alt="同一街段按方案改造后的示意图：带绿化的自行车道、一条汽车道、两条巴士道，以及种了树的更宽人行道">
+    </picture>
+  </div>
+  <div class="when" id="when" role="group" aria-label="查看第五大道">
+    <button type="button" data-w="0" aria-pressed="true">现在</button>
+    <button type="button" data-w="1" aria-pressed="false">方案，2032年</button>
+  </div>
+  <div class="hd">
+    <p class="kick">第五大道改造</p>
+    <h1 id="h1">曼达尼的第五大道方案<em>从汽车手中拿走两条车道。</em>这条街现在是这个样子。</h1>
+  </div>
+  <button class="skip" id="skip" type="button">跳过</button>
+</header>
+<main><p class="credit">50街和51街之间的第五大道。航拍：纽约市科技与创新办公室（OTI）正射影像，2024年。方案图是本站根据这张照片绘制的示意图，不是市府效果图；布局为大致示意。</p>
+
+<div class="dekrow">
+  <p class="dek">市府周四公布了从布莱恩特公园到中央公园这20个街段的改造方案，耗资4.19亿美元。巴士保留专用道，骑车的人多了一条车道，人行道加宽。去年12月，在这一段走路比坐巴士还快。</p>
+  <p class="by">Pier · 2026年12月10日 · MTA巴士车速，2025–2026年 · 纽约市警察局车祸记录，2021–2026年 · 停车罚单，2026财年</p>
+</div>
+
+<article>
+<p>市长佐赫兰·曼达尼（Zohran Mamdani）的方案涵盖第五大道40街至60街。这条大道现在有五条车道：两条巴士道，三条汽车道。按照方案，巴士保留两条车道，汽车只剩一条，另外新增一条与人行道齐平、向南行驶的自行车道。腾出来的空间给行人：每侧人行道的净通行宽度从15英尺增加到21.8英尺。</p>
+
+<h2><span class="no">01 · 巴士</span>沿第五大道和巴士赛跑</h2>
+<p>第五大道上的巴士线路每天载客约12.1万人次。MTA逐小时公布巴士在各计时站之间所用的时间。M1、M2、M3和M4线有一段是从72街到42街，沿第五大道直行一英里半。选一个时间，看看谁先到42街。</p>
+
+<figure class="wide race" id="fig-race">
+  <div class="seg" role="group" aria-label="选择时间">
+    <button type="button" data-r="0" aria-pressed="false">10月 上午9点</button>
+    <button type="button" data-r="1" aria-pressed="false">10月 下午5点</button>
+    <button type="button" data-r="2" aria-pressed="true">12月 下午5点</button>
+  </div>
+  <div class="track" id="track" role="img" aria-label="从72街到42街的第五大道航拍图，一辆巴士和一位行人向南赛跑">
+    <div class="world" id="world">
+      <img src="/s/fifth-avenue-redesign/race-aerial.jpg" width="1900" height="220" alt="">
+      <svg id="raceSvg" viewBox="0 0 1900 220" preserveAspectRatio="none" aria-hidden="true"></svg>
+    </div>
+  </div>
+  <div class="clock">
+    <div class="c-bus"><span>M1–M4巴士</span><b id="tb">0分钟</b></div>
+    <div class="c-walk"><span>步行，每小时3英里</span><b id="tw">0分钟</b></div>
+    <p class="verdict" id="verdict" aria-live="polite"></p>
+    <button class="replay" id="replay" type="button">再比一次</button>
+  </div>
+  <p class="src">MTA巴士线路分段车速（Bus Route Segment Speeds，data.ny.gov kufs-yh3x），M1–M4，计时站为5 Av/E 72 St和5 Av/W 41–42 St，按班次平均。巴士时间包括停站上下客。赛跑动画经过加速，分钟数是真实的。航拍：纽约市OTI正射影像，2024年。</p>
+</figure>
+
+<p>去年12月下午4点到6点，巴士走完这一段的平均时速只有<span class="n bus">2.7到2.8英里</span>。一般成年人步行时速约3英里。在MTA从2025年1月开始的数据里，12月是最慢的月份。白天（上午7点到晚上7点），这几条线其他月份平均时速为<span class="n">4.5到5.1英里</span>，12月只有<span class="n bus">3.8英里</span>，比11月慢约17%。节日人潮、洛克菲勒中心的圣诞树和橱窗布置，全都集中在这几个街段。</p>
+
+<figure class="wide" id="fig-hours">
+  <p class="ft">各时段巴士时速（英里），第五大道72街至42街</p>
+  <p class="fs"><span class="k" style="background:var(--car)"></span>2025年10月 &nbsp; <span class="k" style="background:var(--bus)"></span>2025年12月 &nbsp; <span class="k" style="background:var(--walk)"></span>步行速度，每小时3英里</p>
+  <div id="hours" style="position:relative"></div>
+  <p class="src">MTA巴士线路分段车速，M1–M4，全部日期。鼠标悬停或轻触可查看各时段。</p>
+</figure>
+
+<p>方案没有增加巴士道，两条都已经存在。它改变的是巴士道周围的一切。汽车道从三条变成一条，横穿巴士道去转弯或靠边停车的司机就会减少。在这里靠边停车很常见：2026财年，第五大道40街至60街之间的司机收到近<span class="n">6,000</span>张停车罚单，约<span class="n">每天16张</span>。大多是在禁止停靠的地方停车，有<span class="n">506</span>张是挡住巴士站。</p>
+
+<h2><span class="no">02 · 街道</span>每条车道怎么变</h2>
+<p>据市府设计团队统计，使用第五大道的人中行人占三分之二以上，但只分到不到一半的路面宽度。在下图中横向拖动，查看圣帕特里克大教堂和洛克菲勒中心旁、50街和51街之间的街道现状与方案的对比。</p>
+
+<figure class="wide" id="fig-street">
+  <div class="cmp" id="cmp">
+    <picture>
+      <source media="(max-width:760px)" srcset="/s/fifth-avenue-redesign/street-today-narrow.jpg" width="840" height="420">
+      <img class="today" src="/s/fifth-avenue-redesign/street-today.jpg" width="1650" height="420" alt="50街和51街之间第五大道现状航拍：两条红色巴士道、三条汽车道和两侧人行道">
+    </picture>
+    <div class="plan" id="planClip">
+      <picture>
+        <source media="(max-width:760px)" srcset="/s/fifth-avenue-redesign/street-plan-narrow.jpg?v=2" width="840" height="420">
+        <img src="/s/fifth-avenue-redesign/street-plan.jpg?v=2" width="1650" height="420" alt="同一视角按方案改造后的示意图：种了树的更宽人行道、隔着花坛的抬高自行车道、一条汽车道和两条巴士道">
+      </picture>
+    </div>
+    <div class="lab l-today" aria-hidden="true">
+      <span style="top:22%">人行道 · 净宽15英尺</span>
+      <span style="top:38%">3条汽车道</span>
+      <span style="top:53.5%">2条巴士道</span>
+      <span style="top:70%">人行道 · 净宽15英尺</span>
+    </div>
+    <div class="lab l-plan" aria-hidden="true">
+      <span style="top:21%">人行道 · 净宽21.8英尺</span>
+      <span class="g" style="top:32%">抬高的自行车道</span>
+      <span style="top:44%">1条汽车道</span>
+      <span style="top:53.5%">2条巴士道</span>
+      <span style="top:70%">人行道 · 净宽21.8英尺</span>
+    </div>
+    <div class="cap c-l">现在</div><div class="cap c-r">方案</div>
+    <input class="handle" id="handle" type="range" min="0" max="100" value="50" aria-label="拖动对比现状和方案">
+    <div class="bar" id="bar"><i></i></div>
+  </div>
+  <p class="src">航拍：纽约市OTI正射影像，2024年。方案图是本站根据同一张照片和市府12月10日的说明绘制的示意图，不是市府效果图；市府尚未公布车道宽度，所以布局为大致示意。车流从左向右（向南）行驶。</p>
+</figure>
+
+<p>自行车道与人行道同高，向南行驶，骑车的人和车流之间隔着高出路面6到7英寸的路缘。市府表示，目前第七大道到第二大道之间没有一条向南的受保护自行车道。方案还会增加数百棵树和休息座位。</p>
+<p>这和前市长亚当斯（Eric Adams）2022年提出的方案很接近。2024年，亚当斯政府修改方案，砍掉两条巴士道中的一条，并取消自行车道；第五大道的商家团体“第五大道协会”（Fifth Avenue Association）支持修改后的版本。新方案把两者都加了回来。</p>
+
+<h2><span class="no">03 · 危险</span>20个街段一年死了三个人</h2>
+<p>2025年，纽约市警察局的车祸记录显示这一段有三人死亡。1月，一辆巴士在51街撞死一名行人；2月，一名骑车人在51街身亡；9月，一名行人在40街身亡。在2025年之前，这几个街段上一次有死亡记录是2020年的一名骑车人。</p>
+<p>自2021年1月以来，这20个街段的车祸造成<span class="n walk">101名行人</span>和<span class="n bike">54名骑车人</span>受伤。下图每个点代表在第五大道一个路口受伤的一个人，按车流方向从60街往南排列。</p>
+
+<figure id="fig-rib">
+  <p class="ft">第五大道各路口受伤人数，2021年1月至2026年11月</p>
+  <div class="legend"><span><i class="d" style="background:var(--walk)"></i>行人</span><span><i class="d" style="background:var(--bike)"></i>骑车人</span><span><i class="d" style="background:var(--car)"></i>车内人员</span><span><b style="color:var(--bus)">✕</b> 死亡</span></div>
+  <div class="rib" id="rib" aria-label="第五大道60街至40街各路口受伤人数点图"></div>
+  <p class="src">纽约市警察局机动车碰撞数据（Motor Vehicle Collisions，h9gi-nx95），取位于第五大道中线约15米范围内的车祸，对应到最近的路口。2025年9月40街的死亡事故报告为肇事逃逸。</p>
+</figure>
+
+
+<section class="yours" id="your-street" aria-labelledby="yours-h">
+  <h3 id="yours-h">您住的街道呢？</h3>
+  <p>输入地址，查看市府关于您的大楼和街区的记录：投诉、违规、犯罪等等。</p>
+  <form id="yours-f" action="/zh-hans/" role="search">
+    <input id="yours-q" type="text" inputmode="search" autocomplete="street-address" enterkeyhint="search" placeholder="您的地址，例如350 5th Ave" aria-label="您的地址" aria-controls="yours-l">
+    <button type="submit">查询</button>
+  </form>
+  <ul id="yours-l" aria-live="polite"></ul>
+</section>
+
+<h2><span class="no">04 · 人行道</span>15英尺宽，每小时6,600人</h2>
+<p>据市府统计，这些人行道每个街段每小时约有<span class="n">6,600人</span>走过。在15英尺的净宽上，相当于每英尺宽度每分钟约有7人通过。加宽到21.8英尺后降到约5人，每人的空间多出约45%。节日最繁忙的周末，人潮会溢到马路上。市府在“节日开放街道”（Holiday Open Streets）活动中会对汽车封闭部分第五大道，但今年只封六个小时。</p>
+
+<h2><span class="no">05 · 等待</span>4.19亿美元，还要六年</h2>
+<p>市府估计造价为4.19亿美元，其中大部分用于路面下的管线工程。设计预计在2028年夏天前完成，施工预定2032年夏天前完工。在此之前，第五大道维持原样：五条车道，其中三条给汽车，至少还要再过六个节日季。</p>
+<p>因此，街道安全倡导者正敦促市府先用油漆和塑料桩把新布局划出来，同时再设计和建造永久版本。</p>
+<p data-give></p>
+
+<section class="note">
+  <h3>我们怎么做的</h3>
+  <p>巴士车速来自data.ny.gov上MTA的巴士线路分段车速数据（kufs-yh3x），取M1、M2、M3和M4线在第五大道72街与41街或42街计时站之间的数据。我们按班次平均车速，时间为2025年1月至2026年10月。这一段从改造范围以北12个街段的72街开始，时间包括停站上下客。步行速度取一般的每小时3英里。</p>
+  <p>车祸数据来自纽约市警察局机动车碰撞数据（h9gi-nx95），取2021年1月至2026年11月、位于第五大道40街至60街约15米范围内的车祸。每起死亡都与车祸记录逐一核对。停车罚单来自市府2026财年停车违规数据（9mwx-gamw），地址为第五大道425号至781号。航拍照片是纽约市OTI 2024年的正射影像；方案图是本站根据这张照片绘制的示意图，不是市府效果图。</p>
+  <p>方案细节来自市府12月10日的公告，据<a href="https://hellgatenyc.com/mamdani-fifth-avenue-bike-lane-redesign/">Hell Gate</a>和<a href="https://nyc.streetsblog.org/2026/12/10/mamdanis-fifth-avenue-redesign-will-prioritize-pedestrians-cyclists-and-bus-riders">Streetsblog</a>报道。行人数量来自<a href="https://futureoffifth.com/sites/default/files/2025-07/Future-of-Fifth-Schematic-Design-Presentation.pdf">“第五大道的未来”（Future of Fifth）设计简报</a>。本文使用公开记录，并非市府报告。</p>
+</section>
+</article>
+
+
+</main>
+<footer><a href="/zh-hans/" aria-label="Pier首页"><svg class="logo" viewBox="0 0 103.91 32" role="img" aria-label="Pier"><path d="M3 7h26v3.6h-26ZM6 10.6h3.6v8.4h-3.6ZM14.2 10.6h3.6v8.4h-3.6ZM22.4 10.6h3.6v8.4h-3.6ZM45.24 4.97h3.56v22.07h-3.56ZM48.81 4.97h11v3.56h-11ZM56.24 8.53h3.56v6.11h-3.56ZM48.81 14.64h11v3.56h-11ZM64.05 4.97h3.56v22.07h-3.56ZM71.86 4.97h3.56v22.07h-3.56ZM75.42 4.97h9.68v3.56h-9.68ZM75.42 14.22h7.29v3.56h-7.29ZM75.42 23.47h9.68v3.56h-9.68ZM89.35 4.97h3.56v22.07h-3.56ZM92.91 4.97h11v3.56h-11ZM100.35 8.53h3.56v6.11h-3.56ZM92.91 14.64h11v3.56h-11ZM95.46 18.21H99.56L103.91 27.03H99.81Z" fill="#f1efe9"/><path d="M6 21.4h3.6v2.6h-3.6ZM14.2 21.4h3.6v4.6h-3.6ZM22.4 21.4h3.6v6.6h-3.6Z" fill="#f1efe9" opacity=".5"/><path d="M1.5 19h29v2.4h-29Z" fill="#a9dcff"/></svg></a><span class="fl"><a href="#your-street">查询您的地址</a><a href="/zh-hans/stories" data-reload>全部报道</a></span></footer>
+
+<script>
+(() => {
+const D = {
+  // M1-M4, 5 Av/E 72 St -> 5 Av/W 41-42 St, mph by hour of day (0-23)
+  oct: [10.86,13.14,12.24,13.71,12.25,10.90,8.32,6.89,5.66,5.24,4.63,4.28,4.22,4.09,4.16,4.04,3.86,3.97,4.66,5.76,6.48,7.09,6.83,8.17],
+  dec: [10.37,11.10,12.90,11.43,12.02,11.32,8.43,6.87,5.56,5.12,4.39,4.02,3.85,3.69,3.56,3.24,2.81,2.69,3.11,3.81,4.48,5.30,5.76,7.68],
+  // cross street, pedestrians, cyclists, all injured, killed
+  rib: [[40,4,6,17,1],[41,3,0,3,0],[42,11,4,41,0],[43,5,2,12,0],[44,2,1,11,0],[45,10,4,15,0],[46,4,2,14,0],[47,3,0,9,0],[48,6,2,20,0],[49,1,2,8,0],[50,6,4,14,0],[51,7,5,21,2],[52,3,4,11,0],[53,4,6,14,0],[54,1,2,7,0],[55,9,1,20,0],[56,2,1,4,0],[57,4,4,17,0],[58,4,2,13,0],[59,5,2,15,0],[60,7,0,9,0]],
+  miles: 1.487, walk: 3.0
+};
+const NS = "http://www.w3.org/2000/svg";
+const ord = (n) => n + ([11, 12, 13].includes(n % 100) ? "th" : ({ 1: "st", 2: "nd", 3: "rd" })[n % 10] || "th");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const el = (tag, attrs, parent, text) => {
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (tag === "text" && attrs.fill) n.style.fill = attrs.fill; // the stylesheet colours text otherwise
+  if (text != null) n.textContent = text;
+  if (parent) parent.appendChild(n);
+  return n;
+};
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const C = { bus: css("--bus"), bike: css("--bike"), walk: css("--walk"), car: css("--car"), lane: css("--lane"), rule: css("--rule"), ink: css("--ink"), ink3: css("--ink3"), paint: css("--paint"), asphalt: css("--asphalt") };
+const ease = (t) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const onView = (node, fn) => {
+  const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); fn(); } }, { threshold: .35 });
+  io.observe(node);
+};
+
+/* opener: words appear in place (layout fixed from the start), lane tags follow; click or Skip shows all */
+const h1 = document.getElementById("h1");
+const words = [];
+(function wrap(node) {
+  for (const c of [...node.childNodes]) {
+    if (c.nodeType === 3) {
+      const frag = document.createDocumentFragment();
+      [...c.textContent].forEach((t) => {
+        if (!t) return;
+        if (/^\s+$/.test(t)) { frag.appendChild(document.createTextNode(t)); return; }
+        const s = document.createElement("span"); s.className = "w"; s.textContent = t; frag.appendChild(s); words.push(s);
+      });
+      node.replaceChild(frag, c);
+    } else wrap(c);
+  }
+})(h1);
+const tags = [...document.querySelectorAll(".pin")];
+let timers = [];
+const showAll = () => { timers.forEach(clearTimeout); words.forEach((w) => w.classList.add("on")); tags.forEach((t) => t.classList.add("on")); document.getElementById("skip").hidden = true; };
+if (reduce) showAll();
+else {
+  tags.forEach((t, i) => timers.push(setTimeout(() => t.classList.add("on"), 500 + i * 650)));
+  words.forEach((w, i) => timers.push(setTimeout(() => w.classList.add("on"), 2300 + i * 110)));
+  timers.push(setTimeout(() => { document.getElementById("skip").hidden = true; }, 2300 + words.length * 110 + 400));
+  document.getElementById("open").addEventListener("click", (e) => { if (!e.target.closest("a, button")) showAll(); });
+}
+
+
+/* opener: today's street, then the plan sweeps in along the avenue */
+const fut = document.getElementById("future");
+const whenBtns = [...document.querySelectorAll("#when [data-w]")];
+let wState = 0, wRaf = 0;
+function showWhen(to) {
+  cancelAnimationFrame(wRaf);
+  whenBtns.forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.w === to)));
+  const from = wState; wState = to;
+  const t0 = performance.now(), dur = reduce ? 0 : 3600;
+  const step = (now) => {
+    const t = dur ? Math.min(1, (now - t0) / dur) : 1, e = ease(t);
+    const v = from + (to - from) * e; // share of the plan shown, 0..1
+    fut.style.setProperty("--p", (-12 + v * 124).toFixed(2) + "%"); // soft edge, fully off at 0 and fully on at 1
+    if (t < 1) wRaf = requestAnimationFrame(step);
+  };
+  wRaf = requestAnimationFrame(step);
+}
+whenBtns.forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); showWhen(+b.dataset.w); }));
+if (!reduce) setTimeout(() => { if (wState === 0) showWhen(1); }, 4200);
+
+/* 01 the race: the camera follows the leader on narrow screens and shows the whole avenue on wide ones */
+const RACES = [D.oct[9], D.oct[17], D.dec[17]];
+// x positions on the 1900 x 220 aerial (Fifth Avenue's centerline is y = 111)
+const X72 = 70, X42 = 1830, Y = 111;
+const MARKS = [[72, 70], [65, 450], [59, 815], [50, 1347], [42, 1830]];
+let race = 2, raf = 0, lastB = 0, lastW = 0;
+const track = document.getElementById("track"), world = document.getElementById("world"), rsvg = document.getElementById("raceSvg");
+const verdict = document.getElementById("verdict");
+const fmt = (m) => Math.floor(m) + "分钟";
+function camera(lead) {
+  const w = track.clientWidth, k = w < 700 ? 0.62 : 0.95;
+  world.style.width = 1900 * k + "px";
+  track.style.height = 220 * k + "px";
+  const tx = Math.max(w - 1900 * k, Math.min(0, w * 0.6 - lead * k));
+  world.style.transform = `translateX(${tx}px)`;
+  return k;
+}
+function raceDraw(pBus, pWalk) {
+  lastB = pBus; lastW = pWalk;
+  const xb = X72 + pBus * (X42 - X72), xw = X72 + pWalk * (X42 - X72);
+  const k = camera(Math.max(xb, xw));
+  const f = 1 / k, fs = 13.5 * f;
+  rsvg.textContent = "";
+  // the avenue, the finish and the street names, as thin map lines
+  el("line", { x1: X72, x2: X42, y1: Y, y2: Y, stroke: "#fff", "stroke-opacity": .35, "stroke-width": 1.2 * f, "stroke-dasharray": `${4 * f} ${4 * f}` }, rsvg);
+  MARKS.forEach(([st, x]) => {
+    el("line", { x1: x, x2: x, y1: Y - 34 * f, y2: Y - 22 * f, stroke: "#fff", "stroke-opacity": .8, "stroke-width": f }, rsvg);
+    el("text", { x, y: Y - 40 * f, "text-anchor": st === 72 ? "start" : st === 42 ? "end" : "middle", fill: "#fff", "font-size": fs, "font-weight": 700, style: "paint-order:stroke;stroke:#000;stroke-width:" + 3 * f + "px" }, rsvg, ord(st) + " St");
+  });
+  el("text", { x: X42, y: Y + 56 * f, "text-anchor": "end", fill: C.paint, "font-size": fs, "font-weight": 800, "letter-spacing": ".12em", style: "paint-order:stroke;stroke:#000;stroke-width:" + 3 * f + "px" }, rsvg, "终点");
+  // trails, then the two runners: bus on the avenue, walker on the sidewalk side
+  el("line", { x1: X72, x2: xb, y1: Y - 6 * f, y2: Y - 6 * f, stroke: C.bus, "stroke-width": 4 * f, "stroke-linecap": "round" }, rsvg);
+  el("line", { x1: X72, x2: xw, y1: Y + 8 * f, y2: Y + 8 * f, stroke: C.walk, "stroke-width": 4 * f, "stroke-linecap": "round" }, rsvg);
+  const tag = (x, y, label, color, dark) => {
+    el("circle", { cx: x, cy: y, r: 7 * f, fill: color, stroke: "#000", "stroke-width": 1.5 * f }, rsvg);
+    el("text", { x: x - 12 * f, y: y + 4.5 * f, "text-anchor": "end", fill: dark ? C.walk : "#fff", "font-size": fs, "font-weight": 800, style: "paint-order:stroke;stroke:#000;stroke-width:" + 3 * f + "px" }, rsvg, label);
+  };
+  tag(xb, Y - 6 * f, "巴士", C.bus);
+  tag(xw, Y + 22 * f, "步行", C.walk, true);
+}
+function runRace() {
+  cancelAnimationFrame(raf);
+  verdict.classList.remove("on");
+  const busMin = D.miles / RACES[race] * 60, walkMin = D.miles / D.walk * 60, total = Math.max(busMin, walkMin);
+  const durMs = reduce ? 0 : total / 34 * 9000;
+  const tb = document.getElementById("tb"), tw = document.getElementById("tw");
+  const t0 = performance.now();
+  const step = (now) => {
+    const t = durMs ? Math.min(1, (now - t0) / durMs) : 1, m = t * total;
+    raceDraw(Math.min(1, m / busMin), Math.min(1, m / walkMin));
+    tb.textContent = fmt(Math.min(m, busMin));
+    tw.textContent = fmt(Math.min(m, walkMin));
+    if (t < 1) { raf = requestAnimationFrame(step); return; }
+    const gap = Math.round(Math.abs(busMin - walkMin));
+    verdict.textContent = busMin > walkMin ? `步行快了${gap}分钟。` : `巴士快了${gap}分钟。`;
+    verdict.classList.add("on");
+  };
+  raf = requestAnimationFrame(step);
+}
+document.querySelectorAll("#fig-race [data-r]").forEach((b) => b.addEventListener("click", () => {
+  race = +b.dataset.r;
+  document.querySelectorAll("#fig-race [data-r]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  runRace();
+}));
+document.getElementById("replay").addEventListener("click", runRace);
+raceDraw(0, 0);
+onView(track, runRace);
+
+/* 02 today vs. the plan: drag the divider; it eases from today to half and half when it comes into view */
+const clip = document.getElementById("planClip"), bar = document.getElementById("bar"), handle = document.getElementById("handle");
+const labT = document.querySelector(".l-today"), labP = document.querySelector(".l-plan");
+function setSplit(v) {
+  clip.style.clipPath = `inset(0 0 0 ${v}%)`;
+  bar.style.left = v + "%";
+  labT.style.opacity = v < 18 ? 0 : 1;
+  labP.style.opacity = v > 82 ? 0 : 1;
+}
+handle.addEventListener("input", () => setSplit(+handle.value));
+setSplit(100);
+onView(document.getElementById("cmp"), () => {
+  if (reduce) { handle.value = 50; setSplit(50); return; }
+  const t0 = performance.now();
+  const step = (now) => {
+    const t = Math.min(1, (now - t0) / 1600), v = 100 - 50 * ease(t);
+    handle.value = v; setSplit(v);
+    if (t < 1) requestAnimationFrame(step);
+  };
+  setTimeout(() => requestAnimationFrame(step), 400);
+});
+
+/* bus speed by hour */
+const hb = document.getElementById("hours");
+const tip = document.createElement("div"); tip.className = "tip";
+const hourLabel = (h) => h + "点";
+function drawHours() {
+  const w = Math.max(300, hb.clientWidth), h = w < 560 ? 220 : 260, m = { l: 30, r: 12, t: 12, b: 28 };
+  hb.textContent = ""; hb.appendChild(tip);
+  const svg = el("svg", { viewBox: `0 0 ${w} ${h}`, width: w, height: h }, hb);
+  const H0 = 6, H1 = 23, ymax = 9;
+  const X = (hr) => m.l + (hr - H0) / (H1 - H0) * (w - m.l - m.r);
+  const Y = (v) => m.t + (1 - v / ymax) * (h - m.t - m.b);
+  for (let v = 0; v <= ymax; v += 3) {
+    el("line", { x1: m.l, x2: w - m.r, y1: Y(v), y2: Y(v), stroke: C.rule }, svg);
+    el("text", { x: m.l - 6, y: Y(v) + 4, "text-anchor": "end" }, svg, String(v));
+  }
+  for (let hr = H0; hr <= H1; hr += w < 560 ? 4 : 2) el("text", { x: X(hr), y: h - 8, "text-anchor": "middle" }, svg, hourLabel(hr));
+  // 4-6 p.m. band
+  el("rect", { x: X(16), y: m.t, width: X(18) - X(16), height: h - m.t - m.b, fill: C.bus, opacity: .08 }, svg);
+  el("line", { x1: m.l, x2: w - m.r, y1: Y(D.walk), y2: Y(D.walk), stroke: C.walk, "stroke-dasharray": "5 5", "stroke-width": 1.5 }, svg);
+  el("text", { x: w - m.r, y: Y(D.walk) - 6, "text-anchor": "end", fill: C.walk, "font-size": 12 }, svg, "步行，每小时3英里");
+  const line = (arr, color, wd) => el("path", { d: arr.slice(H0, H1 + 1).map((v, i) => (i ? "L" : "M") + X(H0 + i).toFixed(1) + " " + Y(v).toFixed(1)).join(""), fill: "none", stroke: color, "stroke-width": wd, "stroke-linejoin": "round" }, svg);
+  line(D.oct, C.car, 2.5);
+  line(D.dec, C.bus, 3);
+  const cur = el("line", { y1: m.t, y2: h - m.b, stroke: C.ink3, opacity: 0 }, svg);
+  const pick = (ev) => {
+    const r = svg.getBoundingClientRect(), px = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left;
+    const hr = Math.max(H0, Math.min(H1, Math.round(H0 + (px - m.l) / (w - m.l - m.r) * (H1 - H0))));
+    cur.setAttribute("x1", X(hr)); cur.setAttribute("x2", X(hr)); cur.setAttribute("opacity", 1);
+    tip.innerHTML = `<b>${hourLabel(hr)}</b><br><span style="color:${C.bus}">12月 每小时${D.dec[hr].toFixed(1)}英里</span> · 10月 每小时${D.oct[hr].toFixed(1)}英里`;
+    tip.style.opacity = 1;
+    const tx = Math.min(w - 210, Math.max(0, X(hr) + 12));
+    tip.style.left = tx + "px"; tip.style.top = "4px";
+  };
+  svg.addEventListener("pointermove", pick);
+  svg.addEventListener("pointerdown", pick);
+  svg.addEventListener("pointerleave", () => { tip.style.opacity = 0; cur.setAttribute("opacity", 0); });
+}
+drawHours();
+
+/* 03 the crash ribbon, 60th St at the top: traffic runs south */
+const rib = document.getElementById("rib");
+D.rib.slice().reverse().forEach(([st, p, b, all, k]) => {
+  const row = document.createElement("div"); row.className = "row";
+  row.title = `${st}街：受伤行人${p}名、骑车人${b}名、车内人员${all - p - b}名` + (k ? `；死亡${k}人` : "");
+  const s = document.createElement("span"); s.className = "st"; s.textContent = ord(st) + " St";
+  const dots = document.createElement("span"); dots.className = "dots";
+  for (let i = 0; i < k; i++) { const x = document.createElement("span"); x.className = "x"; x.textContent = "✕"; dots.appendChild(x); }
+  const add = (n, c) => { for (let i = 0; i < n; i++) { const d = document.createElement("span"); d.className = "d " + c; dots.appendChild(d); } };
+  add(p, "p"); add(b, "b"); add(all - p - b, "o");
+  const tot = document.createElement("span"); tot.className = "tot"; tot.textContent = all;
+  row.append(s, dots, tot); rib.appendChild(row);
+});
+
+let rw = innerWidth;
+addEventListener("resize", () => { if (innerWidth === rw) return; rw = innerWidth; drawHours(); raceDraw(lastB, lastW); });
+})();
+
+/* your street: suggestions from the address index while typing; a pick opens its page on Pier */
+(() => {
+ const f = document.getElementById("yours-f"), q = document.getElementById("yours-q"), l = document.getElementById("yours-l");
+ let seq = 0, t = 0;
+ const go = (d) => "/go?" + new URLSearchParams({ bin: d.bin || "", t: d.tract || "", a: d.label || "", l: "zh-hans" });
+ const show = (rows, none) => {
+  l.textContent = "";
+  if (!rows.length) { if (none) { const li = document.createElement("li"), s = document.createElement("span"); s.textContent = none; li.appendChild(s); l.appendChild(li); } return; }
+  for (const d of rows.slice(0, 5)) { const li = document.createElement("li"), a = document.createElement("a"); a.href = go(d); a.textContent = d.label; li.appendChild(a); l.appendChild(li); }
+ };
+ const find = async (text, fuzzy) => {
+  const n = ++seq;
+  const r = await fetch("/api/v1/search?" + (fuzzy ? "fuzzy=1&" : "") + "q=" + encodeURIComponent(text)).then((x) => x.json()).catch(() => null);
+  return n === seq ? (r ? r.data || [] : null) : undefined;
+ };
+ q.addEventListener("input", () => {
+  clearTimeout(t);
+  const text = q.value.trim();
+  if (text.length < 4 || !/\d/.test(text)) { seq++; show([]); return; }
+  t = setTimeout(async () => { const rows = await find(text, false); if (rows) show(rows); }, 180);
+ });
+ f.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  clearTimeout(t);
+  const text = q.value.trim();
+  if (!text) { q.focus(); return; }
+  const rows = await find(text, true);
+  if (rows === undefined) return;
+  if (rows === null) { show([], "搜索没有响应，请稍后再试。"); return; }
+  if (rows.length === 1) { location.href = go(rows[0]); return; }
+  // Not an address the index knows (a neighborhood, a cross street): Pier's own search takes it.
+  if (!rows.length) { location.href = "/zh-hans/?via=page#" + new URLSearchParams({ ask: text }); return; }
+  show(rows);
+  const first = l.querySelector("a"); if (first) first.focus();
+ });
+})();
+</script>
+</body>
+</html>

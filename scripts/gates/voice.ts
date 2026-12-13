@@ -25,8 +25,9 @@ const credit = (file: string, photo = "Photo: ", comma = ", ") =>
 export const ALLOW: [string, string][] = [
   ["apps/web/src/features/stories/assaults-on-asian-new-yorkers.html", credit("51053904006")],
   ["apps/web/src/features/stories/assaults-on-asian-new-yorkers.html", credit("51053175533")],
-  // The story's Chinese editions (written in Simplified, generated in Traditional).
+  // The story's Spanish and Chinese editions (Chinese written in Simplified, generated in Traditional).
   ...["51053904006", "51053175533"].flatMap((f): [string, string][] => [
+    ["apps/web/src/features/stories/es/assaults-on-asian-new-yorkers.html", credit(f, "Foto: ")],
     ["apps/web/src/features/stories/zh-hans/assaults-on-asian-new-yorkers.html", credit(f, "摄影：", "，")],
     ["apps/web/src/features/stories/zh-hant/assaults-on-asian-new-yorkers.html", credit(f, "攝影：", "，")],
   ]),
