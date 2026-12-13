@@ -458,6 +458,7 @@
   "app_map_label": "Mapa de la ciudad de Nueva York. Las flechas mueven el mapa, más y menos acercan o alejan, [ y ] lo giran. El informe y la tabla dan los mismos valores.",
   "app_map_map": "Mapa",
   "app_map_my_location": "Usar mi ubicación",
+  "app_map_no_gl": "Este navegador no puede dibujar el mapa. La lista y la tabla siguen funcionando.",
   "app_map_osm_credit": "Datos del mapa © colaboradores de OpenStreetMap",
   "app_map_parking": "Estacionamiento",
   "app_map_parking_label": "Reglas de estacionamiento: ¿puedo estacionar aquí?",

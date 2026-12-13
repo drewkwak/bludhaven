@@ -21,6 +21,10 @@ const START = FACE - 0.7;
 const PITCH = 0.03;
 /** Radians of turn per pixel dragged. */
 const DRAG = 0.008;
+/** The fastest she is redrawn, frames a second: her turn is slow, and more only spends the battery. */
+const FPS = 30;
+/** A frame that takes longer than this, in ms, drops her canvas to one pixel per CSS pixel. */
+const HEAVY_MS = 12;
 
 /** A computed CSS color to "r,g,b" for the canvas. */
 const rgbOf = (css: string) =>
@@ -48,8 +52,10 @@ export default function LibertyStage({ label }: { label: string }) {
     const ink: HoloInk = { lit: rgbOf(cs.color), dim: rgbOf(cs.borderTopColor) };
     let w = 0,
       h = 0;
+    // Two device pixels per CSS pixel at most, and one once her frames prove heavy on this device.
+    let cap = 2;
     const size = () => {
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const dpr = Math.min(cap, window.devicePixelRatio || 1);
       w = c.clientWidth;
       h = c.clientHeight;
       c.width = Math.round(w * dpr);
@@ -63,11 +69,16 @@ export default function LibertyStage({ label }: { label: string }) {
       last = 0,
       id = 0,
       seen = true,
-      held: number | undefined;
+      held: number | undefined,
+      cost = 0,
+      next = 0;
     const frame = (now: number) => {
       id = requestAnimationFrame(frame);
+      // Redrawn at most FPS times a second, and spaced out further on a device where a frame is
+      // slow, so drawing her never holds the page's main thread (a slow runner spent seconds a frame).
+      if (now < next) return;
       // Time stops while she is off screen, so she picks up where she was.
-      const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
+      const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
       last = now;
       if (!seen || !scene) return;
       // Paused: nothing moves, not even her shimmer, until she is dragged or played again.
@@ -77,7 +88,15 @@ export default function LibertyStage({ label }: { label: string }) {
         spin += (SPIN - spin) * Math.min(1, dt * 1.5);
         yaw += spin * dt;
       }
+      const t = performance.now();
       drawHolo(ctx, scene, { w, h, yaw, pitch: PITCH }, ink, (now - t0) / 1000);
+      const took = performance.now() - t;
+      cost = cost ? cost * 0.8 + took * 0.2 : took;
+      next = now + Math.max(1000 / FPS, cost * 4);
+      if (cost > HEAVY_MS && cap > 1) {
+        cap = 1;
+        size();
+      }
     };
     const once = () => scene && drawHolo(ctx, scene, { w, h, yaw: START, pitch: PITCH }, ink, Infinity);
 

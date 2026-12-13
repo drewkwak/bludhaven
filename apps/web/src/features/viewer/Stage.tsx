@@ -13,7 +13,7 @@ import { withinAt } from "../../lib/join";
 import { forwardRef, lazy, startTransition, Suspense, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
-import { layout } from "@bludhaven/ui/tokens/space.stylex";
+import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -88,6 +88,15 @@ export interface StageApi {
 }
 
 type MapInst = InstanceType<Awaited<ReturnType<typeof import("@bludhaven/map").loadRentMap>>>;
+/** Builds the live map, or answers undefined where the browser can't draw it (no WebGL2). */
+function attempt<T>(make: () => T): T | undefined {
+  try {
+    return make();
+  } catch (e) {
+    console.warn("map", e instanceof Error ? e.message : e);
+    return undefined;
+  }
+}
 
 const MARK_WORD: Record<string, () => string> = { hex: m.app_mark_hex, fade: m.app_mark_fade, bivariate: m.app_mark_both, dots: m.app_mark_dots };
 const MARK_TITLE: Record<string, () => string> = {
@@ -154,6 +163,8 @@ export const Stage = forwardRef<StageApi, {
   const stageEl = useRef<HTMLElement>(null);
   const mapRef = useRef<MapInst | null>(null);
   const [ready, setReady] = useState(false);
+  // The browser can't draw the live map (no WebGL2, or it is turned off): say so instead of "Drawing map…".
+  const [noGl, setNoGl] = useState(false);
   // The map takes plain colors: a theme change makes a new one where the last one was looking.
   const scheme = useScheme();
   const P = PALETTES[scheme];
@@ -221,6 +232,21 @@ export const Stage = forwardRef<StageApi, {
   // A sideways trackpad swipe is the browser's Back, not a map move (lib/swipe).
   useEffect(() => (stageEl.current ? letSwipeBack(stageEl.current) : undefined), []);
 
+  // A phone has no hover to give warning, so the first drag on the picture would only start the
+  // live map and never move it (the map waits for that press to end). With the stage on screen, a
+  // phone starts the map once the page is quiet instead, so the first drag pans.
+  useEffect(() => {
+    const el = stageEl.current;
+    if (want || !el || quiet || !matchMedia("(pointer: coarse)").matches || typeof IntersectionObserver === "undefined") return;
+    let stop: (() => void) | undefined;
+    const io = new IntersectionObserver(([en]) => {
+      if (!en?.isIntersecting || stop) return;
+      stop = afterFirstFrame(() => startTransition(() => setWant(true)));
+    });
+    io.observe(el);
+    return () => (io.disconnect(), stop?.());
+  }, [want, quiet]);
+
   // Intent: anything that reaches for the map starts it. So does leaving the pictured view.
   useEffect(() => {
     const el = stageEl.current;
@@ -264,8 +290,9 @@ export const Stage = forwardRef<StageApi, {
       };
       const phone = matchMedia("(max-width: 899.98px)").matches;
       const z = search.z;
-      const m = new RentMap({
-        container: box.current,
+      const el = box.current;
+      const m = attempt(() => new RentMap({
+        container: el,
         borough: tl("borough"),
         // The live map asks for its cut of the basemap: only the layers it draws (tiles handler, MAP_LAYERS).
         ...(geo.tiles!.basemap ? { basemap: (({ url, ...b }) => ({ ...b, url: url.replace(/\.mvt$/, ".map.mvt") }))(tl("basemap")) } : {}),
@@ -303,7 +330,8 @@ export const Stage = forwardRef<StageApi, {
         // Always both keys: a map turned back north or flat clears them, so a reload or a shared link
         // doesn't open rotated, and the quick first picture (no bearing, no pitch) still applies.
         onMoveEnd: (mm) => navRef.current({ z: { zoom: mm.zoom, lat: mm.lat, lon: mm.lon }, bearing: mm.bearing || undefined, pitch: mm.pitch || undefined }),
-      });
+      }));
+      if (!m) return setNoGl(true);
       mapRef.current = m;
       if (import.meta.env.DEV) (window as unknown as { __map: unknown }).__map = m;
       m.map.on("error", (e) => console.error("map", e.error?.message ?? e));
@@ -688,7 +716,8 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
       <div ref={box} {...stylex.props(s.map, cap ? (netCaption ? s.mapUnderCaption : s.mapUnderCapWide) : null, pictureFirst && (shown ? s.mapIn : s.mapWait))} role="application"
         aria-label={m.app_map_label()}
         inert={search.view === "table" || quiet ? true : undefined} />
-      {!ready && !posterOn && search.view !== "table" ? <div {...stylex.props(s.drawing)} aria-hidden="true">{m.app_map_drawing()}</div> : null}
+      {!ready && !noGl && !posterOn && search.view !== "table" ? <div {...stylex.props(s.drawing)} aria-hidden="true">{m.app_map_drawing()}</div> : null}
+      {noGl && search.view !== "table" ? <p role="status" {...stylex.props(s.drawing, s.noGl)}>{m.app_map_no_gl()}</p> : null}
       {search.view === "table" && fr ? (
         <Suspense fallback={null}>
           <Table r={r} fr={fr} places={places} inside={eventFrame ? withinAt(eventFrame.level, inside, places) : inside} ev={eventFrame} selected={selected} onSelect={(id) => onSelect(id)} onHover={onListHover} />
@@ -947,6 +976,11 @@ const s = stylex.create({
   drawing: {
     position: "absolute", left: "50%", top: "45%", transform: "translate(-50%,-50%)", fontSize: t.sm, color: color.fg3,
     pointerEvents: "none",
+  },
+  noGl: {
+    zIndex: 1, margin: 0, maxWidth: "min(22rem, calc(100% - 32px))", textAlign: "center", color: color.fg2,
+    paddingBlock: space.s2, paddingInline: space.s3, borderRadius: shape.radiusMd, backgroundColor: color.glass,
+    backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur, boxShadow: depth.float,
   },
   tip: {
     position: "absolute", zIndex: 5, pointerEvents: "none", transform: "translate(14px,14px)",

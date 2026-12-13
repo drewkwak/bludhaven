@@ -17,6 +17,7 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { part } from "@bludhaven/ui";
 import { useThemeSwitch } from "../../lib/theme";
 import { getLocale, INDEXED, localHref, localPath, NATIVE_NAME } from "../../lib/i18n";
+import { remember } from "../../lib/langOffer";
 import { deLocalizeHref } from "../../paraglide/runtime.js";
 import { m } from "../../paraglide/messages.js";
 import { useEscape } from "./useEscape";
@@ -90,7 +91,7 @@ export function MoreMenu({ donate = false, note }: { donate?: boolean; note?: Re
             </a>
           ) : null}
           {INDEXED.filter((l) => l !== now).map((l) => (
-            <a key={l} href={localPath(path, l)} hrefLang={l} lang={l} rel="alternate" {...stylex.props(s.row)}>
+            <a key={l} href={localPath(path, l)} hrefLang={l} lang={l} rel="alternate" onClick={() => remember(l)} {...stylex.props(s.row)}>
               {NATIVE_NAME[l]}
             </a>
           ))}

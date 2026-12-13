@@ -61,6 +61,9 @@ const s = stylex.create({
     width: "32px",
     height: "32px",
     minHeight: "32px",
+    // A finger gets a 40 x 44 px target around the 32 px circle.
+    position: "relative",
+    "::after": { content: '""', position: "absolute", inset: { default: null, [media.noHover]: "-6px -4px" } },
     color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
   },
   // At the end of a page's top bar.

@@ -152,8 +152,9 @@ html:not(.js) .chips,html:not(.js) .how-to,html:not(.js) .js-only{display:none}
 .step .card,.caps .card{pointer-events:auto;margin:0;padding:18px 20px;background:var(--paper);font-size:1.125rem;line-height:1.5}
 /* with JS the cards sit still in the map; only the text changes, by a crossfade */
 .caps{position:absolute;left:clamp(20px,3.4vw,48px);top:50%;width:390px;z-index:2}
-.caps .card{position:absolute;left:0;right:0;top:0;transform:translateY(-50%);opacity:0;visibility:hidden;transition:opacity .6s var(--io),visibility 0s .6s}
-.caps .card.on{opacity:1;visibility:visible;transition:opacity .6s var(--io),visibility 0s}
+/* The card leaving fades out before the next fades in, so two cards' text never shows through each other. */
+.caps .card{position:absolute;left:0;right:0;top:0;transform:translateY(-50%);opacity:0;visibility:hidden;transition:opacity .25s var(--io),visibility 0s .25s}
+.caps .card.on{opacity:1;visibility:visible;transition:opacity .4s var(--io) .22s,visibility 0s .22s}
 /* no panel: the text sits on the page like a note on a printed map, with a halo of the page color over any dots */
 .caps .card{background:none;padding:0;--bgc:color-mix(in oklab,#f4e3cd,#e2edf5 var(--cool,0%));text-shadow:0 0 3px var(--bgc),0 0 8px var(--bgc),0 0 14px var(--bgc);color:var(--ink2)}
 .caps .card::before{content:"0" attr(data-n) "\2009 /\2009 05";display:block;padding-bottom:10px;margin-bottom:14px;border-bottom:2px solid var(--ink);font:500 0.875rem var(--disp);letter-spacing:.12em;color:var(--mute);width:64px}
