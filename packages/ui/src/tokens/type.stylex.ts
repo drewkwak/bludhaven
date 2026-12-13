@@ -8,6 +8,7 @@ export const type = stylex.defineVars({
   lg: "1rem", // 16 px: ledes, input, headline values
   touchInput: "1rem", // 16 px: phone input, so iOS does not zoom
   xl: "1.375rem", // 22 px: dossier title
+  display: "clamp(1.75rem, 1.1rem + 1.5vw, 3rem)", // 28 to 48 px: the home page's lead story headline, the one big type
   w400: "400",
   w500: "500",
   w600: "600",

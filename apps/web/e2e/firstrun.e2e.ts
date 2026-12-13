@@ -150,8 +150,8 @@ test("a first visit opens on the guide: one open box, asked exactly as typed (AD
   await expect(commandLine(page)).toBeHidden();
   await expect(page.getByRole("button", { name: "Table" })).toBeHidden();
   await page.screenshot({ path: "test-results/home-guide.png" });
-  // A tap on an example only fills the box, ready to edit; the button sends it.
-  await guide.getByRole("button", { name: /^Is Bushwick safe\?/ }).click();
+  // A tap on a kind of look-up only fills the box with its example, ready to edit; the button sends it.
+  await guide.getByRole("button", { name: /^Safety\b/ }).click();
   await expect(guideBox(guide)).toHaveValue(/Is Bushwick safe\?/i);
   await expect(guideBox(guide)).toBeFocused();
   await expect(page).not.toHaveURL(/q=/);
@@ -196,7 +196,7 @@ test("Enter on the empty box asks for something to type instead of answering an 
 test("the sunlight example opens the building's sunlight on its own, with everything else one link away (QA-116, QA-118)", async ({ page }) => {
   await open(page, "/");
   const guide = page.getByRole("region", { name: "Start here" });
-  await guide.getByRole("button", { name: /^How much sun does/ }).click();
+  await guide.getByRole("button", { name: /^Sunlight\b/ }).click();
   await guide.getByRole("button", { name: /Get the answer/ }).click();
   await expect(page).toHaveURL(/\/b\/1009720001\?.*simple=1.*#sunlight$/);
   await expect(page.getByRole("button", { name: "Sunlight", exact: true })).toHaveAttribute("aria-pressed", "true");
@@ -353,7 +353,7 @@ test("an old changelog link lands on the start page", async ({ page }) => {
   await expect(page).toHaveURL(/\/$/);
 });
 
-test("a note about the typed words sits under the start box and pushes the button down", async ({ page }) => {
+test("a note about the typed words sits under the start box", async ({ page }) => {
   await open(page, "/");
   const guide = page.getByRole("region", { name: "Start here" });
   const box = guideBox(guide);
@@ -361,32 +361,24 @@ test("a note about the typed words sits under the start box and pushes the butto
   await box.press("Enter");
   const note = guide.getByRole("status").filter({ hasText: "isn't a New York City ZIP code" });
   await expect(note).toBeVisible();
-  const go = guide.getByRole("button", { name: /Get the answer/ });
-  const [n, g] = [await note.boundingBox(), await go.boundingBox()];
-  expect(n!.y + n!.height).toBeLessThanOrEqual(g!.y);
+  const [n, b] = [await note.boundingBox(), await box.boundingBox()];
+  expect(n!.y).toBeGreaterThanOrEqual(b!.y + b!.height);
   await page.screenshot({ path: test.info().outputPath("zip-note.png") });
   await box.fill("3232");
   await expect(note).toBeHidden();
 });
 
 for (const [w, h] of [[1024, 600], [1024, 420], [1280, 640], [390, 844], [320, 568]] as const) {
-  test(`the start page footer sits below the examples, never over them, at ${w}×${h} (QA-352)`, async ({ page }) => {
+  test(`the start page footer sits below the look-up list, never over it, at ${w}×${h} (QA-352)`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await open(page, "/");
     const guide = page.getByRole("region", { name: "Start here" });
-    const examples = guide.getByRole("group", { name: "Or start from an example" });
+    const examples = guide.getByRole("navigation", { name: "What you can look up" });
     const footer = guide.locator("dl").last();
     await footer.scrollIntoViewIfNeeded();
-    // On a laptop the recent searches and examples scroll in their own box and the footer (with Donate)
-    // stays in view; a phone scrolls the page. Either way the list's visible box ends above the footer.
-    const list = (await examples.evaluate((e) => {
-      let box: Element | null = e;
-      // The nearest scrolling box inside the pane: the lists' own box on a laptop, none on a phone.
-      while (box && getComputedStyle(box).overflowY === "visible" && box.tagName !== "SECTION") box = box.parentElement;
-      if (box?.tagName === "SECTION") box = null;
-      const r = (box ?? e).getBoundingClientRect();
-      return { y: r.y, height: r.height };
-    }));
+    // The look-up list (under the bar on a laptop, in the column on a phone) ends above the footer.
+    // Missing counts as below the footer, so the check fails.
+    const list = (await examples.boundingBox()) ?? { y: Infinity, height: 0 };
     const foot = (await footer.boundingBox())!;
     expect(list.y + list.height).toBeLessThanOrEqual(foot.y + 1);
     // With room for the lists' minimum, the footer is on screen without scrolling the pane.

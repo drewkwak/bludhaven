@@ -13,7 +13,7 @@ import { ThemeSwitch } from "../shell/ThemeSwitch";
 import { part, useGlide } from "@bludhaven/ui";
 import { useEffect, useId, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
-import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
+import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
@@ -27,13 +27,13 @@ import { useMoney } from "../money/useMoney";
 import { DONATE_PATH, donateTitle } from "../money/config";
 import { ContactLink, useContact } from "../shell/Contact";
 import { m } from "../../paraglide/messages.js";
-import { exampleLabel, exampleOf, type Goal } from "./goals";
+import { exampleLabel, exampleOf, goalShort, type Goal } from "./goals";
 import { NOTE_EVENT, NOTE_INLINE } from "../../lib/searchNote";
 import { localHref } from "../../lib/i18n";
 import { Working } from "../shell/Searching";
 import { useEarlyTyping } from "../../lib/earlyTyping";
 import { warmSearch } from "../../lib/warmSearch";
-import { StoryShelf } from "../stories/Shelf";
+import { Lead } from "./Lead";
 
 function Clock() {
   return (
@@ -69,7 +69,6 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
     if (input.current?.dataset.go) earlySend.current = true;
   });
   const id = useId();
-  const exGlide = useGlide();
   const reGlide = useGlide("li");
   // An example fills the box, cursor at the end, to be edited or sent with the button: a misplaced
   // tap never runs a search nobody meant to ask. The chip shows as picked, so the tap reads as done.
@@ -103,26 +102,28 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
   // Donations (ADR 0030): a footer cell beside sources and freshness, once ASK_SUPPORT_URL is set.
   const donate = useMoney().donate;
   const contact = useContact();
+  // What the box can look up, from the goals Ask answers: each fills the box with its example.
+  const look = (phone: boolean) => (
+    <nav aria-label={m.side_guide_look()} {...stylex.props(phone ? s.lookPhone : s.look)}>
+      {goals.filter((x) => x.id !== "any").map((x) => {
+        const q = exampleOf(x);
+        return (
+          <button key={x.id} type="button" data-q={q} onClick={() => fill(q)} title={exampleLabel(x)} aria-label={`${x.tab}: ${exampleLabel(x)}`} {...stylex.props(s.lookItem, text === q && s.lookOn)}>
+            <span {...stylex.props(s.lookName)}>{x.tab}</span>
+            <span {...stylex.props(s.lookWhat)}>{goalShort(x)}</span>
+          </button>
+        );
+      })}
+    </nav>
+  );
   return (
-    <section aria-label={m.side_guide_label()} {...stylex.props(s.guide)}>
+    // One "Start here" region around the three grid parts; display: contents lets each sit in its
+    // own area of the workspace grid.
+    <section aria-label={m.side_guide_label()} {...stylex.props(s.whole)}>
       <header {...stylex.props(s.head)}>
         <div {...stylex.props(s.brand)}>
           <Logo /><span {...stylex.props(s.srOnly)}>{m.search_brand_sr()}</span>
         </div>
-        <div {...stylex.props(s.headActs)}>
-          <ThemeSwitch />
-          <button type="button" onClick={onExplore} {...stylex.props(s.explore)}>
-            {m.side_guide_explore()}
-          </button>
-        </div>
-      </header>
-
-      <div {...stylex.props(s.body)}>
-        {/* The page's one heading: what the site does, in words a search result can show. */}
-        <h1 {...stylex.props(s.lede)}>
-          {m.side_guide_lede()}
-        </h1>
-
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -131,7 +132,7 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
           {...{ [NOTE_INLINE]: "" }}
           {...stylex.props(s.form)}
         >
-          <label htmlFor={id} {...stylex.props(s.label)}>
+          <label htmlFor={id} {...stylex.props(s.srOnly)}>
             {m.side_guide_input()}
           </label>
           <div {...{ [DROP_WELL]: "" }} {...stylex.props(s.fieldRow)}>
@@ -161,16 +162,6 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
             {...stylex.props(s.field)}
           />
           <ReadTag text={text} input={input.current} />
-          </div>
-          {nudge ? (
-            <p id={`${id}-nudge`} role="status" {...stylex.props(s.preview)}>
-              {m.side_guide_nudge()}
-            </p>
-          ) : said ? (
-            <p role="status" {...stylex.props(s.preview)}>
-              <NoteText note={said} />
-            </p>
-          ) : null}
           <button type="submit" aria-busy={busy || undefined} {...stylex.props(s.go)}>
             {busy ? m.app_searching() : <>{m.side_guide_go()}{" "}
             <span aria-hidden="true" {...stylex.props(s.key)}>
@@ -178,49 +169,54 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
             </span></>}
             {busy ? <Working /> : null}
           </button>
+          </div>
         </form>
+        <div {...stylex.props(s.headActs)}>
+          <ThemeSwitch />
+          <button type="button" onClick={onExplore} {...stylex.props(s.explore)}>
+            {m.side_guide_explore()}
+          </button>
+        </div>
+      </header>
 
-        {/* Benefits checkup: a door of its own, not an example question, since it is a different job
-            (what help a household can get) and answers stay on the page. */}
+      {/* Under the box: what the search made of the words, or else what it can look up. */}
+      <div {...stylex.props(s.under)}>
+        {nudge ? (
+          <p id={`${id}-nudge`} role="status" {...stylex.props(s.preview)}>
+            {m.side_guide_nudge()}
+          </p>
+        ) : said ? (
+          <p role="status" {...stylex.props(s.preview)}>
+            <NoteText note={said} />
+          </p>
+        ) : look(false)}
+      </div>
+
+      <div {...stylex.props(s.guide)}>
+      {import.meta.env.SSR ? <ScriptOnce>{earlyExampleScript(id)}</ScriptOnce> : null}
+      <div {...stylex.props(s.body)}>
+        {/* The page's one heading: what the site does, in words a search result can show. */}
+        <h1 id={`${id}-h1`} {...stylex.props(s.lede)}>
+          {m.side_guide_lede()}
+        </h1>
+        {look(true)}
+
+        {/* Benefits checkup: a door of its own, since it is a different job (what help a household
+            can get) and answers stay on the page. A ruled row, not a card. */}
         <a href={localHref("/benefits")} {...stylex.props(s.door)}>
-          <span {...stylex.props(s.doorHead)}>
-            <span {...stylex.props(s.label)}>{m.side_guide_benefits_k()}</span>
-            <span {...stylex.props(s.doorGo)}>
-              {m.side_guide_benefits_go()}
-              <span aria-hidden="true">&nbsp;›</span>
-            </span>
+          <span {...stylex.props(s.doorK)}>{m.side_guide_benefits_k()}</span>
+          <span {...stylex.props(s.doorText)}>
+            <span {...stylex.props(s.doorTitle)}>{m.side_guide_benefits()}</span>
+            <span {...stylex.props(s.doorSub)}>{m.side_guide_benefits_sub()}</span>
           </span>
-          <span {...stylex.props(s.doorTitle)}>{m.side_guide_benefits()}</span>
-          <span {...stylex.props(s.doorSub)}>{m.side_guide_benefits_sub()}</span>
+          <span {...stylex.props(s.doorGo)}>
+            {m.side_guide_benefits_go()}
+            <span aria-hidden="true">&nbsp;›</span>
+          </span>
         </a>
 
-        {/* The newest stories, on a phone (a laptop shows them under the map: Workspace). */}
-        <StoryShelf at="guide" />
+        <Lead />
 
-        {/* Recent searches and examples scroll in their own box, so the footer (with Donate) always shows. */}
-        <div {...stylex.props(s.lists)}>
-        {/* The examples first, so a first visit sees them on a laptop screen without scrolling. */}
-        {/* Server only: an example tapped before the page's code has run fills the box all the same,
-            and the box keeps it once the code runs (lib/earlyTyping). */}
-        {import.meta.env.SSR ? <ScriptOnce>{earlyExampleScript(id)}</ScriptOnce> : null}
-        <div role="group" aria-labelledby={`${id}-ex`} {...stylex.props(s.set, s.exSet)}>
-          <p id={`${id}-ex`} {...stylex.props(s.label)}>
-            {m.side_guide_examples()}
-          </p>
-          <div {...exGlide.on} {...stylex.props(s.goals, s.goalsScroll, exGlide.box)}>
-            {exGlide.layer}
-            {goals.map((x) => {
-              const q = exampleOf(x);
-              const said = exampleLabel(x);
-              return (
-                <button key={x.id} type="button" data-glide="" data-q={q} onClick={() => fill(q)} aria-label={said} {...stylex.props(s.goal, text === q && s.goalOn)}>
-                  <span {...stylex.props(s.goalName)}>{x.tab}</span>
-                  <span {...stylex.props(s.goalHint)}>{said}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
         {/* Hidden while typing: the address choices drop down here (QA-165a). */}
         {!read ? (
           // Before hydration this device's searches are unknown to the server: placeholder rows of the
@@ -275,7 +271,6 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
           </div>
         ) : null}
 
-        </div>
       </div>
 
       <dl {...stylex.props(s.meta)}>
@@ -303,34 +298,43 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
           </div>
         ) : null}
       </dl>
+      </div>
     </section>
   );
 }
 
 const s = stylex.create({
+  // The cover column: on the window beside the map, scrolling on its own on a laptop, so the map
+  // stays put; on a phone the page scrolls as one.
+  whole: { display: "contents" },
   guide: {
     gridArea: "guide",
-    // On the window, beside the map pane (no pane of its own, so the map reads as the stage).
     backgroundColor: color.window,
     display: "flex",
     flexDirection: "column",
-    // On a laptop only the lists scroll and the footer stays in view (s.lists); the pane itself scrolls
-    // only on a window too short for the lists' minimum, and on a phone.
     overflowY: "auto",
+    overscrollBehavior: "contain",
     minHeight: 0,
   },
+  // The top bar: the logo, then the search box filling the width up to the buttons (no gap after
+  // the logo). On a phone the box takes a row of its own under the logo and the buttons.
   head: {
+    gridArea: "head",
     display: "flex",
+    flexWrap: { default: "nowrap", [media.phone]: "wrap" },
     alignItems: "center",
-    justifyContent: "space-between",
-    gap: space.s4,
-    // The guide starts one gutter in from the window, so these put the logo at layout.logoInset from
-    // the window's edges, where every other page has it.
-    minHeight: { default: `calc(${layout.cmd} - 2 * ${shape.gutter})`, [media.phone]: layout.cmd },
-    paddingInline: { default: `calc(${layout.logoInset} - ${shape.gutter})`, [media.phone]: space.s4 },
+    columnGap: space.s4,
+    rowGap: space.s2,
+    minHeight: layout.cmd,
+    paddingInlineStart: { default: `calc(${layout.logoInset} - ${shape.gutter})`, [media.phone]: space.s4 },
+    paddingInlineEnd: { default: 0, [media.phone]: space.s4 },
+    paddingBlockStart: 0,
+    paddingBlockEnd: { default: 0, [media.phone]: space.s2 },
   },
   brand: {
     margin: 0,
+    // On a phone the logo's row is the top bar's height, so the logo sits where every page has it.
+    minHeight: { default: "auto", [media.phone]: layout.cmd },
     display: "flex",
     alignItems: "center",
     gap: "10px",
@@ -371,20 +375,19 @@ const s = stylex.create({
   // On wider screens the head, the search, recents and the footer stay put and only the
   // example list scrolls; on a phone the panel scrolls as one page.
   body: {
-    display: { default: "flex", [media.phone]: "grid" },
+    display: "flex",
     flexDirection: "column",
-    // On a laptop the body takes the height between the header and the footer, and its lists scroll
-    // inside it (s.lists), so the footer never draws over the examples (QA-352) and never leaves view.
-    flex: { default: "1 1 auto", [media.phone]: "none" },
-    minHeight: "auto",
-    gap: space.s6,
+    flex: "1 0 auto",
+    gap: { default: space.s6, [media.phone]: space.s5 },
     // Lined up with the logo.
     paddingInline: { default: `calc(${layout.logoInset} - ${shape.gutter})`, [media.phone]: space.s4 },
-    paddingBlock: { default: space.s8, [media.phone]: space.s5 },
+    paddingBlock: { default: space.s6, [media.phone]: space.s4 },
   },
   lede: {
     margin: 0,
-    fontSize: t.xl,
+    // On a phone the line under the search box is small, so the story and its picture lead.
+    order: { default: 0, [media.phone]: -3 },
+    fontSize: { default: t.xl, [media.phone]: t.lg },
     lineHeight: t.lhTight,
     fontWeight: t.w500,
     letterSpacing: t.trackTitle,
@@ -400,50 +403,7 @@ const s = stylex.create({
     color: color.fg3,
     "::first-letter": { textTransform: "uppercase" },
   },
-  lists: {
-    display: "flex",
-    flexDirection: "column",
-    gap: space.s6,
-    flex: { default: "1 1 auto", [media.phone]: "none" },
-    // Never squeezed below about two rows, so the box still reads as a list on a short window.
-    minHeight: { default: "128px", [media.phone]: "auto" },
-    // Sized by the pane, not by its rows: with size containment the pane's minimum counts only this
-    // box.s 128 px, so the lists fill what is left and scroll, and only a very short window scrolls the pane.
-    contain: { default: "size", [media.phone]: "none" },
-    overflowY: { default: "auto", [media.phone]: "visible" },
-    overscrollBehavior: "contain",
-    // Room for the rows' highlight, which reaches 8 px past the text on each side.
-    marginInline: "-8px",
-    paddingInline: "8px",
-  },
   set: { margin: 0, padding: 0, borderWidth: 0, minWidth: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.s2 },
-  exSet: {
-    gridTemplateRows: "auto auto",
-  },
-  goalsScroll: {
-    alignContent: "start",
-  },
-  goals: { display: "grid", gap: "2px", marginInline: "-8px" },
-  goal: {
-    position: "relative",
-    display: "grid",
-    gridTemplateColumns: "auto 1fr",
-    width: "100%",
-    font: "inherit",
-    textAlign: "start",
-    color: "inherit",
-    borderWidth: 0,
-    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
-    alignItems: "center",
-    columnGap: space.s3,
-    cursor: "pointer",
-    // A mouse needs less than a finger: the shorter rows let a laptop show every example.
-    minHeight: { default: layout.touch, [media.hover]: layout.row },
-    paddingInline: "8px",
-    borderRadius: shape.radius,
-    // The list's sliding highlight (useGlide) marks the row under the pointer.
-    backgroundColor: "transparent",
-  },
   reHead: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.s3 },
   clear: {
     font: "inherit",
@@ -507,17 +467,61 @@ const s = stylex.create({
     cursor: "pointer",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
-  goalOn: { backgroundColor: color.select, boxShadow: depth.lift },
-  goalName: { fontSize: t.md, fontWeight: t.w500, color: color.fg, whiteSpace: "nowrap" },
-  goalHint: {
+  form: { flex: { default: "1 1 auto", [media.phone]: "1 1 100%" }, order: { default: 0, [media.phone]: 3 }, minWidth: 0 },
+  // What the box can look up: one row under the bar on a laptop, each with what it covers; on a
+  // phone a wrapped row of names in the column, under the heading.
+  under: { gridArea: "look", display: { default: "block", [media.phone]: "none" }, minWidth: 0, paddingInline: `calc(${layout.logoInset} - ${shape.gutter})`, paddingBottom: space.s2 },
+  look: {
+    display: "grid",
+    gridAutoFlow: "column",
+    gridAutoColumns: "minmax(0, 1fr)",
+    columnGap: space.s2,
+    marginInline: "-8px",
+  },
+  lookPhone: {
+    display: { default: "none", [media.phone]: "flex" },
+    order: -2,
+    flexWrap: "wrap",
+    gap: `${space.s1} ${space.s2}`,
+    marginInline: "-8px",
+  },
+  lookItem: {
+    display: "grid",
+    alignContent: "start",
+    gap: "2px",
+    minWidth: 0,
+    font: "inherit",
+    textAlign: "start",
+    color: "inherit",
+    backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
+    borderWidth: 0,
+    borderRadius: shape.radius,
+    paddingBlock: space.s1,
+    paddingInline: "8px",
+    cursor: "pointer",
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+    transitionProperty: "background-color, scale",
+    transitionDuration: motion.press,
+  },
+  lookOn: { backgroundColor: color.select },
+  lookName: {
+    fontSize: t.md,
+    fontWeight: { default: t.w600, [media.phone]: t.w500 },
+    color: color.fg,
+    whiteSpace: "nowrap",
+    textDecorationLine: { default: "none", [media.phone]: "underline" },
+    textDecorationColor: color.rule2,
+    textUnderlineOffset: "0.25em",
+  },
+  // On a wide screen each name says what it covers; narrower, the names alone (the example shows on hover).
+  lookWhat: {
+    display: { default: "none", [media.wide]: "block", [media.phone]: "none" },
     fontSize: t.sm,
     color: color.fg3,
-    textAlign: "start",
-    overflow: "hidden",
-    textOverflow: "ellipsis",
     whiteSpace: "nowrap",
+    overflow: "hidden",
+    textOverflow: "clip",
   },
-  form: { display: "grid", gap: space.s2 },
   // The box: the text field, then the tag naming what it reads (search/SearchAs), in one bordered well.
   fieldRow: {
     display: "flex",
@@ -529,7 +533,7 @@ const s = stylex.create({
     borderColor: { default: color.edge2, ":focus-within": color.ice },
     borderRadius: shape.radiusMd,
     paddingInlineStart: space.s3,
-    paddingInlineEnd: space.s2,
+    paddingInlineEnd: space.s1,
     minHeight: layout.touch,
   },
   field: {
@@ -559,6 +563,7 @@ const s = stylex.create({
   go: {
     position: "relative",
     overflow: "hidden",
+    flexShrink: 0,
     font: "inherit",
     fontSize: t.md,
     fontWeight: t.w600,
@@ -566,8 +571,9 @@ const s = stylex.create({
     backgroundColor: { default: color.solid, [media.hover]: { default: color.solid, ":hover": color.fg2 } },
     cursor: "pointer",
     borderWidth: 0,
-    borderRadius: shape.round, cornerShape: "round",
-    minHeight: layout.touch,
+    borderRadius: shape.radius,
+    minHeight: layout.row,
+    paddingInline: space.s3,
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
@@ -580,29 +586,31 @@ const s = stylex.create({
   },
   // The Enter key's mark means nothing on a touch screen, which has no such key on the button's side.
   key: { fontSize: t.sm, opacity: 0.6, display: { default: "inline", [media.noHover]: "none" } },
+  // A ruled row, not a card: what Benefits is, then the way in.
   door: {
     display: "grid",
-    gap: space.s1,
+    gridTemplateColumns: { default: "auto minmax(0, 1fr) auto", [media.phone]: "minmax(0, 1fr) auto" },
+    alignItems: "baseline",
+    columnGap: space.s4,
     paddingBlock: space.s3,
-    paddingInline: space.s4,
     color: "inherit",
     textDecoration: "none",
-    backgroundColor: { default: color.panel, [media.hover]: { default: color.panel, ":hover": color.raise } },
-    borderRadius: shape.radiusMd, borderWidth: "1px",
+    borderTopWidth: layout.hairline,
+    borderBottomWidth: layout.hairline,
+    borderInlineWidth: 0,
     borderStyle: "solid",
-    borderColor: { default: color.edge, [media.hover]: { default: color.edge, ":hover": color.edge2 } },
-    boxShadow: depth.pane,
+    borderColor: color.rule2,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
-    transitionProperty: "background-color, border-color, scale",
-    transitionDuration: motion.press,
   },
-  doorHead: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.s3 },
+  doorK: { display: { default: "block", [media.phone]: "none" }, fontSize: t.lg, fontWeight: t.w600, color: color.fg },
+  doorText: { display: "grid", gap: "2px", minWidth: 0 },
   doorGo: { fontSize: t.sm, fontWeight: t.w600, color: color.fg, whiteSpace: "nowrap" },
-  doorTitle: { fontSize: t.lg, fontWeight: t.w500, color: color.fg, lineHeight: t.lhTight },
+  doorTitle: { fontSize: { default: t.md, [media.phone]: t.lg }, fontWeight: { default: t.w500, [media.phone]: t.w600 }, color: color.fg, lineHeight: t.lhTight },
   doorSub: { fontSize: t.sm, color: color.fg2, lineHeight: t.lh },
   meta: {
     margin: 0,
     marginTop: "auto",
+    flexShrink: 0,
     // Two facts on the left and the Donate button at the right edge, centred on the same line.
     display: "flex",
     alignItems: "center",
