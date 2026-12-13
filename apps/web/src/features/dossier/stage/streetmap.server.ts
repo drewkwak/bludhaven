@@ -234,14 +234,17 @@ export async function placeMapResponse(req: Request): Promise<Response> {
     return new Response("bad place map request", { status: 400 });
   const key = req.url;
   const hit = kept.get(key);
-  const svg = hit ?? drawPlace({ kind, id, c: [c[0]!, c[1]!], base, area, az, th: q.get("th") });
+  const draw = () => drawPlace({ kind, id, c: [c[0]!, c[1]!], base, area, az, th: q.get("th") });
+  const svg = hit ?? draw();
   if (!hit) {
     kept.set(key, svg);
     svg.catch(() => kept.delete(key));
     if (kept.size > KEEP) kept.delete(kept.keys().next().value!);
   }
   try {
-    const out = await svg;
+    // A drawing still in progress for another request fails when that request ends first (its
+    // reads belong to it, and a page left quickly cancels them): this request then draws its own.
+    const out = await (hit ? svg.catch(() => draw()) : svg);
     if (!out) { kept.delete(key); return new Response("no tiles for this place", { status: 404, headers: { "cache-control": "no-store" } }); }
     return new Response(out, { headers: svgHeaders });
   } catch (e) {

@@ -98,7 +98,9 @@ export async function crawlResponse(pathname: string, site: Site): Promise<Respo
     const r = await serverPubFetch(`${b.prefix}${name}`);
     if (!r.ok) return notFound();
     // Businesses: restaurants only (DOHMH CAMIS ids); license-only DCWP pages are noindex.
-    const locs = shardLocs(await r.text(), biz ? CAMIS_RE : /^\d{10}$/, biz ? "/biz/" : "/b/", biz ? bizAt : buildingsAt);
+    // A building line without a date has no record on file: it carries no lastmod rather than the
+    // build's date, which would claim that every such page changed with each build.
+    const locs = shardLocs(await r.text(), biz ? CAMIS_RE : /^\d{10}$/, biz ? "/biz/" : "/b/", biz ? bizAt : undefined);
     return xml(urlset(site, locs, locale, biz));
   }
   return notFound();

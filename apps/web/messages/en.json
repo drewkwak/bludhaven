@@ -3349,6 +3349,23 @@
     }
   ],
   "bld_pl_dollars": "{year} dollars",
+  "bld_pl_every": "Every building",
+  "bld_pl_every_aside": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} address",
+        "countPlural=*": "{n} addresses"
+      }
+    }
+  ],
   "bld_pl_homes": "Homes",
   "bld_pl_in_dollars": "in {year} dollars",
   "bld_pl_lede_above": "In {year}, {list} ran at least twice the typical {of}.",

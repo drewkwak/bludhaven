@@ -272,11 +272,32 @@ export function PlacePage({ v }: { v: PlaceView }) {
               <LinkList rows={v.nearby.map((x) => ({ href: `/${x.kind === "tract" ? "t" : x.kind === "nta" ? "n" : "z"}/${x.id}`, label: linkWords(x.name)!, sub: linkWords(x.sub) }))} />
             </Panel>
           ) : null}
+          {v.streets != null && v.streets.length > 0 ? <EveryBuilding rows={v.streets} /> : null}
           {/* Last in the rail: the cameras come from DOT after the page is up, so a card placed above
               Inside and Nearby pushed them down when it arrived (a layout shift on tract pages). */}
         </>
       }
     />
+  );
+}
+
+/**
+ * Every building in the tract, by street: house numbers link to their pages. A directory for readers
+ * looking for their own block, and the path by which crawlers reach every building page.
+ */
+function EveryBuilding({ rows }: { rows: NonNullable<PlaceView["streets"]> }) {
+  const n = rows.reduce((a, [, lots]) => a + lots.length, 0);
+  return (
+    <Panel title={m.bld_pl_every()} aside={m.bld_pl_every_aside({ count: n, n: count(n) })} id="every">
+      {rows.map(([street, lots]) => (
+        <p key={street} {...stylex.props(s.street)}>
+          <span {...stylex.props(s.streetName)}>{street}</span>{" "}
+          {lots.map(([b, num], i) => (
+            <span key={b}>{i > 0 ? " " : null}<a href={localHref(`/b/${b}`)} {...stylex.props(ps.a, s.num)}>{num !== "" ? num : formatBbl(b)}</a></span>
+          ))}
+        </p>
+      ))}
+    </Panel>
   );
 }
 
@@ -314,6 +335,10 @@ const s = stylex.create({
   sw: { display: "inline-block", width: "10px", height: "10px", marginRight: "6px", verticalAlign: "-1px", borderWidth: "1.5px", borderStyle: "solid", borderColor: color.ice },
   attr: { color: color.fg3 },
   boro: { margin: 0, paddingTop: "6px", color: color.fg3, fontSize: t.sm },
+  // Numbers a finger can pick out: wider apart, and taller lines, than running text.
+  street: { margin: 0, paddingBlock: "4px", fontSize: t.sm, lineHeight: "2", color: color.fg2, fontVariantNumeric: "tabular-nums", overflowWrap: "anywhere" },
+  streetName: { color: color.fg, fontWeight: t.w600, marginRight: "4px" },
+  num: { marginRight: "6px" },
 });
 
 /**

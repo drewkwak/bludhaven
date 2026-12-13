@@ -3349,6 +3349,23 @@
     }
   ],
   "bld_pl_dollars": "dólares de {year}",
+  "bld_pl_every": "Todos los edificios",
+  "bld_pl_every_aside": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} dirección",
+        "countPlural=*": "{n} direcciones"
+      }
+    }
+  ],
   "bld_pl_homes": "Viviendas",
   "bld_pl_in_dollars": "en dólares de {year}",
   "bld_pl_lede_above": "En {year} hubo al menos el doble de {list} que en el {of} típico.",
