@@ -604,7 +604,7 @@ let MAP=null;const ready=fetch('/s/building-sales-and-construction/map.json').th
 /* ---------- 4. the written part: one chart grammar, drawn at the column's width ---------- */
 (function(){
   const COL={s:'#f2a29a',c:'#8b96a3',g:'#2c343e',t:'#aeb7c1',f:'#f3f5f7'};
-  const G=[['Tipo de queja',[['Obra pese a orden de paralización',16.3,null],['Vecinos sin protección',8.4,null],['Sin permiso',7.5,null],['Obra fuera de horario',6.6,null],['Plan de seguridad de inquilinos',5.1,null],['Edificio ocupado, sin permiso',4.4,null]]],
+  const G=[['Tipo de queja',[['Obra con orden de parar',16.3,null],['Vecinos sin protección',8.4,null],['Sin permiso',7.5,null],['Obra fuera de horario',6.6,null],['Plan de seguridad de inquilinos',5.1,null],['Edificio ocupado, sin permiso',4.4,null]]],
     ['Condado',[['Brooklyn',9.7,1.1],['Queens',6.6,1.1],['Bronx',6.0,1.0],['Staten Island',5.6,1.8],['Manhattan',3.7,0.8]]],
     ['Año de venta',[['2018',6.8,1.0],['2019',10.2,1.2],['2020',5.4,0.7],['2021',5.0,1.0],['2022',5.7,0.8]]]];
   function tx(svg,x,y,t,a={}){const e=el('text',{x,y,...a},svg);e.textContent=t;return e}
@@ -620,7 +620,7 @@ let MAP=null;const ready=fetch('/s/building-sales-and-construction/map.json').th
   function rs(){const svg=$('#rs'),W=Math.round(svg.getBoundingClientRect().width),M=W<560,lw=M?0:210,rh=M?44:30,H=3*rh+26;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('height',H);svg.innerHTML='';
     const x0=lw+8,x1=W-60,lx=v=>x0+v/40*(x1-x0);
     [0,10,20,30,40].forEach(v=>{el('line',{x1:lx(v),x2:lx(v),y1:16,y2:H,stroke:v?COL.g:'#56616e'},svg);tx(svg,lx(v),10,v+'%',{'text-anchor':'middle',class:'t'})});
-    [['Comprados, luego pico de quejas',31.6,COL.s],['Comprados, sin pico',15.8,COL.c],['Aún no vendidos',9.2,'#56616e']].forEach(([n,v,c],i)=>{const yy=24+i*rh+(M?14:0);
+    [['Compra y luego pico',31.6,COL.s],['Compra sin pico',15.8,COL.c],['Sin vender',9.2,'#56616e']].forEach(([n,v,c],i)=>{const yy=24+i*rh+(M?14:0);
       if(M)tx(svg,0,yy-4,n,{class:'rl'});else tx(svg,lw,yy+12,n,{'text-anchor':'end',class:'rl'});
       el('rect',{x:lx(0),y:yy+2,width:lx(v)-lx(0),height:14,fill:c},svg);tx(svg,lx(v)+8,yy+14,v.toFixed(0)+'%',{class:'vl'})});}
   let S=null;fetch('/s/building-sales-and-construction/series.json').then(r=>r.json()).then(j=>{S=j;spike()});
@@ -632,8 +632,8 @@ let MAP=null;const ready=fetch('/s/building-sales-and-construction/map.json').th
     const path=a=>'M'+a.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('L');
     el('path',{d:path(S.control),fill:'none',stroke:COL.c,'stroke-width':1.5},svg);
     el('path',{d:path(S.sold),fill:'none',stroke:COL.s,'stroke-width':2.25},svg);
-    if(!M){tx(svg,x(24)+8,y(S.sold[24])+4,'Vendidos',{class:'rl',fill:COL.s});tx(svg,x(24)+8,y(S.control[24])+4,'Aún no vendidos',{class:'rl'})}
-    el('circle',{cx:x(14),cy:y(S.sold[14]),r:3.5,fill:COL.s},svg);tx(svg,x(14)+8,y(S.sold[14])+4,S.sold[14].toFixed(0)+' dos meses después',{class:'vl'});}
+    if(!M){tx(svg,x(24)+8,y(S.sold[24])+4,'Vendidos',{class:'rl',fill:COL.s});tx(svg,x(24)+8,y(S.control[24])+4,'Sin vender',{class:'rl'})}
+    el('circle',{cx:x(14),cy:y(S.sold[14]),r:3.5,fill:COL.s},svg);tx(svg,x(14)+8,y(S.sold[14])+4,S.sold[14].toFixed(0)+' a los 2 meses',{class:'vl'});}
   const all=()=>{dots();rs();spike()};all();let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(all,150)});
 })();
 $('#lk').onsubmit=e=>{e.preventDefault();const q=e.target.q.value.trim();if(q)location.href='/es/?via=page#'+new URLSearchParams({ask:q})};

@@ -813,7 +813,7 @@ function fadeIn(nodes, delay = 0, ms = 600) {
 /* complaints by year, with a scrubber */
 function lines(box, animate) {
   const { svg, w, h, narrow } = frameChart(box, narrow0(box) ? 300 : 340);
-  const L = narrow0(box) ? 28 : 34, R = narrow0(box) ? 70 : 104, T = 30, Bm = 34;
+  const L = narrow0(box) ? 28 : 34, R = narrow0(box) ? 96 : 104, T = 30, Bm = 34;
   const yrs = [2022, 2023, 2024, 2025, 2026];
   const cut = [6.9, 6.1, 8.7, 12.1, 9.4], st = [6.2, 5.6, 5.6, 6.4, 6.3];
   const x = (i) => L + (w - L - R) * i / 4, y = (v) => T + (h - T - Bm) * (1 - v / 14);
@@ -935,7 +935,7 @@ const FUEL = {
 function fuel(box, animate) {
   const narrow = narrow0(box);
   const { svg, w, h } = frameChart(box, 300);
-  const L = narrow ? 32 : 40, R = narrow ? 92 : 140;
+  const L = narrow ? 32 : 40, R = narrow ? 122 : 140;
   const x = (i) => L + (w - L - R) * i / 2, y = (v) => 30 + (h - 30 - 36) * (1 - (v - 50) / 100);
   for (const v of [50, 75, 100, 125, 150]) {
     el("line", { x1: L, x2: w - R + 10, y1: y(v), y2: y(v), stroke: v === 100 ? "rgba(29,26,23,.35)" : RULE }, svg);
