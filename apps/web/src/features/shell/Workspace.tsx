@@ -1191,7 +1191,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   if (!r) return <main {...stylex.props(s.empty)}><h1 {...stylex.props(s.emptyH)}>{m.app_no_data()}{import.meta.env.DEV ? <> Run <code>bun pipeline all</code>.</> : ` ${m.app_no_data_later()}`}</h1></main>;
 
   return (
-    <div {...stylex.props(s.app, shut ? s.appShut : null, s.norail, level0 ? s.onelane : null, simple ? s.simple : null, guide ? s.guided : null)}>
+    // The home guide on a phone is a reading page: the document scrolls (app.css, data-scroll="phone").
+    <div data-scroll={guide ? "phone" : undefined} {...stylex.props(s.app, shut ? s.appShut : null, s.norail, level0 ? s.onelane : null, simple ? s.simple : null, guide ? s.guided : null)}>
       {waiting || sent.cover ? (
         <Searching q={sent.cover?.q ?? handed} leaving={!waiting && !!sent.cover?.leaving} held={!waiting}
           step={(ask?.status === "asking" ? ask.steps.at(-1) : undefined) ?? sent.cover?.step ?? m.app_searching_read()} />
@@ -1345,7 +1346,11 @@ const s = stylex.create({
   guided: {
     gridTemplateColumns: { default: "minmax(0, 30rem) minmax(0,1fr)", [media.phone]: "minmax(0,1fr)" },
     // On a phone the question comes first and the map waits for an answer.
-    gridTemplateRows: { default: "minmax(0,1fr) auto", [media.phone]: "minmax(0,1fr) 0" },
+    gridTemplateRows: { default: "minmax(0,1fr) auto", [media.phone]: "auto 0" },
+    // On a phone the page grows with the guide and the document scrolls, so Safari's toolbar shrinks,
+    // a tap on the status bar goes to the top and Back returns to the same spot.
+    height: { default: "100%", [media.phone]: "auto" },
+    minHeight: { default: null, [media.phone]: "100%" },
     // The newest stories in a pane of their own under the map (stories/Shelf), so nothing covers it.
     gridTemplateAreas: { default: '"guide stage" "guide shelf"', [media.phone]: '"guide" "stage"' },
     // The guide sits on the window; the map is a pane beside it, with the window showing round it.
