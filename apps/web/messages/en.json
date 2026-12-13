@@ -458,6 +458,7 @@
   "app_map_label": "Map of New York City. Arrow keys pan, plus and minus zoom, [ and ] rotate. The dossier and the table give the same values.",
   "app_map_map": "Map",
   "app_map_my_location": "Use my location",
+  "app_map_no_gl": "This browser can't draw the map. The list and the table still work.",
   "app_map_osm_credit": "Map data © OpenStreetMap contributors",
   "app_map_parking": "Parking rules",
   "app_map_parking_label": "Parking rules: can I park here?",

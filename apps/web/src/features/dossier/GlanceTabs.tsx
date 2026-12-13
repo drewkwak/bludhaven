@@ -180,7 +180,7 @@ const s = stylex.create({
   },
   tab: {
     flex: "none",
-    minHeight: "30px",
+    minHeight: { default: "30px", [media.noHover]: "36px" },
     paddingInline: "9px",
     borderWidth: 0,
     borderRadius: shape.round, cornerShape: "round",

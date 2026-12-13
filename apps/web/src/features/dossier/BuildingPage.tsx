@@ -1079,7 +1079,7 @@ const s = stylex.create({
   owner: { marginTop: "10px", fontSize: t.sm, color: color.fg3 },
   doRow: { display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "14px" },
   doBtn: { appearance: "none", display: "inline-flex", alignItems: "center", font: "inherit", fontSize: t.sm, fontWeight: t.w500, color: color.fg, textDecoration: "none", cursor: "pointer",
-    minHeight: { default: "32px", [media.phone]: layout.hit }, paddingInline: "14px", borderRadius: shape.round, cornerShape: "round", borderWidth: 1, borderStyle: "solid", borderColor: color.edge,
+    minHeight: { default: "32px", [media.noHover]: "40px" }, paddingInline: "14px", borderRadius: shape.round, cornerShape: "round", borderWidth: 1, borderStyle: "solid", borderColor: color.edge,
     backgroundColor: { default: color.raise, [media.hover]: { default: color.raise, ":hover": color.select } }, outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
   // The page's one solid button.
   doMain: { backgroundColor: { default: color.solid, [media.hover]: { default: color.solid, ":hover": color.fg2 } }, color: color.onSolid, borderColor: "transparent", fontWeight: t.w600 },
@@ -1155,10 +1155,10 @@ const s = stylex.create({
   viewsRow: { position: "absolute", right: "14px", top: "12px", zIndex: 1, display: "flex", gap: "8px", alignItems: { default: "center", [media.phone]: "flex-end" },
     flexDirection: { default: "row", [media.phone]: "column-reverse" } },
   reset: { appearance: "none", backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur, borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float, borderRadius: shape.round, cornerShape: "round", backgroundColor: { default: color.glass, [media.hover]: { default: color.glass, ":hover": color.select } }, color: color.fg2,
-    font: "inherit", fontSize: t.sm, paddingBlock: "4px", paddingInline: "10px", cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
+    font: "inherit", fontSize: t.sm, paddingBlock: "4px", paddingInline: "10px", minHeight: { default: null, [media.noHover]: "36px" }, cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
   views: { display: "flex", gap: "2px", padding: "2px", backgroundColor: color.glass, backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur, borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float, borderRadius: shape.round, cornerShape: "round" },
   view: { appearance: "none", borderWidth: 0, borderRadius: shape.round, cornerShape: "round", backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } }, color: color.fg3, font: "inherit", fontSize: t.sm, fontWeight: t.w500,
-    paddingBlock: "4px", paddingInline: "10px", cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
+    paddingBlock: "4px", paddingInline: "10px", minHeight: { default: null, [media.noHover]: "36px" }, cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
   // The chosen view's fill is SlideGroup's mark, which slides between the views.
   viewOn: { backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": "transparent" } }, color: color.fg },
   viewSun: { color: color.sun },

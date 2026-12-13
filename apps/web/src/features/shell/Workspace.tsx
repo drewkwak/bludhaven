@@ -1009,6 +1009,15 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   }, [stepKey, where, paint?.title]);
 
   const addHere = !ask && !search.query && focus && primaryDs && !sel ? <Suspense fallback={null}><AddMeasure kinds={(evFrame?.categories.length ?? 0) > 1} current={search.cat ? { dataset: primaryDs, cat: search.cat } : { dataset: primaryDs }} place={focus.name.replace(/\s*\(.*\)$/, "")} nav={nav} /></Suspense> : null;
+  // A tract or neighborhood picked: a second measure can line up with the first in its neighborhood.
+  // On a phone it follows the place's own lines, which the lowered sheet must show first.
+  const addSel = !several && !search.net && search.sel.length < 2 && sel && (sel.kind === "tract" || sel.kind === "nta") && (sel.kind === "nta" || ntaOf(sel.id)) ? (
+          <Suspense fallback={null}>
+            <AddMeasure kinds={(evFrame?.categories.length ?? 0) > 1} current={primaryDs ? (search.cat ? { dataset: primaryDs, cat: search.cat } : { dataset: primaryDs }) : undefined}
+              place={(places?.nta[sel.kind === "nta" ? sel.id : ntaOf(sel.id)!]?.[0] ?? m.app_this_neighborhood()).replace(/\s*\(.*\)$/, "")}
+              nav={nav} at={{ focus: `nta:${sel.kind === "nta" ? sel.id : ntaOf(sel.id)}`, sel: [], rank: undefined }} />
+          </Suspense>
+        ) : null;
   // No timeline under the legend: on a phone its row closes up instead of leaving a gap.
   const noLanes = !!(paint || search.simple || solo || netView || (several && stack));
   const [around, setAround] = useState<AroundAt | null>(null);
@@ -1272,13 +1281,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         {/* A tract or neighborhood picked under one measure ("highest noise", then a tract): adding a
             second lines both up in its neighborhood, block by block (ADR 0028). Not while comparing
             places: it would name only the first of them. */}
-        {!several && !search.net && search.sel.length < 2 && sel && (sel.kind === "tract" || sel.kind === "nta") && (sel.kind === "nta" || ntaOf(sel.id)) ? (
-          <Suspense fallback={null}>
-            <AddMeasure kinds={(evFrame?.categories.length ?? 0) > 1} current={primaryDs ? (search.cat ? { dataset: primaryDs, cat: search.cat } : { dataset: primaryDs }) : undefined}
-              place={(places?.nta[sel.kind === "nta" ? sel.id : ntaOf(sel.id)!]?.[0] ?? m.app_this_neighborhood()).replace(/\s*\(.*\)$/, "")}
-              nav={nav} at={{ focus: `nta:${sel.kind === "nta" ? sel.id : ntaOf(sel.id)}`, sel: [], rank: undefined }} />
-          </Suspense>
-        ) : null}
+        {addSel ? <div {...stylex.props(s.notPhone)}>{addSel}</div> : null}
         {/* Keyed by what the dossier is about, so a new subject fades in (150 ms, kept under reduced motion).
             Under a panel answer with no place picked, the city's rent dossier would describe something
             the question didn't ask about, so it stays out until a place is chosen. */}
@@ -1320,6 +1323,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         {/* Asked from the guide, the answer comes first and stacking another measure follows it: on a
             phone the sheet opens half up, and its first lines must be the answer. */}
         {simple ? addHere : null}
+        {addSel ? <div {...stylex.props(s.phoneOnly)}>{addSel}</div> : null}
       </Sheet>
       </div>
     </div>
@@ -1333,6 +1337,9 @@ const fadeIn = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
 const STAGE_FLOOR = "auto minmax(max(24dvh, calc(340px - 24dvh)),1fr) minmax(0,auto)";
 
 const s = stylex.create({
+  // One of two spots for the same control: before the place on a desktop panel, after it on a phone.
+  notPhone: { display: { default: null, [media.phone]: "none" } },
+  phoneOnly: { display: { default: "none", [media.phone]: null } },
   contents: { display: "contents" },
   gone: { display: "none" },
   // The guide beside a quiet map; on a phone, a strip of map above it.

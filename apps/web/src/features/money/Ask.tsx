@@ -222,7 +222,9 @@ const s = stylex.create({
   },
   nudgeH: { margin: 0, fontSize: t.lg, fontWeight: t.w600, lineHeight: t.lhTight, color: color.fg },
   // Top right, inside the card's padding; the app's touch rule widens its hit area to 44 px.
-  x: { position: "absolute", top: space.s2, insetInlineEnd: space.s2, width: space.s8, minHeight: space.s8, paddingInline: 0 },
+  // 32 px to the eye; a finger gets a 44 px target around it.
+  x: { position: "absolute", top: space.s2, insetInlineEnd: space.s2, width: space.s8, minHeight: space.s8, paddingInline: 0,
+    "::after": { content: '""', position: "absolute", inset: { default: null, [media.noHover]: "-6px" } } },
   xIcon: { width: space.s4, height: space.s4, fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round" },
   later: { position: "absolute", top: space.s2, insetInlineEnd: space.s2 },
 });
