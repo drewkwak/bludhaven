@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { offerFor, OFFER_TEXT, QUIET_PATH, supported } from "../src/lib/langOffer";
+import { offerFor, QUIET_PATH, supported } from "../src/lib/langOffer";
 
 describe("supported", () => {
   test("reads Spanish, English and Chinese by script or region", () => {
@@ -35,10 +35,6 @@ describe("offerFor", () => {
     expect(offerFor(["en-US"], "es")).toBeUndefined();
     expect(offerFor(["en-US"], "zh-hans")).toBeUndefined();
   });
-});
-
-test("every language has its words", () => {
-  for (const w of Object.values(OFFER_TEXT)) expect(w.ask && w.yes && w.no).toBeTruthy();
 });
 
 test("stories and ops pages stay quiet", () => {

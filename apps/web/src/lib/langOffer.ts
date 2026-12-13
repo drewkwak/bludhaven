@@ -36,13 +36,6 @@ export type Offered = Exclude<Locale, "en">;
 /** Pages where the offer stays away: stories (mostly English only) and the private ops pages. */
 export const QUIET_PATH = /^\/(?:s|ops|internal)(?:\/|$)/;
 
-/** The offer's words, each in the language it offers, so a reader who can't read the page can read it. */
-export const OFFER_TEXT: Record<Offered, { ask: string; yes: string; no: string }> = {
-  es: { ask: "¿Ver Pier en español?", yes: "Cambiar a español", no: "No, gracias" },
-  "zh-hans": { ask: "用中文浏览 Pier？", yes: "切换到中文", no: "不用了" },
-  "zh-hant": { ask: "用中文瀏覽 Pier？", yes: "切換到中文", no: "不用了" },
-};
-
 /** Whether the visitor has answered (or picked a language from the menu) already. */
 export function answered(store: Pick<Storage, "getItem"> | undefined): boolean {
   try {

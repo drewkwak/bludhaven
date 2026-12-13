@@ -13,8 +13,15 @@ import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { part } from "@bludhaven/ui";
 import { localPath } from "../../lib/i18n";
-import { OFFER_TEXT, remember, type Offered } from "../../lib/langOffer";
+import { remember, type Offered } from "../../lib/langOffer";
 import { deLocalizeHref } from "../../paraglide/runtime.js";
+
+/** The offer's words, each in the language it offers, so a reader who can't read the page can read it. */
+const OFFER_TEXT: Record<Offered, { ask: string; yes: string; no: string }> = {
+  es: { ask: "¿Ver Pier en español?", yes: "Cambiar a español", no: "No, gracias" },
+  "zh-hans": { ask: "用中文浏览 Pier？", yes: "切换到中文", no: "不用了" },
+  "zh-hant": { ask: "用中文瀏覽 Pier？", yes: "切換到中文", no: "不用了" },
+};
 
 export default function LangOffer({ to }: { to: Offered }) {
   const [open, setOpen] = useState(true);
