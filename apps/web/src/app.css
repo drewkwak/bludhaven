@@ -45,6 +45,11 @@
      bar, a building's tab strip) made iPhone Safari shake the bar while the page scrolled (Dec 12),
      so reading pages put no overflow clip between the document and their sticky bars. */
   html:has(> body > [data-scroll="page"]) { overflow-x: clip; }
+  /* The home guide scrolls the document on a phone only; on a laptop it sits beside the map. */
+  @media (max-width: 899.98px) {
+    body:has(> [data-scroll="phone"]) { overflow: visible; }
+    html:has(> body > [data-scroll="phone"]) { overflow-x: clip; }
+  }
   button, input { font: inherit; color: inherit; }
   button { cursor: pointer; }
   /* Soft corners on every control (shape.radius, handed down as --bh-radius). :where() keeps this at

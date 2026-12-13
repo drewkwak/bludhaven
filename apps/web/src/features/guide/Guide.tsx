@@ -315,8 +315,8 @@ const s = stylex.create({
     display: "flex",
     flexDirection: "column",
     // On a laptop only the lists scroll and the footer stays in view (s.lists); the pane itself scrolls
-    // only on a window too short for the lists' minimum, and on a phone.
-    overflowY: "auto",
+    // only on a window too short for the lists' minimum. On a phone the document scrolls.
+    overflowY: { default: "auto", [media.phone]: "visible" },
     minHeight: 0,
   },
   head: {
