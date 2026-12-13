@@ -128,11 +128,11 @@ export function DonateNudge({ path }: { path: string }) {
   if (!how || !n) return null;
   return (
     <aside role="dialog" aria-label={m.money_ask_title(brand)} {...stylex.props(s.nudge)} data-donate-ask="nudge">
-      <p {...stylex.props(s.kicker)}>
+      <p {...stylex.props(s.kicker, s.tallOnly)}>
         {m.money_ask_kicker()}
       </p>
       <h2 {...stylex.props(s.nudgeH)}>{m.money_ask_nudge_h(brand)}</h2>
-      <p {...stylex.props(s.p)}>{m.money_ask_nudge_p()}</p>
+      <p {...stylex.props(s.p, s.tallOnly)}>{m.money_ask_nudge_p()}</p>
       <Give checkout={how === "checkout"} />
       <button type="button" onClick={() => setN(0)} {...stylex.props(part.btn, part.quiet, s.later)}>
         {m.money_ask_later()}
@@ -146,7 +146,11 @@ const rise = stylex.keyframes({
   to: { opacity: 1, transform: "translateY(0)" },
 });
 
+/** A screen too short for the full one-time card: a phone held sideways. */
+const SHORT = "@media (max-height: 500px)";
+
 const s = stylex.create({
+  tallOnly: { display: { default: null, [SHORT]: "none" } },
   // Its own breathing room above, so it never sits flush against the squares or the stage.
   card: {
     position: "relative",
@@ -189,9 +193,10 @@ const s = stylex.create({
     position: "fixed",
     zIndex: 40,
     insetInlineStart: { default: space.s6, [media.phone]: space.s2 },
-    insetInlineEnd: { default: null, [media.phone]: space.s2 },
+    insetInlineEnd: { default: null, [media.phone]: space.s2, [SHORT]: null },
     bottom: { default: space.s6, [media.phone]: `calc(${space.s2} + env(safe-area-inset-bottom))` },
-    width: { default: "22rem", [media.phone]: "auto" },
+    // A phone on its side is about 390 px tall: the card keeps to one corner there, so the page stays readable.
+    width: { default: "22rem", [media.phone]: "auto", [SHORT]: "22rem" },
     padding: space.s4,
     borderRadius: shape.radiusLg,
     borderWidth: "1px",
