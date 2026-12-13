@@ -117,6 +117,11 @@ export interface LetterConfirmWords {
   button: string;
   latest: string;
   ignore: string;
+  /** For an address that is already subscribed: no button, a way out instead. */
+  alreadySubject: string;
+  alreadyHeadline: string;
+  alreadyLead: string;
+  stop: string;
 }
 export const LETTER_CONFIRM: Record<MailLang, LetterConfirmWords> = {
   en: {
@@ -127,6 +132,10 @@ export const LETTER_CONFIRM: Record<MailLang, LetterConfirmWords> = {
     button: "Confirm my email",
     latest: "Latest from Pier",
     ignore: "Didn’t sign up? Ignore this email and you won’t hear from us. The link works for 7 days.",
+    alreadySubject: "You’re already getting Pier’s stories",
+    alreadyHeadline: "You’re already on the list",
+    alreadyLead: "This address already gets Pier’s new stories on Saturday morning, so there’s nothing to confirm. To stop them, unsubscribe below.",
+    stop: "Unsubscribe",
   },
   es: {
     subject: "Confirma tu correo para las historias de Pier",
@@ -136,6 +145,10 @@ export const LETTER_CONFIRM: Record<MailLang, LetterConfirmWords> = {
     button: "Confirmar mi correo",
     latest: "Lo último de Pier",
     ignore: "¿No te suscribiste? Ignora este correo y no sabrás más de nosotros. El enlace vale por 7 días.",
+    alreadySubject: "Ya recibes las historias de Pier",
+    alreadyHeadline: "Ya estás en la lista",
+    alreadyLead: "Este correo ya recibe las historias nuevas de Pier el sábado por la mañana, así que no hay nada que confirmar. Para dejar de recibirlas, cancela la suscripción abajo.",
+    stop: "Cancelar suscripción",
   },
   "zh-hans": {
     subject: "确认邮箱，订阅Pier每周报道",
@@ -145,6 +158,10 @@ export const LETTER_CONFIRM: Record<MailLang, LetterConfirmWords> = {
     button: "确认我的邮箱",
     latest: "Pier最新报道",
     ignore: "不是您订阅的？忽略这封邮件即可，我们不会再联系您。链接7天内有效。",
+    alreadySubject: "您已订阅Pier每周报道",
+    alreadyHeadline: "您已经在订阅名单上了",
+    alreadyLead: "这个邮箱已经会在星期六早上收到Pier的新报道，无需再次确认。如需停止接收，请在下方退订。",
+    stop: "退订",
   },
   "zh-hant": {
     subject: "確認郵箱，訂閱Pier每週報道",
@@ -154,5 +171,9 @@ export const LETTER_CONFIRM: Record<MailLang, LetterConfirmWords> = {
     button: "確認我的郵箱",
     latest: "Pier最新報道",
     ignore: "不是您訂閱的？忽略這封郵件即可，我們不會再聯繫您。鏈接7天內有效。",
+    alreadySubject: "您已訂閱Pier每週報道",
+    alreadyHeadline: "您已經在訂閱名單上了",
+    alreadyLead: "這個郵箱已經會在星期六早上收到Pier的新報道，無需再次確認。如需停止接收，請在下方退訂。",
+    stop: "退訂",
   },
 };

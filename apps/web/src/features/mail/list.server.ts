@@ -9,10 +9,10 @@ import { isMondayNy, look, nextRun, send } from "../watch/run.server";
 import { SeenBook } from "../watch/seen";
 import { MailBook, nyDay, type Sub } from "./book";
 import { placeOf } from "./place.server";
-import { letterConfirm } from "../letter/confirm";
+import { letterAlready, letterConfirm } from "../letter/confirm";
 import { shownStories } from "../stories/list";
 import { button, emailHtml, esc, FONT, footerText, headline, INK, para } from "./render";
-import { mailOn, sendMail, siteOrigin, type MailEnv } from "./send.server";
+import { mailOn, sendMail, siteOrigin, unsubLink, type MailEnv } from "./send.server";
 import {
   checkSignup,
   CONFIRM_PATH,
@@ -96,12 +96,19 @@ async function whatOf(list: List, topic: string, lang: MailLang) {
   return WHAT[lang](list, list === "watch" ? ((await placeOf(topic)) ?? topic) : "");
 }
 
+/** The letter's email for a signup: confirm, or "already subscribed" for an address that is. */
+async function letterMail(e: MailEnv, s: Signup, at: { origin: string; link: string }) {
+  const site = { origin: at.origin, stories: shownStories() };
+  const sub = await listOf(e)?.sub(s.email, s.list);
+  return sub ? letterAlready(s.lang, unsubLink(at.origin, sub.unsub), site) : letterConfirm(s.lang, at.link, site);
+}
+
 /** The confirmation email: one button to the confirm page. */
 async function confirmEmail(e: MailEnv, origin: string, s: Signup, t: string): Promise<boolean> {
   const link = `${origin}${CONFIRM_PATH}?t=${encodeURIComponent(t)}`;
   // A confirmation goes even to an address that unsubscribed before: it asked again.
   const base = { to: s.email, list: s.list, transactional: true };
-  if (s.list === "letter") return sendMail(e, { ...base, ...letterConfirm(s.lang, link, { origin, stories: shownStories() }) });
+  if (s.list === "letter") return sendMail(e, { ...base, ...(await letterMail(e, s, { origin, link })) });
   const w = CONFIRM[s.lang];
   const what = await whatOf(s.list, s.topic, s.lang);
   const before = await listOf(e)?.sub(s.email, s.list);
