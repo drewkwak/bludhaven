@@ -68,6 +68,10 @@ for (const { slug, file, min, story } of STORIES) {
       expect(html.split(GIVE_MARK).length - 1).toBe(1);
     });
 
+    test("offers its lookup box once", () => {
+      expect(html.split('role="search"').length - 1).toBeLessThanOrEqual(1);
+    });
+
     test("has a way into Pier", () => {
       expect(/\/go\?|via=page#|["'`]\/b\/|["'`]\/biz\//.test(html)).toBe(true);
     });
