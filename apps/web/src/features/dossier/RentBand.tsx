@@ -9,6 +9,7 @@ import { usd } from "@bludhaven/schema/format";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { niceStep } from "./format";
+import { useScrub } from "../../lib/scrub";
 import { m } from "../../paraglide/messages.js";
 import type { RentSeries } from "./types";
 
@@ -65,11 +66,12 @@ export function RentBand({ rent, label = m.bld_this_place(), typical }: { rent: 
   // The cursor snaps to estimates this place has; with none chosen, the key reads the latest.
   const at = cur != null ? byYear.get(cur) ?? last : last;
   const years = have.map((p) => p.year);
-  const move = (e: PointerEvent<HTMLDivElement>) => {
+  const move = (e: PointerEvent<HTMLElement>) => {
     const b = e.currentTarget.getBoundingClientRect();
     const yr = yr0 + ((e.clientX - b.left) / b.width) * (yr1 - yr0);
     setCur(years.reduce((a, c) => (Math.abs(c - yr) < Math.abs(a - yr) ? c : a)));
   };
+  const scrub = useScrub(move, () => setCur(null));
   const key = (e: KeyboardEvent<HTMLDivElement>) => {
     const i = years.indexOf(at.year);
     if (e.key === "ArrowLeft") setCur(years[Math.max(0, i - 1)]!);
@@ -126,7 +128,7 @@ export function RentBand({ rent, label = m.bld_this_place(), typical }: { rent: 
         <div {...stylex.props(s.hit)} tabIndex={0} role="slider" aria-label={m.bld_band_slider()}
           aria-valuemin={years[0]} aria-valuemax={years[years.length - 1]} aria-valuenow={at.year}
           aria-valuetext={at.m != null ? m.bld_band_value_moe({ period: at.period, v: usd(at.v!), moe: usd(at.m) }) : m.bld_band_value({ period: at.period, v: usd(at.v!) })}
-          onPointerMove={move} onPointerDown={move} onPointerLeave={() => setCur(null)} onKeyDown={key} onBlur={() => setCur(null)} />
+          {...scrub} onKeyDown={key} onBlur={() => setCur(null)} />
       </div>
     </figure>
   );
