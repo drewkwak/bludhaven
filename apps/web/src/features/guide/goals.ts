@@ -155,6 +155,21 @@ export function exampleLabel(g: Goal): string {
   }
 }
 
+/** What a goal covers, in a few words, in the page's language (the home page's look-up row). */
+export function goalShort(g: Goal): string {
+  switch (g.id) {
+    case "building": return m.side_goal_short_building();
+    case "park": return m.side_goal_short_park();
+    case "sun": return m.side_goal_short_sun();
+    case "safe": return m.side_goal_short_safe();
+    case "rent": return m.side_goal_short_rent();
+    case "food": return m.side_goal_short_food();
+    case "compare": return m.side_goal_short_compare();
+    case "help": return m.side_goal_short_help();
+    case "any": return m.side_goal_short_any();
+  }
+}
+
 /** A goal's example as the whole question it puts in the guide's box: "Is Bushwick safe?". */
 export function exampleOf(g: Goal): string {
   const q = questionFor(g.id, g.example);
