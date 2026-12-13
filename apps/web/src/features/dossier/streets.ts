@@ -28,8 +28,16 @@ const byHouse = (a: string, b: string) => {
   return a.localeCompare(b);
 };
 
-/** The street as the page writes it: "WEST 33 STREET" -> "West 33rd Street". */
-export const prettyStreet = (street: string) => (prettyAddress(`1 ${street}`) ?? street).replace(/^1 /, "");
+/** Spelled-out ordinals DOF sometimes writes ("FIFTH AVENUE" beside "5 AVENUE"), as numbers. */
+const ORDINAL: Record<string, string> = { FIRST: "1", SECOND: "2", THIRD: "3", FOURTH: "4", FIFTH: "5", SIXTH: "6", SEVENTH: "7", EIGHTH: "8", NINTH: "9", TENTH: "10", ELEVENTH: "11", TWELFTH: "12" };
+const STREET_WORD = /^(ST|STREET|AVE|AV|AVENUE|PL|PLACE|RD|ROAD|DR|DRIVE|TER|TERRACE|LN|LANE|CT|COURT)$/;
+const numbered = (street: string) => {
+  const w = street.toUpperCase().split(" ");
+  return w.map((x, i) => (ORDINAL[x] != null && STREET_WORD.test(w[i + 1] ?? "") ? ORDINAL[x] : x)).join(" ");
+};
+
+/** The street as the page writes it: "WEST 33 STREET" -> "West 33rd Street"; "FIFTH AVENUE" -> "5th Avenue". */
+export const prettyStreet = (street: string) => (prettyAddress(`1 ${numbered(street)}`) ?? street).replace(/^1 /, "");
 
 /**
  * The tract's lots grouped by street, streets in alphabetical order of their written name and
