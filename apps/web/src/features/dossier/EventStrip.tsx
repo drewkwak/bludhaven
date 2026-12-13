@@ -18,6 +18,7 @@ import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { mark311 } from "../../lib/pill311";
+import { scrub as scrubOf } from "../../lib/scrub";
 import { localHref } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
 
@@ -114,11 +115,23 @@ export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, 
       return { l, head, max, d: bar(l.cells), ds: bar(l.strong), dr };
     });
   }, [lanes, start, end, w]);
-  const atX = (e: PointerEvent<HTMLDivElement>) => {
+  const atX = (e: PointerEvent<HTMLElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     const p = start + Math.floor(((e.clientX - r.left) / r.width) * n);
     setCur(Math.min(end, Math.max(start, p)));
   };
+  const scrub = scrubOf(atX, () => setCur(null));
+  // The phone's card sits at the foot of the screen; once the strip is scrolled away it would cover
+  // whatever the reader moved on to, so it closes.
+  const figRef = useRef<HTMLElement>(null);
+  const on = cur != null;
+  useEffect(() => {
+    const f = figRef.current;
+    if (!on || !f || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([en]) => { if (en && !en.isIntersecting) setCur(null); });
+    io.observe(f);
+    return () => io.disconnect();
+  }, [on]);
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const step = e.shiftKey ? (unitWord === "month" ? 12 : 5) : 1;
     if (e.key === "ArrowLeft") setCur((c) => Math.max(start, (c ?? end + 1) - step));
@@ -145,7 +158,7 @@ export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, 
     );
   };
   return (
-    <figure {...stylex.props(s.fig)} aria-label={label}>
+    <figure ref={figRef} {...stylex.props(s.fig)} aria-label={label}>
       <div {...stylex.props(s.readoutBox)}>
         {sizers.map((c) => <div key={c} aria-hidden="true" {...stylex.props(s.readout, s.sizer)}>{body(c)}</div>)}
         <div {...stylex.props(s.readout, cur != null && s.readoutOn)} aria-live="polite">{body(cur)}</div>
@@ -201,7 +214,7 @@ export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, 
         {/* The cursor and the pointer surface sit over the tracks column only. */}
         <div {...stylex.props(s.hit, ratio && s.hitRatio)} tabIndex={0} role="slider" aria-label={unitWord === "month" ? m.bld_strip_choose_month({ label }) : m.bld_strip_choose_year({ label })}
           aria-valuemin={start} aria-valuemax={end} aria-valuenow={cur ?? end} aria-valuetext={cur == null ? m.bld_strip_none() : fmt(cur)}
-          onPointerMove={atX} onPointerDown={atX} onPointerLeave={(e) => { if (e.pointerType === "mouse") setCur(null); }} onKeyDown={onKey} onBlur={() => setCur(null)}>
+          {...scrub} onKeyDown={onKey} onBlur={() => setCur(null)}>
           {shown.map((m, i) => (
             <i key={m.at} {...stylex.props(s.mk)} style={{ left: `${m.f * 100}%` }} title={m.label}>
               {sides[i] ? <span {...stylex.props(s.mkL, sides[i] === "left" && s.mkLeft)}>{m.label}</span> : null}

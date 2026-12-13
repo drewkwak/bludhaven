@@ -1,0 +1,12 @@
+{
+  "reason": "Dec 13 phone review (#977): the shared StyleX sheet grows by about 0.1 KB gzip for the larger finger targets (tabs, view switch, theme switch), the phone/desktop spots for Add a measure and the no-WebGL notice; / JS by about 0.3 KB for the no-WebGL fallback and the benefits list opening after the last answer. CSS sat at its cap on every route before this.",
+  "routes": {
+    "/": { "js": 1, "css": 1, "total": 1 },
+    "/t/$geoid": { "css": 1, "total": 1 },
+    "/b/$bbl": { "css": 1, "total": 1 },
+    "/places": { "css": 1, "total": 1 },
+    "/catalog": { "css": 1, "total": 1 },
+    "/o/$id": { "css": 1, "total": 1 },
+    "/compare": { "css": 1, "total": 1 }
+  }
+}

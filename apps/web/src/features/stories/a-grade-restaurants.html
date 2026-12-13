@@ -158,7 +158,7 @@ main{display:contents}
 <p>In 2025, that happened 2,024 times at restaurants whose card said A. In 805 of them, the surprise inspection scored 28 or more, a C. In 802, inspectors cited mice, rats or roaches.</p>
 <p>The re-inspection usually came about two months later. In two of every five cases it took more than three months. On an average day in 2025, about 410 New York restaurants showed an A that their latest inspection hadn't earned. As of late November, 1,685 did.</p>
 </div>
-<figure id="f-days"><h3>How long the old A stayed up</h3><p class="sub">Days from a B-or-worse first inspection to the re-inspection, at restaurants showing an A</p><svg id="c-days" role="img" aria-label="Histogram of days until re-inspection. Median 66 days. 1,572 of 3,872 cases waited more than 90 days."></svg><p class="note">3,872 cases that have had their re-inspection, Nov. 2023 to Nov. 2026. Restaurants closed at the first inspection are left out.</p></figure>
+<figure id="f-days"><h3>How long the old A stayed up</h3><p class="sub">Days from a B-or-worse first inspection to the re-inspection, at restaurants showing an A</p><svg id="c-days" role="img" aria-label="Histogram of days until re-inspection. Median 66 days. 1,583 of 3,872 cases waited 90 days or more."></svg><p class="note">3,872 cases that have had their re-inspection, Nov. 2023 to Nov. 2026. Restaurants closed at the first inspection are left out.</p></figure>
 <div class="col">
 <h2>In every borough</h2>
 <p>The Bronx had the highest share of A-grade restaurants cited for mice, rats or roaches, at 41 percent. Manhattan had the lowest, at 29 percent, still more than one in four.</p>
@@ -166,12 +166,6 @@ main{display:contents}
 <figure class="narrow"><h3>A-grade restaurants cited for mice, rats or roaches</h3><p class="sub">Share of restaurants whose latest grade is an A, Nov. 2023 to Nov. 2026</p><svg id="c-boro" role="img" aria-label="Bronx 41 percent, Brooklyn 37, Queens 36, Staten Island 30, Manhattan 29."></svg></figure>
 <div class="col">
 <p data-give></p>
-<div class="look" role="search">
-<label for="q2" class="ql">Look up a restaurant</label>
-<input id="q2" class="qi" type="search" autocomplete="off" spellcheck="false" placeholder="Name, like Joe's Pizza" role="combobox" aria-expanded="false" aria-controls="qr2" aria-autocomplete="list">
-<ul id="qr2" class="qr" role="listbox"></ul>
-<p class="qn">Opens the restaurant's page on Pier, with every city inspection in the inspector's words.</p>
-</div>
 <nav class="more" aria-label="More from Pier">
 <div class="ql">More from Pier</div>
 <ul>
@@ -236,7 +230,8 @@ setup();
 
 // ---- body charts: plain bars, labels on the data
 const NS="http://www.w3.org/2000/svg";
-function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+// A chart drawn before its figure has a width (0 wide) would get negative sizes: clamp them.
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,(k==="width"||k==="height")&&a[k]<0?0:a[k]);if(p)p.appendChild(e);return e}
 function txt(p,x,y,t,o={}){const e=el("text",Object.assign({x,y,"font-size":o.fs||13,fill:o.fill||INK,"text-anchor":o.a||"start","font-weight":o.w||400},o.attr||{}),p);e.textContent=t;return e}
 const HIST={"0": 238, "2": 1326, "3": 519, "4": 846, "5": 1498, "6": 440, "7": 2290, "8": 1130, "9": 2109, "10": 2722, "11": 1969, "12": 5151, "13": 4296, "14": 183, "15": 227, "16": 343, "17": 554, "18": 524, "19": 789, "20": 910, "21": 856, "22": 880, "23": 837, "24": 797, "25": 769, "26": 680, "27": 707, "28": 575, "29": 527, "30": 482, "31": 446, "32": 435, "33": 429, "34": 361, "35": 320, "36": 283, "37": 257, "38": 255, "39": 221, "40": 253, "41": 190, "42": 197, "43": 159, "44": 140, "45": 161, "46": 142, "47": 105, "48": 110, "49": 98, "50": 108, "51": 93, "52": 79, "53": 80, "54": 61, "55": 73, "56": 75, "57": 62, "58": 44, "59": 48, "60": 689},BINS=[491, 1243, 555, 379, 266, 134, 350, 223, 98, 53, 32, 24, 24];
 const YEL="#ffdd40";
