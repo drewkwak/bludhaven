@@ -48,6 +48,7 @@ import { CONFIRM_PATH, MAIL_PATH, UNSUBSCRIBE_PATH } from "./features/mail/shape
 import { mailOn } from "./features/mail/send.server";
 import { letterOpsResponse } from "./features/letter/ops.server";
 import { LETTER_OPS_PATH, letterCron } from "./features/letter/send.server";
+import { alertsCron } from "./features/alerts/alerts.server";
 import { paraglideMiddleware } from "./paraglide/server.js";
 import "./lib/serverFnLocale";
 
@@ -148,13 +149,16 @@ const entry = createServerEntry({
 
 /**
  * The Worker: the app's fetch (TanStack Start's entry keeps only fetch), and the Cron Triggers in
- * wrangler.jsonc, which today run the weekly letter (features/letter/send.server).
+ * wrangler.jsonc: the weekly letter (features/letter/send.server) and the owner's visits alert
+ * (features/alerts).
  */
 export default {
   fetch: entry.fetch,
   async scheduled(event: ScheduledController) {
     const out = await letterCron(event.cron, event.scheduledTime);
     if (out !== undefined) console.log(JSON.stringify({ cron: event.cron, letter: out }));
+    const alert = await alertsCron(event.cron, event.scheduledTime);
+    if (alert !== undefined) console.log(JSON.stringify({ cron: event.cron, alert }));
   },
 };
 

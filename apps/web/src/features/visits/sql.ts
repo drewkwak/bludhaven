@@ -25,3 +25,7 @@ export function queries(ds: string, start: number) {
     first: `SELECT MIN(timestamp) AS t FROM ${ds} WHERE blob1 = 'from' AND blob4 = 'direct' AND timestamp > NOW() - INTERVAL '31' DAY`,
   };
 }
+
+/** Visits (C12 "from" events) since `start` (ms): the owner alert's daily count (features/alerts). */
+export const todayVisits = (ds: string, start: number) =>
+  `SELECT SUM(_sample_interval) AS n FROM ${ds} WHERE blob1 = 'from' AND timestamp >= toDateTime('${sqlTime(start)}')`;
