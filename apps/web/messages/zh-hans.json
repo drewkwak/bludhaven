@@ -390,6 +390,7 @@
   "app_map_cursor": "光标：北纬{lat}°，西经{lon}°",
   "app_map_draw_as": "显示为",
   "app_map_drawing": "正在绘制地图…",
+  "app_map_no_gl": "此浏览器无法绘制地图。列表和表格仍可使用。",
   "app_map_every_lot": "所有地块",
   "app_map_flat": "平面",
   "app_map_flat_title": "平面地图",

@@ -5,7 +5,7 @@
 // stored, sent or put in the URL.
 import { part } from "@bludhaven/ui";
 import * as stylex from "@stylexjs/stylex";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
@@ -234,6 +234,14 @@ export function Checkup() {
   const next = editing ?? nextQuestion(results, [...answered(facts), ...skipped]);
   const settles = next ? results.filter((r) => r.chance === "maybe" && r.needs.includes(next)).length : 0;
   const count = (c: Screened["chance"]) => results.filter((r) => r.chance === c).length;
+  // On phones the list sits behind a tab: answering the last question opens it, rather than leaving
+  // "See list" as the only way forward.
+  const done = !next;
+  const wasDone = useRef(done);
+  useEffect(() => {
+    if (done && !wasDone.current) setView("results");
+    wasDone.current = done;
+  }, [done]);
 
   const settle = (f: Fact) => {
     if (f === "household" || f === "ages") setConfirmed(true);
@@ -720,7 +728,8 @@ const s = stylex.create({
     paddingBlock: space.s2, paddingInline: { default: space.s6, [media.phone]: space.s4 },
   },
   capsLabel: { fontSize: t.xs, fontWeight: t.w500, color: color.fg3, whiteSpace: "nowrap", "::first-letter": { textTransform: "uppercase" } },
-  footValue: { margin: 0, fontSize: t.sm, color: color.fg, whiteSpace: "nowrap" },
+  // Wraps on phones: the help line is the last of three columns and was cut off at 320 px.
+  footValue: { margin: 0, fontSize: t.sm, color: color.fg, whiteSpace: { default: "nowrap", [media.phone]: "normal" } },
   bar: {
     ...bare, display: { default: "none", [media.phone]: "flex" }, justifyContent: "space-between", alignItems: "center", flex: "none",
     height: "56px", paddingInline: space.s4, backgroundColor: color.solid, color: color.onSolid, fontSize: t.lg, fontWeight: t.w600,

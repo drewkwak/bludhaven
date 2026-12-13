@@ -448,6 +448,7 @@
   "app_map_cursor": "Cursor {lat}° N, {lon}° O",
   "app_map_draw_as": "Dibujar como",
   "app_map_drawing": "Dibujando el mapa…",
+  "app_map_no_gl": "Este navegador no puede dibujar el mapa. La lista y la tabla siguen funcionando.",
   "app_map_every_lot": "Todos los lotes",
   "app_map_flat": "Plano",
   "app_map_flat_title": "Mapa plano",

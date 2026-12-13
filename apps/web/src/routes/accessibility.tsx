@@ -8,6 +8,7 @@ import { Logo } from "../features/brand/Logo";
 import { createFileRoute } from "@tanstack/react-router";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { seoHead, siteOf } from "../features/seo/head";
 import { localHref } from "../lib/i18n";
@@ -76,7 +77,8 @@ const s = stylex.create({
     height: layout.cmd,
     display: "flex",
     alignItems: "center",
-    gap: "24px",
+    // 24 px leaves "Accessibility" plus the switches 10 px too wide on a 320 px phone.
+    gap: { default: "24px", [media.phone]: "12px" },
     paddingInline: "16px",
     borderBottomWidth: "1px",
     borderBottomStyle: "solid",

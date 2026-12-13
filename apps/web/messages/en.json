@@ -448,6 +448,7 @@
   "app_map_cursor": "Cursor {lat}° N, {lon}° W",
   "app_map_draw_as": "Draw as",
   "app_map_drawing": "Drawing map…",
+  "app_map_no_gl": "This browser can't draw the map. The list and the table still work.",
   "app_map_every_lot": "Every lot",
   "app_map_flat": "Flat",
   "app_map_flat_title": "Flat map",
