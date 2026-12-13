@@ -411,7 +411,7 @@ const LENS_NO_HINT = "@container lens (max-width: 839.98px)";
 const s = stylex.create({
   // When the chips don't fit, the long values (a place's name, "all five boroughs, by …") shorten
   // with an ellipsis, the hint drops out, and the When chip keeps its full text.
-  // On a phone the chips show values only, no labels or × (Andrew's pick, Dec 13), so they fit one row
+  // On a phone the chips show values only, no labels or ×, so they fit one row
   // and the map keeps the height the extra rows took; on the narrowest phones they wrap rather than cut
   // a value short. Each menu still offers every choice, the reset included.
   bar: { display: "flex", alignItems: "center", flexWrap: { default: "nowrap", [media.phone]: "wrap" }, rowGap: "4px", gap: "6px", overflow: { default: "hidden", [media.phone]: "visible" },
