@@ -136,7 +136,7 @@ function Page({ pick, children }: { pick: ThemePick; children: ReactNode }) {
       return;
     }
     if (answered(store)) return;
-    const to = offerFor(navigator.languages ?? [navigator.language], getLocale());
+    const to = offerFor(navigator.languages, getLocale());
     if (!to) return;
     const wait = setTimeout(() => setOffer(to), 600);
     return () => clearTimeout(wait);
