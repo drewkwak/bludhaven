@@ -1,5 +1,5 @@
 // Where one page's visitors come from: zone HTML requests to that path by app family, OS, country
-// and ten-minute bucket, plus Web Analytics by referrer host and country. Prints aggregates only.
+// and ten-minute bucket, plus Web Analytics by referrer host and country. Prints aggregates only (counts, never ids).
 //   CLOUDFLARE_ACCOUNT_ID=… CLOUDFLARE_API_TOKEN=… bun scripts/ops/story-sources.ts <zone> <path> [hours]
 const account = process.env.CLOUDFLARE_ACCOUNT_ID;
 const token = process.env.CLOUDFLARE_API_TOKEN;

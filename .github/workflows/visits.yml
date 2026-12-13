@@ -25,7 +25,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
-        run: bun scripts/ops/story-sources.ts "$(echo "$CUSTOM_DOMAIN" | tr ',' ' ' | awk '{print $1}')" /s/assaults-on-asian-new-yorkers 12
+        run: bun scripts/ops/story-sources.ts "$(echo "$CUSTOM_DOMAIN" | tr ',' ' ' | awk '{print $1}')" /s/assaults-on-asian-new-yorkers 18
       - name: Visits
         if: always()
         env:
