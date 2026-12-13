@@ -3366,6 +3366,7 @@
       }
     }
   ],
+  "bld_pl_every_lot": "地塊 {lot}",
   "bld_pl_homes": "住宅單位",
   "bld_pl_in_dollars": "按{year}年美元計",
   "bld_pl_lede_above": "{year}年，{list}至少是典型{of}的兩倍。",

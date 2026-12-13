@@ -3366,6 +3366,7 @@
       }
     }
   ],
+  "bld_pl_every_lot": "lote {lot}",
   "bld_pl_homes": "Viviendas",
   "bld_pl_in_dollars": "en dólares de {year}",
   "bld_pl_lede_above": "En {year} hubo al menos el doble de {list} que en el {of} típico.",
