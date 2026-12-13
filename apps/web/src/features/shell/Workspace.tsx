@@ -1338,7 +1338,7 @@ const STAGE_FLOOR = "auto minmax(max(24dvh, calc(340px - 24dvh)),1fr) minmax(0,a
 const s = stylex.create({
   // One of two spots for the same control: before the place on a desktop panel, after it on a phone.
   notPhone: { display: { default: null, [media.phone]: "none" } },
-  phoneOnly: { display: { default: "none", [media.phone]: null } },
+  phoneOnly: { display: { default: "none", [media.phone]: "block" } },
   contents: { display: "contents" },
   gone: { display: "none" },
   // The guide beside a quiet map; on a phone, a strip of map above it.
