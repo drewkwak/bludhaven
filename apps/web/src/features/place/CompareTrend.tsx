@@ -11,7 +11,7 @@ import { loadCube, loadIds, useAsync } from "../../lib/data";
 import { niceStep } from "../dossier/format";
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
-import { useScrub } from "../../lib/scrub";
+import { scrub as scrubOf } from "../../lib/scrub";
 import { m as msg } from "../../paraglide/messages.js";
 
 const W = 600, H = 150, PAD_T = 8, PAD_B = 20;
@@ -77,7 +77,7 @@ export function CompareTrend({ r, ids, names, nav }: { r: Resolved; ids: string[
     const yr = y0 + ((e.clientX - b.left) / b.width) * (y1 - y0);
     setCur(have.reduce((a, c) => (Math.abs(c - yr) < Math.abs(a - yr) ? c : a)));
   };
-  const scrub = useScrub(move, () => setCur(null));
+  const scrub = scrubOf(move, () => setCur(null));
   const key = (e: KeyboardEvent<HTMLDivElement>) => {
     const i = have.indexOf(at);
     if (e.key === "ArrowLeft") setCur(have[Math.max(0, i - 1)]!);

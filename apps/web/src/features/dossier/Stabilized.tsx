@@ -6,7 +6,7 @@ import { useState, type KeyboardEvent, type PointerEvent } from "react";
 import { count } from "@bludhaven/schema/format";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { useScrub } from "../../lib/scrub";
+import { scrub as scrubOf } from "../../lib/scrub";
 import { m } from "../../paraglide/messages.js";
 import { rich, slot } from "./i18n";
 
@@ -24,7 +24,7 @@ export function Stabilized({ years, homes }: { years: { year: number; units: num
     const b = e.currentTarget.getBoundingClientRect();
     setCur(Math.min(y1, Math.max(y0, y0 + Math.floor(((e.clientX - b.left) / b.width) * span))));
   };
-  const scrub = useScrub(move, () => setCur(null));
+  const scrub = scrubOf(move, () => setCur(null));
   const key = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === "ArrowLeft") setCur(Math.max(y0, at - 1));
     else if (e.key === "ArrowRight") setCur(Math.min(y1, at + 1));

@@ -9,7 +9,7 @@ import { usd } from "@bludhaven/schema/format";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { niceStep } from "./format";
-import { useScrub } from "../../lib/scrub";
+import { scrub as scrubOf } from "../../lib/scrub";
 import { m } from "../../paraglide/messages.js";
 import type { RentSeries } from "./types";
 
@@ -71,7 +71,7 @@ export function RentBand({ rent, label = m.bld_this_place(), typical }: { rent: 
     const yr = yr0 + ((e.clientX - b.left) / b.width) * (yr1 - yr0);
     setCur(years.reduce((a, c) => (Math.abs(c - yr) < Math.abs(a - yr) ? c : a)));
   };
-  const scrub = useScrub(move, () => setCur(null));
+  const scrub = scrubOf(move, () => setCur(null));
   const key = (e: KeyboardEvent<HTMLDivElement>) => {
     const i = years.indexOf(at.year);
     if (e.key === "ArrowLeft") setCur(years[Math.max(0, i - 1)]!);

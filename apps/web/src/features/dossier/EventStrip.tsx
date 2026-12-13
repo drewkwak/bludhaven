@@ -18,7 +18,7 @@ import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { mark311 } from "../../lib/pill311";
-import { useScrub } from "../../lib/scrub";
+import { scrub as scrubOf } from "../../lib/scrub";
 import { localHref } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
 
@@ -120,7 +120,7 @@ export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, 
     const p = start + Math.floor(((e.clientX - r.left) / r.width) * n);
     setCur(Math.min(end, Math.max(start, p)));
   };
-  const scrub = useScrub(atX, () => setCur(null));
+  const scrub = scrubOf(atX, () => setCur(null));
   // The phone's card sits at the foot of the screen; once the strip is scrolled away it would cover
   // whatever the reader moved on to, so it closes.
   const figRef = useRef<HTMLElement>(null);
