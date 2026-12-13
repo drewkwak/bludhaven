@@ -1,0 +1,4 @@
+{
+  "reason": "Dec 13: /t/$geoid measured 173.3 against 172.7 after the Every building panel (tract directory: every addressed lot by street, linking to its building page). The street grouping runs on the server; the client carries only the panel and its two messages.",
+  "routes": { "/t/$geoid": { "js": 1, "total": 1 } }
+}
