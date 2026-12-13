@@ -19,6 +19,7 @@
   // Email Sending (features/mail/send.server). Nothing is sent until MAIL_DOMAIN names an onboarded domain.
   "send_email": [{ "name": "EMAIL" }],
   // The weekly letter (features/letter/send.server): Friday's preview to the owner, then Saturday's
-  // hourly sending runs. Both do nothing where mail is off (no MAIL_DOMAIN).
-  "triggers": { "crons": ["0 22 * * 5", "0 14-23 * * 6"] }
+  // hourly sending runs. Every 15 minutes: the owner's visits alert (features/alerts). All do nothing
+  // where mail is off (no MAIL_DOMAIN). The alert address is the secret ALERT_EMAIL, never a var.
+  "triggers": { "crons": ["0 22 * * 5", "0 14-23 * * 6", "*/15 * * * *"] }
 }

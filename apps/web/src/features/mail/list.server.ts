@@ -3,6 +3,7 @@
 // one-click). The links open a page with one button rather than acting on GET, because mail
 // scanners open every link in a message and would otherwise confirm or unsubscribe on their own.
 import { DurableObject, env } from "cloudflare:workers";
+import { alertSignup } from "../alerts/alerts.server";
 import { networkKey } from "../../ask/network";
 import { sha256 } from "../../lib/hash";
 import { isMondayNy, look, nextRun, send } from "../watch/run.server";
@@ -192,6 +193,7 @@ export async function confirmResponse(req: Request, url: URL, e = env as MailEnv
   if (req.method === "POST") {
     const r = await list.confirm(t);
     if (!r) return page(lang, w.confirmTitle, w.expired, { status: 410 });
+    alertSignup(r.sub, () => list.stats(r.sub.list));
     return new Response(null, { status: 303, headers: { location: landing(r.sub), "cache-control": "no-store" } });
   }
   return page(lang, w.confirmTitle, w.confirmLead(await whatOf(p.list, p.topic, p.lang)), {
