@@ -19,7 +19,6 @@ const MORE = 5;
 
 export function Lead() {
   const id = useId();
-  const glide = useGlide("li");
   const l = getLocale();
   const [lead, ...rest] = shownStories()
     .slice(0, MORE + 1)
@@ -57,47 +56,56 @@ export function Lead() {
           <span aria-hidden="true">&nbsp;›</span>
         </a>
       </article>
-      {rest.length ? (
-        <section aria-labelledby={`${id}-more`} {...stylex.props(s.more)}>
-          <div {...stylex.props(s.moreHead)}>
-            <h2 id={`${id}-more`} {...stylex.props(s.moreTitle)}>
-              {m.side_guide_more()}
-            </h2>
-            <a href={localHref("/stories")} {...stylex.props(s.all)}>
-              {m.side_guide_stories_all()}
-              <span aria-hidden="true">&nbsp;›</span>
-            </a>
-          </div>
-          <ul {...glide.on} {...stylex.props(s.list, glide.box)}>
-            {glide.layer}
-            {rest.map((st) => (
-              <li key={st.path} data-glide="" {...stylex.props(s.item)}>
-                <a href={localHref(st.path)} data-reload="" {...stylex.props(s.row)}>
-                  <img
-                    src={st.cover}
-                    alt=""
-                    width={640}
-                    height={360}
-                    loading="lazy"
-                    decoding="async"
-                    {...stylex.props(s.pic)}
-                  />
-                  <span {...stylex.props(s.rowText)}>
-                    <span lang={st.translated ? undefined : "en"} {...stylex.props(s.rowTitle)}>
-                      {st.title}
-                    </span>
-                    <span {...stylex.props(s.meta)}>
-                      {where(st)}
-                      {st.markEnglish ? ` · ${m.stories_card_english()}` : null}
-                    </span>
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+      {rest.length ? <More stories={rest} where={where} /> : null}
     </>
+  );
+}
+
+type Card = ReturnType<typeof storyIn>;
+
+/** The stories after the lead, as rows with their pictures, and the way to the rest. */
+function More({ stories, where }: { stories: Card[]; where: (st: Card) => string }) {
+  const id = useId();
+  const glide = useGlide("li");
+  return (
+    <section aria-labelledby={`${id}-more`} {...stylex.props(s.more)}>
+      <div {...stylex.props(s.moreHead)}>
+        <h2 id={`${id}-more`} {...stylex.props(s.moreTitle)}>
+          {m.side_guide_more()}
+        </h2>
+        <a href={localHref("/stories")} {...stylex.props(s.all)}>
+          {m.side_guide_stories_all()}
+          <span aria-hidden="true">&nbsp;›</span>
+        </a>
+      </div>
+      <ul {...glide.on} {...stylex.props(s.list, glide.box)}>
+        {glide.layer}
+        {stories.map((st) => (
+          <li key={st.path} data-glide="" {...stylex.props(s.item)}>
+            <a href={localHref(st.path)} data-reload="" {...stylex.props(s.row)}>
+              <img
+                src={st.cover}
+                alt=""
+                width={640}
+                height={360}
+                loading="lazy"
+                decoding="async"
+                {...stylex.props(s.pic)}
+              />
+              <span {...stylex.props(s.rowText)}>
+                <span lang={st.translated ? undefined : "en"} {...stylex.props(s.rowTitle)}>
+                  {st.title}
+                </span>
+                <span {...stylex.props(s.meta)}>
+                  {where(st)}
+                  {st.markEnglish ? ` · ${m.stories_card_english()}` : null}
+                </span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

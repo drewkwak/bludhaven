@@ -377,7 +377,8 @@ for (const [w, h] of [[1024, 600], [1024, 420], [1280, 640], [390, 844], [320, 5
     const footer = guide.locator("dl").last();
     await footer.scrollIntoViewIfNeeded();
     // The look-up list (under the bar on a laptop, in the column on a phone) ends above the footer.
-    const list = (await examples.boundingBox())!;
+    // Missing counts as below the footer, so the check fails.
+    const list = (await examples.boundingBox()) ?? { y: Infinity, height: 0 };
     const foot = (await footer.boundingBox())!;
     expect(list.y + list.height).toBeLessThanOrEqual(foot.y + 1);
     // With room for the lists' minimum, the footer is on screen without scrolling the pane.
