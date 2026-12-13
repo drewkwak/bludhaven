@@ -15,6 +15,7 @@ import { refPath } from "../sources/points/refs";
 import { BANDS, LOT_SCAN_LANES } from "../lots/peers";
 import { lotRaw } from "./pull";
 import { nearbyCells, NEARBY_MIN_HOMES, type NearbyLot } from "./nearby";
+import { writeTractStreets } from "./streets";
 import { publishRentstab, stabLost, undouble, type StabLot } from "./rentstab";
 import { DOB_CONSTRUCTION, LOT_PULLS, LOT_REUSE, PLUTO_FACTS, RENTSTAB } from "./sources";
 
@@ -432,6 +433,8 @@ export async function buildBuildings() {
     log(`buildings: ${rows.length.toLocaleString()} lots in ${shards.length} sitemap shards`);
   }
 
+  const streets = await writeTractStreets(d, store, base);
+
   // What each lane covers, for captions: first and last month with any count.
   const span = await d.all<{ lane: string; first: number; last: number; lots: number }>(`SELECT lane, min(m) first, max(m) last, count(DISTINCT bbl)::INT lots FROM ev GROUP BY lane`);
   const counts = await d.one<{ lots: number; withEvents: number; owners: number }>(`SELECT count(*)::INT lots,
@@ -460,7 +463,7 @@ export async function buildBuildings() {
     breaks: {},
     cubes: {},
     headline: { set, plutoAsOf: facts.asOf, owners: facts.owners, ...counts, lanes, measures, rentstab },
-    files: { lots: `${base}lots/`, owners: `${base}owners/`, places: `${base}places/`, sitemap, peers, nearby, ...(measures.some((x) => x.key === "hpdviol.open") || rentstab ? { top: `${base}places/city.json` } : {}) },
+    files: { lots: `${base}lots/`, owners: `${base}owners/`, places: `${base}places/`, sitemap, peers, nearby, streets, ...(measures.some((x) => x.key === "hpdviol.open") || rentstab ? { top: `${base}places/city.json` } : {}) },
     changes: {
       kind: "publish",
       summary: prev ? `Building files rebuilt (${(counts?.lots ?? 0).toLocaleString("en-US")} lots)` : `Building pages: ${(counts?.lots ?? 0).toLocaleString("en-US")} tax lots with monthly records`,

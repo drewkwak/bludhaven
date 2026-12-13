@@ -4,6 +4,7 @@ import type { NetworkFile, NetworkKey } from "@bludhaven/schema/owners";
 import type { Stand } from "./stand";
 import type { StandoutLevel } from "@bludhaven/schema";
 import type { OpenViolation } from "./openviol";
+import type { StreetRow } from "./streets";
 
 /** Worth knowing (ADR 0018) for one place: what clears the bar, already worded on the server. */
 export interface Worth { level: StandoutLevel | "lot"; id: string; items: { m: string; text: string; facts: string }[]; also: string | null }
@@ -132,6 +133,8 @@ export interface PlaceView {
   rent: RentSeries | null;
   events: PlaceEvents[];
   lots: { lots: number; units: number; top: [string, string | null, number | null, number, number][] } | null;
+  /** A tract's every addressed building, by street (buildings files.streets); null elsewhere or before it is published. */
+  streets?: StreetRow[] | null;
   buildingsRefreshed: string | null;
   /** [lon, lat] of a point inside the place. */
   at?: [number, number] | null;

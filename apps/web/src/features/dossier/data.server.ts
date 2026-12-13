@@ -32,6 +32,7 @@ import { subwayFacts, type SubwayFacts, type SubwayIndex } from "../../lib/subwa
 import { cellsAround, type NearbyRow } from "./betterNearby";
 import type { FootCell } from "@bludhaven/schema/footprints";
 import { lifeOf, moreLoans, type LotDeeds } from "./life";
+import { streetRows, type TractStreetsFile } from "./streets";
 
 const LIVE_MS = 60_000;
 // Immutable files are kept by an estimate of the memory they hold, not by count. A building page
@@ -280,7 +281,7 @@ async function eventsFor(level: "tract" | "nta" | "zip", id: string): Promise<Pl
 export async function buildingsFiles() {
   const m = await manifest("buildings");
   if (!m?.files?.lots) return undefined;
-  return { m, lots: m.files.lots, owners: m.files.owners, places: m.files.places };
+  return { m, lots: m.files.lots, owners: m.files.owners, places: m.files.places, streets: m.files.streets };
 }
 
 /** Worth knowing (ADR 0018): what clears the bar for a place, leaving out the measures the page already shows. */
@@ -735,6 +736,7 @@ export async function buildPlace(kind: PlaceKind, id: string): Promise<PlaceView
     rent: rentFor(kind, id, parentP),
     events: eventsFor(kind, id),
     lots: bP.then((b) => (b?.places ? json<PlaceLots>(`${b.places}${kind}/${id}.json`) : undefined)),
+    streets: kind === "tract" ? bP.then((b) => (b?.streets ? json<TractStreetsFile>(`${b.streets}tract/${id}.json`) : undefined)) : Promise.resolve(undefined),
   };
   if (early) for (const p of Object.values(early)) p.catch(() => undefined);
   const pl = await plP;
@@ -764,7 +766,7 @@ export async function buildPlace(kind: PlaceKind, id: string): Promise<PlaceView
     kind === "nta" ? childRents(children.map((c) => c.id)) : Promise.resolve({} as Record<string, { v: number | null; m: number | null; top: boolean }>),
     evP.then((ev) => worthOf(kind, id, new Set(ev.map((e) => e.ds)))).catch(() => null),
   ]);
-  const [root0, geo] = await Promise.all([root(), manifest("geo")]);
+  const [root0, geo, streets] = await Promise.all([root(), manifest("geo"), early?.streets.catch(() => undefined)]);
   const links = placeLinks(pl, kind, id);
   const set = geo?.tiles?.[`${kind}-2020`], tiles = basemapBase(geo?.tiles?.basemap?.url), areaBase = basemapBase(set?.url);
   return {
@@ -773,6 +775,7 @@ export async function buildPlace(kind: PlaceKind, id: string): Promise<PlaceView
     children: children.map((c) => ({ ...c, rent: childRent[c.id] ?? null })),
     rent, events, worth,
     lots: lots ? { lots: lots.lots, units: lots.units, top: lots.top.slice(0, 12) } : null,
+    streets: streets?.v === 1 ? streetRows(streets) : null,
     buildingsRefreshed: root0.datasets.buildings?.refreshed_at ?? null,
     ...links,
   };

@@ -3349,6 +3349,23 @@
     }
   ],
   "bld_pl_dollars": "{year}年美元",
+  "bld_pl_every": "所有大樓",
+  "bld_pl_every_aside": [
+    {
+      "declarations": [
+        "input count",
+        "input n",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{n} 個地址",
+        "countPlural=*": "{n} 個地址"
+      }
+    }
+  ],
   "bld_pl_homes": "住宅單位",
   "bld_pl_in_dollars": "按{year}年美元計",
   "bld_pl_lede_above": "{year}年，{list}至少是典型{of}的兩倍。",
