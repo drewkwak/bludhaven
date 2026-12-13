@@ -8,7 +8,9 @@ import { open } from "./helpers";
 const { userAgent } = devices["Pixel 7"];
 test.use({ viewport: { width: 412, height: 839 }, isMobile: true, hasTouch: true, userAgent });
 
-async function drag(page: Page, x: number, y: number, dx: number, dy: number) {
+async function drag(page: Page, from: { x: number; y: number }, by: { x: number; y: number }) {
+  const { x, y } = from;
+  const { x: dx, y: dy } = by;
   const cdp = await page.context().newCDPSession(page);
   const at = (px: number, py: number) => [{ x: px, y: py, id: 1, radiusX: 4, radiusY: 4, force: 1 }];
   await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(x, y) });
@@ -27,6 +29,6 @@ test("a phone starts the live map on its own, so the first drag pans it", async 
   const r = await stage.boundingBox();
   if (!r) throw new Error("no stage");
   expect(new URL(page.url()).searchParams.get("z")).toBeNull();
-  await drag(page, r.x + r.width / 2, r.y + r.height / 2, -120, 80);
+  await drag(page, { x: r.x + r.width / 2, y: r.y + r.height / 2 }, { x: -120, y: 80 });
   await expect.poll(() => new URL(page.url()).searchParams.get("z")).not.toBeNull();
 });
