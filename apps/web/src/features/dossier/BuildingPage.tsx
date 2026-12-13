@@ -1158,7 +1158,7 @@ const s = stylex.create({
     font: "inherit", fontSize: t.sm, paddingBlock: "4px", paddingInline: "10px", cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
   views: { display: "flex", gap: "2px", padding: "2px", backgroundColor: color.glass, backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur, borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float, borderRadius: shape.round, cornerShape: "round" },
   view: { appearance: "none", borderWidth: 0, borderRadius: shape.round, cornerShape: "round", backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } }, color: color.fg3, font: "inherit", fontSize: t.sm, fontWeight: t.w500,
-    paddingBlock: "4px", paddingInline: "10px", cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
+    paddingBlock: "4px", paddingInline: "10px", minHeight: { default: null, [media.noHover]: "36px" }, cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
   // The chosen view's fill is SlideGroup's mark, which slides between the views.
   viewOn: { backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": "transparent" } }, color: color.fg },
   viewSun: { color: color.sun },

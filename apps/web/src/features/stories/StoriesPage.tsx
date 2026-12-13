@@ -43,7 +43,8 @@ export function StoriesPage({ stories = shownStories() }: { stories?: StoryCard[
             {cards.map((st) => (
               <li key={st.path} {...stylex.props(s.cell)}>
                 <a href={localHref(st.path)} data-reload="" {...stylex.props(s.card)}>
-                  <img src={st.card} alt="" width={1200} height={630} decoding="async" {...stylex.props(s.pic)} />
+                  {/* The plain cover photo: the share card has the headline printed on it, which then read twice. */}
+                  <img src={st.cover} alt="" width={640} height={360} decoding="async" {...stylex.props(s.pic)} />
                   <span {...stylex.props(s.label)}>
                     {st.place ?? m.stories_citywide()} · {cardDay(st, intlLocale())}
                     {st.markEnglish ? ` · ${m.stories_card_english()}` : null}
@@ -125,7 +126,7 @@ const s = stylex.create({
     display: "block",
     width: "100%",
     height: "auto",
-    aspectRatio: "1200 / 630",
+    aspectRatio: "16 / 9",
     objectFit: "cover",
     borderRadius: shape.radiusMd,
     backgroundColor: color.well,
