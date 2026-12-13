@@ -376,16 +376,8 @@ for (const [w, h] of [[1024, 600], [1024, 420], [1280, 640], [390, 844], [320, 5
     const examples = guide.getByRole("navigation", { name: "What you can look up" });
     const footer = guide.locator("dl").last();
     await footer.scrollIntoViewIfNeeded();
-    // On a laptop the recent searches and examples scroll in their own box and the footer (with Donate)
-    // stays in view; a phone scrolls the page. Either way the list's visible box ends above the footer.
-    const list = (await examples.evaluate((e) => {
-      let box: Element | null = e;
-      // The nearest scrolling box inside the pane: the lists' own box on a laptop, none on a phone.
-      while (box && getComputedStyle(box).overflowY === "visible" && box.tagName !== "SECTION") box = box.parentElement;
-      if (box?.tagName === "SECTION") box = null;
-      const r = (box ?? e).getBoundingClientRect();
-      return { y: r.y, height: r.height };
-    }));
+    // The look-up list (under the bar on a laptop, in the column on a phone) ends above the footer.
+    const list = (await examples.boundingBox())!;
     const foot = (await footer.boundingBox())!;
     expect(list.y + list.height).toBeLessThanOrEqual(foot.y + 1);
     // With room for the lists' minimum, the footer is on screen without scrolling the pane.

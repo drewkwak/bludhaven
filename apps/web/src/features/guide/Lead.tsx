@@ -29,6 +29,17 @@ export function Lead() {
   return (
     <>
       <article aria-labelledby={`${id}-lead`} {...stylex.props(s.lead)}>
+        <a href={localHref(lead.path)} data-reload="" tabIndex={-1} aria-hidden="true" {...stylex.props(s.coverLink)}>
+          <img
+            src={lead.cover}
+            alt=""
+            width={640}
+            height={360}
+            fetchPriority="high"
+            decoding="async"
+            {...stylex.props(s.cover)}
+          />
+        </a>
         <p {...stylex.props(s.kicker)}>
           {m.side_guide_latest()} · {where(lead)}
           {lead.markEnglish ? ` · ${m.stories_card_english()}` : null}
@@ -91,12 +102,26 @@ export function Lead() {
 }
 
 const s = stylex.create({
-  lead: { display: "grid", gap: space.s3, justifyItems: "start" },
+  // On a phone the lead comes before the Benefits row, so the first screen has a picture on it.
+  lead: { display: "grid", gap: space.s3, justifyItems: "start", order: { default: 0, [media.phone]: -1 } },
+  coverLink: { display: "block", width: "100%", marginBottom: space.s1 },
+  // The story's own picture, as wide as the column; never wider than its 640 px source.
+  cover: {
+    display: "block",
+    width: "100%",
+    maxWidth: "40rem",
+    height: "auto",
+    // Shorter on a laptop so the headline stays on the first screen.
+    aspectRatio: { default: "2 / 1", [media.phone]: "16 / 9" },
+    objectFit: "cover",
+    borderRadius: shape.radius,
+    backgroundColor: color.well,
+  },
   kicker: { margin: 0, fontSize: t.sm, color: color.fg3 },
   // The one big type on the page: the newest story's headline.
   headline: {
     margin: 0,
-    fontSize: t.display,
+    fontSize: { default: t.display, [media.phone]: t.xl },
     lineHeight: t.lhTight,
     fontWeight: t.w600,
     letterSpacing: t.trackTitle,
@@ -111,7 +136,14 @@ const s = stylex.create({
     textUnderlineOffset: "0.12em",
     textDecorationLine: { default: "none", [media.hover]: { default: "none", ":hover": "underline" } },
   },
-  dek: { margin: 0, fontSize: t.lg, lineHeight: t.lh, color: color.fg2, textWrap: "pretty", maxWidth: "36rem" },
+  dek: {
+    margin: 0,
+    fontSize: { default: t.lg, [media.phone]: t.md },
+    lineHeight: t.lh,
+    color: color.fg2,
+    textWrap: "pretty",
+    maxWidth: "36rem",
+  },
   read: { marginTop: space.s1 },
   more: { display: "grid", gap: space.s2, minWidth: 0 },
   moreHead: {

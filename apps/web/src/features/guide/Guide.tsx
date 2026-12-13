@@ -312,7 +312,7 @@ const s = stylex.create({
     backgroundColor: color.window,
     display: "flex",
     flexDirection: "column",
-    overflowY: { default: "auto", [media.phone]: "visible" },
+    overflowY: "auto",
     overscrollBehavior: "contain",
     minHeight: 0,
   },
@@ -385,7 +385,9 @@ const s = stylex.create({
   },
   lede: {
     margin: 0,
-    fontSize: t.xl,
+    // On a phone the line under the search box is small, so the story and its picture lead.
+    order: { default: 0, [media.phone]: -3 },
+    fontSize: { default: t.xl, [media.phone]: t.lg },
     lineHeight: t.lhTight,
     fontWeight: t.w500,
     letterSpacing: t.trackTitle,
@@ -478,6 +480,7 @@ const s = stylex.create({
   },
   lookPhone: {
     display: { default: "none", [media.phone]: "flex" },
+    order: -2,
     flexWrap: "wrap",
     gap: `${space.s1} ${space.s2}`,
     marginInline: "-8px",
