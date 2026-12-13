@@ -14,12 +14,19 @@ import { withGive } from "./give";
 import { withLetter } from "../letter/inline";
 import { withLd } from "./ld";
 import { STORIES } from "./list";
+import { INDEXED } from "../../lib/i18n";
+import { TRANSLATED_CARDS } from "./translations";
 
 export { isStory, isStorySpanish, storyAt, storySpanish } from "./paths";
 
-/** Stories translated into a language: ./<lang>/<slug>.html is /<lang>/s/<slug> (Chinese, noindex for now). */
+/**
+ * Stories translated into a language: ./<lang>/<slug>.html is /<lang>/s/<slug>. Pages in a language
+ * the site indexes (lib/i18n INDEXED: Spanish) are indexable; the rest (Chinese, for now) are not.
+ */
 const TRANSLATED: Record<string, string> = Object.fromEntries(
-  Object.entries(import.meta.glob<string>("./zh-*/*.html", { query: "?raw", import: "default", eager: true })).map(
+  Object.entries(
+    import.meta.glob<string>(["./es/*.html", "./zh-*/*.html"], { query: "?raw", import: "default", eager: true }),
+  ).map(
     ([file, html]) => {
       const [lang, name] = file.slice(2, -".html".length).split("/");
       return [`/${lang}/s/${name}`, html];
@@ -27,20 +34,38 @@ const TRANSLATED: Record<string, string> = Object.fromEntries(
   ),
 );
 
+const indexed = (lang: string) => (INDEXED as readonly string[]).includes(lang);
+
+/**
+ * The story's addresses in every indexed language it has, as hreflang links (none when it has
+ * only English): search engines then send Spanish readers to the Spanish page and the rest here.
+ */
+function alternates(english: StoryPath, origin: string): string {
+  const langs = INDEXED.filter((l) => l !== "en" && TRANSLATED[`/${l}${english}`] !== undefined);
+  if (!langs.length) return "";
+  const link = (l: string, p: string) => `<link rel="alternate" hreflang="${l}" href="${origin}${p}">`;
+  return [link("en", english), ...langs.map((l) => link(l, `/${l}${english}`)), link("x-default", english)].join("\n");
+}
+
 /** A translated story's page at its own address, or undefined when the story has none in that language. */
 export function storyTranslationResponse(path: string, origin: string, donate?: Money["donate"]): Response | undefined {
-  const page = TRANSLATED[path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path];
+  const at = path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
+  const page = TRANSLATED[at];
   if (page === undefined) return undefined;
-  const lang = path.split("/")[1] ?? "";
-  const english = path.slice(lang.length + 1);
+  const lang = at.split("/")[1] ?? "";
+  const english = at.slice(lang.length + 1);
   let html = page.replaceAll("__ORIGIN__", origin).replace("</body>", `${storyBeacon(english)}</body>`);
+  const story = STORIES.find((s) => s.path === english);
+  const words = Object.entries(TRANSLATED_CARDS).find(([l]) => l === lang)?.[1]?.[english];
+  if (story && words) html = withLd(html, { ...story, ...words, path: at }, origin, lang);
+  if (indexed(lang)) html = html.replace("</head>", `${alternates(english, origin)}\n</head>`);
   html = withGive(html, donate, lang);
   return new Response(html, {
     headers: {
       "content-type": "text/html; charset=utf-8",
       "cache-control": "public, max-age=300",
       "content-security-policy": STORY_POLICY,
-      "x-robots-tag": "noindex",
+      ...(indexed(lang) ? {} : { "x-robots-tag": "noindex" }),
     },
   });
 }
@@ -64,6 +89,8 @@ export function storyResponse(path: StoryPath, origin: string, donate?: Money["d
   const story = STORIES.find((s) => s.path === path);
   let html = page.replaceAll("__ORIGIN__", origin).replace("</body>", `${storyBeacon(path)}</body>`);
   if (story) html = withLd(html, story, origin);
+  const alt = alternates(path, origin);
+  if (alt) html = html.replace("</head>", `${alt}\n</head>`);
   // The letter's signup goes after the donation line, so it is placed before that line fills its mark.
   html = withGive(withLetter(html, letter), donate);
   return new Response(html, {

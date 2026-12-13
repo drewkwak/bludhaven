@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="三年的紐約市警察局報案記錄對照MTA客流量：紐約地鐵的暴力犯罪在什麼時間、什麼地點、以什麼形式發生。">
+<link rel="canonical" href="__ORIGIN__/zh-hant/s/subway-crime-after-midnight">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:site_name" content="Pier">
+<meta property="og:title" content="地鐵暴力犯罪有四分之一發生在午夜到凌晨5點，而這段時間的乘客只佔2%">
+<meta property="og:description" content="三年的紐約市警察局報案記錄對照MTA客流量：紐約地鐵的暴力犯罪在什麼時間、什麼地點、以什麼形式發生。">
+<meta property="og:url" content="__ORIGIN__/zh-hant/s/subway-crime-after-midnight">
+<meta property="og:image" content="__ORIGIN__/s/subway-crime-after-midnight/og.jpg?v=3">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="午夜過後布朗士4號線的176 St高架車站，配有標題">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="地鐵暴力犯罪有四分之一發生在午夜到凌晨5點，而這段時間的乘客只佔2%">
+<meta name="twitter:description" content="三年的紐約市警察局報案記錄對照MTA客流量：紐約地鐵的暴力犯罪在什麼時間、什麼地點、以什麼形式發生。">
+<meta name="twitter:image" content="__ORIGIN__/s/subway-crime-after-midnight/og.jpg?v=3">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0e13">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" as="image" href="/s/subway-crime-after-midnight/platform-wide.jpg?v=2" media="(min-width: 761px)">
+<title>紐約地鐵暴力犯罪四分之一發生在午夜到凌晨5點 · Pier</title>
+<style>
+@font-face{font-family:Cond;src:url(/s/subway-crime-after-midnight/fonts/ibm-plex-sans-condensed-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Cond;src:url(/s/subway-crime-after-midnight/fonts/ibm-plex-sans-condensed-latin-500-normal.woff2) format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:Cond;src:url(/s/subway-crime-after-midnight/fonts/ibm-plex-sans-condensed-latin-600-normal.woff2) format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:Plex;src:url(/s/subway-crime-after-midnight/fonts/ibm-plex-serif-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Plex;src:url(/s/subway-crime-after-midnight/fonts/ibm-plex-serif-latin-400-italic.woff2) format('woff2');font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:Plex;src:url(/s/subway-crime-after-midnight/fonts/ibm-plex-serif-latin-600-normal.woff2) format('woff2');font-weight:600;font-display:swap}
+:root{
+  color-scheme:dark;
+  --night:#0b0e13; --ink:#eef1f4; --ink2:#c9d0d8; --ink3:#8d97a3; --rule:#262d37;
+  --land:#151a21; --track:#2c3541; --rides:#5d6b7c; --amber:#ffb547; --amber2:rgba(255,181,71,.16);
+  --cond:Cond,"PingFang TC","Hiragino Sans TC","Microsoft JhengHei","Noto Sans CJK TC","Noto Sans TC","Arial Narrow",ui-sans-serif,system-ui,sans-serif; --serif:Plex,"Songti TC","Noto Serif CJK TC","Noto Serif TC",PMingLiU,Georgia,serif;
+  --col:660px;
+}
+*{box-sizing:border-box}
+html{background:var(--night);color:var(--ink);-webkit-text-size-adjust:100%}
+body{margin:0;font:18px/1.62 var(--serif)}
+a{color:inherit;text-decoration-color:var(--ink3);text-underline-offset:3px}
+@media (hover:hover) and (pointer:fine){a:hover{text-decoration-color:var(--amber)}}
+b,strong{font-weight:600}
+.am{color:var(--amber)}
+.num{font-family:var(--cond);font-weight:600;font-variant-numeric:tabular-nums}
+
+/* opener: the photo is the page's first screen; the headline sits in its own dark band */
+.open{position:relative;background:var(--night)}
+.open picture,.open img{display:block;width:100%;height:auto}
+.ph,.pic{position:relative}
+.mast{position:absolute;z-index:2;left:clamp(20px,3vw,44px);top:clamp(16px,2.2vw,30px);display:flex;align-items:center;gap:14px}
+.mast a{display:block}
+.logo{height:24px;width:auto;display:block}
+.hd{position:absolute;z-index:2;left:clamp(20px,3vw,44px);right:clamp(20px,3vw,44px);top:27%;margin:0}
+.hd h1{margin:0;font:400 clamp(30px,3.5vw,54px)/1.12 var(--serif);color:#ece6da;letter-spacing:-.01em;text-wrap:balance;max-width:17em}
+.hd h1 em{font-style:italic;color:var(--amber)}
+.tag{position:absolute;z-index:2;left:52.3%;top:59.4%;transform:translateY(-100%);font:500 clamp(16px,1.35vw,20px)/1.25 var(--cond);color:#fff;white-space:nowrap;padding:0 0 clamp(40px,4.3vw,64px) 0}
+.tag b{color:var(--amber);font-weight:600}
+.credit{margin:0;padding:8px clamp(20px,3vw,44px) 0;font:400 12px var(--cond);color:var(--ink3);text-align:right}
+.credit a{text-decoration:none}
+
+.dekrow{max-width:var(--col);margin:34px auto 0;padding:0 22px}
+.dek{margin:0;font:400 27px/1.36 var(--serif);color:var(--ink);letter-spacing:-.005em}
+.by{margin:20px 0 0;font:500 13px/1.5 var(--cond);color:var(--ink3);letter-spacing:.01em}
+.by b{color:var(--ink);font-weight:600}
+
+article{max-width:var(--col);margin:0 auto;padding:40px 22px 40px}
+article p{margin:0 0 1.1em}
+h2{margin:56px 0 14px;font:600 28px/1.15 var(--cond);letter-spacing:-.005em}
+
+/* figures */
+figure{margin:34px 0 38px}
+.wide{width:min(980px,calc(100vw - 32px));margin-left:50%;transform:translateX(-50%)}
+.ft{margin:0 0 4px;font:600 17px/1.3 var(--cond)}
+.fs{margin:0 0 12px;font:400 14px/1.45 var(--cond);color:var(--ink3)}
+.fs .k{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin:0 4px 0 0;border-radius:2px}
+.chart{position:relative;width:100%}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.src{margin:8px 0 0;font:400 12px/1.4 var(--cond);color:var(--ink3)}
+svg text{font-family:var(--cond);fill:var(--ink3);font-size:13px}
+svg .lab{fill:var(--ink);font-weight:600}
+svg .lab-a{fill:var(--amber);font-weight:600}
+svg .lab-r{fill:#a9b6c6;font-weight:600}
+svg .tick{stroke:var(--rule)}
+svg .base{stroke:var(--ink3)}
+
+.clocks{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:auto auto auto;gap:0 26px}
+.clock{display:grid;grid-row:span 3;grid-template-rows:subgrid}
+.clock h3{margin:0 0 2px;font:600 15px/1.25 var(--cond)}
+.clock p{margin:0 0 8px;font:400 13px/1.4 var(--cond);color:var(--ink3)}
+
+/* map */
+.mapwrap{position:relative;max-width:760px;margin:0 auto}
+.mapwrap svg{display:block;width:100%;height:auto}
+.map svg{overflow:hidden;display:block}
+.map .land{fill:var(--land);stroke:#1f2630;stroke-width:1}
+.map .lines{fill:none;stroke:var(--track);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.map circle{stroke-width:1.2}
+.map .lo{fill:rgba(141,151,163,.18);stroke:#7b8693}
+.map .hi{fill:var(--amber);stroke:var(--night);fill-opacity:.92}
+.map circle.sel{stroke:#fff;stroke-width:2.4}
+.map text{font-size:15px;fill:var(--ink);font-weight:500;paint-order:stroke;stroke:var(--night);stroke-width:4px;stroke-linejoin:round}
+.map text.bx{font-size:26px;fill:var(--ink3);font-weight:600;letter-spacing:.06em;stroke:none}
+.key{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0 0 12px;font:400 14px var(--cond);color:var(--ink3)}
+.key svg{vertical-align:middle;margin-right:4px}
+
+/* table */
+table{width:100%;border-collapse:collapse;font:400 15px/1.35 var(--cond);font-variant-numeric:tabular-nums}
+th{font-weight:500;color:var(--ink3);text-align:right;padding:6px 8px;border-bottom:1px solid var(--rule);vertical-align:bottom}
+td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--rule)}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+td:last-child,th:last-child{padding-right:0}
+td.r{color:var(--amber);font-weight:600}
+.bul{display:inline-flex;gap:2px;margin-left:6px;vertical-align:1px}
+.bul i{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;font:600 10.5px/1 var(--cond);font-style:normal;color:#fff}
+.bul i.y{color:#111}
+
+/* station finder */
+.find{margin:28px 0 0;padding:20px;border:1px solid #2a323d;border-radius:10px;position:relative}
+.find label{display:block;font:600 17px/1.3 var(--cond);margin:0 0 8px}
+.find input{width:100%;font:400 18px var(--cond);color:var(--ink);background:#121720;border:1px solid #333d4a;border-radius:8px;padding:12px 14px;outline:none}
+.find input:focus{border-color:var(--amber)}
+.sug{list-style:none;margin:4px 0 0;padding:4px 0;position:absolute;left:0;right:0;z-index:5;background:#121720;border:1px solid #333d4a;border-radius:8px;max-height:300px;overflow:auto}
+.sug[hidden]{display:none}
+.sug li{padding:9px 14px;cursor:pointer;font:400 16px var(--cond)}
+.sug li[aria-selected="true"]{background:#1c2430}
+@media (hover:hover) and (pointer:fine){.sug li:hover{background:#1c2430}}
+.res{margin:14px 0 0;font:400 17px/1.5 var(--serif);min-height:1.5em}
+.res:empty{display:none}
+.res b{font-family:var(--cond);font-weight:600}
+
+.note{font-size:16px;color:var(--ink2)}
+.method{margin-top:60px;padding-top:6px;border-top:1px solid var(--rule);font:400 15px/1.55 var(--serif);color:var(--ink2)}
+.method h2{font-size:20px;margin:22px 0 10px}
+footer{max-width:var(--col);margin:0 auto;padding:26px 22px 60px;display:flex;align-items:center;justify-content:space-between;gap:16px;border-top:1px solid var(--rule);font:500 14px var(--cond);color:var(--ink3)}
+footer a{text-decoration:none}
+
+@media (max-width:760px){
+  body{font-size:17px}
+  .hd{position:static;padding:26px 20px 0;background:var(--night)}
+  .hd h1{font-size:33px;max-width:none}
+  .tag{left:41.8%;top:60%;font-size:15px;padding:0 0 48px 0}
+  .mast{top:14px;left:16px}
+  .logo{height:21px}
+  .dekrow{margin-top:14px;padding:0 20px}
+  .dek{font-size:22px}
+  article{padding:30px 20px 36px}
+  h2{font-size:25px;margin-top:46px}
+  .clocks{grid-template-columns:1fr;grid-template-rows:none;gap:22px}
+  .clock{display:block;grid-row:auto}
+  .credit{text-align:left;padding:8px 20px 0}
+  .map text{font-size:22px}
+  table{font-size:14px}
+  .hide-s{display:none}
+}
+@media (min-width:761px) and (max-width:1100px){.hd{top:26.5%}.hd h1{font-size:clamp(28px,3.5vw,40px)}}
+
+/* above ground: the reader's own block, searched on Pier (the page hand-off) */
+.above{margin:44px 0 0;padding:20px 0 4px;border-top:1px solid var(--rule)}
+.above h3{margin:0 0 6px;font:600 22px/1.2 var(--cond);color:var(--amber)}
+.above p{margin:0 0 12px;font:400 16px/1.5 var(--serif);color:var(--ink2)}
+.above form{display:flex;gap:8px}
+.above input{flex:1;min-width:0;font:400 18px var(--cond);color:var(--ink);background:#121720;border:1px solid #333d4a;border-radius:8px;padding:12px 14px;outline:none}
+.above input:focus{border-color:var(--amber)}
+.above button{font:600 16px var(--cond);color:#111;background:var(--amber);border:0;border-radius:8px;padding:0 16px;cursor:pointer}
+
+/* The story's landmark only: it draws no box of its own. */
+main{display:contents}
+
+/* phone: 44 px tap target for the logo link */
+@media (pointer:coarse){a[aria-label="Pier首頁"]{display:inline-block;padding:11px;margin:-11px}}
+@media (min-width:761px) and (max-height:520px){.hd{top:35%}.hd h1{font-size:clamp(22px,3vw,28px)}.tag{left:auto;right:clamp(20px,3vw,44px);top:35%;transform:none;padding:0}}
+</style>
+</head>
+<body>
+<header class="open">
+  <div class="mast"><a href="/zh-hant/" aria-label="Pier首頁"><svg class="logo" viewBox="0 0 103.91 32" role="img" aria-label="Pier"><path d="M3 7h26v3.6h-26ZM6 10.6h3.6v8.4h-3.6ZM14.2 10.6h3.6v8.4h-3.6ZM22.4 10.6h3.6v8.4h-3.6ZM45.24 4.97h3.56v22.07h-3.56ZM48.81 4.97h11v3.56h-11ZM56.24 8.53h3.56v6.11h-3.56ZM48.81 14.64h11v3.56h-11ZM64.05 4.97h3.56v22.07h-3.56ZM71.86 4.97h3.56v22.07h-3.56ZM75.42 4.97h9.68v3.56h-9.68ZM75.42 14.22h7.29v3.56h-7.29ZM75.42 23.47h9.68v3.56h-9.68ZM89.35 4.97h3.56v22.07h-3.56ZM92.91 4.97h11v3.56h-11ZM100.35 8.53h3.56v6.11h-3.56ZM92.91 14.64h11v3.56h-11ZM95.46 18.21H99.56L103.91 27.03H99.81Z" fill="#eef1f4"/><path d="M6 21.4h3.6v2.6h-3.6ZM14.2 21.4h3.6v4.6h-3.6ZM22.4 21.4h3.6v6.6h-3.6Z" fill="#eef1f4" opacity=".5"/><path d="M1.5 19h29v2.4h-29Z" fill="#a9dcff"/></svg></a></div>
+  <div class="ph">
+  <div class="pic">
+  <picture>
+    <source media="(max-width:760px)" srcset="/s/subway-crime-after-midnight/platform-narrow.jpg?v=2" width="900" height="1098">
+    <img src="/s/subway-crime-after-midnight/platform-wide.jpg?v=2" width="2000" height="1125" alt="布朗士4號線的176 St高架車站幾乎空無一人，指示牌上寫著Late nights via local（深夜改走慢車）">
+  </picture>
+  <div class="tag">布朗士，<b>凌晨1:15</b></div>
+  </div>
+  <div class="hd"><h1>地鐵暴力犯罪有四分之一發生在<em>午夜到凌晨5點</em>，而這段時間的乘客只佔2%</h1></div>
+  </div>
+  <p class="credit">攝影：Michael Thuemmler，<a href="https://commons.wikimedia.org/wiki/File:176_Street_vc.jpg">CC BY 2.0</a>，人臉已模糊處理</p>
+</header>
+
+<main><div class="dekrow">
+  <p class="dek">三年的紐約市警察局報案記錄，對照閘機的每一次刷卡：紐約地鐵的暴力事件在什麼時間、什麼地點、以什麼形式發生。</p>
+  <p class="by"><b>Pier</b> · 2026年12月7日 · 紐約市警察局報案記錄（2023年至2025年）和MTA客流量（2025年）</p>
+</div>
+
+<article>
+<p>地鐵裡的暴力犯罪一上新聞，大多數乘客首先問的是在哪裡發生的。市府自己的記錄顯示，更該問的是什麼時候。</p>
+<p>2023年至2025年，紐約市警察局在地鐵裡記錄了<b class="num">3,086</b>起搶劫、重罪傷害和強姦案，每年約1,030起，逐年略有下降，從2023年的1,088起降到2025年的989起，大約每130萬人次發生一起。但這些案件在一天中的分佈，和乘客的分佈並不一樣。</p>
+
+<figure class="wide">
+  <p class="ft">每小時佔全天乘車人次和暴力重罪的比例</p>
+  <div class="chart" id="c-day" role="img" aria-label="乘車人次在上午8點和下午5點達到高峰。夜間暴力重罪每小時保持在5%左右，而乘車人次降到0.5%以下。"></div>
+  <p class="src">暴力重罪為2023年至2025年，按向警方報案時所述的案發時刻統計。乘車人次為2025年閘機進站人次。</p>
+</figure>
+
+<p>午夜到凌晨5點，地鐵的乘車人次只佔<b class="num">2.2%</b>，暴力重罪卻佔<b class="num am">25.7%</b>。最糟的時段和早高峰相比，差距超過50倍：凌晨2點大約每5.6萬人次一起暴力重罪，上午8點則是每320萬人次一起。部分差距來自乘客的統計方式：閘機只數進站的人，不數已經在車上的人，而且凌晨3點在車站裡的人並非都買了票。但這兩點都遠不足以抹平差距。</p>
+
+<h2>關鍵是時段，不是週末</h2>
+<p>週五和週六晚上並不突出。在午夜到凌晨5點，週六和週日凌晨每百萬人次有<b class="num">9.4</b>起暴力重罪，工作日凌晨為<b class="num">8.9</b>起。週日的比率是一週中最高的，每百萬人次1.3起，工作日約0.7起，因為週日有更多人在深夜乘車。</p>
+
+<h2>每四起重罪傷害案就有一起針對警察</h2>
+<p>在地鐵的<b class="num">1,695</b>起重罪傷害案中，紐約市警察局將<b class="num">423</b>起歸為襲擊警察或治安人員，另有<b class="num">119</b>起歸為襲擊其他公共服務人員，合計約佔三分之一。本文所有總數都按警方的統計方式包含這些案件。</p>
+
+<h2>每種犯罪都有自己的時間表</h2>
+<p>深夜高峰並不適用於所有犯罪。仔細看，地鐵裡有三種不同的時間規律，以下各用自己的刻度繪製：</p>
+<figure class="wide">
+  <div class="clocks">
+    <div class="clock"><h3>偷竊熟睡乘客</h3><p>從熟睡或昏迷的人身上盜竊財物的重大盜竊案，1,055起報案，三分之二發生在午夜到早上6點。</p><div class="chart" id="k-lush"></div></div>
+    <div class="clock"><h3>鹹豬手和其他性侵犯</h3><p>1,077起報案。跟著人潮走：高峰就是上下班高峰。</p><div class="chart" id="k-sex"></div></div>
+    <div class="clock"><h3>重罪傷害</h3><p>1,153起報案，不含襲擊警察或其他公共人員的案件。下午3點和4點最多。</p><div class="chart" id="k-fa"></div></div>
+  </div>
+</figure>
+
+<h2>地點：最繁忙的車站，以及布朗士</h2>
+<p>Times Sq-42 St（時報廣場）的暴力重罪比任何車站都多，三年<b class="num">62</b>起。但它的乘客也最多，按人次算反而低於地鐵平均水平：每百萬人次0.4起，平均為0.8起。按數量排在其後的是Jackson Hts-Roosevelt Av（53起）和14 St-Union Sq（41起）。</p>
+<p>按人次算，風險集中在較小的車站，其中很多在布朗士。布朗士各站佔地鐵乘車人次的<b class="num">7%</b>，暴力重罪卻佔<b class="num am">18%</b>，每百萬人次<b class="num">2.1</b>起，其他地方為<b class="num">0.7</b>起。可以在地圖下方查一查您常用的車站。</p>
+
+<figure class="wide">
+  <p class="ft">各車站的暴力重罪，2023年至2025年</p>
+  <div class="key" id="key"></div>
+  <div class="mapwrap"><div class="chart map" id="map" role="img" aria-label="地鐵車站地圖。最大的圓圈在曼哈頓中城。按人次計比率超過平均兩倍的車站，大多在布朗士、哈林區以及布魯克林和皇后區東部。"></div></div>
+</figure>
+
+<div class="find">
+  <label for="q">看看您的車站排在哪裡</label>
+  <input id="q" type="search" autocomplete="off" placeholder="車站名稱（英文），例如Fordham Rd" role="combobox" aria-expanded="false" aria-controls="sug" aria-autocomplete="list">
+  <ul class="sug" id="sug" role="listbox" hidden></ul>
+  <p class="res" id="res" aria-live="polite"></p>
+</div>
+
+<p class="ft" style="margin-top:36px">按人次計比率最高的車站（至少15起暴力重罪）</p>
+<table id="tbl"><thead><tr><th>車站</th><th>暴力重罪<br>2023年至2025年</th><th class="hide-s">每年乘車人次</th><th>每百萬人次</th></tr></thead><tbody></tbody></table>
+<p class="src">地鐵整體：每百萬人次0.8起。</p>
+
+
+<p>把客流量算進去後，沒有哪條線特別突出。1號線和W線車站每百萬人次0.5起暴力重罪，J線和5號線車站0.9起。線路經過哪裡，比是哪條線更重要。</p>
+
+<h2>夏天沒有高峰</h2>
+<p>在街頭，暴力隨著氣溫上升。全市6月到8月的重罪傷害案比12月到2月高約27%。地鐵裡卻不是這樣：按每天平均計算，夏天和冬天相差不到2%。</p>
+<figure>
+  <p class="ft">各月重罪傷害案，相對各自的平均值</p>
+  <div class="chart" id="c-season" role="img" aria-label="全市重罪傷害案在6月升到比平均高18%。地鐵重罪傷害案全年都接近平均。"></div>
+  <p class="src">各月日均數，2023年至2025年。100為各自的日平均值。</p>
+</figure>
+<p>地鐵暴力不會在夏天或週末上升，而是在深夜上升：那時列車幾乎空著，每位乘客遇上的幾率最高。</p>
+<p data-give></p>
+
+<section class="above" aria-labelledby="above-h">
+  <h3 id="above-h">那麼地面上，您住的街區呢？</h3>
+  <p>輸入地址，查看附近的犯罪、投訴和大樓記錄。</p>
+  <form id="above-f" role="search"><input name="q" type="text" inputmode="search" autocomplete="street-address" enterkeyhint="search" placeholder="您的地址，例如350 5th Ave" aria-label="您的地址"><button type="submit">查詢</button></form>
+</section>
+
+<div class="method">
+<h2>統計方法</h2>
+<p>報案數據來自紐約市警察局公開的報案文件，取所有地點為地鐵（場所為“TRANSIT - NYC SUBWAY”）、案發日期在2023年1月1日至2025年12月31日之間的記錄。暴力重罪按警方自己的四類：謀殺、強姦、搶劫和重罪傷害。公開文件中這幾年沒有地點為地鐵的謀殺案：2023年至2025年列出的約1,000起殺人案中，約一半沒有填寫場所，也沒有一起標為地鐵。因此地鐵裡的殺人案不在這些統計中。時刻是受害人所報的案發時刻。</p>
+<p>座標落在車站上的報案，按座標對應到車站；約八分之一的記錄用的是受理報案的交通分局的座標，這些按車站名稱對應。3,086起暴力重罪中有3,056起對應到了車站。乘車人次取自MTA每小時客流量文件中的2025年進站人次；車站的比率是暴力重罪的年平均數除以2025年的乘車人次。一個車站有多條線時，每條線都計入。不含史泰登島鐵路。</p>
+<p>記錄中沒有受害人或嫌疑人的姓名，本文也沒有讀取任何關於他們的字段。</p>
+<p>來源：<a href="https://data.cityofnewyork.us/Public-Safety/NYPD-Complaint-Data-Historic/qgea-i56i">NYPD Complaint Data Historic</a>, <a href="https://data.ny.gov/Transportation/MTA-Subway-Hourly-Ridership-Beginning-2025/5wq4-mkjj">MTA Subway Hourly Ridership</a>, <a href="https://new.mta.info/developers">MTA地鐵時刻表（GTFS）</a>, <a href="https://data.cityofnewyork.us/City-Government/Borough-Boundaries/gthc-hcne">Borough Boundaries</a>.</p>
+</div>
+</article>
+
+</main>
+<footer><a href="/zh-hant/" aria-label="Pier首頁"><svg class="logo" viewBox="0 0 103.91 32" role="img" aria-label="Pier"><path d="M3 7h26v3.6h-26ZM6 10.6h3.6v8.4h-3.6ZM14.2 10.6h3.6v8.4h-3.6ZM22.4 10.6h3.6v8.4h-3.6ZM45.24 4.97h3.56v22.07h-3.56ZM48.81 4.97h11v3.56h-11ZM56.24 8.53h3.56v6.11h-3.56ZM48.81 14.64h11v3.56h-11ZM64.05 4.97h3.56v22.07h-3.56ZM71.86 4.97h3.56v22.07h-3.56ZM75.42 4.97h9.68v3.56h-9.68ZM75.42 14.22h7.29v3.56h-7.29ZM75.42 23.47h9.68v3.56h-9.68ZM89.35 4.97h3.56v22.07h-3.56ZM92.91 4.97h11v3.56h-11ZM100.35 8.53h3.56v6.11h-3.56ZM92.91 14.64h11v3.56h-11ZM95.46 18.21H99.56L103.91 27.03H99.81Z" fill="#eef1f4"/><path d="M6 21.4h3.6v2.6h-3.6ZM14.2 21.4h3.6v4.6h-3.6ZM22.4 21.4h3.6v6.6h-3.6Z" fill="#eef1f4" opacity=".5"/><path d="M1.5 19h29v2.4h-29Z" fill="#a9dcff"/></svg></a><a href="/zh-hant/stories" data-reload>全部報道</a></footer>
+
+<script>
+(() => {
+const D = {"hours":{"rides":[0.89,0.4,0.24,0.23,0.49,1.52,3.33,6.35,8.04,5.65,4.32,4.27,4.64,5.16,6.06,7.26,8.18,9.47,7.32,4.98,3.77,3.18,2.61,1.64],"violent":[5.35,6.03,5.35,4.93,4.08,3.34,2.11,2.27,3.18,2.66,3.47,3.11,2.66,3.11,4.05,6.22,5.77,4.5,4.47,4.18,3.99,5.48,4.47,5.25],"rate":[4.74,12.05,17.77,17.08,6.58,1.74,0.5,0.28,0.31,0.37,0.64,0.58,0.45,0.48,0.53,0.68,0.56,0.38,0.48,0.66,0.84,1.37,1.36,2.54]},"clocks":{"lush":[65,121,136,150,139,89,59,32,23,11,3,12,5,7,8,5,7,11,9,16,20,28,45,54],"sex":[36,23,22,18,16,16,22,57,92,59,23,20,34,26,41,100,110,101,76,48,35,42,33,27],"fa":[70,52,51,41,32,28,32,28,40,32,41,33,40,40,52,81,82,57,58,42,45,63,48,65]},"months":{"city":[86.5,88.4,94.7,101.2,107.0,117.5,111.9,104.3,105.9,99.0,95.4,88.2],"subway":[102.9,96.1,114.0,86.3,109.2,104.9,91.8,96.0,101.3,98.0,102.0,97.3]},"system":0.792};
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs, parent, text) => {
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (text != null) n.textContent = text;
+  if (parent) parent.appendChild(n);
+  return n;
+};
+const hourLabel = (h) => h === 0 ? "午夜" : h < 6 ? "凌晨" + h + "點" : h < 12 ? "上午" + h + "點" : h === 12 ? "中午" : h < 18 ? "下午" + (h - 12) + "點" : "晚上" + (h - 12) + "點";
+const shortHour = (h) => h + "點";
+
+function frame(id, h) {
+  const box = document.getElementById(id);
+  const w = Math.max(280, Math.round(box.clientWidth));
+  box.textContent = "";
+  const svg = el("svg", { viewBox: `0 0 ${w} ${h}`, width: w, height: h, "aria-hidden": "true" }, box);
+  return { svg, w, h };
+}
+
+function hourAxis(svg, x, y0, w, narrow) {
+  for (let h = 0; h < 24; h += narrow ? 6 : 3) {
+    el("text", { x: x(h), y: y0 + 18, "text-anchor": "middle" }, svg, narrow ? shortHour(h) : hourLabel(h));
+  }
+}
+
+function dayChart() {
+  const { svg, w } = frame("c-day", 300);
+  const narrow = w < 560;
+  const m = { l: 34, r: 8, t: 16, b: 30 }, H = 300 - m.t - m.b, W = w - m.l - m.r;
+  const max = 10, bw = W / 24;
+  const x = (h) => m.l + bw * h + bw / 2, y = (v) => m.t + H - (v / max) * H;
+  el("rect", { x: m.l, y: m.t, width: bw * 5, height: H, fill: "var(--amber2)" }, svg);
+  for (const v of [0, 5, 10]) {
+    el("line", { x1: m.l, x2: w - m.r, y1: y(v), y2: y(v), class: v ? "tick" : "base" }, svg);
+    el("text", { x: m.l - 6, y: y(v) + 4, "text-anchor": "end" }, svg, v + "%");
+  }
+  D.hours.rides.forEach((v, h) => el("rect", { x: m.l + bw * h + 1.5, y: y(v), width: bw - 3, height: y(0) - y(v), fill: "var(--rides)" }, svg));
+  const pts = D.hours.violent.map((v, h) => `${x(h).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  el("polyline", { points: pts, fill: "none", stroke: "var(--amber)", "stroke-width": 2.6, "stroke-linejoin": "round" }, svg);
+  D.hours.violent.forEach((v, h) => el("circle", { cx: x(h), cy: y(v), r: 3.2, fill: "var(--amber)" }, svg));
+  hourAxis(svg, x, y(0), w, narrow);
+  const bandMid = m.l + bw * 2.5;
+  el("text", { x: bandMid, y: m.t + 16, "text-anchor": "middle", class: "lab-a" }, svg, "午夜至凌晨5點");
+  el("text", { x: bandMid, y: m.t + 34, "text-anchor": "middle", class: "lab" }, svg, "暴力案件佔26%");
+  el("text", { x: bandMid, y: m.t + 51, "text-anchor": "middle", class: "lab-r" }, svg, "乘車人次佔2%");
+  el("text", { x: x(17), y: y(9.47) - 8, "text-anchor": "middle", class: "lab-r" }, svg, "乘車人次");
+  el("text", { x: x(21), y: y(5.48) - 12, "text-anchor": "middle", class: "lab-a" }, svg, "暴力重罪");
+}
+
+function clock(id, data) {
+  const { svg, w } = frame(id, 120);
+  const m = { l: 2, r: 2, t: 18, b: 22 }, H = 120 - m.t - m.b, W = w - m.l - m.r, bw = W / 24;
+  const max = Math.max(...data), peak = data.indexOf(max);
+  const y = (v) => m.t + H - (v / max) * H;
+  data.forEach((v, h) => el("rect", { x: m.l + bw * h + 1, y: y(v), width: bw - 2, height: y(0) - y(v), fill: h === peak ? "var(--amber)" : "#8a6a3a" }, svg));
+  el("line", { x1: m.l, x2: w - m.r, y1: y(0), y2: y(0), class: "base" }, svg);
+  for (const h of [0, 6, 12, 18]) el("text", { x: m.l + bw * h + bw / 2, y: y(0) + 16, "text-anchor": "middle" }, svg, shortHour(h));
+  const px = Math.min(Math.max(m.l + bw * peak + bw / 2, 30), w - 30);
+  el("text", { x: px, y: y(max) - 5, "text-anchor": "middle", class: "lab-a" }, svg, hourLabel(peak));
+}
+
+function seasonChart() {
+  const { svg, w } = frame("c-season", 230);
+  const m = { l: 34, r: 92, t: 14, b: 28 }, H = 230 - m.t - m.b, W = w - m.l - m.r;
+  const lo = 75, hi = 125, x = (i) => m.l + (W / 11) * i, y = (v) => m.t + H - ((v - lo) / (hi - lo)) * H;
+  for (const v of [80, 100, 120]) {
+    el("line", { x1: m.l, x2: m.l + W, y1: y(v), y2: y(v), class: v === 100 ? "base" : "tick" }, svg);
+    el("text", { x: m.l - 6, y: y(v) + 4, "text-anchor": "end" }, svg, v);
+  }
+  const mon = ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"];
+  mon.forEach((s, i) => { if (w > 520 || i % 2 === 0) el("text", { x: x(i), y: y(lo) + 18, "text-anchor": "middle" }, svg, s); });
+  const line = (arr, color, wid) => el("polyline", { points: arr.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" "), fill: "none", stroke: color, "stroke-width": wid, "stroke-linejoin": "round" }, svg);
+  line(D.months.city, "#a9b6c6", 2.2);
+  line(D.months.subway, "var(--amber)", 2.6);
+  el("text", { x: x(11) + 8, y: y(D.months.city[11]) + 16, class: "lab-r" }, svg, "全市");
+  el("text", { x: x(11) + 8, y: y(D.months.subway[11]) - 4, class: "lab-a" }, svg, "地鐵");
+  el("text", { x: x(5), y: y(117.5) - 8, "text-anchor": "middle", class: "lab-r" }, svg, "6月，+18%");
+}
+
+/* route bullets, in the MTA's line colors */
+const LINE = { ace: "#0062cf", bdfm: "#eb6800", g: "#799534", jz: "#8e5c33", l: "#a7a9ac", nqrw: "#f6bc26", one: "#d82233", four: "#009952", seven: "#9a38a1", s: "#7c858c" };
+const lineOf = (r) => "ACE".includes(r) ? "ace" : "BDFM".includes(r) ? "bdfm" : r === "G" ? "g" : "JZ".includes(r) ? "jz" : r === "L" ? "l" : "NQRW".includes(r) ? "nqrw" : "123".includes(r) ? "one" : "456".includes(r) ? "four" : r === "7" ? "seven" : "s";
+const bullets = (routes) => `<span class="bul">${routes.split(" ").map((r) => `<i style="background:${LINE[lineOf(r)]}"${lineOf(r) === "nqrw" ? ' class="y"' : ""}>${r}</i>`).join("")}</span>`;
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const fmt = (n, d = 1) => n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+
+let MAP = null;
+const LABELS = { "611": [1, "end", -10, -8], "616": [1, "start", 12, 4], "602": [1, "end", -12, 10], "604": [1, "start", 12, -2], "434": [1, "start", 11, 12], "603": [1, "end", -11, 4], "621": [1, "start", 12, 5], "257": [1, "start", 11, 4], "212": [1, "start", 11, 4], "58": [1, "start", 12, 4] };
+const SHORT = { "611": "Times Sq", "616": "Jackson Hts-Roosevelt Av", "602": "Union Sq", "604": "161 St-Yankee Stadium", "434": "3 Av-149 St", "603": "149 St-Hostos", "621": "Broadway Junction", "257": "Sutphin Blvd (F)", "212": "Kingsbridge Rd", "58": "Coney Island" };
+const rate = (s) => s[5] > 0 ? s[6] / 3 / s[5] : 0;
+const hot = (s) => s[6] >= 3 && rate(s) >= 2 * D.system;
+const rad = (v, k) => (1.4 + 1.9 * Math.sqrt(v)) * k;
+
+function mapChart(sel) {
+  if (!MAP) return;
+  const box = document.getElementById("map");
+  box.textContent = "";
+  const k = box.clientWidth < 500 ? 1.45 : 1;
+  const svg = el("svg", { viewBox: `0 0 ${MAP.w} ${MAP.h}`, "aria-hidden": "true" }, box);
+  for (const n in MAP.boros) el("path", { d: MAP.boros[n], class: "land" }, svg);
+  el("path", { d: MAP.lines, class: "lines" }, svg);
+  el("text", { x: 640, y: 26, class: "bx" }, svg, "布朗士");
+  el("text", { x: 20, y: 470, class: "bx" }, svg, "曼哈頓");
+  el("text", { x: 780, y: 700, class: "bx" }, svg, "皇后區");
+  el("text", { x: 560, y: 1150, class: "bx" }, svg, "布魯克林");
+  const st = MAP.stations.filter((s) => s[6] > 0).sort((a, b) => b[6] - a[6]);
+  for (const s of st) el("circle", { cx: s[3], cy: s[4], r: rad(s[6], k), class: (hot(s) ? "hi" : "lo") + (s[0] === sel ? " sel" : "") }, svg);
+  for (const s of st) {
+    const L = LABELS[s[0]];
+    if (!L) continue;
+    el("text", { x: s[3] + L[2] * k, y: s[4] + L[3] * k, "text-anchor": L[1] }, svg, `${SHORT[s[0]]} ${s[6]}`);
+  }
+  if (sel && !LABELS[sel]) {
+    const s = MAP.stations.find((t) => t[0] === sel);
+    if (s) el("text", { x: s[3] + 12 * k, y: s[4] + 5 * k }, svg, s[1]);
+  }
+}
+
+function keyAndTable() {
+  const key = document.getElementById("key");
+  const c = (cls, r) => `<svg width="${2 * r + 4}" height="${2 * r + 4}"><circle cx="${r + 2}" cy="${r + 2}" r="${r}" style="${cls === "hi" ? "fill:var(--amber)" : "fill:rgba(141,151,163,.18);stroke:#7b8693"}"/></svg>`;
+  key.innerHTML = `<span>${c("lo", 3)}${c("lo", 6)}${c("lo", 10)}圓圈大小：1、10、60起暴力重罪</span><span>${c("hi", 6)}按人次計超過地鐵平均比率兩倍</span>`;
+  const rows = MAP.stations.filter((s) => s[6] >= 15).sort((a, b) => rate(b) - rate(a)).slice(0, 10);
+  document.querySelector("#tbl tbody").innerHTML = rows.map((s) => `<tr><td>${esc(s[1])}${bullets(s[2])}</td><td>${s[6]}</td><td class="hide-s">${fmt(s[5] * 100, 0)}萬</td><td class="r">${fmt(rate(s))}</td></tr>`).join("");
+}
+
+/* station finder */
+function finder() {
+  const q = document.getElementById("q"), sug = document.getElementById("sug"), res = document.getElementById("res");
+  const all = MAP.stations.slice().sort((a, b) => a[1].localeCompare(b[1]));
+  let items = [], idx = -1;
+  const norm = (s) => s.toLowerCase().replace(/\bstreet\b/g, "st").replace(/\bavenue\b/g, "av").replace(/[^a-z0-9]+/g, " ").trim();
+  const show = (s) => {
+    const r = rate(s), x = r / D.system;
+    const cmp = s[6] === 0 ? "沒有記錄" : x >= 1.15 ? `是地鐵平均比率的${fmt(x)}倍` : x <= 0.87 ? `低於地鐵平均比率${fmt(D.system)}` : "與地鐵平均比率相當";
+    sel = s[0];
+    res.innerHTML = `<b>${esc(s[1])}</b>${bullets(s[2])}：<b class="am">${s[6]}</b>起暴力重罪（2023年至2025年），其中${s[8]}起在午夜到早上6點之間。每年約${fmt(s[5] * 100, 0)}萬人次，即每百萬人次<b>${fmt(r, 2)}</b>起，${cmp}。`;
+    mapChart(s[0]);
+  };
+  const close = () => { sug.hidden = true; q.setAttribute("aria-expanded", "false"); idx = -1; };
+  const render = () => {
+    const t = norm(q.value);
+    if (!t) { close(); return; }
+    items = all.filter((s) => norm(s[1]).includes(t)).slice(0, 8);
+    if (!items.length) { close(); return; }
+    sug.innerHTML = items.map((s, i) => `<li role="option" id="o${i}" aria-selected="${i === idx}">${esc(s[1])}${bullets(s[2])}</li>`).join("");
+    sug.hidden = false; q.setAttribute("aria-expanded", "true");
+  };
+  const pick = (i) => { const s = items[i]; if (!s) return; q.value = s[1]; close(); show(s); };
+  q.addEventListener("input", () => { idx = -1; render(); });
+  q.addEventListener("keydown", (e) => {
+    if (sug.hidden) return;
+    if (e.key === "ArrowDown") { idx = Math.min(items.length - 1, idx + 1); render(); e.preventDefault(); }
+    else if (e.key === "ArrowUp") { idx = Math.max(0, idx - 1); render(); e.preventDefault(); }
+    else if (e.key === "Enter") { pick(idx < 0 ? 0 : idx); e.preventDefault(); }
+    else if (e.key === "Escape") close();
+  });
+  sug.addEventListener("mousedown", (e) => { const li = e.target.closest("li"); if (li) { e.preventDefault(); pick(+li.id.slice(1)); } });
+  q.addEventListener("blur", () => setTimeout(close, 120));
+}
+
+let lastW = 0, sel = null;
+function drawAll() {
+  const w = document.documentElement.clientWidth;
+  if (w === lastW) return;
+  lastW = w;
+  dayChart(); seasonChart();
+  clock("k-lush", D.clocks.lush); clock("k-sex", D.clocks.sex); clock("k-fa", D.clocks.fa);
+  mapChart(sel);
+}
+drawAll();
+let t = 0;
+addEventListener("resize", () => { clearTimeout(t); t = setTimeout(drawAll, 150); });
+fetch("/s/subway-crime-after-midnight/map.json").then((r) => r.json()).then((m) => {
+  MAP = m; keyAndTable(); finder(); mapChart(null);
+});
+})();
+
+document.getElementById("above-f").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const q = e.target.q.value.trim();
+  if (q) location.href = "/zh-hant/?via=page#" + new URLSearchParams({ ask: q });
+});
+</script>
+</body>
+</html>

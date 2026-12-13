@@ -7,6 +7,7 @@ import type { Site } from "./head";
 import { day, robotsTxt, shardLocs, sitemapDir, sitemapIndex, SITEMAP_LOCALES, STATIC_PAGES, urlset, type BuildingShards, type Loc } from "./crawl";
 import type { Locale } from "../../lib/i18n";
 import { liveStories } from "../stories/list";
+import { TRANSLATED_CARDS } from "../stories/translations";
 import { BOARD_KEYS } from "../priority-streets/data.server";
 
 /** A DOHMH restaurant id (CAMIS); DCWP ids ("BA-1234567-2022") are left out of the sitemaps. */
@@ -41,6 +42,12 @@ const xml = (body: string) =>
   new Response(body, { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" } });
 const notFound = () => new Response("not found", { status: 404, headers: { "content-type": "text/plain" } });
 
+/** The live stories with a page in a language: all of them in English, the translated ones elsewhere. */
+const storiesIn = (l: Locale) => {
+  const cards = TRANSLATED_CARDS[l];
+  return liveStories().filter((st) => l === "en" || cards?.[st.path] !== undefined);
+};
+
 export async function crawlResponse(pathname: string, site: Site): Promise<Response | undefined> {
   if (pathname === "/robots.txt") {
     return new Response(robotsTxt(site), { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600" } });
@@ -59,8 +66,8 @@ export async function crawlResponse(pathname: string, site: Site): Promise<Respo
       return [
         { path: `${dir}pages.xml`, lastmod: day(ds.root.generated_at) },
         { path: `${dir}places.xml`, lastmod: placesAt },
-        // The stories are written in English only (a Spanish address redirects to the English one).
-        ...(l === "en" ? [{ path: `${dir}stories.xml`, lastmod: liveStories().map((st) => st.updated ?? st.date).sort().at(-1) }] : []),
+        // A language lists the stories translated into it (an untranslated address redirects to English).
+        ...(storiesIn(l).length ? [{ path: `${dir}stories.xml`, lastmod: storiesIn(l).map((st) => st.updated ?? st.date).sort().at(-1) }] : []),
         ...(b?.idx.shards.map((_, i) => ({ path: `${dir}buildings-${i + 1}.xml`, lastmod: buildingsAt })) ?? []),
         // Restaurant pages are indexed in English only (see businessSeo).
         ...(l === "en" ? (z?.idx.shards.map((_, i) => ({ path: `${dir}businesses-${i + 1}.xml`, lastmod: bizAt })) ?? []) : []),
@@ -76,7 +83,11 @@ export async function crawlResponse(pathname: string, site: Site): Promise<Respo
     const boards = BOARD_KEYS.map((k) => `/priority-streets/${k}`);
     return xml(urlset(site, [...STATIC_PAGES, ...boards].map((path) => ({ path })), locale));
   }
-  if (file === "stories.xml") return locale === "en" ? xml(urlset(site, liveStories().map((st) => ({ path: st.path, lastmod: st.updated ?? st.date })), "en", true)) : notFound();
+  if (file === "stories.xml") {
+    const list = storiesIn(locale);
+    // Each page names its other languages itself (hreflang links in the story's head).
+    return list.length ? xml(urlset(site, list.map((st) => ({ path: st.path, lastmod: st.updated ?? st.date })), locale, true)) : notFound();
+  }
   if (file === "places.xml") {
     const p = (await ds.one("geo"))?.files?.places;
     const pl = p ? await json<Places>(p) : undefined;
