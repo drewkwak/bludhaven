@@ -126,19 +126,36 @@ function RoleChips({ role, setRole }: { role: Role; setRole: (r: Role) => void }
   );
 }
 
+/** The email's language as chips, like the role: no dropdown, every choice in view. */
+function LangChips() {
+  const [lang, setLang] = useState<Locale>(getLocale());
+  return (
+    <div {...stylex.props(s.label)}>
+      <span id="watch-lang">{m.watch_lang()}</span>
+      <div role="radiogroup" aria-labelledby="watch-lang" {...stylex.props(s.chips)}>
+        {locales.map((l: Locale) => (
+          <button
+            key={l}
+            type="button"
+            role="radio"
+            lang={l}
+            aria-checked={lang === l}
+            onClick={() => setLang(l)}
+            {...stylex.props(part.btn, lang === l ? part.solid : part.raised)}
+          >
+            {NATIVE_NAME[l]}
+          </button>
+        ))}
+      </div>
+      <input type="hidden" name="lang" value={lang} />
+    </div>
+  );
+}
+
 function Choices() {
   return (
     <>
-      <label {...stylex.props(s.inline)}>
-        {m.watch_lang()}
-        <select name="lang" defaultValue={getLocale()} {...stylex.props(part.input, s.select)}>
-          {locales.map((l: Locale) => (
-            <option key={l} value={l}>
-              {NATIVE_NAME[l]}
-            </option>
-          ))}
-        </select>
-      </label>
+      <LangChips />
       <label {...stylex.props(s.check)}>
         <input name="pro" type="checkbox" {...stylex.props(s.box18)} />
         <span>{m.watch_pro()}</span>
@@ -248,15 +265,6 @@ const s = stylex.create({
   dim: { color: color.fg3, fontSize: t.sm },
   err: { color: color.fg },
   label: { display: "flex", flexDirection: "column", gap: space.s1, fontSize: t.sm, color: color.fg2 },
-  inline: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: space.s3,
-    fontSize: t.md,
-    color: color.fg2,
-  },
-  select: { width: "auto" },
   chips: { display: "flex", flexWrap: "wrap", gap: space.s2 },
   check: {
     display: "flex",
