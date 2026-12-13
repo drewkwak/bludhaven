@@ -46,7 +46,7 @@ b,strong{font-weight:600}
 .num{font-family:var(--cond);font-weight:600;font-variant-numeric:tabular-nums}
 
 /* opener: the photo is the page's first screen; the headline sits in its own dark band */
-.open{position:relative;background:var(--night)}
+.open{position:relative;background:var(--night)}@media (min-width:761px) and (min-aspect-ratio:4/3){.open{min-height:100vh;min-height:100svh;display:flex;flex-direction:column}.open>.credit{margin-top:auto;padding-bottom:10px}}
 .open picture,.open img{display:block;width:100%;height:auto}
 .ph,.pic{position:relative}
 .mast{position:absolute;z-index:2;left:clamp(20px,3vw,44px);top:clamp(16px,2.2vw,30px);display:flex;align-items:center;gap:14px}
