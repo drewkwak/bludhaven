@@ -1100,7 +1100,8 @@ const s = stylex.create({
   overR: { display: "inline-flex", alignItems: "center", gap: "8px" },
   overX: { appearance: "none", borderWidth: 0, backgroundColor: "transparent", color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg } }, font: "inherit", fontSize: t.md,
     cursor: "pointer", minWidth: layout.touch, minHeight: layout.touch, marginBlock: "-12px", marginRight: "-12px", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  overTab: { position: "absolute", left: "12px", top: "12px", zIndex: 2, appearance: "none", font: "inherit", fontSize: t.sm, color: color.fg, cursor: "pointer",
+  // On a phone the view switch spans most of the stage's top edge, so the tab sits under it (Dec 13: it covered Plan).
+  overTab: { position: "absolute", left: "12px", top: { default: "12px", [media.phone]: "60px" }, zIndex: 2, appearance: "none", font: "inherit", fontSize: t.sm, color: color.fg, cursor: "pointer",
     minHeight: layout.touch, paddingInline: "14px", backgroundColor: color.glass, backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur, borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float, borderRadius: shape.round, cornerShape: "round", alignItems: "center", gap: "6px",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   shown: { display: "inline-flex" },
