@@ -49,3 +49,11 @@ describe("tract street directory", () => {
     ]);
   });
 });
+
+describe("tract street directory, spelled streets", () => {
+  test("a spelled-out ordinal joins its numbered street", () => {
+    expect(prettyStreet("FIFTH AVENUE")).toBe("5th Avenue");
+    expect(prettyStreet("WEST FIRST STREET")).toBe("West 1st Street");
+    expect(prettyStreet("FIRST CENTRAL BAPTIST")).toBe("First Central Baptist");
+  });
+});

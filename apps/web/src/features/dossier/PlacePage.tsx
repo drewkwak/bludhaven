@@ -293,7 +293,7 @@ function EveryBuilding({ rows }: { rows: NonNullable<PlaceView["streets"]> }) {
         <p key={street} {...stylex.props(s.street)}>
           <span {...stylex.props(s.streetName)}>{street}</span>{" "}
           {lots.map(([b, num], i) => (
-            <span key={b}>{i > 0 ? " " : null}<a href={localHref(`/b/${b}`)} {...stylex.props(ps.a, s.num)}>{num !== "" ? num : formatBbl(b)}</a></span>
+            <span key={b}>{i > 0 ? " " : null}<a href={localHref(`/b/${b}`)} {...stylex.props(ps.a, s.num)}>{num !== "" ? num : m.bld_pl_every_lot({ lot: String(Number(b.slice(6))) })}</a></span>
           ))}
         </p>
       ))}
