@@ -14,6 +14,7 @@ import { viewCode } from "./src/features/dossier/viewcode";
 import { askCode } from "./src/ask/askcode";
 import { subwayResponse } from "./src/features/subway/live.server";
 import { lazyText } from "./src/lib/lazyText.vite";
+import { noMapOnServer } from "./src/lib/noMapOnServer.vite";
 
 const E2E = process.env.E2E === "1";
 const DATA = resolve(__dirname, "../..", process.env.DATA_DIR ?? ".data", "bucket");
@@ -137,6 +138,7 @@ export default defineConfig(({ command }) => ({
   define: { __PLACE_VIEW_CODE__: JSON.stringify(viewCode(__dirname)), __ASK_CODE__: JSON.stringify(askCode(__dirname)), __E2E__: JSON.stringify(E2E) },
   environments: { ssr: { optimizeDeps: { include: OPTIMIZE.filter((d) => d !== "maplibre-gl" && d !== "react-dom/client" && d !== "web-vitals") } } },
   plugins: [
+    noMapOnServer(),
     localPub(),
     // A deploy builds against the config `bun run setup` wrote (WRANGLER_CONFIG=wrangler.local.jsonc);
     // development keeps the public one, so `bun run dev` needs no account.
