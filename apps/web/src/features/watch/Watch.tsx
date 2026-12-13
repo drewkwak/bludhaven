@@ -12,24 +12,11 @@ import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { m } from "../../paraglide/messages.js";
 import { useMoney } from "../money/useMoney";
+import { Bell } from "./icons";
 
 // The form loads on first open, so building pages carry only the row and the button.
 const WatchDialog = lazy(() => import("./Dialog"));
 
-const Bell = () => (
-  <svg
-    width="14"
-    height="14"
-    viewBox="0 0 16 16"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.5"
-    aria-hidden="true"
-  >
-    <path d="M4 11V7a4 4 0 0 1 8 0v4l1 1.5H3L4 11Z" />
-    <path d="M6.5 14a1.5 1.5 0 0 0 3 0" />
-  </svg>
-);
 
 /** Read once per page load, since the row and the button both ask. */
 let landed: boolean | undefined;
