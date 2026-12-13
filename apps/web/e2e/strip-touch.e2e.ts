@@ -1,11 +1,17 @@
 // A building's record strip reads a month under a finger only when the finger taps or moves sideways.
 // A thumb scrolling the page past the strip used to pick a month on touchdown, and the phone's
 // readout card, held at the foot of the screen, then covered the view buttons below (Dec 13).
-import { devices, expect, test, type Page } from "@playwright/test";
+import { devices, expect, test, type Locator, type Page } from "@playwright/test";
 import { open } from "./helpers";
 
 const { userAgent } = devices["iPhone 13"];
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, userAgent });
+
+async function boxOf(loc: Locator) {
+  const r = await loc.boundingBox();
+  if (!r) throw new Error("no box");
+  return r;
+}
 
 async function swipe(page: Page, from: { x: number; y: number }, to: { x: number; y: number }) {
   const cdp = await page.context().newCDPSession(page);
@@ -26,7 +32,7 @@ test("scrolling past the record strip picks no month; a tap and a sideways drag 
   await expect(strip).toBeAttached();
   await strip.scrollIntoViewIfNeeded();
   await page.evaluate(() => scrollBy(0, -200));
-  const r = (await strip.boundingBox())!;
+  const r = await boxOf(strip);
   const x = r.x + r.width / 2;
   const y = r.y + Math.min(r.height / 2, 120);
 
@@ -37,7 +43,7 @@ test("scrolling past the record strip picks no month; a tap and a sideways drag 
   await expect(strip).toHaveAttribute("aria-valuetext", "none");
 
   // A tap picks the month under the finger.
-  const r2 = (await strip.boundingBox())!;
+  const r2 = await boxOf(strip);
   await page.touchscreen.tap(r2.x + r2.width * 0.5, r2.y + 30);
   await expect(strip).not.toHaveAttribute("aria-valuetext", "none");
   const tapped = await strip.getAttribute("aria-valuenow");
