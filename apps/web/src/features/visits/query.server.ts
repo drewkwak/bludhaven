@@ -26,7 +26,7 @@ import {
   type Visits,
 } from "./report";
 
-interface VisitsEnv {
+export interface VisitsEnv {
   ANALYTICS_READ_TOKEN?: string;
   ANALYTICS_ACCOUNT?: string;
   /** This deployment's product-events dataset (scripts/setup.ts). */
@@ -40,16 +40,17 @@ const TITLES: Record<string, string> = Object.fromEntries(stories.map((s) => [s.
 const str = (v: unknown) => (typeof v === "string" || typeof v === "number" ? String(v) : "");
 const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
-type Cfg = { token: string; account: string; ds: string };
+export type Cfg = { token: string; account: string; ds: string };
 
-function configOf(): Cfg | Missing {
-  const e: VisitsEnv = env;
+/** The read token, account and dataset, or what is missing. */
+export function visitsConfig(e: VisitsEnv = env): Cfg | Missing {
   if (!e.ANALYTICS_READ_TOKEN || !e.ANALYTICS_ACCOUNT) return "token";
   if (!e.EVENTS_DATASET || !/^[a-z0-9_]{1,64}$/.test(e.EVENTS_DATASET)) return "dataset";
   return { token: e.ANALYTICS_READ_TOKEN, account: e.ANALYTICS_ACCOUNT, ds: e.EVENTS_DATASET };
 }
 
-async function sql(c: Cfg, query: string): Promise<Record<string, unknown>[]> {
+/** One Analytics Engine SQL query's rows. */
+export async function visitsSql(c: Cfg, query: string): Promise<Record<string, unknown>[]> {
   const r = await fetch(`${API}/accounts/${c.account}/analytics_engine/sql`, {
     method: "POST",
     headers: { authorization: `Bearer ${c.token}` },
@@ -103,22 +104,22 @@ async function withBusinessNames(xs: string[]): Promise<Record<string, string>> 
 
 /** The report for a range, read now. `host` is the site's own host, for Web Analytics. */
 export async function readVisits(range: Range, host: string, now = Date.now()): Promise<Visits | Missing> {
-  const c = configOf();
+  const c = visitsConfig();
   if (typeof c === "string") return c;
   const start = rangeStart(range, now);
   const q = queries(c.ds, start);
   const [hours, pages, sources, minutes, first, recent, reads, cloudflare] = await Promise.all([
-    sql(c, q.hours),
-    sql(c, q.pages),
-    sql(c, q.sources),
-    sql(c, q.minutes),
-    sql(c, q.first),
+    visitsSql(c, q.hours),
+    visitsSql(c, q.pages),
+    visitsSql(c, q.sources),
+    visitsSql(c, q.minutes),
+    visitsSql(c, q.first),
     // The recent-visits list is extra: if its query fails, the counts still show.
-    sql(c, q.recent).catch((err: unknown) => {
+    visitsSql(c, q.recent).catch((err: unknown) => {
       console.error("visits: recent failed", String(err).slice(0, 200));
       return [];
     }),
-    sql(c, q.reads).catch((err: unknown) => {
+    visitsSql(c, q.reads).catch((err: unknown) => {
       console.error("visits: reads failed", String(err).slice(0, 200));
       return [];
     }),

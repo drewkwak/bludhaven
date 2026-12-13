@@ -6,7 +6,7 @@ import { GIVE_MARK } from "../stories/give";
 import { MAIL_PATH } from "../mail/shape";
 
 /** The line's words, as the reader sees them. */
-export const LETTER_TEXT = "Get new Pier stories by email: one note a week, none when there’s nothing new.";
+export const LETTER_TEXT = "Pier reads hundreds of city datasets. When one turns up something surprising, we write it up. Get those stories by email, once a week.";
 
 const SAY = {
   sent: "Check your inbox. We sent a link to confirm; nothing comes until you tap it.",

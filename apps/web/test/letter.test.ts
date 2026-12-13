@@ -2,6 +2,7 @@
 // signup line a story gets only where mail is on.
 import { describe, expect, test } from "bun:test";
 import { composeLetter, letterKey, weekStart, weekStories } from "../src/features/letter/week";
+import { letterAlready, letterConfirm } from "../src/features/letter/confirm";
 import { withLetter } from "../src/features/letter/inline";
 import { statusLine } from "../src/features/letter/state";
 import { GIVE_MARK } from "../src/features/stories/give";
@@ -89,8 +90,32 @@ describe("composeLetter", () => {
   });
   test("no tracking: no pixel, no per-reader link besides unsubscribe", () => {
     const l = must(composeLetter([card("/s/c", "2026-12-12")], "2026-12-12", links));
-    expect(l.html.match(/<img/g)?.length).toBe(1);
+    // The story's picture and the logo (a light and a dark file), each the same for every reader.
+    const srcs = [...l.html.matchAll(/<img[^>]* src="([^"]+)"/g)].map((m) => m[1]);
+    expect(srcs).toEqual(["https://example.org/email/pier-logo.png", "https://example.org/email/pier-logo-dark.png", "https://example.org/s/c/cover.jpg"]);
     expect(l.html).not.toMatch(/utm_|[?&]u=(?!tok)/);
+  });
+});
+
+describe("letterConfirm", () => {
+  const stories = ["a", "b", "c", "d"].map((x, i) => card(`/s/${x}`, `2026-12-1${i}`));
+  test("one button to the link, then the latest three stories", () => {
+    const c = letterConfirm("en", "https://pier.test/mail/confirm?t=T", { origin: "https://pier.test", stories });
+    expect(c.html).toContain('href="https://pier.test/mail/confirm?t=T"');
+    expect(c.html).toContain("/s/c");
+    expect(c.html).not.toContain("/s/d");
+    expect(c.text).toContain("https://pier.test/mail/confirm?t=T");
+  });
+  test("an address already on the list gets no button, the latest stories and a way out", () => {
+    const a = letterAlready("en", "https://pier.test/mail/unsubscribe?u=U", { origin: "https://pier.test", stories });
+    expect(a.html).not.toContain("/mail/confirm");
+    expect(a.html).toContain("/mail/unsubscribe?u=U");
+    expect(a.html).toContain("/s/a");
+    expect(a.subject).toContain("already");
+  });
+  test("every language has its words", () => {
+    for (const lang of ["en", "es", "zh-hans", "zh-hant"] as const)
+      expect(letterConfirm(lang, "https://x/c", { origin: "https://x", stories }).subject.length).toBeGreaterThan(5);
   });
 });
 

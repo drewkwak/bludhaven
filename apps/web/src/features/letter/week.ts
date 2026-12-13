@@ -2,7 +2,7 @@
 // list (features/mail). A week with no new story sends nothing. The owner sees each letter first
 // (ops.server.ts) and it goes out only once approved. This file is the pure part: which stories a
 // week holds, and the email they make.
-import { button, emailHtml, esc, footerText, INK, type Footer } from "../mail/render";
+import { button, emailHtml, esc, footerText, INK, para, type Footer } from "../mail/render";
 import type { StoryCard } from "../stories/list";
 
 /** New York's calendar day of a moment, as YYYY-MM-DD. */
@@ -33,7 +33,49 @@ export function weekStories(all: StoryCard[], key: string): StoryCard[] {
 const day = (d: string) =>
   new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
+/** "Saturday, December 12". */
+const longDay = (d: string) =>
+  new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+
 const COUNT = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven"];
+
+const href = (s: StoryCard, origin: string) => `${origin}${s.path}`;
+const img = (s: StoryCard, origin: string) => (s.cover.startsWith("/") ? `${origin}${s.cover}` : s.cover);
+const meta = (s: StoryCard) => [s.place, day(s.date)].filter(Boolean).join(" · ");
+const KICKER = `font-size:13px;line-height:1.4;color:${INK.fg3};margin:0 0 6px`;
+
+/** A story with its picture across the email, its headline and its line. */
+export function storyLead(s: StoryCard, origin: string, label = "Read the story"): string {
+  return (
+    `<a href="${esc(href(s, origin))}" class="p1" style="display:block;color:${INK.fg};text-decoration:none">` +
+    `<img src="${esc(img(s, origin))}" alt="${esc(s.coverAlt)}" width="600" style="display:block;width:100%;max-width:600px;height:auto;border:0;border-radius:12px;margin:0 0 16px">` +
+    `<p class="p3" style="${KICKER}">${esc(meta(s))}</p>` +
+    `<p class="p1" style="font-size:22px;line-height:1.28;font-weight:700;letter-spacing:-0.01em;margin:0 0 8px">${esc(s.title)}</p></a>` +
+    para(esc(s.dek)) +
+    button(href(s, origin), label)
+  );
+}
+
+/** Stories as rows: a small picture beside the headline. */
+export function storyRows(stories: StoryCard[], origin: string): string {
+  const row = (s: StoryCard) =>
+    `<tr><td class="rl th" valign="top" width="132" style="padding:18px 16px 18px 0;border-top:1px solid ${INK.rule}">` +
+    `<a href="${esc(href(s, origin))}"><img src="${esc(img(s, origin))}" alt="${esc(s.coverAlt)}" width="132" height="74" style="display:block;width:132px;height:74px;border:0;border-radius:8px"></a></td>` +
+    `<td class="rl" valign="top" style="padding:16px 0;border-top:1px solid ${INK.rule}">` +
+    `<a href="${esc(href(s, origin))}" class="p1" style="display:block;color:${INK.fg};text-decoration:none">` +
+    `<p class="p3" style="${KICKER};margin:0 0 4px">${esc(meta(s))}</p>` +
+    `<p class="p1 rt" style="font-size:16.5px;line-height:1.35;font-weight:600;margin:0">${esc(s.title)}</p></a></td></tr>`;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse">${stories.map(row).join("")}</table>`;
+}
+
+/** A small heading over a group of stories. */
+export const section = (text: string) =>
+  `<p class="p3" style="font-size:12px;line-height:1.4;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:${INK.fg3};margin:36px 0 2px">${esc(text)}</p>`;
 
 export interface LetterLinks {
   /** The public site, without a trailing slash. */
@@ -56,33 +98,14 @@ export interface Letter {
 export function composeLetter(stories: StoryCard[], key: string, l: LetterLinks): Letter | undefined {
   const [lead, ...rest] = stories;
   if (!lead) return undefined;
-  const href = (s: StoryCard) => `${l.origin}${s.path}`;
-  const img = (s: StoryCard) => (s.cover.startsWith("/") ? `${l.origin}${s.cover}` : s.cover);
-  const meta = (s: StoryCard) => [s.place, day(s.date)].filter(Boolean).join(" · ");
   const n = stories.length;
-  const intro =
-    n === 1
-      ? "A new story from the city’s records this week."
-      : `${COUNT[n] ?? n} new stories from the city’s records this week.`;
-  const small = `font-size:13px;color:${INK.fg3};margin:0 0 4px`;
-  const leadHtml =
-    `<a href="${esc(href(lead))}" style="display:block;color:${INK.fg};text-decoration:none">` +
-    `<img src="${esc(img(lead))}" alt="${esc(lead.coverAlt)}" width="516" style="display:block;width:100%;height:auto;border-radius:8px;margin:0 0 12px">` +
-    `<p style="${small}">${esc(meta(lead))}</p>` +
-    `<p style="font-size:20px;line-height:1.3;font-weight:600;margin:0 0 6px">${esc(lead.title)}</p></a>` +
-    `<p style="font-size:15px;line-height:1.5;color:${INK.fg2};margin:0 0 16px">${esc(lead.dek)}</p>` +
-    button(href(lead), "Read the story");
-  const row = (s: StoryCard) =>
-    `<tr><td style="padding:16px 0;border-top:1px solid ${INK.rule}"><a href="${esc(href(s))}" style="display:block;color:${INK.fg};text-decoration:none">` +
-    `<p style="${small}">${esc(meta(s))}</p>` +
-    `<p style="font-size:17px;line-height:1.35;font-weight:600;margin:0 0 4px">${esc(s.title)}</p>` +
-    `<p style="font-size:14.5px;line-height:1.45;color:${INK.fg2};margin:0">${esc(s.dek)}</p></a></td></tr>`;
+  const intro = n === 1 ? "A new story this week" : `${COUNT[n] ?? n} new stories this week`;
   const body =
     (l.note ?? "") +
-    `<p style="font-size:15px;color:${INK.fg2};margin:0 0 18px">${esc(intro)}</p>${leadHtml}` +
-    (rest.length
-      ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0 0;border-collapse:collapse">${rest.map(row).join("")}</table>`
-      : "");
+    `<p class="p3" style="${KICKER}">${esc(longDay(key))}</p>` +
+    `<p class="p1" style="font-size:15px;line-height:1.4;font-weight:600;color:${INK.fg};margin:0 0 20px">${esc(intro)}</p>` +
+    storyLead(lead, l.origin) +
+    (rest.length ? section("Also this week") + storyRows(rest, l.origin) : "");
   const foot: Footer = {
     lines: ["You get this because you signed up on Pier. One email a week, only when there’s a new story."],
     links: [
@@ -91,9 +114,11 @@ export function composeLetter(stories: StoryCard[], key: string, l: LetterLinks)
       ["Privacy", `${l.origin}/privacy#email`],
     ],
     ...(l.postal ? { postal: l.postal } : {}),
+    home: l.origin,
+    pre: lead.dek,
   };
   const subject = lead.title;
   const text =
-    [intro, ...stories.map((s) => [`${s.title}`, s.dek, href(s)].join("\n"))].join("\n\n") + footerText(foot);
-  return { subject, html: emailHtml("en", `Pier · week of ${day(weekStart(key))}`, body, foot), text };
+    [`${intro}.`, ...stories.map((s) => [s.title, s.dek, href(s, l.origin)].join("\n"))].join("\n\n") + footerText(foot);
+  return { subject, html: emailHtml("en", `Pier · ${longDay(key)}`, body, foot), text };
 }
