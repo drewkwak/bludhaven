@@ -9,7 +9,9 @@ import { isMondayNy, look, nextRun, send } from "../watch/run.server";
 import { SeenBook } from "../watch/seen";
 import { MailBook, nyDay, type Sub } from "./book";
 import { placeOf } from "./place.server";
-import { button, emailHtml, esc, FONT, footerText, INK } from "./render";
+import { letterConfirm } from "../letter/confirm";
+import { shownStories } from "../stories/list";
+import { button, emailHtml, esc, FONT, footerText, headline, INK, para } from "./render";
 import { mailOn, sendMail, siteOrigin, type MailEnv } from "./send.server";
 import {
   checkSignup,
@@ -96,22 +98,21 @@ async function whatOf(list: List, topic: string, lang: MailLang) {
 
 /** The confirmation email: one button to the confirm page. */
 async function confirmEmail(e: MailEnv, origin: string, s: Signup, t: string): Promise<boolean> {
+  const link = `${origin}${CONFIRM_PATH}?t=${encodeURIComponent(t)}`;
+  // A confirmation goes even to an address that unsubscribed before: it asked again.
+  const base = { to: s.email, list: s.list, transactional: true };
+  if (s.list === "letter") return sendMail(e, { ...base, ...letterConfirm(s.lang, link, { origin, stories: shownStories() }) });
   const w = CONFIRM[s.lang];
   const what = await whatOf(s.list, s.topic, s.lang);
-  const link = `${origin}${CONFIRM_PATH}?t=${encodeURIComponent(t)}`;
-  const before = s.list === "watch" ? await listOf(e)?.sub(s.email, s.list) : undefined;
+  const before = await listOf(e)?.sub(s.email, s.list);
   const replaced = before && before.topic !== s.topic ? w.replaces((await placeOf(before.topic)) ?? before.topic) : "";
-  const p = (x: string) => `<p style="font-size:15px;line-height:1.5;color:${INK.fg2};margin:0 0 16px">${esc(x)}</p>`;
-  const body = `${p(w.lead(what))}${button(link, w.button)}<div style="height:18px"></div>${replaced ? p(replaced) : ""}${p(w.ignore)}`;
-  const foot = { lines: [], links: [] };
+  const body = `${headline(w.subject(what))}${para(esc(w.lead(what)))}${button(link, w.button)}<div style="height:22px"></div>${replaced ? para(esc(replaced)) : ""}${para(esc(w.ignore), `font-size:13px;color:${INK.fg3}`)}`;
+  const foot = { lines: [], links: [], home: origin };
   return sendMail(e, {
-    to: s.email,
-    list: s.list,
+    ...base,
     subject: w.subject(what),
     html: emailHtml(s.lang, w.subject(what), body, foot),
     text: [w.lead(what), link, replaced, w.ignore].filter(Boolean).join("\n\n") + footerText(foot),
-    // A confirmation goes even to an address that unsubscribed before: it asked again.
-    transactional: true,
   });
 }
 

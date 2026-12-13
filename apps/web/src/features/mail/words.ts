@@ -107,3 +107,52 @@ export const PAGE: Record<MailLang, PageWords> = {
     back: "返回Pier",
   },
 };
+
+/** The weekly letter's confirmation email, which also shows the latest stories. */
+export interface LetterConfirmWords {
+  subject: string;
+  pre: string;
+  headline: string;
+  lead: string;
+  button: string;
+  latest: string;
+  ignore: string;
+}
+export const LETTER_CONFIRM: Record<MailLang, LetterConfirmWords> = {
+  en: {
+    subject: "Confirm your email for Pier’s stories",
+    pre: "One tap, then one email on Saturdays when there’s a new story.",
+    headline: "One tap and you’re in",
+    lead: "Confirm your email and you’ll get Pier’s new stories on Saturday morning: what New York’s own records show about heat, rent, streets and the blocks you live on. In a week with nothing new, we don’t write.",
+    button: "Confirm my email",
+    latest: "Latest from Pier",
+    ignore: "Didn’t sign up? Ignore this email and you won’t hear from us. The link works for 7 days.",
+  },
+  es: {
+    subject: "Confirma tu correo para las historias de Pier",
+    pre: "Un toque, y luego un correo los sábados cuando haya una historia nueva.",
+    headline: "Un toque y listo",
+    lead: "Confirma tu correo y recibirás las historias nuevas de Pier el sábado por la mañana: lo que muestran los propios registros de Nueva York sobre calefacción, alquiler, calles y las cuadras donde vives. Si en una semana no hay nada nuevo, no escribimos.",
+    button: "Confirmar mi correo",
+    latest: "Lo último de Pier",
+    ignore: "¿No te suscribiste? Ignora este correo y no sabrás más de nosotros. El enlace vale por 7 días.",
+  },
+  "zh-hans": {
+    subject: "确认邮箱，订阅Pier每周报道",
+    pre: "点一下确认。有新报道的星期六，我们会发一封邮件。",
+    headline: "点一下就订阅好了",
+    lead: "确认邮箱后，有新报道的星期六早上，您会收到一封Pier的邮件：纽约市自己的记录如何反映暖气、房租、街道和您住的街区。没有新报道的那一周，我们不发邮件。",
+    button: "确认我的邮箱",
+    latest: "Pier最新报道",
+    ignore: "不是您订阅的？忽略这封邮件即可，我们不会再联系您。链接7天内有效。",
+  },
+  "zh-hant": {
+    subject: "確認郵箱，訂閱Pier每週報道",
+    pre: "點一下確認。有新報道的星期六，我們會發一封郵件。",
+    headline: "點一下就訂閱好了",
+    lead: "確認郵箱後，有新報道的星期六早上，您會收到一封Pier的郵件：紐約市自己的記錄如何反映暖氣、房租、街道和您住的街區。沒有新報道的那一週，我們不發郵件。",
+    button: "確認我的郵箱",
+    latest: "Pier最新報道",
+    ignore: "不是您訂閱的？忽略這封郵件即可，我們不會再聯繫您。鏈接7天內有效。",
+  },
+};
