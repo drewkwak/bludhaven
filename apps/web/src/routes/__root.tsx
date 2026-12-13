@@ -1,7 +1,7 @@
 import "../lib/trusted-types"; // first: the page enforces Trusted Types
 import * as stylex from "@stylexjs/stylex";
 import { HeadContent, Outlet, Scripts, createRootRoute, useRouter, useRouterState } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { Logo } from "../features/brand/Logo";
 import { type } from "@bludhaven/ui/tokens/type.stylex";
@@ -22,6 +22,7 @@ import { isChunkError, reloadOnce, watchStaleChunks } from "../lib/staleChunk";
 import { instantLinks, type LinkRouter } from "../lib/instantLinks";
 import { NavLine } from "../features/shell/NavLine";
 import { getLocale, localHref } from "../lib/i18n";
+import { answered, offerFor, QUIET_PATH, type Offered } from "../lib/langOffer";
 import { m } from "../paraglide/messages.js";
 import { getThemePick, ThemeProvider, type ThemePick } from "../lib/theme";
 
@@ -78,6 +79,9 @@ export const Route = createRootRoute({
   ),
 });
 
+// The one-time language offer is fetched only for a browser that would see it.
+const LangOffer = lazy(() => import("../features/shell/LangOffer"));
+
 function Doc({ children }: { children: ReactNode }) {
   const theme = Route.useLoaderData({ select: (d) => d.theme });
   return <ThemeProvider initial={theme ?? null}>{(pick) => <Page pick={pick}>{children}</Page>}</ThemeProvider>;
@@ -121,6 +125,24 @@ function Page({ pick, children }: { pick: ThemePick; children: ReactNode }) {
   useEffect(() => trackView(path), [path]);
   // Where the visit came from, once (C12 "from"): the pier.nyc/ig link or another site's host.
   useEffect(() => trackFrom(), []);
+  // The page in the browser's own language, offered once (lib/langOffer), after the page has drawn.
+  const [offer, setOffer] = useState<Offered>();
+  useEffect(() => {
+    if (QUIET_PATH.test(path)) return;
+    let store: Storage | undefined;
+    try {
+      store = localStorage;
+    } catch {
+      return;
+    }
+    if (answered(store)) return;
+    const to = offerFor(navigator.languages, getLocale());
+    if (!to) return;
+    const wait = setTimeout(() => setOffer(to), 600);
+    return () => clearTimeout(wait);
+    // Decided on the first page of the visit; later route changes keep that answer.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
     <html lang={getLocale()} data-theme={pick ?? undefined} {...stylex.props(s.html, pick === "light" && s.light, pick === "dark" && s.dark)}>
       <head>
@@ -130,6 +152,11 @@ function Page({ pick, children }: { pick: ThemePick; children: ReactNode }) {
       <body {...stylex.props(s.body)}>
         <NavLine />
         {children}
+        {offer ? (
+          <Suspense fallback={null}>
+            <LangOffer to={offer} />
+          </Suspense>
+        ) : null}
         <Scripts />
       </body>
     </html>
