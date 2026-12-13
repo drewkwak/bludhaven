@@ -258,7 +258,7 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
       {overlay && !primary ? <Chip k={m.app_chip_with()} label={lowerName(LAYER_INFO[overlay]!.name)} sections={() => []} clear={() => go({ layers: ["rent", "boro"] })} /> : null}
       {search.steps.map((st, i) => <StepChip key={i} i={i} step={st} steps={search.steps} go={go} />)}
       {/* Side by side, the place is in the map caption and the panel's title; one row of chips is all the header holds (QA-272). */}
-      {several ? null : <Chip k={m.app_chip_where()} give label={focusName ?? lotName ?? (search.net && !search.query ? m.app_lens_where_lots() : undefined) ?? (street ? ((search.z?.zoom ?? 0) >= 13 ? m.app_lens_this_view() : m.app_lens_all_boroughs().toLowerCase()) : undefined) ?? m.app_lens_all_boroughs_by({ level: LEVEL_WORD[ev?.level ?? r.info.level]?.() ?? ev?.level ?? r.info.level })} sections={whereSections} filter={m.app_lens_type_neighborhood()}
+      {several ? null : <Chip k={m.app_chip_where()} give short={focusName?.includes(", ") && !search.focus ? focusName.split(", ")[0] : undefined} label={focusName ?? lotName ?? (search.net && !search.query ? m.app_lens_where_lots() : undefined) ?? (street ? ((search.z?.zoom ?? 0) >= 13 ? m.app_lens_this_view() : m.app_lens_all_boroughs().toLowerCase()) : undefined) ?? m.app_lens_all_boroughs_by({ level: LEVEL_WORD[ev?.level ?? r.info.level]?.() ?? ev?.level ?? r.info.level })} sections={whereSections} filter={m.app_lens_type_neighborhood()}
         clear={focusName ? () => go({ focus: undefined, sel: [] }) : lotName ? () => go({ query: undefined, q: undefined }) : undefined} />}
       {/* Side by side the years are fixed, and the panel's lede names them. */}
       {several ? null : <Chip k={m.app_chip_when()} keep label={whenLabel} sections={whenSections} clear={search.year || search.from ? () => go({ year: undefined, from: undefined }) : undefined} />}
@@ -319,8 +319,9 @@ export function StackChips({ refs, nav }: { refs: MeasureRef[]; nav: Nav }) {
 }
 
 /** One chip: a key word, the value as a button that opens its menu, and a remove ×. */
-function Chip({ k, label, sections, filter, clear, clearLabel, keep, give }: {
-  k: string; label: ReactNode; sections: (filter: string) => Section[]; filter?: string; clear?: () => void; clearLabel?: string; keep?: boolean; give?: boolean;
+/** `short`: the value a phone shows, where the chips share one row (a tract without its neighborhood). */
+function Chip({ k, label, short, sections, filter, clear, clearLabel, keep, give }: {
+  k: string; label: ReactNode; short?: string; sections: (filter: string) => Section[]; filter?: string; clear?: () => void; clearLabel?: string; keep?: boolean; give?: boolean;
 }) {
   const btn = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -329,7 +330,9 @@ function Chip({ k, label, sections, filter, clear, clearLabel, keep, give }: {
     <span {...stylex.props(s.chip, keep && s.keep, give && s.give)}>
       <span {...stylex.props(s.k)}>{k}</span>
       <button ref={btn} type="button" aria-haspopup={has ? "menu" : undefined} aria-expanded={open}
-        onClick={() => has && setOpen((o) => !o)} {...stylex.props(s.v, has && s.vMenu, open && s.vOpen)}>{mark311(label)}</button>
+        onClick={() => has && setOpen((o) => !o)} {...stylex.props(s.v, has && s.vMenu, open && s.vOpen)}>
+        {short ? <><span {...stylex.props(s.notPhone)}>{mark311(label)}</span><span {...stylex.props(s.phoneOnly)}>{short}</span></> : mark311(label)}
+      </button>
       {clear ? <button type="button" aria-label={clearLabel ?? m.app_lens_reset({ chip: k.toLowerCase() })} onClick={clear} {...stylex.props(s.x)}>×</button> : null}
       {open && btn.current ? <Menu anchor={btn.current} sections={sections} filter={filter} onClose={() => { setOpen(false); btn.current?.focus(); }} /> : null}
     </span>
@@ -408,7 +411,10 @@ const LENS_NO_HINT = "@container lens (max-width: 839.98px)";
 const s = stylex.create({
   // When the chips don't fit, the long values (a place's name, "all five boroughs, by …") shorten
   // with an ellipsis, the hint drops out, and the When chip keeps its full text.
-  bar: { display: "flex", alignItems: "center", flexWrap: { default: "nowrap", [media.phone]: "wrap" }, gap: "6px", overflow: { default: "hidden", [media.phone]: "visible" },
+  // On a phone the chips show values only, no labels or × (Andrew's pick, Dec 13), so they fit one row
+  // and the map keeps the height the extra rows took; on the narrowest phones they wrap rather than cut
+  // a value short. Each menu still offers every choice, the reset included.
+  bar: { display: "flex", alignItems: "center", flexWrap: { default: "nowrap", [media.phone]: "wrap" }, rowGap: "4px", gap: "6px", overflow: { default: "hidden", [media.phone]: "visible" },
     // A 32 px row on wide screens, the same as the query's row above it in the header's box.
     minHeight: { default: space.s8, [media.phone]: layout.hit }, marginTop: { default: 0, [media.phone]: "2px" }, paddingLeft: { default: "32px", [media.noHover]: 0 }, fontSize: t.sm, containerType: { default: "inline-size", [media.phone]: "normal" },
     containerName: "lens" },
@@ -418,7 +424,11 @@ const s = stylex.create({
     backgroundColor: color.raise },
   keep: { flexShrink: 0 },
   give: { flexShrink: 6 },
-  k: { color: color.fg3, flexShrink: 0 },
+  // On a phone the label is for screen readers only.
+  k: { color: color.fg3, flexShrink: 0, position: { default: null, [media.phone]: "absolute" }, width: { default: null, [media.phone]: "1px" }, height: { default: null, [media.phone]: "1px" },
+    overflow: { default: null, [media.phone]: "hidden" }, clipPath: { default: null, [media.phone]: "inset(50%)" }, whiteSpace: "nowrap" },
+  notPhone: { display: { default: null, [media.phone]: "none" } },
+  phoneOnly: { display: { default: "none", [media.phone]: "inline" } },
   // Its ellipsis needs overflow: hidden, which also clips the touch hit area app.css adds; on a touch
   // screen the button is itself a thumb tall instead, the padding taken back by negative margins so
   // the row keeps its height.
@@ -427,7 +437,7 @@ const s = stylex.create({
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   vMenu: { cursor: "pointer", "::after": { content: '" ▾"', color: color.fg3 } },
   vOpen: { color: color.ice },
-  x: { flexShrink: 0, borderWidth: 0, backgroundColor: "transparent", padding: 0, width: "18px", height: "20px", color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg } }, cursor: "pointer",
+  x: { display: { default: null, [media.phone]: "none" }, flexShrink: 0, borderWidth: 0, backgroundColor: "transparent", padding: 0, width: "18px", height: "20px", color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg } }, cursor: "pointer",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   over: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg } }, fontSize: t.sm, cursor: "pointer", flex: "none",
     textDecoration: "underline", textUnderlineOffset: "3px", minHeight: "22px", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
