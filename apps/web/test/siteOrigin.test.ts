@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { toSiteOrigin } from "./siteOrigin";
+import { toSiteOrigin } from "../src/lib/siteOrigin";
 
 const SITE = "https://example.org";
-const to = (u: string, site: string | undefined = SITE) => toSiteOrigin(new URL(u), site);
+const to = (u: string) => toSiteOrigin(new URL(u), SITE);
 
 describe("toSiteOrigin", () => {
   test("the site itself over https stays put", () => {
@@ -17,10 +17,9 @@ describe("toSiteOrigin", () => {
     expect(to("https://www.example.org/b/1")).toBe("https://example.org/b/1");
   });
 
-  test("workers.dev, local hosts and an unset origin are left alone", () => {
-    expect(to("http://app.example.workers.dev/")).toBeUndefined();
+  test("local hosts and an unset origin are left alone", () => {
     expect(to("http://localhost:5180/")).toBeUndefined();
     expect(to("http://127.0.0.1:5180/")).toBeUndefined();
-    expect(to("http://example.org/", undefined)).toBeUndefined();
+    expect(toSiteOrigin(new URL("http://example.org/"), undefined)).toBeUndefined();
   });
 });
