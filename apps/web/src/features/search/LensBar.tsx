@@ -65,7 +65,8 @@ const BOROUGHS: [string, string][] = [["36061", "Manhattan"], ["36047", "Brookly
 
 /** `overlay`: drawn over the measure rather than replacing it (the subway map), so it is a checkbox, not one of the radio choices. */
 export interface Item { key: string; label: string; sub?: string; on?: boolean; overlay?: boolean; run: () => void }
-export interface Section { title?: string; items: Item[] }
+/** `grid`: short choices (years) laid out as a grid of tiles rather than a list. */
+export interface Section { title?: string; items: Item[]; grid?: boolean }
 
 export function LensBar({ search, r, nav, places, live, ev, inputRef, here, drawn }: {
   search: ViewSearch; r: Resolved; nav: Nav; places: Places | undefined; live: string[]; ev?: EventFrame;
@@ -208,12 +209,17 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
   };
 
   // When: one year (or a span for ACS), or a baseline for change.
+  // Years are tiles, newest first; the year in progress says it is so far.
   const whenSections = (): Section[] => {
-    if (primary && ev) return [{ title: m.app_lens_year(), items: [...ev.years].reverse().map((y) => ({ key: String(y), label: y === ev.partial ? m.app_lens_so_far({ year: String(y) }) : String(y), on: ev.year === y, run: () => go({ year: y }) })) }];
+    if (primary && ev) {
+      // Change from a baseline compares full years, so the year in progress isn't offered there.
+      const ys = ev.change ? ev.fullYears : ev.years;
+      return [{ title: m.app_lens_year(), grid: true, items: [...ys].reverse().map((y) => ({ key: String(y), label: String(y), sub: y === ev.partial ? m.app_lens_so_far_sub() : undefined, on: ev.year === y, run: () => go({ year: y }) })) }];
+    }
     if (r.lens === "change")
-      return [{ title: m.app_lens_since(), items: r.info.baselines.map((y) => ({ key: String(y), label: per(y), on: r.from === y, run: () => go({ from: y }) })) },
-        { title: m.app_lens_to(), items: [...r.info.years].reverse().filter((y) => y - r.from >= 5).map((y) => ({ key: `to${y}`, label: per(y), on: r.year === y, run: () => go({ year: y }) })) }];
-    return [{ title: m.app_lens_year(), items: [...r.info.years].reverse().map((y) => ({ key: String(y), label: per(y), on: r.year === y, run: () => go({ year: y }) })) }];
+      return [{ title: m.app_lens_since(), grid: true, items: r.info.baselines.map((y) => ({ key: String(y), label: per(y), on: r.from === y, run: () => go({ from: y }) })) },
+        { title: m.app_lens_to(), grid: true, items: [...r.info.years].reverse().filter((y) => y - r.from >= 5).map((y) => ({ key: `to${y}`, label: per(y), on: r.year === y, run: () => go({ year: y }) })) }];
+    return [{ title: m.app_lens_year(), grid: true, items: [...r.info.years].reverse().map((y) => ({ key: String(y), label: per(y), on: r.year === y, run: () => go({ year: y }) })) }];
   };
 
   // A panel answer whose measures aren't the map's layer ("safest neighborhood": felonies, shootings,
@@ -331,7 +337,8 @@ function Chip({ k, label, short, sections, filter, clear, clearLabel, keep, give
       <span {...stylex.props(s.k)}>{k}</span>
       <button ref={btn} type="button" aria-haspopup={has ? "menu" : undefined} aria-expanded={open}
         onClick={() => has && setOpen((o) => !o)} {...stylex.props(s.v, has && s.vMenu, open && s.vOpen)}>
-        {short ? <><span {...stylex.props(s.notPhone)}>{mark311(label)}</span><span {...stylex.props(s.phoneOnly)}>{short}</span></> : mark311(label)}
+        <span {...stylex.props(s.vt)}>{short ? <><span {...stylex.props(s.notPhone)}>{mark311(label)}</span><span {...stylex.props(s.phoneOnly)}>{short}</span></> : mark311(label)}</span>
+        {has ? <svg viewBox="0 0 10 10" aria-hidden="true" {...stylex.props(s.chev, open && s.chevOpen)}><path d="M2.5 4 5 6.5 7.5 4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg> : null}
       </button>
       {clear ? <button type="button" aria-label={clearLabel ?? m.app_lens_reset({ chip: k.toLowerCase() })} onClick={clear} {...stylex.props(s.x)}>×</button> : null}
       {open && btn.current ? <Menu anchor={btn.current} sections={sections} filter={filter} onClose={() => { setOpen(false); btn.current?.focus(); }} /> : null}
@@ -363,7 +370,8 @@ export function Menu({ anchor, sections, filter, onClose, title }: { anchor: HTM
     addEventListener("mousedown", down);
     return () => removeEventListener("mousedown", down);
   }, []);
-  useEffect(() => setActive(0), [f]);
+  // The list opens on the choice in force, so the keys move from there.
+  useEffect(() => { const i = flat.findIndex((x) => x.on); setActive(f || i < 0 ? 0 : i); }, [f]);
   const pick = (it: Item | undefined) => { if (it) { it.run(); onClose(); } };
   let n = -1;
   return createPortal(
@@ -372,8 +380,12 @@ export function Menu({ anchor, sections, filter, onClose, title }: { anchor: HTM
         // Keys stay in the menu: Escape closes it, not the focused place behind it.
         e.stopPropagation();
         if (e.key === "Escape") { e.preventDefault(); onClose(); }
-        if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => Math.min(flat.length - 1, a + 1)); }
-        if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(0, a - 1)); }
+        // In a grid of tiles, up and down move a row and left and right a tile.
+        const row = secs.some((x) => x.grid) ? GRID_COLS : 1;
+        if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => Math.min(flat.length - 1, a + row)); }
+        if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(0, a - row)); }
+        if (row > 1 && e.key === "ArrowRight") { e.preventDefault(); setActive((a) => Math.min(flat.length - 1, a + 1)); }
+        if (row > 1 && e.key === "ArrowLeft") { e.preventDefault(); setActive((a) => Math.max(0, a - 1)); }
         if (e.key === "Enter") { e.preventDefault(); pick(flat[active]); }
       }}>
       {title ? <div {...stylex.props(s.title)}>{title}</div> : null}
@@ -382,7 +394,21 @@ export function Menu({ anchor, sections, filter, onClose, title }: { anchor: HTM
         {secs.map((sec, si) => (
           <div key={sec.title ?? si} role="group" aria-label={sec.title}>
             {sec.title ? <div {...stylex.props(s.sec)}>{sec.title}</div> : null}
-            {sec.items.map((it) => {
+            {sec.grid ? (
+              <div {...stylex.props(s.grid)}>
+                {sec.items.map((it) => {
+                  n++;
+                  const idx = n;
+                  return (
+                    <button key={it.key} type="button" role="menuitemradio" aria-checked={!!it.on} tabIndex={-1}
+                      onMouseEnter={() => setActive(idx)} onClick={() => pick(it)} {...stylex.props(s.tile, idx === active && s.tileActive, it.on && s.tileOn)}>
+                      <span {...stylex.props(s.tileLabel)}>{it.label}</span>
+                      {it.sub ? <span {...stylex.props(s.tileSub, it.on && s.tileSubOn)}>{it.sub}</span> : null}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : sec.items.map((it) => {
               n++;
               const idx = n;
               return (
@@ -403,6 +429,9 @@ export function Menu({ anchor, sections, filter, onClose, title }: { anchor: HTM
   );
 }
 
+/** Tiles in a row of a grid section. */
+const GRID_COLS = 4;
+
 const pop = stylex.keyframes({ from: { opacity: 0, transform: `translateY(calc(-1 * ${motion.nudge})) scale(${motion.popScale})` }, to: { opacity: 1, transform: "none" } });
 
 // The bar's own width below which the "or ask in your own words" hint gives way to the chips. tokens-allow: one bar's breakpoint.
@@ -420,12 +449,12 @@ const s = stylex.create({
     containerName: "lens" },
   // Stacked searches take more room than one row: the chips wrap instead of cutting Where to "W" (QA-155).
   barWrap: { flexWrap: { default: "nowrap", [media.phone]: "wrap" }, overflow: { default: "hidden", [media.phone]: "visible" }, rowGap: "4px", paddingBlock: "2px" },
-  chip: { display: "inline-flex", alignItems: "center", flex: "0 1 auto", minWidth: 0, height: "22px", borderWidth: { default: "1px", [media.phone]: 0 }, borderStyle: "solid", borderColor: color.edge2, borderRadius: shape.round, cornerShape: "round", paddingLeft: "9px", paddingRight: "4px", gap: "5px",
+  chip: { display: "inline-flex", alignItems: "center", flex: "0 1 auto", minWidth: 0, height: layout.hit, borderWidth: { default: "1px", [media.phone]: 0 }, borderStyle: "solid", borderColor: color.edge2, borderRadius: shape.round, cornerShape: "round", paddingLeft: "9px", paddingRight: "4px", gap: "5px",
     backgroundColor: color.raise },
   keep: { flexShrink: 0 },
   give: { flexShrink: 6 },
   // On a phone the label is for screen readers only.
-  k: { color: color.fg3, flexShrink: 0, position: { default: null, [media.phone]: "absolute" }, width: { default: null, [media.phone]: "1px" }, height: { default: null, [media.phone]: "1px" },
+  k: { color: color.fg2, flexShrink: 0, position: { default: null, [media.phone]: "absolute" }, width: { default: null, [media.phone]: "1px" }, height: { default: null, [media.phone]: "1px" },
     overflow: { default: null, [media.phone]: "hidden" }, clipPath: { default: null, [media.phone]: "inset(50%)" }, whiteSpace: "nowrap" },
   notPhone: { display: { default: null, [media.phone]: "none" } },
   phoneOnly: { display: { default: "none", [media.phone]: "inline" } },
@@ -433,10 +462,13 @@ const s = stylex.create({
   // screen the button is itself a thumb tall instead, the padding taken back by negative margins so
   // the row keeps its height.
   v: { borderWidth: 0, backgroundColor: "transparent", padding: 0,
-    paddingBlock: { default: 0, [media.noHover]: `calc((${layout.touch} - 1lh) / 2)` }, marginBlock: { default: 0, [media.noHover]: `calc((1lh - ${layout.touch}) / 2)` }, color: color.fg, fontSize: t.sm, maxWidth: "30ch", minWidth: "6ch", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+    paddingBlock: { default: 0, [media.noHover]: `calc((${layout.touch} - 1lh) / 2)` }, marginBlock: { default: 0, [media.noHover]: `calc((1lh - ${layout.touch}) / 2)` }, color: color.fg, fontSize: t.sm, fontWeight: t.w500, maxWidth: "30ch", minWidth: "6ch", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  vMenu: { cursor: "pointer", "::after": { content: '" ▾"', color: color.fg3 } },
+  vMenu: { cursor: "pointer", display: "inline-flex", alignItems: "center", gap: space.s0, color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.ice } } },
   vOpen: { color: color.ice },
+  vt: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" },
+  chev: { width: "10px", height: "10px", flex: "none", color: color.fg2, transitionProperty: "transform", transitionDuration: motion.tooltip, transitionTimingFunction: motion.easeOut },
+  chevOpen: { transform: "rotate(180deg)", color: color.ice },
   x: { display: { default: null, [media.phone]: "none" }, flexShrink: 0, borderWidth: 0, backgroundColor: "transparent", padding: 0, width: "18px", height: "20px", color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg } }, cursor: "pointer",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   over: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg } }, fontSize: t.sm, cursor: "pointer", flex: "none",
@@ -453,6 +485,15 @@ const s = stylex.create({
   item: { display: "flex", alignItems: "center", gap: "8px", width: "100%", borderWidth: 0, backgroundColor: "transparent", textAlign: "left", cursor: "pointer",
     paddingInline: "8px", minHeight: "28px", borderRadius: shape.radiusSm, fontSize: t.md, color: color.fg2, outline: "none" },
   itemOn: { backgroundColor: color.select, color: color.fg },
+  grid: { display: "grid", gridTemplateColumns: `repeat(${GRID_COLS}, 1fr)`, gap: space.s1, padding: space.s1 },
+  tile: { display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: space.s8, paddingBlock: space.s1, borderWidth: 0, borderRadius: shape.radiusSm, backgroundColor: "transparent",
+    color: color.fg2, fontSize: t.md, fontVariantNumeric: "tabular-nums", cursor: "pointer", outline: "none",
+    transitionProperty: "background-color, color, transform", transitionDuration: motion.press, transitionTimingFunction: motion.easeOut, transform: { default: null, ":active": `scale(${motion.pressScale})` } },
+  tileActive: { backgroundColor: color.select, color: color.fg },
+  tileOn: { backgroundColor: color.solid, color: color.onSolid, fontWeight: t.w500 },
+  tileLabel: { lineHeight: 1.2 },
+  tileSub: { fontSize: t.xs, color: color.fg3, lineHeight: 1.2 },
+  tileSubOn: { color: color.onSolid, opacity: 0.8 },
   dot: { width: "5px", height: "5px", flex: "none", backgroundColor: "transparent" },
   dotOn: { backgroundColor: color.ice },
   il: { flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
