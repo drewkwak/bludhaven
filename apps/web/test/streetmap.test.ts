@@ -1,4 +1,4 @@
-import { describe, expect, mock, test } from "bun:test";
+import { describe, expect, mock, spyOn, test } from "bun:test";
 
 // The tile reader takes its bucket from cloudflare:workers; these tests never reach it.
 void mock.module("cloudflare:workers", () => ({ env: {} }));
@@ -82,5 +82,36 @@ describe("map requests", () => {
     expect((await streetMapResponse(new Request("http://x/streetmap.svg?b=1009720001&t=../secret&l=buildings/a/lots/"), none)).status).toBe(400);
     expect((await streetMapResponse(new Request("http://x/streetmap.svg?b=1009720001&t=tiles/basemap.ab&l=buildings/a/lots/&f=../secret/"), none)).status).toBe(400);
     expect((await placeMapResponse(new Request("http://x/placemap.svg?k=constructor&id=1&c=1,1&t=tiles/basemap.ab&a=tiles/tract-2020.ab&az=14"))).status).toBe(400);
+  });
+
+  // Tile reads go to PUB_ORIGIN through fetch here; each test uses its own archive names, since
+  // finished tile reads stay in the isolate's caches.
+  const withFetch = async (fake: () => Promise<Response>, run: () => Promise<void>) => {
+    const f = spyOn(globalThis, "fetch").mockImplementation(Object.assign(fake, { preconnect: fetch.preconnect }));
+    const quiet = spyOn(console, "error").mockImplementation(() => undefined);
+    try { await run(); } finally { f.mockRestore(); quiet.mockRestore(); }
+  };
+  const place = (h: string) => new Request(`http://x/placemap.svg?k=nta&id=BK0302&c=-73.93145,40.68878&t=tiles/basemap.${h}&a=tiles/nta-2020.${h}&az=13`);
+
+  test("a place map whose shared reads drop draws once more instead of failing", async () => {
+    const { placeMapResponse } = await import("../src/features/dossier/stage/streetmap.server");
+    let n = 0;
+    await withFetch(async () => {
+      if (n++ === 0) throw new TypeError("Network connection lost.");
+      return new Response(null, { status: 404 });
+    }, async () => {
+      // The second drawing reads fresh and finds no tiles: a 404, not the first drawing's 502.
+      expect((await placeMapResponse(place("c1"))).status).toBe(404);
+      expect(n).toBeGreaterThan(1);
+    });
+  });
+
+  test("a place map that fails twice answers 502", async () => {
+    const { placeMapResponse } = await import("../src/features/dossier/stage/streetmap.server");
+    await withFetch(async () => { throw new TypeError("Network connection lost."); }, async () => {
+      const r = await placeMapResponse(place("c2"));
+      expect(r.status).toBe(502);
+      expect(await r.text()).toContain("Network connection lost");
+    });
   });
 });
