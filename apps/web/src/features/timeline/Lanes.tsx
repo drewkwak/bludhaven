@@ -376,7 +376,8 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus, area, maxEv
           const x = i >= 0 ? l.values[i] : null;
           return <div key={l.id} {...stylex.props(s.val, s.hideOnPhone)}>{x != null ? count(x, true) : "–"}</div>;
         })}
-        <div {...stylex.props(s.val, s.axv)}>{per(cur)}</div>
+        {/* The year alone: "so far" is already beside the play button, and this column is narrow. */}
+        <div {...stylex.props(s.val, s.axv)}>{clock ? String(cur) : per(cur)}</div>
       </div>
     </div>
   );
