@@ -9,7 +9,8 @@ import { count, NO_VALUE, pct, type ViewSearch } from "@bludhaven/schema";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import type { Boot } from "../../lib/boot";
 import { headlineCube, loadCube, loadIds, loadManifest, useAsync } from "../../lib/data";
-import { TO_DATE_MIN, type EventFrame } from "../../lib/eventFrame";
+import type { EventFrame } from "../../lib/eventFrame";
+import { paceOf, toDateNote } from "../../lib/paceWords";
 import type { Nav } from "../shell/Workspace";
 import { onActivate } from "../../lib/activate";
 import { m as msg } from "../../paraglide/messages.js";
@@ -19,8 +20,7 @@ const MAX = 14;
 export function Breakdown({ boot, ev, inside, place, search, nav }: {
   boot: Boot; ev: EventFrame; inside?: Set<string>; place: string; search: ViewSearch; nav: Nav;
 }) {
-  const partial = ev.partial === ev.year;
-  const pace = partial ? (ev.share != null && ev.share >= TO_DATE_MIN ? ev.share : null) : 1;
+  const pace = paceOf(ev);
   const st = useAsync(async () => {
     const m = await loadManifest(boot.root, boot.datasets, ev.dataset);
     const head = m && headlineCube(m);
@@ -54,7 +54,7 @@ export function Breakdown({ boot, ev, inside, place, search, nav }: {
   const title = / by \w+$/.test(name) ? name : msg.pl_breakdown_by_kind({ name });
   return (
     <div {...stylex.props(s.blk)}>
-      <h3 {...stylex.props(s.h3)}><span>{place === "the city" ? msg.pl_breakdown_heading_city({ title }) : msg.pl_breakdown_heading({ title, place })}</span><span>{partial ? ev.period : ev.year}</span></h3>
+      <h3 {...stylex.props(s.h3)}><span>{place === "the city" ? msg.pl_breakdown_heading_city({ title }) : msg.pl_breakdown_heading({ title, place })}</span><span>{ev.period}</span></h3>
       {st.loading && !st.data ? <div {...stylex.props(s.sk)} /> : null}
       {st.data && !rows.length ? <p {...stylex.props(s.note)}>{msg.pl_breakdown_none({ year: String(ev.year) })}</p> : null}
       <table {...stylex.props(s.table)}>
@@ -74,7 +74,7 @@ export function Breakdown({ boot, ev, inside, place, search, nav }: {
         {inside
           ? msg.pl_breakdown_note_inside({ n: String(Math.min(MAX, ev.categories.length)), place, prev: String(ev.year - 1) })
           : msg.pl_breakdown_note_city({ n: String(Math.min(MAX, ev.categories.length)), prev: String(ev.year - 1) })}
-        {partial && pace != null ? ` ${msg.pl_ev_pace_note({ year: String(ev.year), was: String(ev.year - 1) })}` : ""}</p>
+        {ev.partial === ev.year ? ` ${toDateNote(ev, true)}` : ""}</p>
     </div>
   );
 }

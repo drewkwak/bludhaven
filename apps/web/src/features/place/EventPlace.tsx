@@ -8,7 +8,7 @@ import { useContext } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { count, NO_VALUE, pct } from "@bludhaven/schema";
+import { count, NO_VALUE } from "@bludhaven/schema";
 import type { PlaceLots } from "@bludhaven/schema/building";
 import { DATASET_INDEX, LAYER_INFO } from "@bludhaven/catalog";
 import { TrendChart } from "@bludhaven/charts";
@@ -16,7 +16,8 @@ import { loadCube, loadIds, loadManifest, useAsync, useDetails, type Places } fr
 import { pubJson } from "../../lib/pub";
 import { loadAcs } from "../../lib/rates";
 import { perFor, perThousand, rateText, type Per } from "../../lib/per";
-import { countChange, TO_DATE_MIN, type EventFrame } from "../../lib/eventFrame";
+import type { EventFrame } from "../../lib/eventFrame";
+import { changeLine, toDateNote } from "../../lib/paceWords";
 import { trend, tractsIn } from "../../lib/stats";
 import { placeUse } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
@@ -100,12 +101,8 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
   const typical = st && yi >= 0 ? st.city[yi] ?? null : null;
   const rt = v != null ? ratioText(v, typical) : null;
   const partial = ev.partial === ev.year;
-  // A year in progress is set against the year before at the same pace (its count scaled to the share
-  // of the year the records cover), so 2026 so far never reads as a drop on all of 2025. Without a
-  // known through date there is no fair comparison, and none is made.
-  const pace = partial ? (ev.share != null && ev.share >= TO_DATE_MIN ? ev.share : null) : 1;
-  const was = prev != null && pace != null ? prev * pace : null;
-  const ch = v != null && was != null ? countChange(was, v) : null;
+  // A year so far is set against the year before at the same pace (lib/paceWords).
+  const line = v != null && prev != null ? changeLine(ev, v, prev) : "";
   const use = placeUse(lvl, id, places);
   const what = countNoun(name, ev.catLabel);
 
@@ -126,23 +123,7 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
               if (rt === "same") return <Rich parts={(partial ? msg.pl_ev_count_partial_same : msg.pl_ev_count_same).parts({ n, what, year, one: ONE[lvl]() })} tags={BOLD} />;
               return <Rich parts={(partial ? msg.pl_ev_count_partial : msg.pl_ev_count).parts({ n, what, year })} tags={BOLD} />;
             })()}
-            {ch ? (() => {
-              const year = String(ev.year - 1);
-              const by = Number.isFinite(ch.pct) ? pct(Math.abs(ch.pct), 0).replace(/^[+−-]/, "") : "";
-              if (partial) {
-                // "Up 12% on 2025's pace": rounded to a whole percent, a gap under 1% is the same.
-                if (!prev) return v ? ` ${(ch.clear ? msg.pl_ev_from_none_clear : msg.pl_ev_from_none_chance)({ year })}` : "";
-                if (by === "0%") return ` ${msg.pl_ev_pace_same({ year })}`;
-                return ` ${(ch.pct >= 0 ? ch.clear ? msg.pl_ev_pace_up_clear : msg.pl_ev_pace_up_chance : ch.clear ? msg.pl_ev_pace_down_clear : msg.pl_ev_pace_down_chance)({ by, year })}`;
-              }
-              if (prev === v) return ` ${msg.pl_ev_same_as({ year })}`;
-              const line = !Number.isFinite(ch.pct)
-                ? (ch.clear ? msg.pl_ev_from_none_clear : msg.pl_ev_from_none_chance)({ year })
-                : ch.pct >= 0
-                  ? (ch.clear ? msg.pl_ev_up_clear : msg.pl_ev_up_chance)({ by, year })
-                  : (ch.clear ? msg.pl_ev_down_clear : msg.pl_ev_down_chance)({ by, year });
-              return ` ${line}`;
-            })() : null}
+            {line ? ` ${line}` : null}
             {st?.rate ? <> {<Rich parts={(st.rate.per === "homes"
                 ? st.rate.city != null ? msg.pl_ev_rate_homes_city : msg.pl_ev_rate_homes
                 : st.rate.city != null ? msg.pl_ev_rate_residents_city : msg.pl_ev_rate_residents).parts({ rate: rateText(st.rate.here), city: st.rate.city != null ? rateText(st.rate.city) : "" })} tags={BOLD} />}</> : null}
@@ -163,7 +144,7 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
             summary={(lvl === "tract" ? msg.pl_ev_summary_tract : lvl === "nta" ? msg.pl_ev_summary_nta : msg.pl_ev_summary_zip)({ name })} />
           <p {...stylex.props(s.mth)}>
             {(lvl === "tract" ? msg.pl_ev_lines_tract : lvl === "nta" ? msg.pl_ev_lines_nta : msg.pl_ev_lines_zip)()}
-            {ev.partial ? ` ${partial && ch && prev ? msg.pl_ev_pace_note({ year: String(ev.partial), was: String(ev.partial - 1) }) : msg.pl_ev_to_date({ year: String(ev.partial) })}` : ""}
+            {ev.partial ? ` ${toDateNote(ev, !!line)}` : ""}
           </p>
           {st.mix.length && v ? (
             <table {...stylex.props(s.table)}>

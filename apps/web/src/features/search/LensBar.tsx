@@ -54,6 +54,7 @@ import { mark311 } from "../../lib/pill311";
 import { m } from "../../paraglide/messages.js";
 import { intlLocale } from "../../lib/i18n";
 import { upperFirst } from "../../lib/titleCase";
+import { GRID_COLS, Tiles } from "./Tiles";
 
 /** Measures that aren't map layers, as the Measure chip names them. */
 const NOT_LAYER: Record<string, () => string> = { buildings: m.app_lens_building_records };
@@ -211,11 +212,8 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
   // When: one year (or a span for ACS), or a baseline for change.
   // Years are tiles, newest first; the year in progress says it is so far.
   const whenSections = (): Section[] => {
-    if (primary && ev) {
-      // Change from a baseline compares full years, so the year in progress isn't offered there.
-      const ys = ev.change ? ev.fullYears : ev.years;
-      return [{ title: m.app_lens_year(), grid: true, items: [...ys].reverse().map((y) => ({ key: String(y), label: String(y), sub: y === ev.partial ? m.app_lens_so_far_sub() : undefined, on: ev.year === y, run: () => go({ year: y }) })) }];
-    }
+    // Change from a baseline compares full years, so the year in progress isn't offered there.
+    if (primary && ev) return [{ title: m.app_lens_year(), grid: true, items: [...(ev.change ? ev.fullYears : ev.years)].reverse().map((y) => ({ key: String(y), label: String(y), sub: y === ev.partial ? m.app_lens_so_far_sub() : undefined, on: ev.year === y, run: () => go({ year: y }) })) }];
     if (r.lens === "change")
       return [{ title: m.app_lens_since(), grid: true, items: r.info.baselines.map((y) => ({ key: String(y), label: per(y), on: r.from === y, run: () => go({ from: y }) })) },
         { title: m.app_lens_to(), grid: true, items: [...r.info.years].reverse().filter((y) => y - r.from >= 5).map((y) => ({ key: `to${y}`, label: per(y), on: r.year === y, run: () => go({ year: y }) })) }];
@@ -349,7 +347,8 @@ function Chip({ k, label, short, sections, filter, clear, clearLabel, keep, give
 /** A menu under an element, or at a point (the Around menu). */
 export function Menu({ anchor, sections, filter, onClose, title }: { anchor: HTMLElement | { x: number; y: number }; sections: (f: string) => Section[]; filter?: string; onClose: () => void; title?: string }) {
   const [f, setF] = useState("");
-  const [active, setActive] = useState(0);
+  // The list opens on the choice in force, so the keys move from there; typing a filter starts at the top.
+  const [active, setActive] = useState(() => Math.max(0, sections("").flatMap((x) => x.items).findIndex((x) => x.on)));
   const box = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const secs = sections(f);
@@ -370,8 +369,6 @@ export function Menu({ anchor, sections, filter, onClose, title }: { anchor: HTM
     addEventListener("mousedown", down);
     return () => removeEventListener("mousedown", down);
   }, []);
-  // The list opens on the choice in force, so the keys move from there.
-  useEffect(() => { const i = flat.findIndex((x) => x.on); setActive(f || i < 0 ? 0 : i); }, [f]);
   const pick = (it: Item | undefined) => { if (it) { it.run(); onClose(); } };
   let n = -1;
   return createPortal(
@@ -382,33 +379,21 @@ export function Menu({ anchor, sections, filter, onClose, title }: { anchor: HTM
         if (e.key === "Escape") { e.preventDefault(); onClose(); }
         // In a grid of tiles, up and down move a row and left and right a tile.
         const row = secs.some((x) => x.grid) ? GRID_COLS : 1;
-        if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => Math.min(flat.length - 1, a + row)); }
-        if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(0, a - row)); }
-        if (row > 1 && e.key === "ArrowRight") { e.preventDefault(); setActive((a) => Math.min(flat.length - 1, a + 1)); }
-        if (row > 1 && e.key === "ArrowLeft") { e.preventDefault(); setActive((a) => Math.max(0, a - 1)); }
+        const by = ({ ArrowDown: row, ArrowUp: -row, ArrowRight: row > 1 ? 1 : 0, ArrowLeft: row > 1 ? -1 : 0 } as Record<string, number | undefined>)[e.key] ?? 0;
+        if (by !== 0) { e.preventDefault(); setActive((a) => Math.max(0, Math.min(flat.length - 1, a + by))); }
         if (e.key === "Enter") { e.preventDefault(); pick(flat[active]); }
       }}>
       {title ? <div {...stylex.props(s.title)}>{title}</div> : null}
-      {filter ? <input ref={input} value={f} onChange={(e) => setF(e.target.value)} placeholder={filter} aria-label={filter} {...stylex.props(s.filter)} /> : null}
+      {filter ? <input ref={input} value={f} onChange={(e) => { setF(e.target.value); setActive(0); }} placeholder={filter} aria-label={filter} {...stylex.props(s.filter)} /> : null}
       <div {...stylex.props(s.scroll)}>
         {secs.map((sec, si) => (
           <div key={sec.title ?? si} role="group" aria-label={sec.title}>
             {sec.title ? <div {...stylex.props(s.sec)}>{sec.title}</div> : null}
-            {sec.grid ? (
-              <div {...stylex.props(s.grid)}>
-                {sec.items.map((it) => {
-                  n++;
-                  const idx = n;
-                  return (
-                    <button key={it.key} type="button" role="menuitemradio" aria-checked={!!it.on} tabIndex={-1}
-                      onMouseEnter={() => setActive(idx)} onClick={() => pick(it)} {...stylex.props(s.tile, idx === active && s.tileActive, it.on && s.tileOn)}>
-                      <span {...stylex.props(s.tileLabel)}>{it.label}</span>
-                      {it.sub ? <span {...stylex.props(s.tileSub, it.on && s.tileSubOn)}>{it.sub}</span> : null}
-                    </button>
-                  );
-                })}
-              </div>
-            ) : sec.items.map((it) => {
+            {sec.grid ? (() => {
+              const first = n + 1;
+              n += sec.items.length;
+              return <Tiles items={sec.items} first={first} active={active} setActive={setActive} pick={pick} />;
+            })() : sec.items.map((it) => {
               n++;
               const idx = n;
               return (
@@ -428,9 +413,6 @@ export function Menu({ anchor, sections, filter, onClose, title }: { anchor: HTM
     document.body,
   );
 }
-
-/** Tiles in a row of a grid section. */
-const GRID_COLS = 4;
 
 const pop = stylex.keyframes({ from: { opacity: 0, transform: `translateY(calc(-1 * ${motion.nudge})) scale(${motion.popScale})` }, to: { opacity: 1, transform: "none" } });
 
@@ -485,15 +467,6 @@ const s = stylex.create({
   item: { display: "flex", alignItems: "center", gap: "8px", width: "100%", borderWidth: 0, backgroundColor: "transparent", textAlign: "left", cursor: "pointer",
     paddingInline: "8px", minHeight: "28px", borderRadius: shape.radiusSm, fontSize: t.md, color: color.fg2, outline: "none" },
   itemOn: { backgroundColor: color.select, color: color.fg },
-  grid: { display: "grid", gridTemplateColumns: `repeat(${GRID_COLS}, 1fr)`, gap: space.s1, padding: space.s1 },
-  tile: { display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: space.s8, paddingBlock: space.s1, borderWidth: 0, borderRadius: shape.radiusSm, backgroundColor: "transparent",
-    color: color.fg2, fontSize: t.md, fontVariantNumeric: "tabular-nums", cursor: "pointer", outline: "none",
-    transitionProperty: "background-color, color, transform", transitionDuration: motion.press, transitionTimingFunction: motion.easeOut, transform: { default: null, ":active": `scale(${motion.pressScale})` } },
-  tileActive: { backgroundColor: color.select, color: color.fg },
-  tileOn: { backgroundColor: color.solid, color: color.onSolid, fontWeight: t.w500 },
-  tileLabel: { lineHeight: 1.2 },
-  tileSub: { fontSize: t.xs, color: color.fg3, lineHeight: 1.2 },
-  tileSubOn: { color: color.onSolid, opacity: 0.8 },
   dot: { width: "5px", height: "5px", flex: "none", backgroundColor: "transparent" },
   dotOn: { backgroundColor: color.ice },
   il: { flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
