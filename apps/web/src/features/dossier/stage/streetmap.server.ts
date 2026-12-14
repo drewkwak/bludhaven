@@ -10,8 +10,28 @@ import { FOOT_CELL_M, footCellKey, footCellOf, footXY, type FootCell } from "@bl
 import { ring } from "./hologram/scene";
 import { schemeParam, type Scheme } from "@bludhaven/ui/tokens/ink";
 
-const KEEP = 32;
-const kept = new Map<string, Promise<string | null>>();
+/**
+ * Finished values by key, least recently used dropped first. Only settled values are kept, never
+ * work in progress: a pending promise belongs to the request that started it, and once that request
+ * ends (a page left quickly cancels it) the promise can never settle for any other request.
+ */
+function settled<V>(max: number) {
+  const m = new Map<string, { v: V }>();
+  return {
+    get(k: string) {
+      const hit = m.get(k);
+      if (hit) { m.delete(k); m.set(k, hit); }
+      return hit;
+    },
+    set(k: string, v: V) {
+      m.set(k, { v });
+      const oldest = m.keys().next();
+      if (m.size > max && !oldest.done) m.delete(oldest.value);
+    },
+  };
+}
+
+const kept = settled<string>(32);
 
 /**
  * One basemap tile's streets, water, parks and buildings. `buildings` false (a view too far out to
@@ -37,18 +57,12 @@ function outline(b: Uint8Array, name: string) {
 export function streetMap(base: string, center: readonly [number, number], points: MapPoint[], w = 960, h = 640, z = MAP_Z, own?: [number, number][][], scheme: Scheme | null = null): Promise<string | null> {
   const key = `${scheme ?? "auto"}|${base}|${center[0].toFixed(5)},${center[1].toFixed(5)}|${w}x${h}|z${z}|own${own?.length ?? 0}|${points.map((p) => `${p.id}:${p.role}`).join(",")}`;
   const hit = kept.get(key);
-  if (hit) {
-    kept.delete(key);
-    kept.set(key, hit);
-    return hit;
-  }
+  if (hit) return Promise.resolve(hit.v);
   const v = (async () => {
     const tiles = (await Promise.all(tilesFor(center, w, h, z).map(([x, y]) => streetTile(base, x, y)))).filter((t): t is StreetTile => t != null);
     return tiles.length ? drawStreetMap({ tiles, center, w, h, points, z, own, scheme }) : null;
   })();
-  kept.set(key, v);
-  v.catch(() => kept.delete(key));
-  if (kept.size > KEEP) kept.delete(kept.keys().next().value!);
+  void v.then((svg) => { if (svg) kept.set(key, svg); }, () => undefined);
   return v;
 }
 
@@ -143,33 +157,30 @@ const unY = (y: number, z: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y
 /**
  * Boundary tiles, decoded, by path: the archives are hashed, so a tile never changes. A place map
  * fits its view in rounds whose tiles overlap, and neighbouring places share tiles, so each is read
- * and decoded once per isolate. Boundary tiles are small (one layer of outlines); least recently
- * used dropped first.
+ * and decoded once per isolate once read. Reads still in progress are shared only within one
+ * drawing (`reading`). Boundary tiles are small (one layer of outlines); least recently used dropped first.
  */
-const AREA_KEEP = 256;
-const areaKept = new Map<string, Promise<AreaTile | null>>();
-function areaTile(base: string, tz: number, x: number, y: number): Promise<AreaTile | null> {
+const areaKept = settled<AreaTile | null>(256);
+type Reading = Map<string, Promise<AreaTile | null>>;
+function areaTile(base: string, tz: number, [x, y]: readonly [number, number], reading: Reading): Promise<AreaTile | null> {
   const path = `${base}/${tz}/${x}/${y}.mvt`;
   const hit = areaKept.get(path);
-  if (hit) {
-    areaKept.delete(path);
-    areaKept.set(path, hit);
-    return hit;
+  if (hit) return Promise.resolve(hit.v);
+  let v = reading.get(path);
+  if (!v) {
+    v = tileBytes(path).then((b) => {
+      const l = b ? decodeLayer(b, "geo") : undefined;
+      return l ? { x, y, z: tz, extent: l.extent, features: l.features } : null;
+    });
+    reading.set(path, v);
+    void v.then((t) => areaKept.set(path, t), () => undefined);
   }
-  const v = tileBytes(path).then((b) => {
-    const l = b ? decodeLayer(b, "geo") : undefined;
-    return l ? { x, y, z: tz, extent: l.extent, features: l.features } : null;
-  });
-  areaKept.set(path, v);
-  v.catch(() => areaKept.delete(path));
-  const oldest = areaKept.keys().next();
-  if (areaKept.size > AREA_KEEP && !oldest.done) areaKept.delete(oldest.value);
   return v;
 }
 
-async function areaTiles(base: string, maxZ: number, center: readonly [number, number], w: number, h: number, z: number): Promise<AreaTile[]> {
+async function areaTiles(base: string, maxZ: number, center: readonly [number, number], w: number, h: number, z: number, reading: Reading): Promise<AreaTile[]> {
   const tz = tileZoom(z, maxZ);
-  const got = await Promise.all(tilesFor(center, w, h, z, tz).map(([x, y]) => areaTile(base, tz, x, y)));
+  const got = await Promise.all(tilesFor(center, w, h, z, tz).map((xy) => areaTile(base, tz, xy, reading)));
   return got.filter((t): t is AreaTile => t != null);
 }
 
@@ -196,10 +207,10 @@ async function drawPlace(p: { kind: MapPlaceKind; id: string; c: readonly [numbe
   warmTile(`${base}/${tileZoom(z)}/${Math.floor(worldX(center[0], tileZoom(z)) / 512)}/${Math.floor(worldY(center[1], tileZoom(z)) / 512)}.mvt`);
   // Each round's tiles (twice the view, around the same point) start while the round before is
   // read, in case the place doesn't fit; a round that isn't needed only costs its small tiles.
-  const round = new Map<number, Promise<AreaTile[]>>();
+  const round = new Map<number, Promise<AreaTile[]>>(), reading: Reading = new Map();
   const roundAt = (zz: number) => {
     let r = round.get(zz);
-    if (!r) round.set(zz, (r = areaTiles(area, az, center, w * 2, h * 2, zz)));
+    if (!r) round.set(zz, (r = areaTiles(area, az, center, w * 2, h * 2, zz, reading)));
     return r;
   };
   const ahead = (zz: number, i: number) => { if (zz > 11 && i <= 3) void roundAt(zz - 1).catch(() => undefined); };
@@ -215,7 +226,7 @@ async function drawPlace(p: { kind: MapPlaceKind; id: string; c: readonly [numbe
   }
   const [st, at] = await Promise.all([
     Promise.all(tilesFor(center, w, h, z, tileZoom(z)).map(([x, y]) => streetTile(base, x, y, { z: tileZoom(z), buildings: z >= LOT_MIN_Z }))),
-    areaTiles(area, az, center, w, h, z),
+    areaTiles(area, az, center, w, h, z, reading),
   ]);
   const streets = st.filter((t): t is StreetTile => t != null);
   return streets.length ? drawStreetMap({ tiles: streets, center, w, h, z, points: [], area: { id, tiles: at }, scheme: schemeParam(th) }) : null;
@@ -234,22 +245,16 @@ export async function placeMapResponse(req: Request): Promise<Response> {
     return new Response("bad place map request", { status: 400 });
   const key = req.url;
   const hit = kept.get(key);
+  if (hit) return new Response(hit.v, { headers: svgHeaders });
   const draw = () => drawPlace({ kind, id, c: [c[0]!, c[1]!], base, area, az, th: q.get("th") });
-  const svg = hit ?? draw();
-  if (!hit) {
-    kept.set(key, svg);
-    svg.catch(() => kept.delete(key));
-    if (kept.size > KEEP) kept.delete(kept.keys().next().value!);
-  }
   try {
-    // A drawing fails when reads it shares end early: another request's drawing or tile read is
-    // cancelled when that request ends first (its reads belong to it), or a tile fetch drops. The
-    // failed promises have left the caches by now, so this request draws once more on fresh reads.
-    const out = await svg.catch((e: unknown) => {
+    // A tile fetch can drop; draw once more on fresh reads before answering 502.
+    const out = await draw().catch((e: unknown) => {
       console.error("placemap: drawing again after", String(e).slice(0, 200));
       return draw();
     });
-    if (!out) { kept.delete(key); return new Response("no tiles for this place", { status: 404, headers: { "cache-control": "no-store" } }); }
+    if (!out) return new Response("no tiles for this place", { status: 404, headers: { "cache-control": "no-store" } });
+    kept.set(key, out);
     return new Response(out, { headers: svgHeaders });
   } catch (e) {
     console.error("placemap failed", String(e).slice(0, 200));

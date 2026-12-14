@@ -106,6 +106,18 @@ describe("map requests", () => {
     });
   });
 
+  test("a place map never waits on another request's unfinished tile read", async () => {
+    const { placeMapResponse } = await import("../src/features/dossier/stage/streetmap.server");
+    // The first request's reads never finish, as reads whose request was cancelled never do for anyone else.
+    let hold = true;
+    await withFetch(async () => (hold ? new Promise<Response>(() => undefined) : new Response(null, { status: 404 })), async () => {
+      void placeMapResponse(place("c3"));
+      await Bun.sleep(10);
+      hold = false;
+      expect((await placeMapResponse(new Request(`${place("c3").url}&th=dark`))).status).toBe(404);
+    });
+  });
+
   test("a place map that fails twice answers 502", async () => {
     const { placeMapResponse } = await import("../src/features/dossier/stage/streetmap.server");
     await withFetch(async () => { throw new TypeError("Network connection lost."); }, async () => {
