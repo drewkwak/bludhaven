@@ -242,12 +242,17 @@ export async function placeMapResponse(req: Request): Promise<Response> {
     if (kept.size > KEEP) kept.delete(kept.keys().next().value!);
   }
   try {
-    // A drawing still in progress for another request fails when that request ends first (its
-    // reads belong to it, and a page left quickly cancels them): this request then draws its own.
-    const out = await (hit ? svg.catch(() => draw()) : svg);
+    // A drawing fails when reads it shares end early: another request's drawing or tile read is
+    // cancelled when that request ends first (its reads belong to it), or a tile fetch drops. The
+    // failed promises have left the caches by now, so this request draws once more on fresh reads.
+    const out = await svg.catch((e: unknown) => {
+      console.error("placemap: drawing again after", String(e).slice(0, 200));
+      return draw();
+    });
     if (!out) { kept.delete(key); return new Response("no tiles for this place", { status: 404, headers: { "cache-control": "no-store" } }); }
     return new Response(out, { headers: svgHeaders });
   } catch (e) {
+    console.error("placemap failed", String(e).slice(0, 200));
     return new Response(String(e), { status: 502, headers: { "cache-control": "no-store" } });
   }
 }
