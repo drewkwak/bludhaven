@@ -1,4 +1,4 @@
-import { describe, expect, mock, test } from "bun:test";
+import { describe, expect, mock, spyOn, test } from "bun:test";
 
 // The tile reader takes its bucket from cloudflare:workers; these tests never reach it.
 void mock.module("cloudflare:workers", () => ({ env: {} }));
@@ -87,10 +87,9 @@ describe("map requests", () => {
   // Tile reads go to PUB_ORIGIN through fetch here; each test uses its own archive names, since
   // finished tile reads stay in the isolate's caches.
   const withFetch = async (fake: () => Promise<Response>, run: () => Promise<void>) => {
-    const real = globalThis.fetch, quiet = console.error;
-    globalThis.fetch = mock(fake) as unknown as typeof fetch;
-    console.error = () => undefined;
-    try { await run(); } finally { globalThis.fetch = real; console.error = quiet; }
+    const f = spyOn(globalThis, "fetch").mockImplementation(Object.assign(fake, { preconnect: fetch.preconnect }));
+    const quiet = spyOn(console, "error").mockImplementation(() => undefined);
+    try { await run(); } finally { f.mockRestore(); quiet.mockRestore(); }
   };
   const place = (h: string) => new Request(`http://x/placemap.svg?k=nta&id=BK0302&c=-73.93145,40.68878&t=tiles/basemap.${h}&a=tiles/nta-2020.${h}&az=13`);
 
