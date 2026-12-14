@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { BATCH, bodies, daySlice, englishSitemaps, isCore, locs, statusText } from "./indexnow";
+import { BATCH, bodies, daySlice, englishSitemaps, entries, isCore, locs, plan, readState, statusText } from "./indexnow";
 
 describe("IndexNow", () => {
   test("reads every loc from a sitemap index or urlset", () => {
@@ -50,5 +50,35 @@ describe("IndexNow", () => {
   test("statuses read as words", () => {
     expect(statusText(202)).toBe("accepted");
     expect(statusText(403)).toContain("key");
+  });
+
+  test("reads each url's lastmod", () => {
+    const xml = `<urlset><url><loc>https://x.org/s/a</loc><lastmod>2026-12-10</lastmod></url>
+      <url><loc>https://x.org/s/b</loc></url></urlset>`;
+    expect(entries(xml)).toEqual([
+      { url: "https://x.org/s/a", lastmod: "2026-12-10" },
+      { url: "https://x.org/s/b", lastmod: "" },
+    ]);
+  });
+
+  test("a later run the same day sends only new or changed core pages and no slice", () => {
+    const core = [
+      { url: "https://x.org/s/a", lastmod: "2026-12-10" },
+      { url: "https://x.org/s/b", lastmod: "2026-12-11" },
+    ];
+    const rest = Array.from({ length: 25 }, (_, i) => `u${i}`);
+    const first = plan(undefined, 5, core, rest, 10);
+    expect(first.urls).toEqual(["https://x.org/s/a", "https://x.org/s/b", ...daySlice(rest, 10, 5)]);
+    expect(plan(first.next, 5, core, rest, 10).urls).toEqual([]);
+    const edited = [core[0]!, { url: "https://x.org/s/b", lastmod: "2026-12-14" }, { url: "https://x.org/s/c", lastmod: "" }];
+    expect(plan(first.next, 5, edited, rest, 10).urls).toEqual(["https://x.org/s/b", "https://x.org/s/c"]);
+    expect(plan(first.next, 6, core, rest, 10).urls).toHaveLength(2 + 10);
+  });
+
+  test("a missing or broken state file reads as no state", () => {
+    expect(readState(undefined)).toBeUndefined();
+    expect(readState("not json")).toBeUndefined();
+    expect(readState('{"day":3}')).toBeUndefined();
+    expect(readState('{"day":3,"core":{}}')).toEqual({ day: 3, core: {} });
   });
 });

@@ -4,6 +4,11 @@
 // else, a different slice each day, so the whole site is announced over a cycle rather than
 // a million URLs at once.
 //
+// Production deploys several times a day, and engines treat the same unchanged URLs sent again and
+// again as noise. INDEXNOW_STATE names a small JSON file (kept between runs by the workflow's
+// cache) that records the day and each core page's lastmod: later runs on the same day send only
+// core pages that are new or changed, and the day's slice only once.
+//
 //   SITE_ORIGIN=https://your.domain INDEXNOW_KEY=<key> bun scripts/seo/indexnow.ts [--dry-run]
 //
 // --dry-run reads the sitemaps and counts what it would send, without the key check or a request.
@@ -26,6 +31,45 @@ export function locs(xml: string): string[] {
 export const englishSitemaps = (children: string[]) => children.filter((u) => !/\/sitemaps\/[a-z]{2}\//.test(u));
 
 export const isCore = (sitemap: string) => CORE.test(sitemap);
+
+/** Every <url> in a urlset with its lastmod ("" when it has none). */
+export function entries(xml: string): { url: string; lastmod: string }[] {
+  return [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].flatMap((m) => {
+    const body = m[1] ?? "";
+    const url = locs(body)[0];
+    return url ? [{ url, lastmod: /<lastmod>\s*([^<\s]+)\s*<\/lastmod>/.exec(body)?.[1] ?? "" }] : [];
+  });
+}
+
+/** What earlier runs sent: the day (days since 1970, UTC) and each core URL's lastmod. */
+export type SentState = { day: number; core: Record<string, string> };
+
+/**
+ * The URLs this run sends and the state to keep once they are accepted. A new day sends every core
+ * page and the day's slice; a later run the same day sends only core pages that are new or changed.
+ */
+export function plan(
+  prev: SentState | undefined,
+  day: number,
+  core: { url: string; lastmod: string }[],
+  rest: string[],
+  per: number,
+): { urls: string[]; next: SentState } {
+  const next: SentState = { day, core: Object.fromEntries(core.map((e) => [e.url, e.lastmod])) };
+  const sameDay = prev?.day === day;
+  const changed = core.filter((e) => !sameDay || prev?.core[e.url] !== e.lastmod).map((e) => e.url);
+  const slice = sameDay ? [] : daySlice(rest, per, day);
+  return { urls: [...new Set([...changed, ...slice])], next };
+}
+
+export function readState(text: string | undefined): SentState | undefined {
+  try {
+    const v = JSON.parse(text ?? "") as Partial<SentState>;
+    return typeof v.day === "number" && v.core && typeof v.core === "object" ? (v as SentState) : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /** The day's slice of `all`: `per` URLs, moving on by `per` each day and wrapping at the end. */
 export function daySlice(all: string[], per: number, day: number): string[] {
@@ -74,14 +118,22 @@ async function main() {
     throw new Error(`${origin}/<key>.txt does not serve the key (is INDEXNOW_KEY set on the Worker?)`);
 
   const children = englishSitemaps(locs(await text(`${origin}/sitemap.xml`)));
-  const core: string[] = [];
+  const core: { url: string; lastmod: string }[] = [];
   const rest: string[] = [];
-  for (const s of children) (isCore(s) ? core : rest).push(...locs(await text(s)));
+  for (const s of children) {
+    const xml = await text(s);
+    if (isCore(s)) core.push(...entries(xml));
+    else rest.push(...locs(xml));
+  }
   const day = Math.floor(Date.now() / 86_400_000);
-  const slice = daySlice(rest, per, day);
-  const urls = [...new Set([...core, ...slice])];
+  const statePath = process.env.INDEXNOW_STATE?.trim();
+  const stateFile = statePath ? Bun.file(statePath) : undefined;
+  const prev = stateFile && (await stateFile.exists()) ? readState(await stateFile.text()) : undefined;
+  const { urls, next } = plan(prev, day, core, rest, per);
+  const slices = Math.max(1, Math.ceil(rest.length / per));
   console.log(
-    `${children.length} sitemaps, ${core.length} core + ${rest.length} other URLs; sending ${urls.length} (slice ${day % Math.max(1, Math.ceil(rest.length / per))} of ${Math.ceil(rest.length / per)})`,
+    `${children.length} sitemaps, ${core.length} core + ${rest.length} other URLs; sending ${urls.length}` +
+      (prev?.day === day ? " (changed core pages only; today's slice already went out)" : ` (slice ${day % slices} of ${slices})`),
   );
   if (dry) return;
 
@@ -92,10 +144,12 @@ async function main() {
       headers: { "content-type": "application/json; charset=utf-8" },
       body: JSON.stringify(body),
     });
-    console.log(`${body.urlList.length} URLs: ${statusText(r.status)}`);
+    // 200: the key is verified; 202: received, the key check is still pending.
+    console.log(`${body.urlList.length} URLs: HTTP ${r.status}, ${statusText(r.status)}`);
     if (r.status !== 200 && r.status !== 202) failed = true;
   }
   if (failed) process.exit(1);
+  if (stateFile) await Bun.write(stateFile, JSON.stringify(next));
 }
 
 if (import.meta.main) await main();
