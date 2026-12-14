@@ -236,18 +236,38 @@ jobs:
           else [ -n "$robots" ] || { echo "::error::indexing is off but the page has no noindex header"; fail=1; }; fi
           echo "indexing: ${robots:-allowed}"
           exit ${fail:-0}
+      - name: Recall what IndexNow was sent today
+        # Production deploys many times a day; the record keeps later deploys from sending the same
+        # unchanged URLs again (scripts/seo/indexnow.ts, INDEXNOW_STATE).
+        if: inputs.environment == 'production' && steps.web.outcome == 'success'
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: .indexnow-state.json
+          key: indexnow-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: indexnow-
       - name: Tell IndexNow engines about the pages
+        id: indexnow
         # Production with indexing on and INDEXNOW_KEY set: the core pages and the day's slice of the
-        # rest go to Bing and the other IndexNow engines (scripts/seo/indexnow.ts). A refusal is
-        # flagged without failing the deploy, which is already live.
+        # rest go to Bing and the other IndexNow engines (scripts/seo/indexnow.ts), once a day; later
+        # deploys that day send only core pages that are new or changed. A refusal is flagged without
+        # failing the deploy, which is already live.
         if: inputs.environment == 'production' && steps.web.outcome == 'success'
         continue-on-error: true
         env:
           INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+          INDEXNOW_STATE: .indexnow-state.json
         run: |
           if [ -z "$INDEXNOW_KEY" ]; then echo "::notice::INDEXNOW_KEY is not set; nothing sent to IndexNow"; exit 0; fi
           if [ -z "$SITE_ORIGIN" ] || [[ ! "${INDEXING,,}" =~ ^(1|on|true|yes)$ ]]; then echo "::notice::indexing is off; nothing sent to IndexNow"; exit 0; fi
           bun scripts/seo/indexnow.ts || { echo "::warning::IndexNow did not take this run's URLs (see the log)"; exit 1; }
+      - name: Remember what IndexNow was sent
+        if: inputs.environment == 'production' && steps.indexnow.outcome == 'success' && hashFiles('.indexnow-state.json') != ''
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: .indexnow-state.json
+          key: indexnow-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Keep this build's files for tabs opened on it
         if: always() && steps.web.outcome == 'success'
         # Hashed names never change, so nothing is overwritten with other bytes and nothing is

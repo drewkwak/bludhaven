@@ -4,6 +4,11 @@
 // else, a different slice each day, so the whole site is announced over a cycle rather than
 // a million URLs at once.
 //
+// Production deploys several times a day, and engines treat the same unchanged URLs sent again and
+// again as noise. INDEXNOW_STATE names a small JSON file (kept between runs by the workflow's
+// cache) that records the day and each core page's lastmod: later runs on the same day send only
+// core pages that are new or changed, and the day's slice only once.
+//
 //   SITE_ORIGIN=https://your.domain INDEXNOW_KEY=<key> bun scripts/seo/indexnow.ts [--dry-run]
 //
 // --dry-run reads the sitemaps and counts what it would send, without the key check or a request.
@@ -26,6 +31,50 @@ export function locs(xml: string): string[] {
 export const englishSitemaps = (children: string[]) => children.filter((u) => !/\/sitemaps\/[a-z]{2}\//.test(u));
 
 export const isCore = (sitemap: string) => CORE.test(sitemap);
+
+/** Every <url> in a urlset with its lastmod ("" when it has none). */
+export function entries(xml: string): { url: string; lastmod: string }[] {
+  return [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].flatMap((m) => {
+    const body = m[1] ?? "";
+    const url = locs(body)[0];
+    return url ? [{ url, lastmod: /<lastmod>\s*([^<\s]+)\s*<\/lastmod>/.exec(body)?.[1] ?? "" }] : [];
+  });
+}
+
+/** What earlier runs sent: the day (days since 1970, UTC) and each core URL's lastmod. */
+export type SentState = { day: number; core: Record<string, string> };
+
+/**
+ * The URLs this run sends and the state to keep once they are accepted. A new day sends every core
+ * page and the day's slice; a later run the same day sends only core pages that are new or changed.
+ */
+export function plan(
+  prev: SentState | undefined,
+  day: number,
+  site: { core: { url: string; lastmod: string }[]; rest: string[]; per: number },
+): { urls: string[]; next: SentState } {
+  const next: SentState = { day, core: Object.fromEntries(site.core.map((e) => [e.url, e.lastmod])) };
+  const sentToday = prev?.day === day ? prev.core : undefined;
+  const changed = site.core.filter((e) => sentToday?.[e.url] !== e.lastmod).map((e) => e.url);
+  const slice = sentToday ? [] : daySlice(site.rest, site.per, day);
+  return { urls: [...new Set([...changed, ...slice])], next };
+}
+
+export function readState(text: string | undefined): SentState | undefined {
+  let v: unknown;
+  try {
+    v = JSON.parse(text ?? "");
+  } catch {
+    return undefined;
+  }
+  if (typeof v !== "object" || v === null || !("day" in v) || !("core" in v)) return undefined;
+  const day: unknown = v.day;
+  const core: unknown = v.core;
+  if (typeof day !== "number" || typeof core !== "object" || core === null) return undefined;
+  const lastmods: Record<string, string> = {};
+  for (const [url, lastmod] of Object.entries(core)) if (typeof lastmod === "string") lastmods[url] = lastmod;
+  return { day, core: lastmods };
+}
 
 /** The day's slice of `all`: `per` URLs, moving on by `per` each day and wrapping at the end. */
 export function daySlice(all: string[], per: number, day: number): string[] {
@@ -60,6 +109,39 @@ async function text(url: string) {
   return r.text();
 }
 
+/** The live sitemaps: every core page with its lastmod, and every other URL. */
+async function readSite(origin: string) {
+  const children = englishSitemaps(locs(await text(`${origin}/sitemap.xml`)));
+  const core: { url: string; lastmod: string }[] = [];
+  const rest: string[] = [];
+  for (const s of children) {
+    const xml = await text(s);
+    if (isCore(s)) core.push(...entries(xml));
+    else rest.push(...locs(xml));
+  }
+  return { sitemaps: children.length, core, rest };
+}
+
+/** Sends the URLs; true when every request was taken. */
+async function send(origin: string, key: string, urls: string[]) {
+  let ok = true;
+  for (const body of bodies(origin, key, urls)) {
+    const r = await fetch(ENDPOINT, {
+      method: "POST",
+      headers: { "content-type": "application/json; charset=utf-8" },
+      body: JSON.stringify(body),
+    });
+    // 200: the key is verified; 202: received, the key check is still pending.
+    console.log(`${body.urlList.length} URLs: HTTP ${r.status}, ${statusText(r.status)}`);
+    if (r.status !== 200 && r.status !== 202) ok = false;
+  }
+  return ok;
+}
+
+async function loadState(file: ReturnType<typeof Bun.file> | undefined) {
+  return file && (await file.exists()) ? readState(await file.text()) : undefined;
+}
+
 async function main() {
   const origin = (process.env.SITE_ORIGIN ?? "").trim().replace(/\/+$/, "");
   const key = (process.env.INDEXNOW_KEY ?? "").trim();
@@ -73,29 +155,18 @@ async function main() {
   if (served !== key)
     throw new Error(`${origin}/<key>.txt does not serve the key (is INDEXNOW_KEY set on the Worker?)`);
 
-  const children = englishSitemaps(locs(await text(`${origin}/sitemap.xml`)));
-  const core: string[] = [];
-  const rest: string[] = [];
-  for (const s of children) (isCore(s) ? core : rest).push(...locs(await text(s)));
+  const site = await readSite(origin);
   const day = Math.floor(Date.now() / 86_400_000);
-  const slice = daySlice(rest, per, day);
-  const urls = [...new Set([...core, ...slice])];
-  console.log(
-    `${children.length} sitemaps, ${core.length} core + ${rest.length} other URLs; sending ${urls.length} (slice ${day % Math.max(1, Math.ceil(rest.length / per))} of ${Math.ceil(rest.length / per)})`,
-  );
+  const stateFile = process.env.INDEXNOW_STATE ? Bun.file(process.env.INDEXNOW_STATE) : undefined;
+  const prev = await loadState(stateFile);
+  const { urls, next } = plan(prev, day, { ...site, per });
+  const slices = Math.max(1, Math.ceil(site.rest.length / per));
+  const which = prev?.day === day ? "changed core pages only; today's slice already went out" : `slice ${day % slices} of ${slices}`;
+  console.log(`${site.sitemaps} sitemaps, ${site.core.length} core + ${site.rest.length} other URLs; sending ${urls.length} (${which})`);
   if (dry) return;
 
-  let failed = false;
-  for (const body of bodies(origin, key, urls)) {
-    const r = await fetch(ENDPOINT, {
-      method: "POST",
-      headers: { "content-type": "application/json; charset=utf-8" },
-      body: JSON.stringify(body),
-    });
-    console.log(`${body.urlList.length} URLs: ${statusText(r.status)}`);
-    if (r.status !== 200 && r.status !== 202) failed = true;
-  }
-  if (failed) process.exit(1);
+  if (!(await send(origin, key, urls))) process.exit(1);
+  if (stateFile) await Bun.write(stateFile, JSON.stringify(next));
 }
 
 if (import.meta.main) await main();
