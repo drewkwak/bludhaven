@@ -3,7 +3,8 @@
 import { useScheme } from "../../lib/theme";
 import type { ReactNode } from "react";
 import * as stylex from "@stylexjs/stylex";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { Menu } from "../search/LensBar";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
@@ -279,19 +280,7 @@ export function Legend({
               )}
             </b>
             {eventFrame.categories.length > 1 && !simple ? (
-              <select
-                aria-label={m.legend_category()}
-                value={eventFrame.cat ?? ""}
-                onChange={(e) => nav({ cat: e.target.value || undefined }, { push: true })}
-                {...stylex.props(s.select, fold && s.foldInline)}
-              >
-                <option value="">{m.legend_all()}</option>
-                {eventFrame.categories.map((c) => (
-                  <option key={c.key} value={c.key}>
-                    {c.label}
-                  </option>
-                ))}
-              </select>
+<CatPicker ev={eventFrame} nav={nav} fold={fold} />
             ) : null}
             {base != null && !simple ? (
               <span role="group" aria-label={m.legend_show()} {...stylex.props(s.seg, fold && s.foldInlineFlex)}>
@@ -626,6 +615,29 @@ const LEGEND_TIGHT = "@container legend (max-width: 699.98px)";
 
 const pop = stylex.keyframes({ from: { opacity: 0, transform: `scale(${motion.popScale})` }, to: { opacity: 1, transform: "none" } });
 
+/** The category drawn, as a button that opens the shared menu (not the system's select). */
+function CatPicker({ ev, nav, fold }: { ev: EventFrame; nav: Nav; fold?: boolean }) {
+  const btn = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const label = ev.cat ? ev.catLabel ?? ev.cat : m.legend_all();
+  const items = [{ key: "", label: m.legend_all(), on: !ev.cat, run: () => nav({ cat: undefined }, { push: true }) },
+    ...ev.categories.map((c) => ({ key: c.key, label: c.label, on: ev.cat === c.key, run: () => nav({ cat: c.key }, { push: true }) }))];
+  return (
+    <>
+      <button ref={btn} type="button" aria-label={`${m.legend_category()}: ${label}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}
+        {...stylex.props(s.select, s.pick, open && s.pickOpen, fold && s.foldInlineFlex)}>
+        <span {...stylex.props(s.pickText)}>{label}</span>
+        <svg viewBox="0 0 10 10" aria-hidden="true" {...stylex.props(s.pickChev, open && s.pickChevOpen)}><path d="M2.5 4 5 6.5 7.5 4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      </button>
+      {open && btn.current ? (
+        <Menu anchor={btn.current} title={m.legend_category()}
+          sections={() => [{ items }]}
+          onClose={() => { setOpen(false); btn.current?.focus(); }} />
+      ) : null}
+    </>
+  );
+}
+
 const s = stylex.create({
   hidden: { display: "none" },
   legend: {
@@ -822,6 +834,12 @@ const s = stylex.create({
   biCell: { display: "block" },
   biAxes: { display: "grid", fontSize: t.xs, color: color.fg2, lineHeight: 1.35, minWidth: 0 },
   fadeCell: { width: "8px", height: "10px", display: "block" },
+  pick: { display: "inline-flex", alignItems: "center", gap: "6px", cursor: "pointer", fontWeight: t.w500, transitionProperty: "border-color, color", transitionDuration: motion.press,
+    borderColor: { default: color.edge2, [media.hover]: { default: color.edge2, ":hover": color.fg3 } } },
+  pickOpen: { borderColor: color.ice },
+  pickText: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+  pickChev: { width: "10px", height: "10px", flex: "none", color: color.fg2, transitionProperty: "transform", transitionDuration: motion.tooltip, transitionTimingFunction: motion.easeOut },
+  pickChevOpen: { transform: "rotate(180deg)", color: color.ice },
   select: {
     backgroundColor: color.raise,
     color: color.fg,
