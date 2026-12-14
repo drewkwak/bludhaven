@@ -67,12 +67,16 @@ describe("IndexNow", () => {
       { url: "https://x.org/s/b", lastmod: "2026-12-11" },
     ];
     const rest = Array.from({ length: 25 }, (_, i) => `u${i}`);
-    const first = plan(undefined, 5, core, rest, 10);
+    const first = plan(undefined, 5, { core, rest, per: 10 });
     expect(first.urls).toEqual(["https://x.org/s/a", "https://x.org/s/b", ...daySlice(rest, 10, 5)]);
-    expect(plan(first.next, 5, core, rest, 10).urls).toEqual([]);
-    const edited = [core[0]!, { url: "https://x.org/s/b", lastmod: "2026-12-14" }, { url: "https://x.org/s/c", lastmod: "" }];
-    expect(plan(first.next, 5, edited, rest, 10).urls).toEqual(["https://x.org/s/b", "https://x.org/s/c"]);
-    expect(plan(first.next, 6, core, rest, 10).urls).toHaveLength(2 + 10);
+    expect(plan(first.next, 5, { core, rest, per: 10 }).urls).toEqual([]);
+    const edited = [
+      { url: "https://x.org/s/a", lastmod: "2026-12-10" },
+      { url: "https://x.org/s/b", lastmod: "2026-12-14" },
+      { url: "https://x.org/s/c", lastmod: "" },
+    ];
+    expect(plan(first.next, 5, { core: edited, rest, per: 10 }).urls).toEqual(["https://x.org/s/b", "https://x.org/s/c"]);
+    expect(plan(first.next, 6, { core, rest, per: 10 }).urls).toHaveLength(2 + 10);
   });
 
   test("a missing or broken state file reads as no state", () => {

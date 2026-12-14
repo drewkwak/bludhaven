@@ -51,24 +51,29 @@ export type SentState = { day: number; core: Record<string, string> };
 export function plan(
   prev: SentState | undefined,
   day: number,
-  core: { url: string; lastmod: string }[],
-  rest: string[],
-  per: number,
+  site: { core: { url: string; lastmod: string }[]; rest: string[]; per: number },
 ): { urls: string[]; next: SentState } {
-  const next: SentState = { day, core: Object.fromEntries(core.map((e) => [e.url, e.lastmod])) };
-  const sameDay = prev?.day === day;
-  const changed = core.filter((e) => !sameDay || prev?.core[e.url] !== e.lastmod).map((e) => e.url);
-  const slice = sameDay ? [] : daySlice(rest, per, day);
+  const next: SentState = { day, core: Object.fromEntries(site.core.map((e) => [e.url, e.lastmod])) };
+  const sentToday = prev?.day === day ? prev.core : undefined;
+  const changed = site.core.filter((e) => sentToday?.[e.url] !== e.lastmod).map((e) => e.url);
+  const slice = sentToday ? [] : daySlice(site.rest, site.per, day);
   return { urls: [...new Set([...changed, ...slice])], next };
 }
 
 export function readState(text: string | undefined): SentState | undefined {
+  let v: unknown;
   try {
-    const v = JSON.parse(text ?? "") as Partial<SentState>;
-    return typeof v.day === "number" && v.core && typeof v.core === "object" ? (v as SentState) : undefined;
+    v = JSON.parse(text ?? "");
   } catch {
     return undefined;
   }
+  if (typeof v !== "object" || v === null || !("day" in v) || !("core" in v)) return undefined;
+  const day: unknown = v.day;
+  const core: unknown = v.core;
+  if (typeof day !== "number" || typeof core !== "object" || core === null) return undefined;
+  const lastmods: Record<string, string> = {};
+  for (const [url, lastmod] of Object.entries(core)) if (typeof lastmod === "string") lastmods[url] = lastmod;
+  return { day, core: lastmods };
 }
 
 /** The day's slice of `all`: `per` URLs, moving on by `per` each day and wrapping at the end. */
@@ -104,6 +109,39 @@ async function text(url: string) {
   return r.text();
 }
 
+/** The live sitemaps: every core page with its lastmod, and every other URL. */
+async function readSite(origin: string) {
+  const children = englishSitemaps(locs(await text(`${origin}/sitemap.xml`)));
+  const core: { url: string; lastmod: string }[] = [];
+  const rest: string[] = [];
+  for (const s of children) {
+    const xml = await text(s);
+    if (isCore(s)) core.push(...entries(xml));
+    else rest.push(...locs(xml));
+  }
+  return { sitemaps: children.length, core, rest };
+}
+
+/** Sends the URLs; true when every request was taken. */
+async function send(origin: string, key: string, urls: string[]) {
+  let ok = true;
+  for (const body of bodies(origin, key, urls)) {
+    const r = await fetch(ENDPOINT, {
+      method: "POST",
+      headers: { "content-type": "application/json; charset=utf-8" },
+      body: JSON.stringify(body),
+    });
+    // 200: the key is verified; 202: received, the key check is still pending.
+    console.log(`${body.urlList.length} URLs: HTTP ${r.status}, ${statusText(r.status)}`);
+    if (r.status !== 200 && r.status !== 202) ok = false;
+  }
+  return ok;
+}
+
+async function loadState(file: ReturnType<typeof Bun.file> | undefined) {
+  return file && (await file.exists()) ? readState(await file.text()) : undefined;
+}
+
 async function main() {
   const origin = (process.env.SITE_ORIGIN ?? "").trim().replace(/\/+$/, "");
   const key = (process.env.INDEXNOW_KEY ?? "").trim();
@@ -117,38 +155,17 @@ async function main() {
   if (served !== key)
     throw new Error(`${origin}/<key>.txt does not serve the key (is INDEXNOW_KEY set on the Worker?)`);
 
-  const children = englishSitemaps(locs(await text(`${origin}/sitemap.xml`)));
-  const core: { url: string; lastmod: string }[] = [];
-  const rest: string[] = [];
-  for (const s of children) {
-    const xml = await text(s);
-    if (isCore(s)) core.push(...entries(xml));
-    else rest.push(...locs(xml));
-  }
+  const site = await readSite(origin);
   const day = Math.floor(Date.now() / 86_400_000);
-  const statePath = process.env.INDEXNOW_STATE?.trim();
-  const stateFile = statePath ? Bun.file(statePath) : undefined;
-  const prev = stateFile && (await stateFile.exists()) ? readState(await stateFile.text()) : undefined;
-  const { urls, next } = plan(prev, day, core, rest, per);
-  const slices = Math.max(1, Math.ceil(rest.length / per));
-  console.log(
-    `${children.length} sitemaps, ${core.length} core + ${rest.length} other URLs; sending ${urls.length}` +
-      (prev?.day === day ? " (changed core pages only; today's slice already went out)" : ` (slice ${day % slices} of ${slices})`),
-  );
+  const stateFile = process.env.INDEXNOW_STATE ? Bun.file(process.env.INDEXNOW_STATE) : undefined;
+  const prev = await loadState(stateFile);
+  const { urls, next } = plan(prev, day, { ...site, per });
+  const slices = Math.max(1, Math.ceil(site.rest.length / per));
+  const which = prev?.day === day ? "changed core pages only; today's slice already went out" : `slice ${day % slices} of ${slices}`;
+  console.log(`${site.sitemaps} sitemaps, ${site.core.length} core + ${site.rest.length} other URLs; sending ${urls.length} (${which})`);
   if (dry) return;
 
-  let failed = false;
-  for (const body of bodies(origin, key, urls)) {
-    const r = await fetch(ENDPOINT, {
-      method: "POST",
-      headers: { "content-type": "application/json; charset=utf-8" },
-      body: JSON.stringify(body),
-    });
-    // 200: the key is verified; 202: received, the key check is still pending.
-    console.log(`${body.urlList.length} URLs: HTTP ${r.status}, ${statusText(r.status)}`);
-    if (r.status !== 200 && r.status !== 202) failed = true;
-  }
-  if (failed) process.exit(1);
+  if (!(await send(origin, key, urls))) process.exit(1);
   if (stateFile) await Bun.write(stateFile, JSON.stringify(next));
 }
 
