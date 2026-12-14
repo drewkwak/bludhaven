@@ -9,6 +9,7 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { boroughOfGeoid, count, moeUsd, parseSel, pct, span, usd, type CubeEntry, type SelKind, type ViewSearch } from "@bludhaven/schema";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import type { EventFrame } from "../../lib/eventFrame";
+import { compareKind, paceOf } from "../../lib/paceWords";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadProfile, useAsync, useDetails, type Places, type RentProfile } from "../../lib/data";
 import { metricOf, rankNtas, trend, tractsIn } from "../../lib/stats";
@@ -137,6 +138,11 @@ function RentBelow({ on, where, children }: { on: boolean; where: string; childr
   );
 }
 
+/** The lead's words by how the count is set against the year before (lib/paceWords compareKind). */
+const LEAD = { none: msg.pl_dos_lead, full: msg.pl_dos_lead_change, pace: msg.pl_dos_lead_change_pace };
+const LEAD_ALL = { none: msg.pl_dos_lead_all, full: msg.pl_dos_lead_all_change, pace: msg.pl_dos_lead_all_change_pace };
+const LEAD_CAT_OF = { none: msg.pl_dos_lead_cat_of, full: msg.pl_dos_lead_cat_of_change, pace: msg.pl_dos_lead_cat_of_change_pace };
+
 /** A dataset question answered first: its count here, the year before, and the areas with the most. */
 function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked, pinned, typical }: {
   ev: EventFrame; inside?: Set<string>; places: Places; focusName?: string; onSelect: (id: string) => void; linked: Linked;
@@ -154,7 +160,11 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked, pi
   const lane = lanes[0];
   const yi = lane ? lane.years.indexOf(ev.year) : -1;
   const now = yi >= 0 ? lane!.values[yi] : null;
-  const prev = yi > 0 ? lane!.values[yi - 1] : null;
+  // A year so far is set against the year before at the same pace, or not at all (lib/paceWords).
+  const prev0 = yi > 0 ? lane!.values[yi - 1] : null;
+  const kind = compareKind(ev, prev0);
+  const pace = paceOf(ev);
+  const prev = kind === "none" || prev0 == null || pace == null ? null : prev0 * pace;
   // The category asked about leads ("heat complaints in Flatbush" led with all 311, 53,257, not its
   // 8,934 heat complaints; Ask audit Q15): the map's own frame is that category, summed over the place.
   const catNow = ev.catLabel && ev.level === "tract" && !ev.change
@@ -182,11 +192,11 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked, pi
           const year = String(ev.year), was = String(ev.year - 1);
           if (catNow != null && now != null) {
             const x = { n: count(catNow), what: ev.catLabel!.toLowerCase(), year, all: count(now), was, pct: prev ? pct((now / prev - 1) * 100, 0) : "" };
-            return <Rich parts={(ownCube ? msg.pl_dos_lead_cat : prev ? msg.pl_dos_lead_cat_of_change : msg.pl_dos_lead_cat_of).parts(x)} tags={BOLD} />;
+            return <Rich parts={(ownCube ? msg.pl_dos_lead_cat : LEAD_CAT_OF[kind]).parts(x)} tags={BOLD} />;
           }
           if (now == null) return "–";
           const x = { n: count(now), year, was, pct: prev ? pct((now / prev - 1) * 100, 0) : "" };
-          return <Rich parts={(ev.catLabel ? (prev ? msg.pl_dos_lead_all_change : msg.pl_dos_lead_all) : prev ? msg.pl_dos_lead_change : msg.pl_dos_lead).parts(x)} tags={BOLD} />;
+          return <Rich parts={(ev.catLabel ? LEAD_ALL : LEAD)[kind].parts(x)} tags={BOLD} />;
         })()}
         {typical && now != null ? <Suspense fallback={null}><EventTypical ev={ev} ids={typical.ids} boot={typical.boot} places={places} /></Suspense> : null}
       </p>
