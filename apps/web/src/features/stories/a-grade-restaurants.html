@@ -89,10 +89,15 @@ ul.qr .none{display:block;cursor:default;color:var(--ink2);font-size:15px}
 .more{border-top:3px solid var(--rule);margin-top:64px;padding-top:14px}
 .more ul{list-style:none;margin:0;padding:0}
 .more li{border-bottom:1px solid var(--hair)}
-.more a{display:block;padding:14px 0;color:var(--ink);text-decoration:none}
-@media (hover:hover) and (pointer:fine){.more a:hover .t{text-decoration:underline}}
+.more a{display:grid;grid-template-columns:184px 1fr;column-gap:20px;align-items:start;padding:16px 0;color:var(--ink);text-decoration:none}
+.more .im{display:block;aspect-ratio:16/9;overflow:hidden;background:var(--hair)}
+.more .im img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .4s cubic-bezier(.2,.7,.2,1)}
+@media (hover:hover) and (pointer:fine){.more a:hover .t{text-decoration:underline}.more a:hover .im img{transform:scale(1.04)}}
+.more .x{display:block;min-width:0}
 .more .t{display:block;font:600 21px/1.25 News,Georgia,serif}
 .more .d{display:block;font-size:14px;font-stretch:87%;color:var(--ink2);margin-top:4px}
+@media(max-width:700px){.more a{grid-template-columns:1fr 112px;column-gap:14px;padding:14px 0}.more .im{order:2}.more .t{font-size:18px}.more .d{font-size:13.5px}}
+@media(prefers-reduced-motion:reduce){.more .im img{transition:none}}
 .foot{max-width:1360px;margin:48px auto 0;padding:16px 40px 48px;border-top:1px solid var(--rule);display:flex;justify-content:space-between;font-size:14px;font-stretch:87%;color:var(--ink2)}
 svg text{font-family:Arch,system-ui,sans-serif;font-stretch:87%}
 @media(max-width:700px){.art{padding:40px 20px}.art p{font-size:18px}.art h2{font-size:28px;margin-top:48px}.rulequote q{font-size:22px}.method p{font-size:16px}.foot{padding:16px 20px 40px;display:block}.foot span{display:block;margin-bottom:6px}}
@@ -169,10 +174,10 @@ main{display:contents}
 <nav class="more" aria-label="More from Pier">
 <div class="ql">More from Pier</div>
 <ul>
-<li><a href="__ORIGIN__/"><span class="t">Look up any New York address</span><span class="d">Rent, repairs, complaints and sales, from city records, for any building.</span></a></li>
-<li><a href="__ORIGIN__/s/subway-crime-after-midnight"><span class="t">A quarter of violent subway crime happens between midnight and 5 a.m., when 2 in 100 rides are taken</span><span class="d">NYPD complaint records set against MTA ridership.</span></a></li>
-<li><a href="__ORIGIN__/s/building-sales-and-construction"><span class="t">When a New York building sells, illegal construction complaints jump. Then came Flatbush.</span><span class="d">Construction complaints the month a building sells.</span></a></li>
-<li><a href="__ORIGIN__/s/assaults-on-asian-new-yorkers"><span class="t">Serious assaults on Asian New Yorkers have doubled</span><span class="d">Felony assaults per resident, 2015 to 2024.</span></a></li>
+<li><a href="__ORIGIN__/"><span class="im"><img src="/s/a-grade-restaurants/lookup.jpg" alt="" width="640" height="360" loading="lazy" decoding="async"></span><span class="x"><span class="t">Look up any New York address</span><span class="d">Rent, repairs, complaints and sales, from city records, for any building.</span></span></a></li>
+<li><a href="__ORIGIN__/s/subway-crime-after-midnight"><span class="im"><img src="/s/subway-crime-after-midnight/cover.jpg" alt="" width="640" height="360" loading="lazy" decoding="async"></span><span class="x"><span class="t">A quarter of violent subway crime happens between midnight and 5 a.m., when 2 in 100 rides are taken</span><span class="d">NYPD complaint records set against MTA ridership.</span></span></a></li>
+<li><a href="__ORIGIN__/s/building-sales-and-construction"><span class="im"><img src="/s/building-sales-and-construction/cover.jpg" alt="" width="640" height="360" loading="lazy" decoding="async"></span><span class="x"><span class="t">When a New York building sells, illegal construction complaints jump. Then came Flatbush.</span><span class="d">Construction complaints the month a building sells.</span></span></a></li>
+<li><a href="__ORIGIN__/s/assaults-on-asian-new-yorkers"><span class="im"><img src="/s/assaults-on-asian-new-yorkers/cover.jpg" alt="" width="640" height="360" loading="lazy" decoding="async"></span><span class="x"><span class="t">Serious assaults on Asian New Yorkers have doubled</span><span class="d">Felony assaults per resident, 2015 to 2024.</span></span></a></li>
 </ul>
 </nav>
 <div class="method"><h2>How we counted</h2>
