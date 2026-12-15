@@ -46,6 +46,8 @@ import { SUGGEST_PATH } from "./features/suggest/shape";
 import { confirmResponse, signupResponse, unsubscribeResponse } from "./features/mail/list.server";
 import { CONFIRM_PATH, MAIL_PATH, UNSUBSCRIBE_PATH } from "./features/mail/shape";
 import { mailOn } from "./features/mail/send.server";
+import { PRO_DONE_PATH, PRO_PATH } from "./features/watch/pro";
+import { proDoneResponse, proResponse } from "./features/watch/pro.server";
 import { letterOpsResponse } from "./features/letter/ops.server";
 import { LETTER_OPS_PATH, letterCron } from "./features/letter/send.server";
 import { alertsCron } from "./features/alerts/alerts.server";
@@ -182,6 +184,8 @@ async function route(req: Request, url: URL, nonce: string): Promise<Response> {
     if (url.pathname === MAIL_PATH && req.method === "POST") return signupResponse(req);
     if (url.pathname === CONFIRM_PATH && (req.method === "GET" || req.method === "POST")) return confirmResponse(req, url);
     if (url.pathname === UNSUBSCRIBE_PATH && (req.method === "GET" || req.method === "POST")) return unsubscribeResponse(req, url);
+    if (url.pathname === PRO_PATH && req.method === "GET") return proResponse(url);
+    if (url.pathname === PRO_DONE_PATH && req.method === "GET") return proDoneResponse(url);
     if (url.pathname === LETTER_OPS_PATH && (req.method === "GET" || req.method === "POST")) return letterOpsResponse(req, url);
     if (url.pathname === VISITS_API) return visitsApiResponse(req, url);
     if (isVisitsPage(url.pathname)) {

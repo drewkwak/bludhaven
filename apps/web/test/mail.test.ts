@@ -184,8 +184,9 @@ describe("MailBook", () => {
     b.confirm(must(b.request({ ...watch("a@example.com"), pro: true }, "a", NOW)), NOW);
     b.confirm(must(b.request({ ...watch("b@example.com"), role: "tenant" }, "b", NOW)), NOW);
     b.request(watch("c@example.com"), "c", NOW);
-    expect(b.stats("watch")).toEqual({ total: 2, pro: 1, pending: 1, roles: { owner: 1, tenant: 1 } });
+    expect(b.stats("watch")).toEqual({ total: 2, pro: 1, pending: 1, paying: 0, roles: { owner: 1, tenant: 1 } });
   });
+
 });
 
 test("emails escape what they print", () => {
@@ -194,4 +195,23 @@ test("emails escape what they print", () => {
   expect(html).not.toContain("<script>");
   expect(html).toContain("a=1&amp;b=2");
   expect(html).not.toMatch(/<img/);
+});
+
+describe("MailBook Pro", () => {
+  test("Pro: paid rows survive a change of building and end with their subscription", () => {
+    const b = fresh();
+    b.confirm(must(b.request(watch("a@example.com"), "a", NOW)), NOW);
+    b.confirm(must(b.request(watch("b@example.com"), "b", NOW)), NOW);
+    b.setPaid("a@example.com", "watch", "sub_A", NOW);
+    expect(b.isPaid("a@example.com", "watch")).toBe(true);
+    expect(b.isPaid("b@example.com", "watch")).toBe(false);
+    expect(b.paidBatch("watch").map((s) => s.email)).toEqual(["a@example.com"]);
+    expect(b.stats("watch").paying).toBe(1);
+    // Watching another building replaces the subscription row; Pro stays.
+    b.confirm(must(b.request(watch("a@example.com", "1009720005"), "a", NOW)), NOW);
+    expect(b.paidBatch("watch").map((s) => s.topic)).toEqual(["1009720005"]);
+    b.unpaid("sub_A");
+    expect(b.paidSubs("watch")).toEqual([]);
+    expect(b.isPaid("a@example.com", "watch")).toBe(false);
+  });
 });

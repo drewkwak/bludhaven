@@ -6,9 +6,10 @@ import { lotRecordsWith, type LotRecord } from "../dossier/lotRecords";
 import { nyDay, type MailBook, type Sub } from "../mail/book";
 import { placeOf } from "../mail/place.server";
 import { sendMail, siteOrigin, unsubLink, type MailEnv } from "../mail/send.server";
-import { digest, WATCH_LANES, watchFooter, type Hearing, type NewRecord, type WatchLane } from "./digest";
+import { digest, PRO_REMIND, WATCH_LANES, watchFooter, type Hearing, type NewRecord, type WatchLane } from "./digest";
 import { hearingsAt } from "./hearings.server";
 import type { SeenBook } from "./seen";
+import { PRO_PATH, proOn, type ProEnv } from "./pro";
 
 /** 14:30 UTC: 9:30 AM in New York in winter (10:30 in summer), after the 6:17 AM refresh and its retries. */
 export const RUN_UTC_MINUTES = 14 * 60 + 30;
@@ -58,20 +59,65 @@ export async function look(b: WatchBooks, now = Date.now(), only?: readonly stri
 
 const PATH_LANG: Record<Sub["lang"], string> = { en: "", es: "/es", "zh-hans": "/zh-hans", "zh-hant": "/zh-hant" };
 
-/** Monday: one email per watcher with anything to say. */
-export async function send(b: WatchBooks, e: MailEnv, now = Date.now()) {
+/** The footer's Pro link: manage it for a subscriber who pays, get it for one who doesn't (when offered). */
+function proLinks(e: MailEnv & ProEnv, origin: string, unsub: string, paid: boolean) {
+  if (paid) return e.WATCH_PRO_MANAGE === undefined ? {} : { manage: e.WATCH_PRO_MANAGE };
+  return proOn(e) ? { pro: `${origin}${PRO_PATH}?u=${encodeURIComponent(unsub)}` } : {};
+}
+
+interface LotData {
+  place: string;
+  records: Map<string, NewRecord>;
+  hearings: Hearing[];
+  open: Awaited<ReturnType<typeof openViolationsAt>>;
+}
+interface SendCtx {
+  b: WatchBooks;
+  e: MailEnv & ProEnv;
+  origin: string;
+  today: string;
+  paidOnly: boolean;
+}
+
+/** One watcher's email, or undefined when there is nothing to say. */
+function mailFor(c: SendCtx, s: Sub, l: LotData) {
+  const since = s.last_sent || nyDay(s.confirmed);
+  const records = c.b.seen.since(s.topic, since).flatMap((k) => {
+    const r = l.records.get(k);
+    return r ? [r] : [];
+  });
+  const page = `${c.origin}${PATH_LANG[s.lang]}/b/${s.topic}`;
+  const paid = c.paidOnly || c.b.book.isPaid(s.email, "watch");
+  return digest({
+    lang: s.lang,
+    place: l.place,
+    page,
+    today: c.today,
+    records,
+    hearings: l.hearings,
+    open: l.open ? { C: l.open.open.C, B: l.open.open.B, A: l.open.open.A } : null,
+    ...(c.paidOnly ? { remind: PRO_REMIND } : {}),
+    footer: watchFooter({
+      lang: s.lang,
+      place: l.place,
+      stop: unsubLink(c.origin, s.unsub),
+      page,
+      postal: c.e.MAIL_POSTAL,
+      ...proLinks(c.e, c.origin, s.unsub, paid),
+    }),
+  });
+}
+
+/**
+ * One email per watcher with anything to say: everyone on Mondays; with `paidOnly`, the Pro
+ * subscribers, who hear every morning.
+ */
+export async function send(b: WatchBooks, e: MailEnv & ProEnv, now = Date.now(), { paidOnly = false } = {}) {
   const today = nyDay(now);
   const origin = siteOrigin(e);
   if (!origin) return { sent: 0, skipped: "no SITE_ORIGIN" };
-  const lots = new Map<
-    string,
-    Promise<{
-      place: string;
-      records: Map<string, NewRecord>;
-      hearings: Hearing[];
-      open: Awaited<ReturnType<typeof openViolationsAt>>;
-    }>
-  >();
+  const c: SendCtx = { b, e, origin, today, paidOnly };
+  const lots = new Map<string, Promise<LotData>>();
   const lotData = (bbl: string) => {
     let p = lots.get(bbl);
     if (!p) {
@@ -85,33 +131,12 @@ export async function send(b: WatchBooks, e: MailEnv, now = Date.now()) {
     }
     return p;
   };
+  const next = (after: string) => (paidOnly ? b.book.paidBatch("watch", after, 50) : b.book.batch("watch", after, 50));
   let sent = 0;
-  let after = "";
-  for (;;) {
-    const batch = b.book.batch("watch", after, 50);
-    if (!batch.length) break;
-    after = batch.at(-1)?.email ?? "";
+  for (let batch = next(""); batch.length; batch = next(batch.at(-1)?.email ?? "")) {
     for (const s of batch) {
       if (s.last_sent === today) continue;
-      const since = s.last_sent || nyDay(s.confirmed);
-      const keys = b.seen.since(s.topic, since);
-      const l = await lotData(s.topic);
-      const records = keys.flatMap((k) => {
-        const r = l.records.get(k);
-        return r ? [r] : [];
-      });
-      const page = `${origin}${PATH_LANG[s.lang]}/b/${s.topic}`;
-      const stop = unsubLink(origin, s.unsub);
-      const mail = digest({
-        lang: s.lang,
-        place: l.place,
-        page,
-        today,
-        records,
-        hearings: l.hearings,
-        open: l.open ? { C: l.open.open.C, B: l.open.open.B, A: l.open.open.A } : null,
-        footer: watchFooter({ lang: s.lang, place: l.place, stop, page, postal: e.MAIL_POSTAL }),
-      });
+      const mail = mailFor(c, s, await lotData(s.topic));
       if (!mail) continue;
       const ok = await sendMail(e, { to: s.email, list: "watch", ...mail, unsub: s.unsub, origin }).catch(() => false);
       if (ok) {

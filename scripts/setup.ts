@@ -51,6 +51,7 @@ export interface Deployment {
   /** Email Sending's onboarded subdomain (features/mail); unset, the site sends no mail. */
   mailDomain?: string;
   mailPostal?: string;
+  watchProManage?: string;
   indexing?: string;
   /** SITE_VERIFY: ownership-check meta tags (name=token pairs). */
   siteVerify?: string;
@@ -97,6 +98,7 @@ export function deploymentFromEnv(): Deployment | undefined {
     siteOrigin: env("SITE_ORIGIN"),
     mailDomain: env("MAIL_DOMAIN"),
     mailPostal: env("MAIL_POSTAL"),
+    watchProManage: env("WATCH_PRO_MANAGE"),
     indexing: env("INDEXING"),
     siteVerify: env("SITE_VERIFY"),
     og: env("OG_WORKER") !== "off",
@@ -183,6 +185,8 @@ export function webConfig(base: Record<string, unknown>, tilesBase: Record<strin
       // Pier Watch and the weekly letter (features/mail): no mail until a sending domain is set.
       MAIL_DOMAIN: d.mailDomain ?? "",
       MAIL_POSTAL: d.mailPostal ?? "",
+      // Watch Pro (features/watch/pro.ts): Stripe's customer portal link. Unset: Pro isn't offered.
+      WATCH_PRO_MANAGE: d.watchProManage ?? "",
     },
     r2_buckets: [{ binding: "PUB", bucket_name: d.bucket }],
     ...(d.d1 ? { d1_databases: [{ binding: "DB", database_name: d.d1.name, database_id: d.d1.id }] } : {}),

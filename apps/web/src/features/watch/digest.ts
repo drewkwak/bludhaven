@@ -30,6 +30,11 @@ export interface DigestInput {
   hearings: Hearing[];
   open: Partial<Record<"C" | "B" | "A", number>> | null;
   footer: Footer;
+  /**
+   * Daily (Pro) emails: days before a hearing on which it alone earns an email. Unset (weekly): any
+   * hearing within two weeks does.
+   */
+  remind?: readonly number[];
 }
 
 interface Words {
@@ -49,7 +54,10 @@ interface Words {
   noOpen: string;
   seeAll: string;
   late: string;
+  latePro: string;
   why: (place: string) => string;
+  pro: string;
+  manage: string;
   stop: string;
   change: string;
 }
@@ -85,6 +93,9 @@ const W: Record<MailLang, Words> = {
     noOpen: "No open HPD violations.",
     seeAll: "See every record",
     late: "City records reach open data a few days after they’re filed. Pier checks every morning and writes on Mondays when something is new or a hearing is near.",
+    latePro: "City records reach open data a few days after they’re filed. With Pro, Pier writes the morning they appear, and before a hearing.",
+    pro: "Get them the next morning with Pro, $12 a month",
+    manage: "Manage Pro",
     why: (p) => `You watch ${p} on Pier.`,
     stop: "Stop watching",
     change: "Change building",
@@ -114,6 +125,9 @@ const W: Record<MailLang, Words> = {
     noOpen: "No hay violaciones abiertas de HPD.",
     seeAll: "Ver todos los registros",
     late: "Los registros llegan a los datos abiertos de la ciudad unos días después de presentarse. Pier revisa cada mañana y escribe los lunes cuando hay algo nuevo o una audiencia cerca.",
+    latePro: "Los registros llegan a los datos abiertos de la ciudad unos días después de presentarse. Con Pro, Pier te escribe la mañana en que aparecen y antes de cada audiencia.",
+    pro: "Recíbelos a la mañana siguiente con Pro, $12 al mes",
+    manage: "Administrar Pro",
     why: (p) => `Sigues ${p} en Pier.`,
     stop: "Dejar de seguir",
     change: "Cambiar de edificio",
@@ -143,6 +157,9 @@ const W: Record<MailLang, Words> = {
     noOpen: "没有未结的HPD违规。",
     seeAll: "查看全部记录",
     late: "市政府的记录通常在登记几天后才出现在公开数据里。Pier每天早上检查，有新记录或听证临近时，周一发邮件给您。",
+    latePro: "市政府的记录通常在登记几天后才出现在公开数据里。订阅Pro后，记录出现的当天早上和每次听证之前，Pier都会发邮件给您。",
+    pro: "订阅Pro，第二天早上就收到，每月12美元",
+    manage: "管理Pro",
     why: (p) => `您在Pier关注了${p}。`,
     stop: "取消关注",
     change: "换一栋楼",
@@ -172,6 +189,9 @@ const W: Record<MailLang, Words> = {
     noOpen: "沒有未結的HPD違規。",
     seeAll: "查看全部記錄",
     late: "市政府的記錄通常在登記幾天後才出現在公開數據裡。Pier每天早上檢查，有新記錄或聽證臨近時，週一發郵件給您。",
+    latePro: "市政府的記錄通常在登記幾天後才出現在公開數據裡。訂閱Pro後，記錄出現的當天早上和每次聽證之前，Pier都會發郵件給您。",
+    pro: "訂閱Pro，第二天早上就收到，每月12美元",
+    manage: "管理Pro",
     why: (p) => `您在Pier關注了${p}。`,
     stop: "取消關注",
     change: "換一棟樓",
@@ -197,6 +217,12 @@ export const upcoming = (hs: readonly Hearing[], today: string) => {
 /** A hearing within two weeks sends an email even in a week with no new records. */
 const near = (hs: readonly Hearing[], today: string) =>
   hs.some((h) => h.date <= new Date(Date.parse(`${today}T12:00:00Z`) + 14 * 86_400_000).toISOString().slice(0, 10));
+
+/** Whole days from one ISO day to another. */
+const daysTo = (today: string, day: string) =>
+  Math.round((Date.parse(`${day}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86_400_000);
+/** Pro's hearing reminders: a week before, and the day before. */
+export const PRO_REMIND = [7, 1] as const;
 
 const P = (x: string, style = "") =>
   `<p style="font-size:15px;line-height:1.5;color:${INK.fg2};margin:0 0 6px;${style}">${x}</p>`;
@@ -273,7 +299,8 @@ function recordsPart(recs: readonly NewRecord[], w: Words, lang: MailLang): [str
 export function digest(d: DigestInput): { subject: string; html: string; text: string } | undefined {
   const w = W[d.lang];
   const hs = upcoming(d.hearings, d.today);
-  if (!d.records.length && !near(hs, d.today)) return undefined;
+  const due = d.remind ? hs.some((h) => d.remind?.includes(daysTo(d.today, h.date)) === true) : near(hs, d.today);
+  if (!d.records.length && !due) return undefined;
   const order = (l: WatchLane) => WATCH_LANES.indexOf(l);
   const recs = [...d.records].sort((a, b) => b.rec.date.localeCompare(a.rec.date) || order(a.lane) - order(b.lane));
   const subject = recs.length
@@ -296,14 +323,25 @@ export function digest(d: DigestInput): { subject: string; html: string; text: s
 }
 
 /** The footer every Watch email carries, in its language. */
-export function watchFooter(f: { lang: MailLang; place: string; stop: string; page: string; postal?: string }): Footer {
+export function watchFooter(f: {
+  lang: MailLang;
+  place: string;
+  stop: string;
+  page: string;
+  postal?: string;
+  /** Where to get Pro (an address that doesn't pay yet, while Pro is offered). */
+  pro?: string;
+  /** Where a Pro subscriber manages or cancels it. */
+  manage?: string;
+}): Footer {
   const w = W[f.lang];
+  const links: [string, string][] = [];
+  if (f.pro !== undefined) links.push([w.pro, f.pro]);
+  links.push([w.stop, f.stop], [w.change, f.page]);
+  if (f.manage !== undefined) links.push([w.manage, f.manage]);
   return {
-    lines: [w.late, w.why(f.place)],
-    links: [
-      [w.stop, f.stop],
-      [w.change, f.page],
-    ],
+    lines: [f.manage === undefined ? w.late : w.latePro, w.why(f.place)],
+    links,
     ...(f.postal ? { postal: f.postal } : {}),
   };
 }

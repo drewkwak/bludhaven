@@ -7,6 +7,7 @@ import { alertSignup } from "../alerts/alerts.server";
 import { networkKey } from "../../ask/network";
 import { sha256 } from "../../lib/hash";
 import { isMondayNy, look, nextRun, send } from "../watch/run.server";
+import { checkPaid } from "../watch/pro.server";
 import { SeenBook } from "../watch/seen";
 import { MailBook, nyDay, type Sub } from "./book";
 import { placeOf } from "./place.server";
@@ -60,8 +61,12 @@ export class MailList extends DurableObject<MailEnv> {
     const now = Date.now();
     await this.ctx.storage.setAlarm(nextRun(now));
     const seen = await look(this, now);
-    const mailed = isMondayNy(now) ? await send(this, this.env, now) : null;
-    console.log(JSON.stringify({ watch: { ...seen, ...mailed } }));
+    // Pro first: a cancelled subscription stops before today's emails go.
+    const pro = await checkPaid(this.book, this.env).catch(() => null);
+    let mailed: Awaited<ReturnType<typeof send>> | null = null;
+    if (isMondayNy(now)) mailed = await send(this, this.env, now);
+    else if ((pro?.paying ?? 0) > 0) mailed = await send(this, this.env, now, { paidOnly: true });
+    console.log(JSON.stringify({ watch: { ...seen, ...mailed, pro } }));
   }
   byUnsub(u: string) {
     return this.book.byUnsub(u);
@@ -84,6 +89,15 @@ export class MailList extends DurableObject<MailEnv> {
   }
   stats(list: List) {
     return this.book.stats(list);
+  }
+  /** Watch Pro was paid for: the Watch that the unsubscribe token names now pays. */
+  async setPaid(u: string, subscription: string) {
+    const s = this.book.byUnsub(u);
+    if (!s) return undefined;
+    const fresh = !this.book.isPaid(s.email, s.list);
+    this.book.setPaid(s.email, s.list, subscription);
+    if ((await this.ctx.storage.getAlarm()) == null) await this.ctx.storage.setAlarm(nextRun(Date.now()));
+    return { sub: s, fresh };
   }
 }
 
@@ -163,7 +177,7 @@ interface PageOpts {
   form?: { action: string; label: string };
   status?: number;
 }
-function page(lang: MailLang, title: string, lead: string, { form, status = 200 }: PageOpts = {}): Response {
+export function page(lang: MailLang, title: string, lead: string, { form, status = 200 }: PageOpts = {}): Response {
   const back = `<a href="/" style="color:${INK.fg3}">${esc(PAGE[lang].back)}</a>`;
   const f = form
     ? `<form method="post" action="${esc(form.action)}"><button style="width:100%;height:48px;border:0;border-radius:24px;background:${INK.solid};color:${INK.onSolid};font:inherit;font-size:16px;font-weight:600">${esc(form.label)}</button></form>`
