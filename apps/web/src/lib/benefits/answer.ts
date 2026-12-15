@@ -1,11 +1,11 @@
 // Turning a tap on a question into household facts. Pure, so the checkup screen stays a thin view
 // and each answer can be tested. A "no" is written to every person, so the rules read the fact as
 // answered; a "yes" is written to the person answering, the head of household.
-import type { Fact, Household, Person, Rel } from "./facts";
+import type { Fact, Household, Person, Rel, Urgent } from "./facts";
 
-export type YesNoFact = "pregnant" | "disability" | "medicaid" | "unemployed" | "married" | "onLease";
+export type YesNoFact = "pregnant" | "disability" | "medicaid" | "unemployed" | "married" | "onLease" | "veteran";
 
-const KEY = { pregnant: "pregnant", disability: "disabled", medicaid: "medicaid", unemployed: "unemployed" } as const;
+const KEY = { pregnant: "pregnant", disability: "disabled", medicaid: "medicaid", unemployed: "unemployed", veteran: "veteran" } as const;
 
 export function answerYesNo(h: Household, fact: YesNoFact, yes: boolean): Household {
   if (fact === "onLease") return { ...h, onLease: yes };
@@ -19,6 +19,11 @@ export function answerYesNo(h: Household, fact: YesNoFact, yes: boolean): Househ
   const people = h.people.length ? h.people : [{ rel: "self" as const }];
   const head = people.findIndex((p) => p.rel === "self");
   return { ...h, people: people.map((p, i) => ({ ...p, [key]: yes && i === Math.max(head, 0) })) };
+}
+
+/** The urgent needs a person picked; none of them is an answer too. */
+export function answerUrgent(h: Household, picked: readonly Urgent[]): Household {
+  return { ...h, urgent: [...picked] };
 }
 
 /** A typed amount: digits only, so "$1,900" and "1900" read the same; empty is unanswered. */
@@ -37,19 +42,23 @@ export function readAge(text: string): number | undefined {
 
 /** Facts this household already answers, so a question is never asked twice. */
 export function answered(h: Household): Fact[] {
-  const out: Fact[] = [];
   const has = (f: (p: Person) => unknown) => h.people.some((p) => f(p) !== undefined);
-  if (h.people.length) out.push("household");
-  if (h.people.length && h.people.every((p) => p.age !== undefined)) out.push("ages");
-  if (h.totalMonthly !== undefined || has((p) => p.incomes)) out.push("income");
-  if (h.totalIsEarned !== undefined) out.push("earned");
-  if (h.housing !== undefined) out.push("housing");
-  if (h.rentKind !== undefined) out.push("rentKind");
-  if (h.onLease !== undefined) out.push("onLease");
-  if (h.careCost !== undefined) out.push("careCost");
-  if (has((p) => p.pregnant)) out.push("pregnant");
-  if (has((p) => p.disabled)) out.push("disability");
-  if (has((p) => p.medicaid)) out.push("medicaid");
-  if (has((p) => p.unemployed)) out.push("unemployed");
-  return out;
+  const set = (v: unknown) => v !== undefined;
+  const checks: [Fact, boolean][] = [
+    ["household", h.people.length > 0],
+    ["ages", h.people.length > 0 && h.people.every((p) => p.age !== undefined)],
+    ["income", set(h.totalMonthly) || has((p) => p.incomes)],
+    ["earned", set(h.totalIsEarned)],
+    ["housing", set(h.housing)],
+    ["rentKind", set(h.rentKind)],
+    ["onLease", set(h.onLease)],
+    ["careCost", set(h.careCost)],
+    ["pregnant", has((p) => p.pregnant)],
+    ["disability", has((p) => p.disabled)],
+    ["medicaid", has((p) => p.medicaid)],
+    ["unemployed", has((p) => p.unemployed)],
+    ["urgent", set(h.urgent)],
+    ["veteran", has((p) => p.veteran)],
+  ];
+  return checks.filter(([, yes]) => yes).map(([f]) => f);
 }

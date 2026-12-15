@@ -171,12 +171,14 @@ describe("benefits rules (city screening guide 1.47.0)", () => {
     expect(limitFor(SNAP_150, 9)).toBe(6965 + 710);
   });
 
-  test("every program names its city rule, code and status", () => {
+  test("every program names its source, code and status", () => {
     for (const p of PROGRAMS) {
+      expect(p.src.updated).toMatch(/^\d{4}/);
+      expect(["open", "depends"]).toContain(p.status);
+      if (!p.code) continue;
       expect(p.code).toMatch(/^S2R\d{3}$/);
       expect(p.src.rule).toMatch(/^S2_R\d{3}$/);
       expect(p.src.rule.replace("_", "")).toBe(p.code);
-      expect(p.src.updated).toMatch(/^\d{4}-\d{2}/);
     }
     expect(new Set(PROGRAMS.map((p) => p.id)).size).toBe(PROGRAMS.length);
   });

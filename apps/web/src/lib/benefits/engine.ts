@@ -8,9 +8,9 @@ export interface Screened extends Result {
   program: Program;
 }
 
-const ORDER: Record<Chance, number> = { likely: 0, maybe: 1, unlikely: 2 };
+const ORDER: Record<Chance, number> = { likely: 0, maybe: 1, other: 2, unlikely: 3 };
 
-/** Every program's result, likely first, then maybe, then unlikely; catalog order within each. */
+/** Every program's result: likely, maybe, other, then unlikely; catalog order within each. */
 export function screen(h: Household, programs: readonly Program[] = PROGRAMS): Screened[] {
   const known = h.people.length > 0;
   return programs
@@ -40,6 +40,7 @@ export function nextQuestion(results: readonly Screened[], skipped: readonly Fac
     "income",
     "earned",
     "housing",
+    "urgent",
     "careCost",
     "pregnant",
     "disability",
@@ -48,6 +49,7 @@ export function nextQuestion(results: readonly Screened[], skipped: readonly Fac
     "medicaid",
     "married",
     "unemployed",
+    "veteran",
   ];
   return [...count.entries()].sort((a, b) => b[1] - a[1] || ease.indexOf(a[0]) - ease.indexOf(b[0]))[0]?.[0];
 }

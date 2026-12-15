@@ -1,12 +1,17 @@
 // The benefits rules: one function per program, read from the city's screening guide (see
 // tables.ts). A rule never guesses: when a fact it needs is unanswered it returns "maybe" and names
 // the facts that would settle it, so the next question can be the one that matters most.
-import type { Fact, Household, IncomeKind, Person, Rel } from "./facts";
+import type { Fact, Household, IncomeKind, Person } from "./facts";
 import { REGULATED } from "./facts";
+import { ageGate, agesKnown, anyAge, CHILD_RELS, EARNED, flag, has, hasEarned, head, incomeTest, married, maybe, monthlyIncome, no, ok, size } from "./read";
+import { MORE, type MoreId } from "./more";
 import * as T from "./tables";
-import { limitFor, type Limits, type Source } from "./tables";
+import { limitFor, type Source } from "./tables";
 
-export type Chance = "likely" | "maybe" | "unlikely";
+export { monthlyIncome } from "./read";
+
+/** "other": open to everyone, or decided by something the checkup doesn't ask; shown with its criteria. */
+export type Chance = "likely" | "maybe" | "other" | "unlikely";
 
 /** Why a rule decided as it did, as data: the UI words it in the reader's language. */
 export type Why =
@@ -21,7 +26,9 @@ export type Why =
   | { k: "checkRent" }
   /** SCRIE and DRIE go to the tenant named on the lease or rent order, or one with succession rights. */
   | { k: "notOnLease" }
-  | { k: "noone"; who: "child" | "adult" | "senior" | "earner" | "pregnantOrChild" | "disabled" };
+  | { k: "noone"; who: "child" | "adult" | "senior" | "earner" | "pregnantOrChild" | "disabled" }
+  /** The program's own criteria line: what is left to check, or the test that ruled it out. */
+  | { k: "criteria" };
 
 export interface Result {
   chance: Chance;
@@ -32,15 +39,16 @@ export interface Result {
 
 export interface Program {
   id: ProgramId;
-  /** Code in the city's Benefits and Programs dataset (kvhd-5fmu) and screening API. */
-  code: string;
+  /** Code in the city's Benefits and Programs dataset (kvhd-5fmu) and screening API, where it has one. */
+  code?: string;
   src: Source;
   /** Whether immigration status matters, per the CSS Benefits Plus immigrant chart (Feb 2026). */
   status: "open" | "depends";
   rule: (h: Household) => Result;
 }
 
-export type ProgramId =
+/** Programs from the city guide's core screening, in rules.ts. */
+export type CityId =
   | "snap"
   | "cashAssistance"
   | "heap"
@@ -61,80 +69,12 @@ export type ProgramId =
   | "lifeline"
   | "scrie"
   | "drie"
-  | "idnyc";
+  | "idnyc"
+  | "qhp"
+  | "ferryDiscount"
+  | "broadband";
 
-// ---- reading the facts ----------------------------------------------------------------------
-
-const EARNED: IncomeKind[] = ["wages", "selfEmployment", "boarder"];
-const CHILD_RELS: Rel[] = ["child", "stepchild", "fosterchild", "grandchild", "sibling"];
-
-const size = (h: Household) => h.people.length;
-const head = (h: Household) => h.people.find((p) => p.rel === "self") ?? h.people[0];
-const married = (h: Household) => h.people.some((p) => p.rel === "spouse");
-const anyAge = (h: Household, test: (age: number) => boolean) =>
-  h.people.some((p) => p.age !== undefined && test(p.age));
-const agesKnown = (h: Household) => h.people.every((p) => p.age !== undefined);
-
-/** Gross household income per month, or undefined when nobody has said. */
-export function monthlyIncome(h: Household, kinds?: IncomeKind[]): number | undefined {
-  const per = h.people.filter((p) => p.incomes !== undefined);
-  if (per.length === 0) {
-    if (h.totalMonthly === undefined) return undefined;
-    if (!kinds) return h.totalMonthly;
-    const earnedOnly = kinds.every((k) => EARNED.includes(k));
-    if (!earnedOnly) return undefined;
-    // "Is most of it from a job?" No (or no income at all) reads as no earnings, so the rules that
-    // count earnings can still answer; Yes reads the whole total as earned.
-    if (h.totalIsEarned === undefined) return h.totalMonthly === 0 ? 0 : undefined;
-    return h.totalIsEarned ? h.totalMonthly : 0;
-  }
-  return per
-    .flatMap((p) => p.incomes!)
-    .filter((i) => !kinds || kinds.includes(i.kind))
-    .reduce((s, i) => s + i.monthly, 0);
-}
-
-const has = (h: Household, kind: IncomeKind) => h.people.some((p) => p.incomes?.some((i) => i.kind === kind));
-const hasEarned = (h: Household): boolean | undefined => {
-  if (h.people.some((p) => p.incomes?.some((i) => EARNED.includes(i.kind)))) return true;
-  if (h.people.some((p) => p.incomes !== undefined)) return false;
-  return h.totalIsEarned;
-};
-const flag = (h: Household, key: "disabled" | "blind" | "pregnant" | "medicaid" | "disabilityMedicaid") =>
-  h.people.some((p) => p[key] === true);
-
-// ---- building results -----------------------------------------------------------------------
-
-const ok = (...why: Why[]): Result => ({ chance: "likely", why, needs: [] });
-const no = (...why: Why[]): Result => ({ chance: "unlikely", why, needs: [] });
-const maybe = (needs: Fact[], ...why: Why[]): Result => ({ chance: "maybe", why, needs: [...new Set(needs)] });
-
-/** Compare household income to a table; unknown household or income makes it a "maybe". */
-function incomeTest(h: Household, t: Limits, amount?: number, n = size(h)): Result {
-  const needs: Fact[] = [];
-  if (n === 0) needs.push("household");
-  if (amount === undefined) needs.push("income");
-  if (needs.length) return maybe(needs);
-  const a = t.per === "year" ? amount! * 12 : amount!;
-  const limit = limitFor(t, n);
-  return a <= limit
-    ? ok({ k: "under", amount: Math.round(a), limit, per: t.per, size: n })
-    : no({ k: "over", amount: Math.round(a), limit, per: t.per, size: n });
-}
-
-/** An age-gated rule: likely when someone is in range, maybe while ages are missing. */
-function ageGate(
-  h: Household,
-  test: (age: number) => boolean,
-  who: "someone" | "child",
-  min?: number,
-  max?: number,
-): Result | undefined {
-  if (anyAge(h, test)) return undefined;
-  return agesKnown(h) && h.people.length
-    ? no({ k: "noone", who: who === "child" ? "child" : "adult" })
-    : maybe(["ages", "household"], { k: "age", min, max, who });
-}
+export type ProgramId = CityId | MoreId;
 
 // ---- the rules ------------------------------------------------------------------------------
 
@@ -206,7 +146,7 @@ function wic(h: Household): Result {
 }
 
 function summerEbt(h: Household): Result {
-  const gate = ageGate(h, (a) => a >= 6 && a <= 16, "child", 6, 16);
+  const gate = ageGate(h, "child", 6, 16);
   if (gate) return gate;
   if (has(h, "cashAssistance")) return ok({ k: "gets", what: "cashAssistance" });
   if (flag(h, "medicaid") || flag(h, "disabilityMedicaid")) return ok({ k: "gets", what: "medicaid" });
@@ -248,7 +188,7 @@ function medicaidShared(h: Household): Result {
 
 /** Child Health Plus covers every child under 19; below the Medicaid line the child gets Medicaid instead. */
 function childHealthPlus(h: Household): Result {
-  const gate = ageGate(h, (a) => a <= 18, "child", 0, 18);
+  const gate = ageGate(h, "child", 0, 18);
   return gate ?? ok({ k: "age", max: 18, who: "child" });
 }
 
@@ -308,7 +248,7 @@ function eitc(h: Household): Result {
 }
 
 function childTaxCredit(h: Household): Result {
-  const gate = ageGate(h, (a) => a < 17, "child", 0, 16);
+  const gate = ageGate(h, "child", 0, 16);
   if (gate) return gate;
   const m = monthlyIncome(h);
   if (m === undefined) return maybe(["income"]);
@@ -352,9 +292,9 @@ function freeTaxPrep(h: Household): Result {
 }
 
 const threeK = (h: Household): Result =>
-  ageGate(h, (a) => a === 3, "child", 3, 3) ?? ok({ k: "age", min: 3, max: 3, who: "child" });
+  ageGate(h, "child", 3, 3) ?? ok({ k: "age", min: 3, max: 3, who: "child" });
 const preK = (h: Household): Result =>
-  ageGate(h, (a) => a === 4, "child", 4, 4) ?? ok({ k: "age", min: 4, max: 4, who: "child" });
+  ageGate(h, "child", 4, 4) ?? ok({ k: "age", min: 4, max: 4, who: "child" });
 
 function childCareVoucher(h: Household): Result {
   const child =
@@ -365,7 +305,7 @@ function childCareVoucher(h: Household): Result {
 }
 
 function fairFares(h: Household): Result {
-  const gate = ageGate(h, (a) => a >= 18 && a <= 64, "someone", 18, 64);
+  const gate = ageGate(h, "someone", 18, 64);
   return gate ?? incomeTest(h, T.FAIR_FARES, monthlyIncome(h));
 }
 
@@ -452,6 +392,37 @@ const idnyc = (h: Household): Result =>
     ? ok({ k: "age", min: 10, who: "someone" })
     : maybe(["ages"]);
 
+// ---- programs that read other programs' results --------------------------------------------
+
+const CRIT: Why = { k: "criteria" };
+
+/** Marketplace plans are for people over the Medicaid and Essential Plan lines. */
+function qhp(h: Household): Result {
+  const cheaper = [medicaidShared(h), essentialPlan(h)];
+  if (cheaper.some((r) => r.chance === "likely")) return no(CRIT);
+  if (cheaper.every((r) => r.chance === "unlikely")) return ok(CRIT);
+  return maybe(cheaper.flatMap((r) => r.needs), CRIT);
+}
+
+/** NYC Ferry's discount: 65+, a disability, high school age, or Fair Fares. */
+function ferryDiscount(h: Household): Result {
+  if (anyAge(h, (a) => a >= 65 || (a >= 14 && a <= 18)) || flag(h, "disabled") || flag(h, "blind")) return ok(CRIT);
+  const ff = fairFares(h);
+  if (ff.chance === "likely") return ok(CRIT);
+  const open: Fact[] = [...ff.needs];
+  if (!agesKnown(h) || !h.people.length) open.push("ages");
+  if (!h.people.some((p) => p.disabled !== undefined)) open.push("disability");
+  return open.length ? maybe(open, CRIT) : no(CRIT);
+}
+
+/** Low-cost internet for households on SNAP, Medicaid, HEAP and the like; or by income, via the provider. */
+function broadband(h: Household): Result {
+  if (flag(h, "medicaid") || flag(h, "disabilityMedicaid")) return ok({ k: "gets", what: "medicaid" });
+  if ([snap(h), heap(h), medicaidShared(h)].some((r) => r.chance === "likely")) return ok(CRIT);
+  const s = snap(h);
+  return s.chance === "maybe" ? maybe(s.needs, CRIT) : maybe([], CRIT);
+}
+
 // ---- the catalog ----------------------------------------------------------------------------
 
 const src = (rule: string, updated: string): Source => ({ rule, updated, guide: "1.47.0" });
@@ -479,4 +450,8 @@ export const PROGRAMS: readonly Program[] = [
   { id: "scrie", code: "S2R015", src: T.RENT_FREEZE.src, status: "depends", rule: scrie },
   { id: "drie", code: "S2R005", src: src("S2_R005", "2022-02"), status: "depends", rule: drie },
   { id: "idnyc", code: "S2R032", src: src("S2_R032", "2019-03"), status: "open", rule: idnyc },
+  { id: "qhp", code: "S2R011", src: src("S2_R011", "2024-09-10"), status: "depends", rule: qhp },
+  { id: "ferryDiscount", code: "S2R059", src: src("S2_R059", "2025-09-10"), status: "open", rule: ferryDiscount },
+  { id: "broadband", code: "S2R060", src: src("S2_R060", "2026-08"), status: "open", rule: broadband },
+  ...MORE,
 ];

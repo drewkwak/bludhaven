@@ -12,19 +12,22 @@ import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { answered, answerYesNo, readAge, readAmount } from "../../lib/benefits/answer";
+import { answered, answerUrgent, answerYesNo, readAge, readAmount } from "../../lib/benefits/answer";
 import { nextQuestion, screen, type Screened } from "../../lib/benefits/engine";
-import type { Fact, Household, Housing, Person, RentKind } from "../../lib/benefits/facts";
-import { applyLink } from "../../lib/benefits/links";
+import type { Fact, Household, Housing, Person, RentKind, Urgent } from "../../lib/benefits/facts";
+import { programLink, type Link } from "../../lib/benefits/links";
 import type { ProgramId, Why } from "../../lib/benefits/rules";
 import { intlLocale, localHref } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
 import { listSep } from "../../lib/andList";
 
-type Area = "food" | "health" | "money" | "kids" | "transit" | "home" | "other";
+type Area = "food" | "health" | "money" | "kids" | "work" | "transit" | "home" | "support";
 
-/** Each program's name, one-line description and the tab it sits under. */
-const P: Record<ProgramId, { name: () => string; what: () => string; area: Area }> = {
+/**
+ * Each program's name, one-line description and the tab it sits under; `who` is the program's own
+ * criteria line, shown where the checkup can't settle the rest.
+ */
+const P: Record<ProgramId, { name: () => string; what: () => string; who?: () => string; area: Area }> = {
   snap: { name: m.benefits_p_snap, what: m.benefits_d_snap, area: "food" },
   wic: { name: m.benefits_p_wic, what: m.benefits_d_wic, area: "food" },
   summerEbt: { name: m.benefits_p_summerEbt, what: m.benefits_d_summerEbt, area: "food" },
@@ -45,7 +48,64 @@ const P: Record<ProgramId, { name: () => string; what: () => string; area: Area 
   lifeline: { name: m.benefits_p_lifeline, what: m.benefits_d_lifeline, area: "home" },
   scrie: { name: m.benefits_p_scrie, what: m.benefits_d_scrie, area: "home" },
   drie: { name: m.benefits_p_drie, what: m.benefits_d_drie, area: "home" },
-  idnyc: { name: m.benefits_p_idnyc, what: m.benefits_d_idnyc, area: "other" },
+  idnyc: { name: m.benefits_p_idnyc, what: m.benefits_d_idnyc, area: "support" },
+  schoolFood: { name: m.benefits_p_schoolFood, what: m.benefits_d_schoolFood, who: m.benefits_w_schoolFood, area: "food" },
+  summerMeals: { name: m.benefits_p_summerMeals, what: m.benefits_d_summerMeals, who: m.benefits_w_summerMeals, area: "food" },
+  csfp: { name: m.benefits_p_csfp, what: m.benefits_d_csfp, who: m.benefits_w_csfp, area: "food" },
+  foodPantries: { name: m.benefits_p_foodPantries, what: m.benefits_d_foodPantries, who: m.benefits_w_foodPantries, area: "food" },
+  nycCare: { name: m.benefits_p_nycCare, what: m.benefits_d_nycCare, who: m.benefits_w_nycCare, area: "health" },
+  fpbp: { name: m.benefits_p_fpbp, what: m.benefits_d_fpbp, who: m.benefits_w_fpbp, area: "health" },
+  nurseFamily: { name: m.benefits_p_nurseFamily, what: m.benefits_d_nurseFamily, who: m.benefits_w_nurseFamily, area: "health" },
+  homeCare: { name: m.benefits_p_homeCare, what: m.benefits_d_homeCare, who: m.benefits_w_homeCare, area: "health" },
+  epic: { name: m.benefits_p_epic, what: m.benefits_d_epic, who: m.benefits_w_epic, area: "health" },
+  medicareSavings: { name: m.benefits_p_medicareSavings, what: m.benefits_d_medicareSavings, who: m.benefits_w_medicareSavings, area: "health" },
+  nyc988: { name: m.benefits_p_nyc988, what: m.benefits_d_nyc988, who: m.benefits_w_nyc988, area: "health" },
+  hasa: { name: m.benefits_p_hasa, what: m.benefits_d_hasa, who: m.benefits_w_hasa, area: "health" },
+  qhp: { name: m.benefits_p_qhp, what: m.benefits_d_qhp, who: m.benefits_w_qhp, area: "health" },
+  star: { name: m.benefits_p_star, what: m.benefits_d_star, who: m.benefits_w_star, area: "money" },
+  sche: { name: m.benefits_p_sche, what: m.benefits_d_sche, who: m.benefits_w_sche, area: "money" },
+  dhe: { name: m.benefits_p_dhe, what: m.benefits_d_dhe, who: m.benefits_w_dhe, area: "money" },
+  vetExemption: { name: m.benefits_p_vetExemption, what: m.benefits_d_vetExemption, who: m.benefits_w_vetExemption, area: "money" },
+  unemployment: { name: m.benefits_p_unemployment, what: m.benefits_d_unemployment, who: m.benefits_w_unemployment, area: "money" },
+  oneShotDeal: { name: m.benefits_p_oneShotDeal, what: m.benefits_d_oneShotDeal, who: m.benefits_w_oneShotDeal, area: "money" },
+  financialCounseling: { name: m.benefits_p_financialCounseling, what: m.benefits_d_financialCounseling, who: m.benefits_w_financialCounseling, area: "money" },
+  childSupport: { name: m.benefits_p_childSupport, what: m.benefits_d_childSupport, who: m.benefits_w_childSupport, area: "money" },
+  paidFamilyLeave: { name: m.benefits_p_paidFamilyLeave, what: m.benefits_d_paidFamilyLeave, who: m.benefits_w_paidFamilyLeave, area: "money" },
+  prenatalLeave: { name: m.benefits_p_prenatalLeave, what: m.benefits_d_prenatalLeave, who: m.benefits_w_prenatalLeave, area: "money" },
+  headStart: { name: m.benefits_p_headStart, what: m.benefits_d_headStart, who: m.benefits_w_headStart, area: "kids" },
+  infantToddler: { name: m.benefits_p_infantToddler, what: m.benefits_d_infantToddler, who: m.benefits_w_infantToddler, area: "kids" },
+  compass: { name: m.benefits_p_compass, what: m.benefits_d_compass, who: m.benefits_w_compass, area: "kids" },
+  faceCenters: { name: m.benefits_p_faceCenters, what: m.benefits_d_faceCenters, who: m.benefits_w_faceCenters, area: "kids" },
+  lyfe: { name: m.benefits_p_lyfe, what: m.benefits_d_lyfe, who: m.benefits_w_lyfe, area: "kids" },
+  workforce1: { name: m.benefits_p_workforce1, what: m.benefits_d_workforce1, who: m.benefits_w_workforce1, area: "work" },
+  syep: { name: m.benefits_p_syep, what: m.benefits_d_syep, who: m.benefits_w_syep, area: "work" },
+  learnEarn: { name: m.benefits_p_learnEarn, what: m.benefits_d_learnEarn, who: m.benefits_w_learnEarn, area: "work" },
+  trainEarn: { name: m.benefits_p_trainEarn, what: m.benefits_d_trainEarn, who: m.benefits_w_trainEarn, area: "work" },
+  olderWorkers: { name: m.benefits_p_olderWorkers, what: m.benefits_d_olderWorkers, who: m.benefits_w_olderWorkers, area: "work" },
+  rees: { name: m.benefits_p_rees, what: m.benefits_d_rees, who: m.benefits_w_rees, area: "work" },
+  text2work: { name: m.benefits_p_text2work, what: m.benefits_d_text2work, who: m.benefits_w_text2work, area: "work" },
+  accessARide: { name: m.benefits_p_accessARide, what: m.benefits_d_accessARide, who: m.benefits_w_accessARide, area: "transit" },
+  ferryDiscount: { name: m.benefits_p_ferryDiscount, what: m.benefits_d_ferryDiscount, who: m.benefits_w_ferryDiscount, area: "transit" },
+  section8: { name: m.benefits_p_section8, what: m.benefits_d_section8, who: m.benefits_w_section8, area: "home" },
+  publicHousing: { name: m.benefits_p_publicHousing, what: m.benefits_d_publicHousing, who: m.benefits_w_publicHousing, area: "home" },
+  housingConnect: { name: m.benefits_p_housingConnect, what: m.benefits_d_housingConnect, who: m.benefits_w_housingConnect, area: "home" },
+  mitchellLama: { name: m.benefits_p_mitchellLama, what: m.benefits_d_mitchellLama, who: m.benefits_w_mitchellLama, area: "home" },
+  homeFirst: { name: m.benefits_p_homeFirst, what: m.benefits_d_homeFirst, who: m.benefits_w_homeFirst, area: "home" },
+  cnycn: { name: m.benefits_p_cnycn, what: m.benefits_d_cnycn, who: m.benefits_w_cnycn, area: "home" },
+  floodInsurance: { name: m.benefits_p_floodInsurance, what: m.benefits_d_floodInsurance, who: m.benefits_w_floodInsurance, area: "home" },
+  homebase: { name: m.benefits_p_homebase, what: m.benefits_d_homebase, who: m.benefits_w_homebase, area: "home" },
+  fheps: { name: m.benefits_p_fheps, what: m.benefits_d_fheps, who: m.benefits_w_fheps, area: "home" },
+  shelter: { name: m.benefits_p_shelter, what: m.benefits_d_shelter, who: m.benefits_w_shelter, area: "home" },
+  hudVash: { name: m.benefits_p_hudVash, what: m.benefits_d_hudVash, who: m.benefits_w_hudVash, area: "home" },
+  cooling: { name: m.benefits_p_cooling, what: m.benefits_d_cooling, who: m.benefits_w_cooling, area: "home" },
+  bigAppleConnect: { name: m.benefits_p_bigAppleConnect, what: m.benefits_d_bigAppleConnect, who: m.benefits_w_bigAppleConnect, area: "home" },
+  broadband: { name: m.benefits_p_broadband, what: m.benefits_d_broadband, who: m.benefits_w_broadband, area: "home" },
+  weSpeakNyc: { name: m.benefits_p_weSpeakNyc, what: m.benefits_d_weSpeakNyc, who: m.benefits_w_weSpeakNyc, area: "support" },
+  rightToCounsel: { name: m.benefits_p_rightToCounsel, what: m.benefits_d_rightToCounsel, who: m.benefits_w_rightToCounsel, area: "support" },
+  familyJustice: { name: m.benefits_p_familyJustice, what: m.benefits_d_familyJustice, who: m.benefits_w_familyJustice, area: "support" },
+  immigrationLegal: { name: m.benefits_p_immigrationLegal, what: m.benefits_d_immigrationLegal, who: m.benefits_w_immigrationLegal, area: "support" },
+  aps: { name: m.benefits_p_aps, what: m.benefits_d_aps, who: m.benefits_w_aps, area: "support" },
+  nyConnects: { name: m.benefits_p_nyConnects, what: m.benefits_d_nyConnects, who: m.benefits_w_nyConnects, area: "support" },
 };
 
 const AREAS: [Area | "all", () => string][] = [
@@ -54,8 +114,10 @@ const AREAS: [Area | "all", () => string][] = [
   ["health", m.benefits_area_health],
   ["money", m.benefits_area_money],
   ["kids", m.benefits_area_kids],
+  ["work", m.benefits_area_work],
   ["transit", m.benefits_area_transit],
   ["home", m.benefits_area_home],
+  ["support", m.benefits_area_support],
 ];
 
 const FACT: Record<Fact, () => string> = {
@@ -72,6 +134,8 @@ const FACT: Record<Fact, () => string> = {
   medicaid: m.benefits_f_medicaid,
   married: m.benefits_f_married,
   unemployed: m.benefits_f_unemployed,
+  urgent: m.benefits_f_urgent,
+  veteran: m.benefits_f_veteran,
 };
 
 const ASK: Record<Fact, () => string> = {
@@ -88,6 +152,8 @@ const ASK: Record<Fact, () => string> = {
   medicaid: m.benefits_q_medicaid,
   married: m.benefits_q_married,
   unemployed: m.benefits_q_unemployed,
+  urgent: m.benefits_q_urgent,
+  veteran: m.benefits_q_veteran,
 };
 
 const HINT: Partial<Record<Fact, () => string>> = {
@@ -97,7 +163,33 @@ const HINT: Partial<Record<Fact, () => string>> = {
   careCost: m.benefits_h_careCost,
   rentKind: m.benefits_h_rentKind,
   onLease: m.benefits_h_onLease,
+  urgent: m.benefits_h_urgent,
 };
+
+const LINK: Record<Link["kind"], () => string> = {
+  access: m.benefits_apply_site,
+  apply: m.benefits_link_apply,
+  info: m.benefits_link_info,
+};
+
+/** Lowercase without accents, so "medicaid" finds "Medicaid" and "credito" finds "crédito". */
+const fold = (t: string) => t.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+
+const URGENT: [Urgent, () => string][] = [
+  ["eviction", m.benefits_u_eviction],
+  ["shutoff", m.benefits_u_shutoff],
+  ["homeless", m.benefits_u_homeless],
+  ["noFood", m.benefits_u_noFood],
+];
+
+/** The urgent needs picked, as one line; undefined until the question is answered. */
+function urgentText(picked: Urgent[] | undefined): string | undefined {
+  if (picked === undefined) return undefined;
+  if (!picked.length) return m.benefits_none();
+  return URGENT.filter(([k]) => picked.includes(k))
+    .map(([, l]) => l())
+    .join(listSep());
+}
 
 const HOUSING: [Housing, () => string][] = [
   ["rent", m.benefits_h_rent],
@@ -127,12 +219,14 @@ const YES_NO: [boolean, () => string][] = [
 ];
 
 /** Rows in "Your answers": the facts most rules read, in the order people think of them. */
-const ANSWER_ROWS: Fact[] = ["household", "income", "earned", "housing", "rentKind", "onLease", "careCost", "pregnant", "disability", "medicaid"];
+const ANSWER_ROWS: Fact[] = [
+  "household", "income", "earned", "housing", "urgent", "rentKind", "onLease", "careCost", "pregnant", "disability", "medicaid", "veteran",
+];
 
 const money = (n: number) =>
   new Intl.NumberFormat(intlLocale(), { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
 
-function whyText(w: Why): string {
+function whyText(w: Why, id: ProgramId): string {
   switch (w.k) {
     case "under":
     case "over": {
@@ -173,6 +267,8 @@ function whyText(w: Why): string {
         pregnantOrChild: m.benefits_why_noone_pregnant_child,
         disabled: m.benefits_why_noone_disabled,
       }[w.who]();
+    case "criteria":
+      return P[id].who?.() ?? "";
   }
 }
 
@@ -180,7 +276,12 @@ function whyText(w: Why): string {
 function reason(r: Screened): string {
   if (r.chance === "maybe" && r.needs.length)
     return m.benefits_needs({ facts: r.needs.map((f) => FACT[f]().toLowerCase()).join(listSep()) });
-  return r.why.map(whyText).join(" · ");
+  // A program's own criteria say more than the income line it passed on the way.
+  const why = r.why.some((w) => w.k === "criteria") ? r.why.filter((w) => w.k === "criteria") : r.why;
+  return why
+    .map((w) => whyText(w, r.program.id))
+    .filter(Boolean)
+    .join(" · ");
 }
 
 /** What the household has said about a fact, for "Your answers". */
@@ -204,9 +305,12 @@ function known(h: Household, f: Fact): string | undefined {
       return h.onLease === undefined ? undefined : h.onLease ? m.benefits_yes() : m.benefits_no();
     case "careCost":
       return h.careCost === undefined ? undefined : h.careCost ? money(h.careCost) : m.benefits_none();
+    case "urgent":
+      return urgentText(h.urgent);
     case "pregnant":
     case "disability":
-    case "medicaid": {
+    case "medicaid":
+    case "veteran": {
       const key = f === "disability" ? "disabled" : f;
       if (!h.people.some((p) => p[key] !== undefined)) return undefined;
       return h.people.some((p) => p[key]) ? m.benefits_yes() : m.benefits_no();
@@ -218,6 +322,24 @@ function known(h: Household, f: Fact): string | undefined {
 
 const START: Household = { people: [{ rel: "self" }] };
 
+/** Programs whose name, summary or criteria hold every typed word, accents ignored. */
+function filterPrograms(results: Screened[], find: string): Screened[] {
+  const words = fold(find).split(/\s+/).filter(Boolean);
+  if (!words.length) return results;
+  return results.filter((r) => {
+    const p = P[r.program.id];
+    const text = fold(`${p.name()} ${p.what()} ${p.who?.() ?? ""}`);
+    return words.every((w) => text.includes(w));
+  });
+}
+
+const inArea = (results: Screened[], area: Area | "all") =>
+  area === "all" ? results : results.filter((r) => P[r.program.id].area === area);
+
+/** Answer rows to list: the facts answered or skipped, once a household is confirmed. */
+const answerRows = (h: Household, skipped: Fact[]): Fact[] =>
+  h.people.length ? ANSWER_ROWS.filter((f) => known(h, f) !== undefined || skipped.includes(f)) : [];
+
 export function Checkup() {
   const [h, setH] = useState<Household>(START);
   // The household starts as "you" so the first question has a row to type an age into; until it is
@@ -227,6 +349,8 @@ export function Checkup() {
   const [editing, setEditing] = useState<Fact | undefined>();
   const [asked, setAsked] = useState(0);
   const [area, setArea] = useState<Area | "all">("all");
+  const [find, setFind] = useState("");
+  const [finding, setFinding] = useState(false);
   const [view, setView] = useState<"questions" | "results">("questions");
 
   const facts = confirmed ? h : { ...h, people: [] };
@@ -270,8 +394,9 @@ export function Checkup() {
     setView("questions");
   };
 
-  const shown = area === "all" ? results : results.filter((r) => P[r.program.id].area === area);
-  const rows = facts.people.length ? ANSWER_ROWS.filter((f) => known(facts, f) !== undefined || skipped.includes(f)) : [];
+  const found = filterPrograms(results, find);
+  const shown = inArea(found, area);
+  const rows = answerRows(facts, skipped);
 
   return (
     <div {...stylex.props(s.root)}>
@@ -342,19 +467,49 @@ export function Checkup() {
           <dl {...stylex.props(s.stats)}>
             <Stat label={m.benefits_likely()} value={count("likely")} tone={s.better} />
             <Stat label={m.benefits_maybe()} value={count("maybe")} tone={s.typical} />
+            <Stat label={m.benefits_other()} value={count("other")} />
             <Stat label={m.benefits_unlikely()} value={count("unlikely")} />
           </dl>
           <p {...stylex.props(s.estimate)}>{m.benefits_estimate()}</p>
         </div>
-        <div role="tablist" {...stylex.props(s.tabs)}>
-          {AREAS.map(([a, label]) => {
-            const n = a === "all" ? results.length : results.filter((r) => P[r.program.id].area === a).length;
-            return (
-              <Tab key={a} on={area === a} onClick={() => setArea(a)}>
-                {label()} <span {...stylex.props(s.faint)}>{n}</span>
-              </Tab>
-            );
-          })}
+        <div {...stylex.props(s.tabBar)}>
+          <div role="tablist" {...stylex.props(s.tabs)}>
+            {AREAS.map(([a, label]) => {
+              const n = a === "all" ? found.length : found.filter((r) => P[r.program.id].area === a).length;
+              return (
+                <Tab key={a} on={area === a} onClick={() => setArea(a)}>
+                  {label()} <span {...stylex.props(s.faint)}>{n}</span>
+                </Tab>
+              );
+            })}
+          </div>
+          {finding || find ? (
+            <label {...stylex.props(s.find)}>
+              <FindIcon />
+              <input
+                autoFocus
+                type="search"
+                value={find}
+                onChange={(e) => setFind(e.target.value)}
+                onBlur={() => setFinding(false)}
+                onKeyDown={(e) => {
+                  if (e.key !== "Escape") return;
+                  // Escape clears the filter here; it never reaches the question's skip key.
+                  e.stopPropagation();
+                  setFind("");
+                  setFinding(false);
+                }}
+                placeholder={m.benefits_filter()}
+                aria-label={m.benefits_filter()}
+                autoComplete="off"
+                {...stylex.props(s.findInput)}
+              />
+            </label>
+          ) : (
+            <button type="button" aria-label={m.benefits_filter()} title={m.benefits_filter()} onClick={() => setFinding(true)} {...stylex.props(s.findBtn)}>
+              <FindIcon />
+            </button>
+          )}
         </div>
         <div {...stylex.props(s.tableWrap)}>
           <table {...stylex.props(s.table)}>
@@ -376,8 +531,10 @@ export function Checkup() {
             </thead>
             <Group label={m.benefits_likely_group} tone={s.betterBg} rows={shown.filter((r) => r.chance === "likely")} onAsk={ask} />
             <Group label={m.benefits_maybe_group} tone={s.typicalBg} rows={shown.filter((r) => r.chance === "maybe")} onAsk={ask} />
+            <Group label={m.benefits_other_group} tone={s.otherBg} rows={shown.filter((r) => r.chance === "other")} onAsk={ask} />
             <Group label={m.benefits_unlikely_group} rows={shown.filter((r) => r.chance === "unlikely")} onAsk={ask} folded />
           </table>
+          {!shown.length && <p {...stylex.props(s.empty)}>{m.benefits_filter_none()}</p>}
         </div>
         <button type="button" onClick={() => setView("questions")} {...stylex.props(s.bar)}>
           <span>‹ {m.benefits_back_questions()}</span>
@@ -385,6 +542,15 @@ export function Checkup() {
         </button>
       </section>
     </div>
+  );
+}
+
+function FindIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 16 16" {...stylex.props(s.findIcon)}>
+      <circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M10.5 10.5 14 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
   );
 }
 
@@ -450,7 +616,7 @@ function Group({ label, tone, rows, onAsk, folded = false }: {
 
 function Row({ r, onAsk }: { r: Screened; onAsk: (f: Fact) => void }) {
   const p = P[r.program.id];
-  const apply = applyLink(r.program.id);
+  const link = programLink(r.program.id);
   const need = r.chance === "maybe" ? r.needs[0] : undefined;
   const status = r.program.status === "open" ? m.benefits_any_status() : m.benefits_depends_short();
   return (
@@ -470,9 +636,9 @@ function Row({ r, onAsk }: { r: Screened; onAsk: (f: Fact) => void }) {
       </td>
       <td {...stylex.props(s.td, s.deskOnly, s.faint)}>{status}</td>
       <td {...stylex.props(s.td, s.last, s.right)}>
-        {apply && (
-          <a href={localHref(apply)} target="_blank" rel="noopener noreferrer" {...stylex.props(s.link, s.apply)}>
-            {m.benefits_apply_site()} ↗
+        {link && (
+          <a href={localHref(link.href)} target="_blank" rel="noopener noreferrer" {...stylex.props(s.link, s.apply)}>
+            {LINK[link.kind]()} ↗
           </a>
         )}
       </td>
@@ -501,6 +667,8 @@ function Question({ fact, h, onDone, onSkip }: { fact: Fact; h: Household; onDon
       );
     case "rentKind":
       return <Choices options={RENT_KIND} onSkip={onSkip} onPick={(v) => onDone({ ...h, rentKind: v, housing: h.housing ?? "rent" })} />;
+    case "urgent":
+      return <Multi options={URGENT} initial={h.urgent ?? []} none={m.benefits_u_none()} onSkip={onSkip} onDone={(v) => onDone(answerUrgent(h, v))} />;
     default:
       return <Choices options={YES_NO} onSkip={onSkip} onPick={(v) => onDone(answerYesNo(h, fact, v))} />;
   }
@@ -534,6 +702,47 @@ function Choices<T>({ options, onPick, onSkip }: { options: [T, () => string][];
       </div>
       <Skip onSkip={onSkip} />
     </>
+  );
+}
+
+/**
+ * Several answers at once: each option toggles, keys 1-9 toggle too, Enter continues. "None of these"
+ * is its own answer, so a person with nothing urgent isn't asked again.
+ */
+function Multi<T>({ options, initial, none, onDone, onSkip }: {
+  options: [T, () => string][];
+  initial: readonly T[];
+  none: string;
+  onDone: (v: T[]) => void;
+  onSkip: () => void;
+}) {
+  const [on, setOn] = useState<T[]>([...initial]);
+  const toggle = (v: T) => setOn((cur) => (cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v]));
+  useKeys((i) => options[i] && toggle(options[i][0]), onSkip);
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); onDone(on); }}>
+      <div {...stylex.props(s.stack)}>
+        {options.map(([v, label], i) => {
+          const picked = on.includes(v);
+          return (
+            <button key={String(v)} type="button" aria-pressed={picked} onClick={() => toggle(v)} {...stylex.props(s.option, picked && s.optionOn)}>
+              <kbd {...stylex.props(s.key, picked && s.keyOn)}>{i + 1}</kbd>
+              <span {...stylex.props(s.optionLabel)}>{label()}</span>
+              <span aria-hidden="true" {...stylex.props(s.tick, picked && s.tickOn)}>
+                <svg viewBox="0 0 16 16" {...stylex.props(s.tickMark, picked && s.tickMarkOn)}>
+                  <path d="M3.5 8.5 6.5 11.5 12.5 4.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <div {...stylex.props(s.pair)}>
+        <button type="submit" disabled={!on.length} {...stylex.props(s.primary)}>{m.benefits_continue()}<span aria-hidden="true" {...stylex.props(s.enter)}> ↵</span></button>
+        <button type="button" onClick={() => onDone([])} {...stylex.props(s.secondary)}>{none}</button>
+      </div>
+      <Skip onSkip={onSkip} />
+    </form>
   );
 }
 
@@ -629,6 +838,7 @@ const focus = { outline: { default: "none", ":focus-visible": `${shape.focus} so
 const bare = { borderWidth: 0, backgroundColor: "transparent", fontFamily: t.family, cursor: "pointer", ...focus } as const;
 const hover = { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } };
 const PANE = "460px";
+const grow = stylex.keyframes({ from: { opacity: 0, transform: "scaleX(0.9)" }, to: { opacity: 1, transform: "none" } });
 
 const s = stylex.create({
   // The Enter key's mark, shown only where there is a keyboard.
@@ -749,8 +959,8 @@ const s = stylex.create({
   typicalBg: { backgroundColor: color.typical },
   plainBg: { backgroundColor: color.fg3 },
   tabs: {
-    display: "flex", gap: "2px", flex: "none", overflowX: "auto", scrollbarWidth: "none",
-    paddingInline: { default: space.s5, [media.phone]: space.s3 }, paddingBlock: space.s2, ...hair,
+    display: "flex", gap: "2px", flex: { default: "1 1 auto", [media.phone]: "1 1 100%" }, minWidth: 0, overflowX: "auto", scrollbarWidth: "none",
+    paddingInline: { default: space.s5, [media.phone]: space.s3 }, paddingBlock: space.s2,
   },
   tab: {
     ...bare, position: "relative", paddingBlock: "5px", paddingInline: "11px", borderRadius: shape.round, cornerShape: "round", whiteSpace: "nowrap", fontSize: t.md,
@@ -797,4 +1007,51 @@ const s = stylex.create({
   sub: { fontSize: t.sm, color: color.fg3, marginTop: space.s0 },
   why: { color: color.fg2, fontVariantNumeric: "tabular-nums" },
   apply: { color: color.fg2, fontSize: t.sm, display: "inline-flex", alignItems: "center", minHeight: layout.touch },
+  otherBg: { backgroundColor: color.ice },
+  empty: { margin: 0, paddingBlock: space.s6, paddingInline: { default: space.s6, [media.phone]: space.s4 }, fontSize: t.sm, color: color.fg3 },
+
+  // Area tabs on the left, the program filter on the right; on a phone the filter takes its own row.
+  tabBar: {
+    display: "flex", alignItems: "center", gap: space.s2, flex: "none", flexWrap: { default: "nowrap", [media.phone]: "wrap" },
+    paddingRight: { default: space.s4, [media.phone]: space.s3 }, ...hair,
+  },
+  // The filter opens from a search button at the end of the tabs, so every area tab keeps its room.
+  findBtn: {
+    ...bare, display: "grid", placeItems: "center", flex: "none", width: "32px", height: "32px", borderRadius: shape.round, cornerShape: "round",
+    color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg } }, backgroundColor: hover,
+  },
+  find: {
+    display: "flex", alignItems: "center", gap: space.s2, flex: { default: "0 0 220px", [media.phone]: "1 1 100%" },
+    marginInline: { default: 0, [media.phone]: space.s3 }, marginBottom: { default: 0, [media.phone]: space.s2 },
+    animationName: grow, animationDuration: motion.press, animationTimingFunction: motion.easeOut, transformOrigin: "right center",
+    height: "32px", paddingInline: space.s3, borderRadius: shape.round, cornerShape: "round",
+    borderWidth: shape.border, borderStyle: "solid", borderColor: { default: color.edge, ":focus-within": color.edge2 },
+    backgroundColor: color.well, color: color.fg3,
+    transitionProperty: "border-color", transitionDuration: motion.fade, transitionTimingFunction: motion.easeOut,
+  },
+  findIcon: { width: "14px", height: "14px", flex: "none" },
+  findInput: {
+    flex: 1, minWidth: 0, height: "100%", borderWidth: 0, padding: 0, backgroundColor: "transparent", outline: "none",
+    color: color.fg, fontSize: t.touchInput, fontFamily: t.family, "::placeholder": { color: color.fg3 },
+    "::-webkit-search-cancel-button": { display: "none" },
+  },
+
+  // A picked option in a several-answer question: the border and key take the selection color, a tick fades in.
+  optionOn: {
+    borderColor: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg2 } },
+    backgroundColor: { default: color.select, [media.hover]: { default: color.select, ":hover": color.select } },
+  },
+  optionLabel: { flex: 1, minWidth: 0 },
+  keyOn: { borderColor: color.fg2, color: color.fg },
+  tick: {
+    display: "grid", placeItems: "center", width: "22px", height: "22px", flex: "none", borderRadius: shape.round, cornerShape: "round",
+    borderWidth: shape.border, borderStyle: "solid", borderColor: color.edge2, color: color.onSolid, backgroundColor: "transparent",
+    transitionProperty: "background-color, border-color", transitionDuration: motion.fade, transitionTimingFunction: motion.easeOut,
+  },
+  tickOn: { backgroundColor: color.solid, borderColor: color.solid },
+  tickMark: {
+    width: "14px", height: "14px", opacity: 0, scale: "0.6",
+    transitionProperty: "opacity, scale", transitionDuration: motion.press, transitionTimingFunction: motion.easeOut,
+  },
+  tickMarkOn: { opacity: 1, scale: "1" },
 });

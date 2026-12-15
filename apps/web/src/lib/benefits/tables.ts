@@ -161,3 +161,65 @@ export const RENT_FREEZE = {
   seniorAge: 62,
   src: { rule: "S2_R015", updated: "2026-07-01", guide: "agency" } as Source,
 };
+
+// ---- the wider catalog (more.ts) --------------------------------------------------------------
+// Rules from the same guide where it has one; otherwise the numbers the agency publishes in the
+// city's Benefits and Programs dataset (NYC Open Data kvhd-5fmu, read Dec 15 2026) or on its own site.
+
+const agency = (rule: string, updated: string): Source => ({ rule, updated, guide: "agency" });
+
+/** 200% of the 2026 federal poverty line, a year: Fair Fares, Right to Counsel's full representation. */
+export const FPL_200 = FAIR_FARES;
+/** Head Start: 100% of the 2026 poverty line (guide S2_R008). */
+export const HEAD_START = lim("year", "S2_R008", "2026-01", [15960, 21640, 27320, 33000, 38680, 44360, 50040, 55720]);
+/** CSFP senior food box: 130% of the 2026 poverty line (kvhd-5fmu, Apr 2026; the guide has 2024's). */
+export const CSFP: Limits = {
+  per: "year",
+  sizes: [23940, 32460, 40980, 49500, 58020, 66540, 75060, 83580],
+  src: agency("S2_R027", "2026-04"),
+};
+/** Section 8 (kvhd-5fmu, May 2026; the guide has 2024's). */
+export const SECTION_8: Limits = {
+  per: "year",
+  sizes: [59400, 67850, 76350, 84800, 91600, 98400, 105200, 111950],
+  src: agency("S2_R013", "2026-05"),
+};
+export const PUBLIC_HOUSING = lim(
+  "year",
+  "S2_R035",
+  "2026-09-30",
+  [90750, 103700, 116650, 129600, 140000, 150350, 160750, 171100],
+);
+/** Infant and toddler programs, monthly; the table starts at 2 people (kvhd-5fmu, June 2026). */
+export const INFANT_TODDLER: Limits = {
+  per: "month",
+  sizes: [6436, 6436, 7950, 9464, 10978, 12492, 12776, 13060],
+  src: agency("S2_R003", "2026-06"),
+};
+/** Older Adult Employment: 125% of the poverty line. */
+export const OLDER_WORKERS = lim("year", "S2_R025", "2025", [19563, 26438, 33313, 40188, 47063, 53938, 60813, 67688]);
+export const NURSE_FAMILY = lim(
+  "year",
+  "S2_R029",
+  "2026-02",
+  [34900, 47165, 59430, 71695, 83960, 96225, 108490, 120755],
+);
+export const FAMILY_PLANNING = lim("month", "S2_R031", "2025-05-06", [2909, 3931, 4953, 5975, 6997, 8019, 9041, 10063]);
+export const HOUSING_CONNECT = lim(
+  "year",
+  "S2_R055",
+  "2024-08-30",
+  [179355, 205095, 230670, 256245, 276705, 297165, 317790, 338250],
+);
+/** Cooling Assistance reads HEAP's table for its season: the 2026 season used 2025-26's. */
+export const COOLING = lim("month", "S2_R033", "2026-02-20", [3473, 4542, 5611, 6680, 7749, 8818, 9018, 9218]);
+/** SCHE and DHE: owners' combined income (DOF; $75,000 from July 1 2027). */
+export const HOMEOWNER_EXEMPTION = { limit: 58399, src: { rule: "S2_R014", updated: "2017-12", guide: G } as Source };
+export const STAR = { limit: 500000, src: { rule: "S2_R012", updated: "2023-03", guide: G } as Source };
+/** EPIC (NYS Department of Health, 2026): yearly income, single and married. */
+export const EPIC = { single: 75000, married: 100000, src: agency("", "2026") };
+/**
+ * Medicare Savings Program, New York 2026: the QI line a month, one person and a couple, after a $20
+ * disregard; no asset test.
+ */
+export const MEDICARE_SAVINGS = { single: 2494, couple: 3375, disregard: 20, src: agency("", "2026") };
