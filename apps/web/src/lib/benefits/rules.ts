@@ -386,7 +386,7 @@ function lifeline(h: Household): Result {
 }
 
 /**
- * SCRIE (62+) and DRIE (disability income) share the regulated-rental, lease and $50,000 tests
+ * SCRIE (62+) and DRIE (disability income) share the regulated-rental, lease and income tests
  * (guide S2_R015 and S2_R005). The applicant must be named on the lease or rent order, or hold
  * succession rights, so a roommate, subtenant or relative living with the leaseholder is asked
  * about the lease only once the apartment could qualify. SCRIE leaves gifts out of income; DRIE
