@@ -17,7 +17,7 @@ import NTA from "./nta.gen.json";
 
 export const WIDTH = 1200;
 export const HEIGHT = 630;
-const FONT = "Hanken";
+export const FONT = "Hanken";
 
 /** "#rrggbb" at an alpha. */
 export const alpha = (hex: string, a: number) => {
@@ -25,7 +25,7 @@ export const alpha = (hex: string, a: number) => {
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 };
 const D = palettes.dark;
-const C = {
+export const C = {
   // The field is the app's light-theme ice (color.stylex.ts); the land its dark-theme ice.
   field: "#1b68a6",
   land: D.overlay,
@@ -39,9 +39,9 @@ const TEXT = { x: 60, y: 58, w: 620, bottom: 530 };
 const HOME_FRAME = { scale: 1.43, x: 470, y: 120 };
 const PAGE_FRAME = { scale: 1.2, x: 640, y: 60 };
 
-type Node = { type: string; props: Record<string, unknown> };
-const el = (type: string, style: Record<string, unknown>, children?: unknown): Node => ({ type, props: { style, children } });
-const svg = (type: string, props: Record<string, unknown>, children?: unknown): Node => ({ type, props: { ...props, children } });
+export type Node = { type: string; props: Record<string, unknown> };
+export const el = (type: string, style: Record<string, unknown>, children?: unknown): Node => ({ type, props: { style, children } });
+export const svg = (type: string, props: Record<string, unknown>, children?: unknown): Node => ({ type, props: { ...props, children } });
 
 // --- the map -------------------------------------------------------------------------------------
 
@@ -136,7 +136,7 @@ export function factsThatFit(card: Card): Card["facts"] {
 }
 
 /** The Pier lockup in white, the waterline in ice, the pilings under water half-white. */
-function logo(h: number): Node {
+export function logo(h: number): Node {
   const k = h / LOCKUP.height;
   return svg("svg", { width: LOCKUP.width * k, height: h, viewBox: LOCKUP.viewBox, "aria-label": BRAND_NAME }, [
     svg("path", { d: LOCKUP.paths.fg, fill: C.white }),
@@ -179,14 +179,27 @@ export interface Assets {
 }
 
 export async function renderPng(card: Card, a: Assets): Promise<Uint8Array> {
+  return renderTree(cardTree(card), a);
+}
+
+/** A font beyond Hanken, for words it has no glyphs for (Chinese); satori falls back to it per glyph. */
+export interface ExtraFont {
+  name: string;
+  data: ArrayBuffer;
+  weight: 400 | 500 | 600 | 700;
+}
+
+/** Any card layout, drawn the same way as a page's card. */
+export async function renderTree(tree: Node, a: Assets, extra: ExtraFont[] = []): Promise<Uint8Array> {
   ready ??= Promise.all([initSatori(a.layout as never), initWasm(a.resvg as never)]).then(() => undefined);
   await ready;
-  const out = await satori(cardTree(card) as never, {
+  const out = await satori(tree as never, {
     width: WIDTH, height: HEIGHT,
     fonts: [
       { name: FONT, data: a.regular, weight: 400, style: "normal" },
       { name: FONT, data: a.medium, weight: 500, style: "normal" },
       { name: FONT, data: a.semibold, weight: 600, style: "normal" },
+      ...extra.map((f) => ({ ...f, style: "normal" as const })),
     ],
   });
   return new Resvg(out, { fitTo: { mode: "width", value: WIDTH } }).render().asPng();

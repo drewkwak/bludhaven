@@ -11,12 +11,19 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { Logo } from "../features/brand/Logo";
 import { Checkup } from "../features/benefits/Checkup";
 import { seoHead, siteOf } from "../features/seo/head";
-import { localHref } from "../lib/i18n";
+import { getLocale, localHref } from "../lib/i18n";
 import { m } from "../paraglide/messages.js";
 
 export const Route = createFileRoute("/benefits")({
   head: ({ matches }) =>
-    seoHead(siteOf(matches), { title: m.benefits_title(), description: m.benefits_desc(), path: "/benefits" }),
+    seoHead(siteOf(matches), {
+      title: m.benefits_title(),
+      description: m.benefits_desc(),
+      path: "/benefits",
+      // Its own card in each language, drawn by apps/og/scripts/benefits.ts.
+      image: `/og/benefits${getLocale() === "en" ? "" : `-${getLocale()}`}.png`,
+      imageAlt: m.benefits_og_title(),
+    }),
   component: Benefits,
 });
 
