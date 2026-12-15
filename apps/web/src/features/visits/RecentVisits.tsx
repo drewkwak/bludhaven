@@ -10,7 +10,7 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { localHref } from "../../lib/i18n";
-import { TZ, type Recent } from "./report";
+import { LANG_NAMES, TZ, type Recent } from "./report";
 
 const FIRST = 12;
 const clock = (ms: number) =>
@@ -61,6 +61,10 @@ function Visit({ v }: { v: Recent }) {
       <div {...stylex.props(s.who)}>
         <span {...stylex.props(s.source)}>{v.source ?? "Already on the site"}</span>
         <span {...stylex.props(s.meta)}>{v.device === "phone" ? "Phone" : "Desktop"}</span>
+        {/* English is most visits, so only another language (or a switch) gets a line. */}
+        {v.langs.some((l) => l !== "en") && (
+          <span {...stylex.props(s.meta)}>{v.langs.map((l) => LANG_NAMES[l] ?? l).join(" › ")}</span>
+        )}
       </div>
       <Path pages={v.pages} />
     </li>

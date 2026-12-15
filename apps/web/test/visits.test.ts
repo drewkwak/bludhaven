@@ -3,11 +3,14 @@ import { storyBeacon } from "../src/features/stories/beacon";
 import { routeShape } from "../src/features/perf/shape";
 import { readsOf, secsText } from "../src/features/visits/reads";
 import { viewDetail } from "../src/features/analytics/track";
+import { langOf } from "../src/features/analytics/shape";
 import {
   bizIds,
   changeOf,
   countText,
   dayBefore,
+  langsOf,
+  offersOf,
   liveOf,
   nyMidnight,
   nyOf,
@@ -150,6 +153,60 @@ describe("recent visits", () => {
   });
 });
 
+describe("site language", () => {
+  test("a page's address names its language", () => {
+    expect(langOf("/")).toBe("en");
+    expect(langOf("/b/1000010001")).toBe("en");
+    expect(langOf("/es")).toBe("es");
+    expect(langOf("/es/s/a-grade-restaurants")).toBe("es");
+    expect(langOf("/zh-hans/n/BK0101")).toBe("zh-hans");
+    expect(langOf("/zh-hant")).toBe("zh-hant");
+    expect(langOf("/estimate")).toBe("en");
+  });
+
+  test("Chinese pages count as their English page, and a business keeps its id", () => {
+    expect(routeShape("/zh-hans/b/1000010001")).toBe("/b/:id");
+    expect(routeShape("/zh-hant")).toBe("/");
+    expect(routeShape("/zh-hans/benefits")).toBe("/benefits");
+    expect(viewDetail("/zh-hant/biz/50001001")).toBe("/biz/50001001");
+  });
+
+  test("visits by language: named, biggest first, the ones from before it was kept last", () => {
+    const rows = langsOf([
+      { x: "", d: "", n: 50 },
+      { x: "es", d: "", n: 4 },
+      { x: "en", d: "", n: 30 },
+      { x: "zh-hans", d: "", n: 2 },
+    ]);
+    expect(rows.map((r) => [r.label, r.n])).toEqual([
+      ["English", 30],
+      ["Spanish", 4],
+      ["Chinese (Simplified)", 2],
+      ["Not recorded", 50],
+    ]);
+  });
+
+  test("a recent visit lists its languages in order; old rows have none", () => {
+    const a = "0123456789abcdef";
+    const b = "fedcba9876543210";
+    const recent = recentOf(
+      [
+        { v: a, t: "2026-12-07 01:00:00", k: "from", x: "direct", d: "phone", i: 0, l: "es" },
+        { v: a, t: "2026-12-07 01:00:00", k: "view", x: "/", d: "phone", i: 1, l: "es" },
+        { v: a, t: "2026-12-07 01:02:00", k: "view", x: "/", d: "phone", i: 0, l: "en" },
+        { v: b, t: "2026-12-07 00:50:00", k: "view", x: "/", d: "desktop", i: 0, l: "" },
+      ],
+      {},
+    );
+    expect(recent.map((v) => v.langs)).toEqual([["es", "en"], []]);
+  });
+
+  test("a translated story says its language", () => {
+    expect(storyBeacon("/s/assaults-on-asian-new-yorkers", "zh-hans")).toContain('l:"zh-hans"');
+    expect(storyBeacon("/s/a-grade-restaurants")).toContain('l:"en"');
+  });
+});
+
 describe("what is counted", () => {
   test("Spanish pages count as their English page; stories and businesses have a shape", () => {
     expect(routeShape("/es/b/1000010001")).toBe("/b/:id");
@@ -224,5 +281,23 @@ describe("how stories are read", () => {
     expect(js).toContain('addEventListener("pagehide",L)');
     expect(js).toContain("if(done)return;done=1");
     expect(js).toContain("Math.min(1800,");
+  });
+});
+
+describe("language offer", () => {
+  test("one line per offered language, most shown first; odd rows are skipped", () => {
+    const rows = [
+      { x: "shown:zh-hans", d: "", n: 20 },
+      { x: "yes:zh-hans", d: "", n: 5 },
+      { x: "no:zh-hans", d: "", n: 3 },
+      { x: "shown:es", d: "", n: 30 },
+      { x: "no:es", d: "", n: 12 },
+      { x: "yes:fr", d: "", n: 9 },
+      { x: "", d: "", n: 4 },
+    ];
+    expect(offersOf(rows)).toEqual([
+      { key: "es", label: "Spanish", shown: 30, yes: 0, no: 12 },
+      { key: "zh-hans", label: "Chinese (Simplified)", shown: 20, yes: 5, no: 3 },
+    ]);
   });
 });

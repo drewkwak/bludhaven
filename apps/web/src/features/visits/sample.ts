@@ -1,6 +1,8 @@
 // Made-up numbers for drawing /ops/visits in local development (?sample=1), run through the same
 // code as the real rows. Never shipped: only a development-only import reaches it.
 import {
+  langsOf,
+  offersOf,
   liveOf,
   recentOf,
   pagesOf,
@@ -84,6 +86,7 @@ const PATHS: string[][] = [
   ["/benefits", "/benefits"],
   ["/", "/z/:id", "/t/:id", "/b/:id", "/o/:id", "/b/:id"],
 ];
+const LANGS = ["en", "en", "es", "en", "zh-hans", "en", "en", "es", "zh-hant", "en", "", ""];
 const FROM = ["site:t.co", "direct", "site:reddit.com", "site:google.com", "ig", "site:com.reddit.frontpage"];
 
 function visitRows(now: number, r: () => number): VisitRow[] {
@@ -92,8 +95,9 @@ function visitRows(now: number, r: () => number): VisitRow[] {
     const v = (0x1000_0000_0000 + n * 7919).toString(16).padStart(16, "a");
     const start = now - n * 11 * 60_000 - Math.round(r() * 300_000);
     const d = r() < 0.7 ? "phone" : "desktop";
-    out.push({ v, t: t(start), k: "from", x: FROM[n % FROM.length] ?? "direct", d, i: 1 });
-    (PATHS[n % PATHS.length] ?? []).forEach((x, i) => out.push({ v, t: t(start + i * 40_000), k: "view", x, d, i: 0 }));
+    const l = LANGS[n % LANGS.length] ?? "";
+    out.push({ v, t: t(start), k: "from", x: FROM[n % FROM.length] ?? "direct", d, i: 1, l });
+    (PATHS[n % PATHS.length] ?? []).forEach((x, i) => out.push({ v, t: t(start + i * 40_000), k: "view", x, d, i: 0, l }));
   }
   return out;
 }
@@ -133,6 +137,22 @@ export function sampleVisits(range: Range, now: number): Visits {
     ...pagesOf(pages, titles),
     sources: src.sources,
     device: src.device,
+    langs: langsOf([
+      { x: "en", d: "", n: Math.round(visits * 0.71) },
+      { x: "es", d: "", n: Math.round(visits * 0.12) },
+      { x: "zh-hans", d: "", n: Math.round(visits * 0.05) },
+      { x: "zh-hant", d: "", n: Math.round(visits * 0.02) },
+      { x: "", d: "", n: Math.round(visits * 0.1) },
+    ]),
+    offers: offersOf([
+      { x: "shown:zh-hans", d: "", n: Math.round(visits * 0.06) },
+      { x: "yes:zh-hans", d: "", n: Math.round(visits * 0.02) },
+      { x: "no:zh-hans", d: "", n: Math.round(visits * 0.01) },
+      { x: "shown:es", d: "", n: Math.round(visits * 0.09) },
+      { x: "yes:es", d: "", n: Math.round(visits * 0.03) },
+      { x: "no:es", d: "", n: Math.round(visits * 0.04) },
+      { x: "shown:zh-hant", d: "", n: Math.round(visits * 0.01) },
+    ]),
     cloudflare: { visits: Math.round(visits * 0.86), views: Math.round(visits * 2.1) },
     recent: recentOf(visitRows(now, r), titles),
     reading: readsOf(readRows(r, Object.keys(titles)), titles),

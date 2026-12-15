@@ -76,11 +76,23 @@ export const EVENT_KINDS = [
    * as a percent of the page, in steps of 10 (/s/a-grade-restaurants:42:70). qid: the visit id.
    */
   "read",
+  /**
+   * The one-time offer to read the site in the browser's language: "shown:<lang>" when it appears,
+   * "yes:<lang>" when the reader switches, "no:<lang>" when they close it (lang: an EVENT_LANGS value).
+   */
+  "langoffer",
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 
-/** Product events' blobs, in storage order. */
-export const EVENT_BLOBS = ["kind", "route", "device", "detail", "qid", "session"] as const;
+/** The site's languages, as the first part of a page's address names them (none is English). */
+export const EVENT_LANGS = ["en", "es", "zh-hans", "zh-hant"] as const;
+export type EventLang = (typeof EVENT_LANGS)[number];
+
+/**
+ * Product events' blobs, in storage order. lang: the site language of the page that sent the
+ * beacon (EVENT_LANGS); empty on rows written before it was kept.
+ */
+export const EVENT_BLOBS = ["kind", "route", "device", "detail", "qid", "session", "lang"] as const;
 export type EventBlob = (typeof EVENT_BLOBS)[number];
 
 /** Where a typed question went without reaching Ask (see QUESTION_ROUTES). */
@@ -97,6 +109,8 @@ export interface EventBeacon {
   /** The route's shape (/t/:id), never the place itself. */
   p: string;
   d: "desktop" | "phone";
+  /** The page's site language; left out, the server stores "en". */
+  l?: EventLang;
   e: BeaconEvent[];
 }
 

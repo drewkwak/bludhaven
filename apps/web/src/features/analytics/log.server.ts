@@ -129,7 +129,7 @@ export async function eventsResponse(req: Request): Promise<Response> {
     }
     // On view and from events the qid column holds the tab's random visit id (analytics/track.ts).
     // An area visit is a bare count by neighborhood: no session hash, so it joins nothing (ADR 0030).
-    const vals: Record<EventBlob, string> = { kind: ev.k, route: beacon.p, device: beacon.d, detail: ev.x ?? "", qid: ev.qid ?? "", session: ev.k === "area" ? "" : session };
+    const vals: Record<EventBlob, string> = { kind: ev.k, route: beacon.p, device: beacon.d, detail: ev.x ?? "", qid: ev.qid ?? "", session: ev.k === "area" ? "" : session, lang: beacon.l ?? "en" };
     // double2: the event's place in its beacon, so a visit's page views read in order (they share
     // the beacon's arrival time).
     try { ds?.writeDataPoint({ indexes: [ev.k], blobs: EVENT_BLOBS.map((k) => vals[k]), doubles: [1, i] }); } catch { /* dropped */ }

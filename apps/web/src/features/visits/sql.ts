@@ -17,8 +17,14 @@ export function queries(ds: string, start: number) {
     minutes: `SELECT toStartOfInterval(timestamp, INTERVAL '1' MINUTE) AS t, blob1 AS k, SUM(_sample_interval) AS n FROM ${ds}
       WHERE ${kinds} AND timestamp > NOW() - INTERVAL '31' MINUTE GROUP BY t, k`,
     // The last day's events that carry a visit id, newest first: enough rows for the latest visits.
-    recent: `SELECT blob5 AS v, timestamp AS t, blob1 AS k, blob4 AS x, blob3 AS d, double2 AS i FROM ${ds}
+    recent: `SELECT blob5 AS v, timestamp AS t, blob1 AS k, blob4 AS x, blob3 AS d, double2 AS i, blob7 AS l FROM ${ds}
       WHERE ${kinds} AND blob5 != '' AND timestamp > NOW() - INTERVAL '1' DAY ORDER BY t DESC LIMIT 3000`,
+    // Visits by the language of the page they started on (blob7, empty before it was kept).
+    langs: `SELECT blob7 AS x, '' AS d, SUM(_sample_interval) AS n FROM ${ds}
+      WHERE blob1 = 'from' AND timestamp >= toDateTime('${sqlTime(start)}') GROUP BY x`,
+    // The language offer: shown, switched (yes) and closed (no), by the language offered.
+    offers: `SELECT blob4 AS x, '' AS d, SUM(_sample_interval) AS n FROM ${ds}
+      WHERE blob1 = 'langoffer' AND timestamp >= toDateTime('${sqlTime(start)}') GROUP BY x`,
     // How stories were read: one row per path, seconds and depth (features/visits/reads.ts).
     reads: `SELECT blob4 AS x, '' AS d, SUM(_sample_interval) AS n FROM ${ds}
       WHERE blob1 = 'read' AND timestamp >= toDateTime('${sqlTime(start)}') GROUP BY x`,
