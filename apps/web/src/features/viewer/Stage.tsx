@@ -10,7 +10,7 @@ import { afterPress } from "../../lib/afterPress";
 import * as stylex from "@stylexjs/stylex";
 import { GlideGroup } from "@bludhaven/ui";
 import { withinAt } from "../../lib/join";
-import { forwardRef, lazy, startTransition, Suspense, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { forwardRef, lazy, startTransition, Suspense, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
@@ -698,8 +698,41 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
   const markBest = best && best !== "areas" && !plain && !paint && !(best === "fade" && eventFrame) ? best : undefined;
   const netCaption = net && search.net === net.id ? net.caption : undefined;
   const cap = netCaption ?? caption;
+  // The strip's switches, also in the phone's view menu.
+  const viewAs = <GlideGroup pill slide sx={s.mode} role="group" aria-label={m.app_map_view_as()}>
+          {(["map", "table"] as const).map((v) => (
+            <button key={v} type="button" title={v === "map" ? m.app_map_show_map() : m.app_map_show_table()} aria-pressed={search.view === v || (v === "map" && search.view === "chart")}
+              onPointerEnter={v === "table" ? () => void loadTable() : undefined} onFocus={v === "table" ? () => void loadTable() : undefined}
+              onClick={() => nav({ view: v }, { push: true })} {...stylex.props(s.modeBtn, (search.view === v) && s.modeOn)}>
+              {v === "map" ? m.app_map_map() : m.app_map_table()}
+            </button>
+          ))}
+        </GlideGroup>;
+  const drawAs = markBest ? (
+          <GlideGroup pill slide sx={s.mode} role="group" aria-label={m.app_map_draw_as()}>
+            {([markBest, "areas"] as const).map((e) => {
+              const on = (e === "areas") === (search.enc === "areas");
+              return (
+                <button key={e} type="button" aria-pressed={on} title={MARK_TITLE[e]?.()} onClick={() => nav({ enc: e === "areas" ? "areas" : undefined }, { push: true })}
+                  {...stylex.props(s.modeBtn, on && s.modeOn)}>
+                  {e === "areas" ? (AREA_WORD[eventFrame?.level ?? r.info.level] ?? m.app_mark_areas)() : MARK_WORD[e]?.()}
+                </button>
+              );
+            })}
+          </GlideGroup>
+  ) : null;
+  const reliefAs = (
+        <GlideGroup pill slide sx={s.mode} role="group" aria-label={m.app_map_view()}>
+          {[false, true].map((rel) => (
+            <button key={String(rel)} type="button" aria-pressed={search.relief === rel} title={rel ? m.app_map_3d_title() : m.app_map_flat_title()} onClick={() => nav({ relief: rel }, { push: true })}
+              {...stylex.props(s.modeBtn, search.relief === rel && s.modeOn)}>
+              {rel ? "3D" : m.app_map_flat()}
+            </button>
+          ))}
+        </GlideGroup>
+  );
   return (
-    <main ref={stageEl} {...stylex.props(s.stage, !!cap && !netCaption && s.cardsUnderWide, !!cap && !!netCaption && s.cardsUnder)}>
+    <main ref={stageEl} {...stylex.props(s.stage, !quiet && s.bleed, !!cap && !netCaption && s.cardsUnderWide, !!cap && !!netCaption && s.cardsUnder)}>
       {cap ? (
         <p {...stylex.props(s.caption, !netCaption && s.capWide)} aria-live="polite" title={cap}>
           {mark311(cap)}
@@ -713,7 +746,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
       ) : posterOn && poster ? (
         <Poster p={poster} under={!!cap} wide={!netCaption} />
       ) : null}
-      <div ref={box} {...stylex.props(s.map, cap ? (netCaption ? s.mapUnderCaption : s.mapUnderCapWide) : null, pictureFirst && (shown ? s.mapIn : s.mapWait))} role="application"
+      <div ref={box} {...stylex.props(s.map, !quiet && s.mapBleed, cap ? (netCaption ? s.mapUnderCaption : s.mapUnderCapWide) : null, pictureFirst && (shown ? s.mapIn : s.mapWait))} role="application"
         aria-label={m.app_map_label()}
         inert={search.view === "table" || quiet ? true : undefined} />
       {!ready && !noGl && !posterOn && search.view !== "table" ? <div {...stylex.props(s.drawing)} aria-hidden="true">{m.app_map_drawing()}</div> : null}
@@ -787,7 +820,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
         if (c) mapRef.current?.showCamera(i, [c[0], c[1]]);
       }} /></Suspense> : null}
       {pins && !cameras ? <Suspense fallback={null}><Pins v={pins.v} pin={pin} shade={pins.shade} onShade={pins.onShade} onClose={() => setPin(null)} /></Suspense> : null}
-      <div ref={setDock} {...stylex.props(s.dock)} />
+      <div ref={setDock} {...stylex.props(s.dock, !quiet && s.dockBleed)} />
       <KeyDockContext.Provider value={dock}>
       {/* Not over the table (QA-258). */}
       {subway && search.view !== "table" ? <Suspense fallback={null}><SubwayMap stations={subFile?.stations.length} open={sta} failed={subway.failed}
@@ -840,16 +873,8 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
           ) : null}
         </div>
       )}
-      <div {...stylex.props(s.strip, quiet && s.gone)}>
-        {simple ? null : <GlideGroup pill slide sx={s.mode} role="group" aria-label={m.app_map_view_as()}>
-          {(["map", "table"] as const).map((v) => (
-            <button key={v} type="button" title={v === "map" ? m.app_map_show_map() : m.app_map_show_table()} aria-pressed={search.view === v || (v === "map" && search.view === "chart")}
-              onPointerEnter={v === "table" ? () => void loadTable() : undefined} onFocus={v === "table" ? () => void loadTable() : undefined}
-              onClick={() => nav({ view: v }, { push: true })} {...stylex.props(s.modeBtn, (search.view === v) && s.modeOn)}>
-              {v === "map" ? m.app_map_map() : m.app_map_table()}
-            </button>
-          ))}
-        </GlideGroup>}
+      <div {...stylex.props(s.strip, !quiet && s.stripBleed, quiet && s.gone)}>
+        {simple ? null : viewAs}
         <div {...stylex.props(s.scale)}>
           <div {...stylex.props(s.bar)} style={{ width: Math.round(sc / mpp) }} />
           {sc >= 1000 ? `${sc / 1000} km` : `${sc} m`}
@@ -874,29 +899,24 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
         {markBest ? (
           <>
           <span {...stylex.props(s.modeLab)} aria-hidden="true">{m.app_map_draw_as()}</span>
-          <GlideGroup pill slide sx={s.mode} role="group" aria-label={m.app_map_draw_as()}>
-            {([markBest, "areas"] as const).map((e) => {
-              const on = (e === "areas") === (search.enc === "areas");
-              return (
-                <button key={e} type="button" aria-pressed={on} title={MARK_TITLE[e]?.()} onClick={() => nav({ enc: e === "areas" ? "areas" : undefined }, { push: true })}
-                  {...stylex.props(s.modeBtn, on && s.modeOn)}>
-                  {e === "areas" ? (AREA_WORD[eventFrame?.level ?? r.info.level] ?? m.app_mark_areas)() : MARK_WORD[e]?.()}
-                </button>
-              );
-            })}
-          </GlideGroup>
+          {drawAs}
           </>
         ) : null}
-        <GlideGroup pill slide sx={s.mode} role="group" aria-label={m.app_map_view()}>
-          {[false, true].map((rel) => (
-            <button key={String(rel)} type="button" aria-pressed={search.relief === rel} title={rel ? m.app_map_3d_title() : m.app_map_flat_title()} onClick={() => nav({ relief: rel }, { push: true })}
-              {...stylex.props(s.modeBtn, search.relief === rel && s.modeOn)}>
-              {rel ? "3D" : m.app_map_flat()}
-            </button>
-          ))}
-        </GlideGroup>
+        {reliefAs}
         </>}
       </div>
+      {quiet ? null : (
+        // A phone has no strip under the map: the map runs to the screen's foot, and the strip's
+        // switches open from one capsule over the map that says what is showing ("Map · Flat").
+        <div {...stylex.props(s.phoneFoot)}>
+          {simple ? null : <ViewMenu label={[search.view === "table" ? m.app_map_table() : m.app_map_map(), search.relief ? "3D" : m.app_map_flat()].join(" · ")}>
+            <div {...stylex.props(s.menuRow)}><span {...stylex.props(s.menuLab)}>{m.app_map_view_as()}</span>{viewAs}</div>
+            {markBest ? <div {...stylex.props(s.menuRow)}><span {...stylex.props(s.menuLab)}>{m.app_map_draw_as()}</span>{drawAs}</div> : null}
+            <div {...stylex.props(s.menuRow)}><span {...stylex.props(s.menuLab)}>{m.app_map_view()}</span>{reliefAs}</div>
+          </ViewMenu>}
+          {geo.tiles?.basemap && search.view !== "table" ? <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" title={m.app_map_osm_credit()} {...stylex.props(s.footCredit)}>© OSM</a> : null}
+        </div>
+      )}
     </main>
   );
 });
@@ -995,6 +1015,27 @@ const s = stylex.create({
     borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, backgroundColor: color.panel, fontSize: t.sm, fontVariantNumeric: "tabular-nums",
     color: color.fg2, zIndex: 3, whiteSpace: "nowrap", containerType: "inline-size", containerName: "strip",
   },
+  // On a phone the workspace's map runs from under the search bar to the screen's foot, under the
+  // key, which floats on it (Workspace sets --lanes-h to the key's height).
+  bleed: { gridArea: { default: "stage", [media.phone]: "2 / 1 / -1 / -1" } },
+  mapBleed: { bottom: { default: layout.strip, [media.phone]: 0 } },
+  stripBleed: { display: { default: "flex", [media.phone]: "none" } },
+  dockBleed: {
+    bottom: { default: `calc(${layout.strip} + 12px)`, [media.phone]: `calc(var(--lanes-h, 0px) + ${layout.touch} + 14px)` },
+    maxHeight: { default: `calc(100% - ${layout.strip} - 64px)`, [media.phone]: `calc(100% - var(--lanes-h, 0px) - 2 * ${layout.touch} - 26px)` },
+  },
+  // The view capsule and the map credit, in the map's bottom-left corner just above the key.
+  phoneFoot: {
+    display: { default: "none", [media.phone]: "flex" }, alignItems: "flex-end", justifyContent: "space-between", gap: "10px",
+    position: "absolute", zIndex: 6, left: "8px", right: "8px", bottom: "calc(var(--lanes-h, 0px) + 8px)", pointerEvents: "none",
+  },
+  // Small, as map apps print it: the credit must show, but it is not something to read.
+  footCredit: {
+    pointerEvents: "auto", fontSize: t.xs, color: color.fg3, textDecoration: "none", paddingInline: "6px", borderRadius: shape.round, cornerShape: "round",
+    backgroundColor: color.glass, lineHeight: "18px", marginInlineStart: "auto",
+  },
+  menuRow: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "16px", minHeight: layout.touch },
+  menuLab: { fontSize: t.sm, color: color.fg2 },
   // Priority when the strip is short (it narrows with the panels, not only the window): the cursor
   // readout goes first, then the bearing, then the credit shortens to "© OSM"; the view buttons, the
   // scale and the compass always stay.
@@ -1158,3 +1199,58 @@ function Poster({ p: next, under, wide = false, free = false }: { p: PosterView;
     </div>
   );
 }
+
+/** The phone's view menu: a capsule over the map that names the view, opening the strip's switches above it. */
+function ViewMenu({ label, children }: { label: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const el = useRef<HTMLDivElement>(null);
+  useEscape(open, () => setOpen(false));
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      if (!(e.target instanceof Node && el.current?.contains(e.target))) setOpen(false);
+    };
+    addEventListener("pointerdown", away, true);
+    return () => removeEventListener("pointerdown", away, true);
+  }, [open]);
+  return (
+    <div ref={el} {...stylex.props(vm.wrap)}>
+      {open ? <div role="group" aria-label={m.app_map_view()} {...stylex.props(vm.card)}>{children}</div> : null}
+      <button type="button" aria-expanded={open} aria-label={`${m.app_map_view()}: ${label}`} onClick={() => setOpen(!open)} {...stylex.props(vm.btn, open && vm.btnOn)}>
+        <svg viewBox="0 0 24 24" aria-hidden="true" {...stylex.props(vm.icon)}>
+          <path d="M12 3.5l8.5 4.5-8.5 4.5L3.5 8z" />
+          <path d="M3.5 12l8.5 4.5 8.5-4.5" />
+          <path d="M3.5 16l8.5 4.5 8.5-4.5" opacity=".55" />
+        </svg>
+        {label}
+        <svg viewBox="0 0 10 10" aria-hidden="true" {...stylex.props(vm.chev, open && vm.chevUp)}><path d="M2.5 4l2.5 2.5L7.5 4" /></svg>
+      </button>
+    </div>
+  );
+}
+
+const pop = stylex.keyframes({ from: { opacity: 0, transform: `scale(${motion.popScale})` }, to: { opacity: 1, transform: "scale(1)" } });
+
+const vm = stylex.create({
+  wrap: { position: "relative", pointerEvents: "auto" },
+  btn: {
+    display: "inline-flex", alignItems: "center", gap: "7px", minHeight: layout.touch, paddingInline: "12px 10px", borderRadius: shape.round, cornerShape: "round",
+    borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float, cursor: "pointer", whiteSpace: "nowrap",
+    backgroundColor: color.glass, backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur, color: color.fg, fontSize: t.sm, fontWeight: t.w500,
+    transitionProperty: "scale", transitionDuration: motion.press, transitionTimingFunction: motion.easeOut,
+    scale: { default: null, ":active:not(:focus-visible)": motion.pressScale },
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+  },
+  btnOn: { backgroundColor: color.panel },
+  icon: { width: "18px", height: "18px", fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round", flexShrink: 0 },
+  chev: { width: "10px", height: "10px", fill: "none", stroke: color.fg3, strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round",
+    transitionProperty: "rotate", transitionDuration: motion.fade, transitionTimingFunction: motion.easeOut },
+  chevUp: { rotate: "180deg" },
+  // Grows out of the capsule under it.
+  card: {
+    position: "absolute", left: 0, bottom: `calc(100% + ${space.s2})`, width: "max-content", minWidth: "15rem", maxWidth: "calc(100vw - 16px)",
+    display: "grid", paddingBlock: space.s1, paddingInline: space.s3, borderRadius: shape.radiusLg,
+    backgroundColor: color.glass, backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur, borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float,
+    transformOrigin: "bottom left", animationName: pop, animationDuration: motion.fade, animationTimingFunction: motion.easeOut,
+  },
+});

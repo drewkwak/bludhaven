@@ -746,7 +746,7 @@ const s = stylex.create({
   foldInline: { display: { default: "inline-block", [media.phone]: "none" } },
   subFold: {
     display: { default: "block", [media.phone]: "-webkit-box" },
-    WebkitLineClamp: { default: null, [media.phone]: 2 },
+    WebkitLineClamp: { default: null, [media.phone]: 1 },
     WebkitBoxOrient: { default: null, [media.phone]: "vertical" },
     overflow: { default: null, [media.phone]: "hidden" },
   },
