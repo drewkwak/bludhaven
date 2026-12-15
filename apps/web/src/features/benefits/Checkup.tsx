@@ -859,7 +859,8 @@ const s = stylex.create({
     display: { default: "none", [media.phone]: "flex" }, alignItems: "center", gap: "4px", paddingInline: space.s4, paddingBlock: space.s2,
     backgroundColor: color.panel,
   },
-  phoneHidden: { display: { default: null, [media.phone]: "none" } },
+  // Both panes are flex columns; a null default would unset that and the list would stop scrolling.
+  phoneHidden: { display: { default: "flex", [media.phone]: "none" } },
   deskOnly: { display: { default: null, [media.phone]: "none" } },
   deskOnlyInline: { display: { default: "inline", [media.phone]: "none" } },
   phoneOnly: { display: { default: "none", [media.phone]: "block" } },
