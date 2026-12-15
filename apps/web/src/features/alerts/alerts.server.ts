@@ -56,7 +56,7 @@ export function alertSignup(
   if (!alertsOn(e)) return;
   later(async () => {
     const st = (await stats()) ?? { total: 0 };
-    return alertOwner(e, signupAlert(s.list, st, s.page, { role: s.role, pro: s.pro }));
+    return alertOwner(e, signupAlert(s.list, st, s.page, { role: s.role, pro: s.pro === 1 }));
   });
 }
 

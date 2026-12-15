@@ -56,7 +56,7 @@ const roleName = (r: string, c = 1) => ROLE_NAME[r]?.[c === 1 ? 0 : 1] ?? r;
 /** Who signed up: the role they picked and whether they asked to hear about Pro (Watch only). */
 export interface SignupWho {
   role?: string;
-  pro?: number | boolean;
+  pro?: boolean;
 }
 
 export function signupAlert(list: List, stats: ListStats, page: string, who: SignupWho = {}): Alert {
@@ -64,8 +64,8 @@ export function signupAlert(list: List, stats: ListStats, page: string, who: Sig
   const lines = [`Someone confirmed the ${LIST_NAME[list]}. ${n(total)} subscriber${total === 1 ? "" : "s"} now.`];
   if (page) lines.push(`Signed up on ${page}`);
   if (list === "watch") {
-    const role = roleName(who.role || "unsaid");
-    lines.push(`This one: ${role}${who.pro ? ", wants Pro" : ""}`);
+    const role = roleName(who.role === undefined || who.role === "" ? "unsaid" : who.role);
+    lines.push(`This one: ${role}${who.pro === true ? ", wants Pro" : ""}`);
     const roles = Object.entries(stats.roles ?? {})
       .filter(([, c]) => c > 0)
       .sort((a, b) => b[1] - a[1])

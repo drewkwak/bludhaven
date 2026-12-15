@@ -75,7 +75,7 @@ describe("words", () => {
 
   test("a Watch signup carries the demand test: role, Pro interest, and the totals", () => {
     const stats = { total: 5, pro: 2, roles: { owner: 3, tenant: 1, unsaid: 1, manager: 0 } };
-    expect(signupAlert("watch", stats, "", { role: "owner", pro: 1 }).lines).toEqual([
+    expect(signupAlert("watch", stats, "", { role: "owner", pro: true }).lines).toEqual([
       "Someone confirmed the Pier Watch. 5 subscribers now.",
       "This one: owner, wants Pro",
       "All: 3 owners · 1 tenant · 1 not said",
