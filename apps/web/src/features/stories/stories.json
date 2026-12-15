@@ -1,5 +1,27 @@
 [
   {
+    "path": "/s/subway-safety-350-million-fare-gates",
+    "title": "Hochul's $350 million for subway safety after Jacky Liang's death: here's where it's going",
+    "dek": "All of it pays for new fare gates at 50 more stations. Here's which stations, and whether they're where subway violence happens.",
+    "place": "Subway",
+    "date": "2026-12-15",
+    "on": [
+      "building",
+      "place"
+    ],
+    "topics": [
+      "subway",
+      "crime"
+    ],
+    "cover": "/s/subway-safety-350-million-fare-gates/cover.jpg",
+    "coverAlt": "Riders passing through the turnstiles at 14 St–Union Square",
+    "card": "/s/subway-safety-350-million-fare-gates/og.jpg?v=5",
+    "credit": {
+      "text": "Photo: Carlos Felipe Pardo, CC BY 2.0",
+      "href": "https://commons.wikimedia.org/wiki/File:Union_Sq_turnstiles_vc.jpg"
+    }
+  },
+  {
     "path": "/s/no-heat-complaints-record-winter",
     "title": "New York’s heat complaints hit a record last winter. Two in five came from 1,247 buildings.",
     "dek": "342,547 calls about no heat or hot water from October to May, up 22% in a year. Look up your building’s winter.",
