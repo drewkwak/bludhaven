@@ -80,11 +80,34 @@ svg text{font-family:Gate,sans-serif;fill:var(--ink)}
 .finder{margin-top:2.6em;padding-top:1.4em;border-top:2px solid var(--ink)}
 .finder h3,.above h3{font:750 22px/1.2 Gate,sans-serif;margin:0 0 6px}
 .finder p,.above p{font:400 16px/1.5 Gate,sans-serif;color:var(--ink2);margin:0 0 14px}
-.finder input,.above input{width:100%;font:500 18px/1.2 Gate,sans-serif;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:0;padding:14px 14px}
-.finder input:focus,.above input:focus{outline:3px solid var(--acc);outline-offset:2px}
-.out{margin-top:16px;font:400 17px/1.5 Gate,sans-serif;min-height:3em}
-.out .nm{font-weight:750;font-size:20px;display:block}
-.out .tag{display:inline-block;margin-top:6px;font-weight:700;color:var(--acc)}
+.finder input,.above input{width:100%;font:500 18px/1.2 Gate,sans-serif;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:0;padding:14px 14px;-webkit-appearance:none;appearance:none}
+.finder input{padding-left:46px}
+.finder input::placeholder,.above input::placeholder{color:#8a8f94}
+.finder input:focus,.above input:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-soft)}
+.cb{position:relative}
+.cb-ic{position:absolute;left:15px;top:50%;width:20px;height:20px;margin-top:-10px;color:var(--steel);pointer-events:none}
+.cb-list{position:absolute;z-index:5;left:0;right:0;top:calc(100% - 2px);margin:0;padding:6px 0;list-style:none;background:#fff;border:2px solid var(--ink);box-shadow:0 14px 30px -12px rgba(22,24,27,.35);transform-origin:top center;animation:cbin .16s cubic-bezier(.2,.8,.2,1)}
+@keyframes cbin{from{opacity:0;transform:translateY(-4px) scaleY(.98)}}
+.cb-list li{display:flex;align-items:center;gap:12px;padding:11px 14px;cursor:pointer;font:500 17px/1.25 Gate,sans-serif}
+.cb-list li[aria-selected="true"]{background:#f1efe9;box-shadow:inset 3px 0 0 var(--acc)}
+.cb-list li .n{flex:1;min-width:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cb-list .bl i{min-width:18px;height:18px;line-height:18px;font-size:10.5px;padding:0 4px}
+.cb-list li .n mark{background:none;color:inherit;font-weight:750}
+.cb-list li .r{flex:none;font:500 13px/1 Gate,sans-serif;color:var(--steel);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cb-list li .r.new{color:var(--acc);font-weight:700}
+.cb-list .empty{cursor:default;color:var(--steel);font-size:15px}
+.bl{display:inline-flex;gap:3px;flex-wrap:wrap;vertical-align:2px}
+.bl i{display:inline-block;min-width:20px;height:20px;border-radius:10px;background:var(--ink);color:#fff;font:700 11.5px/20px Gate,sans-serif;font-style:normal;text-align:center;padding:0 5px}
+.out{margin-top:22px;font:400 16px/1.5 Gate,sans-serif}
+.out:empty{display:none}
+.res .nm{font:800 26px/1.15 Gate,sans-serif;letter-spacing:-.01em;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.res .st{margin:8px 0 18px;font-weight:650;display:flex;align-items:center;gap:8px}
+.res .st::before{content:"";width:12px;height:12px;background:currentColor}
+.res .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:0 0 18px}
+.res .stats b{display:block;font:800 30px/1.05 Gate,sans-serif;letter-spacing:-.01em}
+.res .stats span{color:var(--ink2);font-size:14px;line-height:1.35;display:block;margin-top:4px}
+.res svg{display:block;width:100%;height:auto;overflow:visible}
+@media (max-width:700px){.res .stats{grid-template-columns:1fr 1fr}.res .stats div:last-child{grid-column:1/-1}.res .stats b{font-size:26px}}
 .above{margin-top:3em}
 .above form{display:flex;gap:0}
 .above button{white-space:nowrap;font:700 16px/1 Gate,sans-serif;background:var(--ink);color:var(--paper);border:2px solid var(--ink);padding:0 22px;cursor:pointer}
@@ -128,15 +151,19 @@ footer svg{width:84px;height:auto}
 
 <main>
 <div class="t">
-<p>Gov. Kathy Hochul committed <b>$350 million</b> on Dec. 15, 2026, to put modern fare gates in <b>50 more</b> New York City subway stations. Added to the MTA's own $1.1 billion plan for 150 stations, that makes <b>200 stations with the new gates by the end of 2029</b>, out of 472.</p>
-<p>The money comes 20 days after Jie Cai "Jacky" Liang, a 42-year-old chef, was attacked on a D train in Brooklyn on his way home from an 11-hour shift. He died on Dec. 4. Prosecutors say the three young people charged in the attack entered the subway without paying. A 17-year-old has pleaded not guilty to murder. Announcing the money, Hochul said many people who commit crimes in the subway have evaded the fare.</p>
-<p>Here is what the money buys, what the new gates have done so far, and what the city's own records say about where subway violence happens.</p>
+<p>Jie Cai "Jacky" Liang, a 42-year-old chef, was riding a D train home to Brooklyn from an 11-hour shift on Nov. 25 when he was attacked. He died on Dec. 4. Prosecutors say the three young people charged in the attack entered the subway without paying. A 17-year-old has pleaded not guilty to murder.</p>
+<p>On Dec. 15, Gov. Kathy Hochul answered with <b>$350 million for subway safety</b>. Announcing it, she said many people who commit crimes in the subway have evaded the fare. So the money goes to one thing: new fare gates.</p>
+<ul class="list">
+<li><b>What it buys:</b> modern fare gates at <b>50 more stations</b>, about $7 million a station.</li>
+<li><b>When:</b> by the end of 2029, for <b>200 stations</b> in all with the MTA's own plan for 150.</li>
+<li><b>Where:</b> the state hasn't named the 50 stations yet. The next round of the MTA's own plan starts this month at 72 St on the 1, 2 and 3.</li>
+<li><b>What it doesn't buy:</b> police, cameras or mental health teams.</li>
+</ul>
 </div>
 
-<h2>Where does the $350 million go?</h2>
+<h2>Where is the $350 million actually going?</h2>
 <div class="t">
-<p>All of it goes to fare gates. The new gates, which the MTA started testing at 20 stations in fall 2025, replace turnstile arms with doors that are harder to jump or push through. Spread over 50 stations, $350 million is about <b>$7 million a station</b>. That's Pier's division; the state hasn't published a cost per station. The MTA's plan set aside $1.1 billion for 150, about $7.3 million each.</p>
-<p>The first station in the next round is 72 St on the 1, 2 and 3, where work starts this month, the governor's office says. The state hasn't named the 50 stations the new money pays for.</p>
+<p>All of it goes to fare gates. The new gates, which the MTA started testing at 20 stations in fall 2025, replace turnstile arms with doors that are harder to jump or push through. Spread over 50 stations, $350 million is about <b>$7 million a station</b>. That's Pier's division; the state hasn't published a cost per station. The MTA's own plan set aside $1.1 billion for 150 stations, about $7.3 million each, and the new money adds 50 on top.</p>
 </div>
 
 <figure class="chart-fig" id="f-gates">
@@ -148,11 +175,17 @@ footer svg{width:84px;height:auto}
   <p class="src">Sources: Governor's office, Dec. 15, 2026, and Oct. 2026; MTA 2025-2029 Capital Plan. The MTA counts 472 stations; transfer complexes count once per station.</p>
 </figure>
 
-<h2>Do the new gates stop fare evasion?</h2>
+<h2>Which stations will get the new gates?</h2>
 <div class="t">
-<p>At the 20 pilot stations, fare evasion fell <b>35% on average</b>, the governor's office said in October, and 72% at both Hoyt St (2, 3) and Nostrand Av (A, C) in Brooklyn. Those are the MTA's own counts of people entering without paying; it hasn't published them station by station.</p>
-<p>The money at stake is large. The Citizens Budget Commission, a watchdog group, estimated riders skipped about $350 million in subway fares in 2024, and that subway and bus evasion together cost the MTA $849 million in 2025.</p>
-<p>Whether the gates reduce violence is a different question. Neither the MTA nor the state has published crime numbers for the pilot stations, and at any single station the counts are too small to tell: Hoyt St had 3 violent felonies in three years.</p>
+<p>The state hasn't said which 50 stations the new money covers. The MTA has named the next 20 from its own plan, announced in October. In Brooklyn: 36 St, Bedford Av, Coney Island-Stillwell Av, Hoyt-Schermerhorn Sts, Myrtle Av and Newkirk Plaza. In the Bronx: 3 Av-149 St, 161 St-Yankee Stadium, Fordham Rd and Parkchester. In Manhattan: 14 St-Union Sq, 72 St, 86 St, 125 St, Chambers St and Spring St. In Queens: Astoria Blvd, Flushing-Main St, Forest Hills-71 Av and Sutphin Blvd-Archer Av-JFK Airport.</p>
+<p>The MTA says it picks stations by ridership, fare evasion, accessibility needs and whether a station is a hub. The governor's office says the 200 stations will serve more than 80% of daily riders. Pier checked that against the MTA's 2025 ridership: the busiest 200 of the subway's 424 station complexes took <b>83% of all entries</b>. Every one of the 16 named stations Pier could match to a single complex ranks among those 200, from 4th (Union Square) to 187th (Fordham Rd on the B and D).</p>
+</div>
+
+<h2>Do the new gates work?</h2>
+<div class="t">
+<p>Against fare evasion, yes, by the MTA's count. At the 20 pilot stations, evasion fell <b>35% on average</b>, the governor's office said in October, and 72% at both Hoyt St (2, 3) and Nostrand Av (A, C) in Brooklyn. The MTA hasn't published those counts station by station.</p>
+<p>The fares at stake are large. The Citizens Budget Commission, a watchdog group, estimated riders skipped about $350 million in subway fares in 2024, about the size of the new money, and that subway and bus evasion together cost the MTA $849 million in 2025.</p>
+<p>Against violence, nobody can say yet. Neither the MTA nor the state has published crime numbers for the pilot stations, and at any single station the counts are too small to tell: Hoyt St had 3 violent felonies in three years.</p>
 </div>
 
 <figure class="chart-fig" id="f-money">
@@ -163,15 +196,9 @@ footer svg{width:84px;height:auto}
   <p class="src">Sources: Governor's office; MTA 2025-2029 Capital Plan; Citizens Budget Commission, Sept. 2025.</p>
 </figure>
 
-<h2>Which stations get the new gates next?</h2>
+<h2>Is the money going where subway violence happens?</h2>
 <div class="t">
-<p>The MTA named the next 20 in October. In Brooklyn: 36 St, Bedford Av, Coney Island-Stillwell Av, Hoyt-Schermerhorn Sts, Myrtle Av and Newkirk Plaza. In the Bronx: 3 Av-149 St, 161 St-Yankee Stadium, Fordham Rd and Parkchester. In Manhattan: 14 St-Union Sq, 72 St, 86 St, 125 St, Chambers St and Spring St. In Queens: Astoria Blvd, Flushing-Main St, Forest Hills-71 Av and Sutphin Blvd-Archer Av-JFK Airport.</p>
-<p>The MTA says it picks stations by ridership, fare evasion, accessibility needs and whether a station is a hub. The governor's office says the 200 stations will serve more than 80% of daily riders. Pier checked that against the MTA's 2025 ridership: the busiest 200 of the subway's 424 station complexes took <b>83% of all entries</b>. Every one of the 16 named stations Pier could match to a single complex ranks among those 200, from 4th (Union Square) to 187th (Fordham Rd on the B and D).</p>
-</div>
-
-<h2>Where does violent crime happen in the subway?</h2>
-<div class="t">
-<p>Not quite where the riders are. Pier matched three years of NYPD complaints, 2023 to 2025, to the station complex where each was recorded. The busiest 200 complexes saw <b>68%</b> of the subway's robberies, felony assaults and rapes. The other 224, with 17% of the rides, saw <b class="acc">32%</b>.</p>
+<p>Only partly. Violence isn't spread the way riders are. Pier matched three years of NYPD complaints, 2023 to 2025, to the station complex where each was recorded. The busiest 200 complexes saw <b>68%</b> of the subway's robberies, felony assaults and rapes. The other 224, with 17% of the rides, saw <b class="acc">32%</b>.</p>
 </div>
 
 <figure class="chart-fig" id="f-ranks">
@@ -216,8 +243,11 @@ footer svg{width:84px;height:auto}
 <section class="finder" aria-labelledby="finder-h">
   <h3 id="finder-h">Is your station getting the new gates?</h3>
   <p>Type a station to see where it ranks by riders, its violent felonies from 2023 to 2025, and whether the MTA has named it.</p>
-  <input id="st-q" type="text" list="st-list" autocomplete="off" placeholder="Station, like Jackson Hts" aria-label="Station name">
-  <datalist id="st-list"></datalist>
+  <div class="cb">
+    <svg class="cb-ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12.6 12.6 17 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <input id="st-q" type="text" role="combobox" aria-expanded="false" aria-controls="st-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Try Union Sq, Jay St or 125 St" aria-label="Station name">
+    <ul id="st-list" class="cb-list" role="listbox" aria-label="Stations" hidden></ul>
+  </div>
   <div class="out" id="st-out" aria-live="polite"></div>
 </section>
 <p data-give></p>
@@ -413,25 +443,68 @@ function money() {
   }
 }
 
-// Station finder.
+// Station finder: a listbox under the box, matched on the start of any word in the name.
 function finder() {
-  const S = DATA.stations, dl = document.getElementById("st-list"), q = document.getElementById("st-q"), out = document.getElementById("st-out");
-  const key = (s, i) => `${s[0]} (${s[1]})`;
-  dl.innerHTML = S.map((s, i) => `<option value="${key(s, i).replace(/"/g, "")}"></option>`).join("");
-  const show = () => {
-    const v = q.value.trim().toLowerCase(); if (!v) { out.textContent = ""; return; }
-    let i = S.findIndex((s, k) => key(s, k).toLowerCase() === v);
-    if (i < 0) i = S.findIndex((s) => s[0].toLowerCase().startsWith(v));
-    if (i < 0) i = S.findIndex((s) => s[0].toLowerCase().includes(v));
-    if (i < 0) { out.textContent = "No station by that name. Try part of it, like 'Jay St'."; return; }
-    const s = S[i], rank = i + 1;
-    const tag = s[4] ? `<span class="tag">Named for new gates by the end of 2026</span>` : (rank <= 200 ? `<span class="tag" style="color:var(--ink2)">Among the busiest 200, not named yet</span>` : `<span class="tag" style="color:var(--steel)">Outside the busiest 200, not named yet</span>`);
-    const e = document.createElement("div");
-    e.innerHTML = `<span class="nm"></span>${fmt(rank)} of 424 by entries · ${s[2].toFixed(1)} million entries in 2025 · ${s[3]} violent felon${s[3] === 1 ? "y" : "ies"}, 2023 to 2025<br>${tag}`;
-    e.querySelector(".nm").textContent = `${s[0]} · ${s[1]}`;
-    out.replaceChildren(e);
+  const S = DATA.stations, q = document.getElementById("st-q"), list = document.getElementById("st-list"), out = document.getElementById("st-out");
+  const norm = (t) => t.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+  const IDX = S.map((s, i) => ({ i, name: norm(s[0]), words: norm(s[0]).split(" ") }));
+  const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const bullets = (r) => `<span class="bl">${r.split(" ").map((x) => `<i>${esc(x)}</i>`).join("")}</span>`;
+  let items = [], idx = -1;
+  const find = (v) => {
+    const t = norm(v); if (!t) return [];
+    const parts = t.split(" ");
+    const scored = [];
+    for (const e of IDX) {
+      let score = 0;
+      if (parts.every((p) => e.words.some((w) => w.startsWith(p)))) score = 2;
+      else if (t.length > 2 && e.name.includes(t)) score = 1;
+      if (score) scored.push([score, e.i]);
+    }
+    return scored.sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, 7).map((x) => x[1]);
   };
-  q.addEventListener("input", show); q.addEventListener("change", show);
+  const hi = (name, v) => {
+    const parts = norm(v).split(" ").filter(Boolean);
+    return name.split(/(\s|-)/).map((w) => { const p = parts.find((x) => w.toLowerCase().startsWith(x)); return p ? `<mark>${esc(w.slice(0, p.length))}</mark>${esc(w.slice(p.length))}` : esc(w); }).join("");
+  };
+  const open = (on) => { list.hidden = !on; q.setAttribute("aria-expanded", String(on)); };
+  const render = () => {
+    const v = q.value;
+    items = find(v);
+    if (!v.trim()) { open(false); return; }
+    if (!items.length) { list.innerHTML = `<li class="empty" role="option" aria-disabled="true">No station by that name</li>`; open(true); return; }
+    list.innerHTML = items.map((k, n) => { const s = S[k]; return `<li role="option" id="st-o${n}" aria-selected="${n === idx}"><span class="n"><span class="nn">${hi(s[0], v)}</span>${bullets(s[1])}</span><span class="r${s[4] ? " new" : ""}">${s[4] ? "Gates next" : "#" + (k + 1)}</span></li>`; }).join("");
+    q.setAttribute("aria-activedescendant", idx >= 0 ? `st-o${idx}` : "");
+    open(true);
+  };
+  const show = (k) => {
+    const s = S[k], rank = k + 1, per = s[3] / 3 / s[2];
+    const st = s[4] ? ["var(--acc)", "Named for new gates by the end of 2026"] : rank <= 200 ? ["var(--ink2)", "Among the busiest 200. Not named yet"] : ["var(--steel)", "Outside the busiest 200. Not named yet"];
+    out.innerHTML = `<div class="res"><div class="nm"><span></span>${bullets(s[1])}</div><p class="st" style="color:${st[0]}">${st[1]}</p>
+      <div class="stats"><div><b>${fmt(rank)}</b><span>of 424 stations by riders</span></div><div><b>${s[2].toFixed(1)}M</b><span>entries in 2025</span></div><div><b>${s[3]}</b><span>violent felon${s[3] === 1 ? "y" : "ies"}, 2023 to 2025${s[3] ? `, ${per.toFixed(2)} a year per million entries` : ""}</span></div></div><div class="rk"></div></div>`;
+    out.querySelector(".nm span").textContent = s[0];
+    // where it sits among all 424, busiest at left
+    const box = out.querySelector(".rk"), W = box.clientWidth, H = 54;
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", "aria-label": `${s[0]} ranks ${rank} of 424 by 2025 entries` }, box);
+    const bw = W / 424, max = Math.sqrt(S[0][2]);
+    S.forEach((x, i) => { const h = Math.max(2, (Math.sqrt(x[2]) / max) * 30); el("rect", { x: i * bw, y: 32 - h, width: Math.max(bw - 0.3, 0.6), height: h, fill: i === k ? C.acc : (i < 200 ? C.pale : "#e2ded5") }, svg); });
+    el("line", { x1: 200 * bw, x2: 200 * bw, y1: 0, y2: 34, stroke: C.ink, "stroke-width": 1, "stroke-dasharray": "3 3" }, svg);
+    const x = k * bw + bw / 2;
+    el("path", { d: `M${x} 35 l-5 7 h10 z`, fill: C.acc }, svg);
+    txt(rank <= 200 ? "Busiest 200" : "Other 224", { x: rank <= 200 ? 200 * bw - 6 : 200 * bw + 6, y: 10, "text-anchor": rank <= 200 ? "end" : "start", class: "tick" }, svg);
+    const lab = txt(`#${rank}`, { x, y: 54, "text-anchor": x < 30 ? "start" : x > W - 30 ? "end" : "middle", class: "lab", fill: C.acc }, svg);
+  };
+  const pick = (n) => { const k = items[n]; if (k == null) return; q.value = S[k][0]; open(false); idx = -1; show(k); };
+  q.addEventListener("input", () => { idx = -1; render(); });
+  q.addEventListener("focus", () => { if (q.value.trim()) render(); });
+  q.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") { idx = Math.min(items.length - 1, idx + 1); render(); e.preventDefault(); }
+    else if (e.key === "ArrowUp") { idx = Math.max(0, idx - 1); render(); e.preventDefault(); }
+    else if (e.key === "Enter") { if (items.length) pick(idx < 0 ? 0 : idx); e.preventDefault(); }
+    else if (e.key === "Escape") { open(false); }
+  });
+  list.addEventListener("pointerdown", (e) => { const li = e.target.closest("li[id]"); if (li) { e.preventDefault(); pick(+li.id.slice(4)); } });
+  q.addEventListener("blur", () => setTimeout(() => open(false), 120));
 }
 
 let lastW = 0;
