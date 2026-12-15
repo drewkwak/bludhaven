@@ -6,7 +6,7 @@
 
 /** The programs the checkup screens, by the names people type. */
 const PROGRAM =
-  /\b(snap|food stamps|ebt|wic|medicaid|cash assistance|public assistance|welfare|heap|heating assistance|child health plus|essential plan|fair fares|reduced[- ]fares?|3-?k|pre-?k|child ?care (vouchers?|assistance|subsid(y|ies))|eitc|earned income (tax )?credit|child tax credit|lifeline|scrie|drie|summer ebt|idnyc|health (?:insurance|coverage))\b/i;
+  /\b(snap|food stamps|ebt|wic|medicaid|cash assistance|public assistance|welfare|heap|heating assistance|child health plus|essential plan|fair fares|reduced[- ]fares?|3-?k|pre-?k|child ?care (vouchers?|assistance|subsid(y|ies))|eitc|earned income (tax )?credit|child tax credit|lifeline|scrie|drie|summer ebt|idnyc|health (?:insurance|coverage)|section 8|housing (?:choice )?vouchers?|public housing|nycha(?: apartment| housing)?|housing (?:connect|lotter(?:y|ies))|mitchell[- ]lama|head start|syep|summer youth employment|summer jobs?|workforce ?1|unemployment(?: insurance| benefits)?|paid (?:family|prenatal) leave|star (?:credit|exemption)|school tax relief|sche|dhe|veterans'? (?:property tax )?exemption|epic|medicare savings(?: program)?|nyc care|one shot deal|emergency assistance|homebase|fheps|cooling assistance|free (?:air conditioner|ac)|big apple connect|affordable broadband|csfp|(?:senior )?food box|home care|access-a-ride|right to counsel|free (?:eviction )?lawyer)\b/i;
 
 /** Help in general, as a program. */
 const BENEFITS =

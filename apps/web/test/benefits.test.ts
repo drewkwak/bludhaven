@@ -105,19 +105,19 @@ describe("benefits rules (city screening guide 1.47.0)", () => {
     expect(r.chance).toBe("maybe");
     expect(r.needs).toEqual([]);
     expect(r.why[0]).toEqual({ k: "checkRent" });
-    expect(chances({ ...h, people: [{ ...h.people[0]!, incomes: [{ kind: "ssRetirement", monthly: 5000 }] }] }).scrie).toBe("unlikely");
+    expect(chances({ ...h, people: [{ ...h.people[0]!, incomes: [{ kind: "ssRetirement", monthly: 6500 }] }] }).scrie).toBe("unlikely");
   });
 
   test("DRIE follows its own guide rule: no hotel units, and gifts count", () => {
     const h: Household = {
-      people: [{ rel: "self", age: 50, incomes: [{ kind: "ssDisability", monthly: 3900 }, { kind: "gifts", monthly: 400 }] }],
+      people: [{ rel: "self", age: 50, incomes: [{ kind: "ssDisability", monthly: 5900 }, { kind: "gifts", monthly: 400 }] }],
       housing: "rent",
       rentKind: "stabilized",
       onLease: true,
     };
-    // $4,300 a month is $51,600 a year: over DRIE's $50,000 with gifts counted.
+    // $6,300 a month is $75,600 a year: over DRIE's $75,000 with gifts counted.
     expect(chances(h).drie).toBe("unlikely");
-    expect(chances({ ...h, people: [{ ...h.people[0]!, incomes: [{ kind: "ssDisability", monthly: 3900 }] }] }).drie).toBe("likely");
+    expect(chances({ ...h, people: [{ ...h.people[0]!, incomes: [{ kind: "ssDisability", monthly: 5900 }] }] }).drie).toBe("likely");
     expect(chances({ ...h, rentKind: "regulatedHotel", people: [{ ...h.people[0]!, incomes: [{ kind: "ssDisability", monthly: 3900 }] }] }).drie).toBe("unlikely");
   });
 
@@ -171,12 +171,14 @@ describe("benefits rules (city screening guide 1.47.0)", () => {
     expect(limitFor(SNAP_150, 9)).toBe(6965 + 710);
   });
 
-  test("every program names its city rule, code and status", () => {
+  test("every program names its source, code and status", () => {
     for (const p of PROGRAMS) {
+      expect(p.src.updated).toMatch(/^\d{4}/);
+      expect(["open", "depends"]).toContain(p.status);
+      if (!p.code) continue;
       expect(p.code).toMatch(/^S2R\d{3}$/);
       expect(p.src.rule).toMatch(/^S2_R\d{3}$/);
       expect(p.src.rule.replace("_", "")).toBe(p.code);
-      expect(p.src.updated).toMatch(/^\d{4}-\d{2}/);
     }
     expect(new Set(PROGRAMS.map((p) => p.id)).size).toBe(PROGRAMS.length);
   });

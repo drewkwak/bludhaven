@@ -393,6 +393,9 @@ export const CASES: Case[] = [
   special("how do i apply for medicaid", "page", "benefits", undefined, "benefits"),
   special("help paying my heating bill", "page", "benefits", undefined, "benefits"),
   special("benefits", "page", "benefits", undefined, "benefits"),
+  special("how do i apply for section 8", "page", "benefits", undefined, "benefits"),
+  special("am i eligible for head start", "page", "benefits", undefined, "benefits"),
+  special("how do i get a free eviction lawyer", "page", "benefits", undefined, "benefits"),
   // How restaurant grades work and what a violation code means: the grades guide, at the code's row.
   // Giving to the site: the donate page. Giving things away is not this.
   special("donate", "page", "donate"),
@@ -449,7 +452,6 @@ export const CASES: Case[] = [
   nothave("dog friendly apartments in bushwick", "dont-have"),
   nothave("what's the stock price of apple", "dont-have"),
   nothave("write me a poem about brooklyn", "dont-have"),
-  nothave("how do i apply for section 8", "dont-have|help"),
   nothave("movie theaters in queens", "dont-have|dots"),
   nothave("concerts this weekend", "dont-have"),
   nothave("how long is the commute from astoria to midtown", "dont-have|verdict|area|rank"),
