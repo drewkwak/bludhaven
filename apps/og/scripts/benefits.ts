@@ -5,7 +5,6 @@
 // Hanken has no Chinese, so the Chinese cards add Noto Sans SC/TC, fetched from Google Fonts
 // subset to just the characters on the card (network needed only when drawing them).
 import { resolve } from "node:path";
-import { PROGRAMS } from "../../web/src/lib/benefits/rules";
 import { benefitsTree, type BenefitsCopy } from "../src/benefits";
 import { renderTree, type ExtraFont } from "../src/render";
 import { assets } from "./render";
@@ -36,13 +35,11 @@ async function messages(l: Locale): Promise<(key: string) => string> {
 }
 
 function copyFor(t: (key: string) => string): BenefitsCopy {
-  const n = String(PROGRAMS.length);
-  const [all, ...tabs] = TABS.map((k) => t(`benefits_area_${k}`));
   return {
     kicker: t("benefits_title"),
     title: t("benefits_og_title"),
-    sub: t("benefits_og_sub").replace("{n}", n),
-    tabs: [`${all} ${n}`, ...tabs],
+    sub: t("benefits_og_sub"),
+    tabs: TABS.map((k) => t(`benefits_area_${k}`)),
     rows: ROWS.map((id) => ({ name: t(`benefits_p_${id}`), what: t(`benefits_d_${id}`) })),
     apply: t("benefits_col_apply"),
   };

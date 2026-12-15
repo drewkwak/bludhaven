@@ -8,7 +8,7 @@ export interface BenefitsCopy {
   kicker: string;
   title: string;
   sub: string;
-  /** The checkup's first tabs: "All 21", "Food", "Health", "Money". */
+  /** The checkup's first tabs: "All", "Food", "Health", "Money". */
   tabs: string[];
   /** Programs shown in the list, as the checkup names and describes them. */
   rows: { name: string; what: string }[];

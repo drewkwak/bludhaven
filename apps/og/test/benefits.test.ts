@@ -14,7 +14,8 @@ describe("benefits share card", () => {
     for (const l of LOCALES) {
       const m = await msg(l);
       expect(m.benefits_og_title).toBeTruthy();
-      expect(m.benefits_og_sub).toContain("{n}");
+      // No program count: the checkup keeps growing, and a shared card stays cached for days.
+      expect(String(m.benefits_og_sub)).not.toMatch(/\d|\{n\}/);
       expect(existsSync(resolve(import.meta.dir, `../../web/public/og/benefits${l === "en" ? "" : `-${l}`}.png`))).toBe(
         true,
       );
