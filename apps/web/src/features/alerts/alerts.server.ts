@@ -9,7 +9,7 @@ import type { Draft } from "../suggest/shape";
 import { nyMidnight, nyOf } from "../visits/report";
 import { visitsConfig, visitsSql, type VisitsEnv } from "../visits/query.server";
 import { todayVisits } from "../visits/sql";
-import { alertEmail, signupAlert, suggestionAlert, VISITS_ALERT, visitsAlert, type Alert, type ListStats } from "./compose";
+import { alertEmail, paidAlert, signupAlert, suggestionAlert, VISITS_ALERT, visitsAlert, type Alert, type ListStats } from "./compose";
 
 /** The bucket calls the once-a-day mark needs (R2Bucket has them). */
 interface Marks {
@@ -58,6 +58,12 @@ export function alertSignup(
     const st = (await stats()) ?? { total: 0 };
     return alertOwner(e, signupAlert(s.list, st, s.page, { role: s.role, pro: s.pro === 1 }));
   });
+}
+
+/** Someone paid for Watch Pro. */
+export function alertPaid(lang: string, stats: () => Promise<{ paying: number } | undefined>, e = envOf()) {
+  if (!alertsOn(e)) return;
+  later(async () => alertOwner(e, paidAlert((await stats())?.paying ?? 1, lang)));
 }
 
 const visitsFile = (day: string) => `ops/alerts/visits-${day}.json`;
