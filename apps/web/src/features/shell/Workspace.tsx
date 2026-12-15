@@ -39,6 +39,7 @@ import { Legend, type LegendKey } from "../legend/Legend";
 import { Lanes } from "../timeline/Lanes";
 import { Dossier } from "../place/Dossier";
 import { Sheet } from "./Sheet";
+import { useEscape } from "./useEscape";
 import type { AskState, Next } from "../ask/AnswerCard";
 import type { Parsed } from "../../lib/parse";
 
@@ -1024,6 +1025,9 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   const [around, setAround] = useState<AroundAt | null>(null);
   useEffect(() => { if (building && search.q !== (building.q ?? building.label)) setBuilding(null); }, [search.q]);
   const [sheetFull, setSheetFull] = useState(false);
+  // A phone's map full screen: the header and the sheet step away until Done (or Escape).
+  const [mapBig, setMapBig] = useState(false);
+  useEscape(mapBig, () => setMapBig(false));
   // A panel that moves the map to a spot (parking's Find, Free help's places) lowers a phone's sheet
   // and closes its keyboard, so the spot it went to is in view (QA-372).
   const lowerSheet = () => {
@@ -1192,7 +1196,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   if (!r) return <main {...stylex.props(s.empty)}><h1 {...stylex.props(s.emptyH)}>{m.app_no_data()}{import.meta.env.DEV ? <> Run <code>bun pipeline all</code>.</> : ` ${m.app_no_data_later()}`}</h1></main>;
 
   return (
-    <div {...stylex.props(s.app, shut ? s.appShut : null, s.norail, level0 ? s.onelane : null, simple ? s.simple : null, guide ? s.guided : null)}>
+    <div {...stylex.props(s.app, shut ? s.appShut : null, s.norail, level0 ? s.onelane : null, simple ? s.simple : null, guide ? s.guided : null, mapBig && !guide && s.appBig)}>
       {waiting || sent.cover ? (
         <Searching q={sent.cover?.q ?? handed} leaving={!waiting && !!sent.cover?.leaving} held={!waiting}
           step={(ask?.status === "asking" ? ask.steps.at(-1) : undefined) ?? sent.cover?.step ?? m.app_searching_read()} />
@@ -1200,7 +1204,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       {guide ? <Guide onExplore={() => nav({ explore: true, lens: "amount" }, { push: true })} datasets={boot.listed} goals={goalsFor(boot.root.datasets)} busy={sent.busy}
         updated={((t) => (t ? refreshDay(t) : undefined))(latestRefresh(boot.root.datasets))} /> : null}
       {guide ? <StoryShelf at="stage" /> : null}
-      <div {...stylex.props(guide ? s.gone : s.contents)}>
+      <div {...stylex.props(guide ? s.gone : s.contents, mapBig && !guide && s.phoneGone)}>
       {/* The first stop for a keyboard: past the command line and the map, straight to the numbers. */}
       <a href="#dossier" {...stylex.props(s.skip)}>{m.app_skip()}</a>
       <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} simple={simple} pending={sent} guide={!!guide} follow={barFollow} onAsk={(q, deep, box, about) => { sent.toAsk(); runAsk(q, deep, undefined, "typed", box, about); }} asking={ask?.status === "asking"} ev={evFrame}
@@ -1221,7 +1225,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       </div>
       <Stage ref={stage} boot={boot} r={r} fr={fr} search={search} selected={sel && sel.kind !== "nycha" ? sel.id : null} onSelect={(id, add) => select(id, "map", add)} nav={nav}
         focus={focus ?? answerAt} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame} paint={paint} marks={markLight} encoding={encoding} cameras={camOn ? cameras : undefined} pins={pinsOn ? { v: pins!, shade: pinShade && !!evRaw, onShade: evRaw ? setPinShade : undefined } : undefined} subway={subwayOn ? { file: subwayMap.data, failed: !!subwayMap.error } : undefined} neutral={paint?.kind === "marks" || !!solo || legendOff || !!evPending} stack={several ? stack?.layer : null}
-        onAround={(a) => setAround({ ...a, level: (evFrame?.level ?? r.info.level) as AroundAt["level"] })} quiet={guide} simple={simple} />
+        onAround={(a) => setAround({ ...a, level: (evFrame?.level ?? r.info.level) as AroundAt["level"] })} quiet={guide} simple={simple} big={mapBig} onBig={setMapBig} />
       {several && !guide ? <Suspense fallback={null}><StackFeed boot={boot} places={places} focusId={severalAt} refs={several} onStack={setStack} /></Suspense> : null}
       {several && !guide && STACK_SIDE ? <Suspense fallback={null}><MeasureStage boot={boot} places={places} focusId={severalAt} refs={several} /></Suspense> : null}
       <div {...stylex.props(guide ? s.gone : s.contents)}>
@@ -1237,7 +1241,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
           focus={focus && focusTrend && !sel ? { name: focus.name, trend: focusTrend, inside: inside! } : undefined}
           area={sel && (sel.kind === "nta" || sel.kind === "zip") && r.info.level === sel.kind ? { id: sel.id, kind: sel.kind, inside: selInside } : undefined} /></div>}
       </section>}
-      <Sheet full={sheetFull} setFull={setSheetFull}>
+      <Sheet full={sheetFull} setFull={setSheetFull} away={mapBig && !guide}>
         {simple ? (
           <nav aria-label={m.app_this_answer()} {...stylex.props(s.simpleBar)}>
             <BackButton />
@@ -1341,6 +1345,12 @@ const s = stylex.create({
   notPhone: { display: { default: null, [media.phone]: "none" } },
   phoneOnly: { display: { default: "none", [media.phone]: "block" } },
   contents: { display: "contents" },
+  // The phone's full-screen map: no header, no sheet; the map runs from the screen's top to its foot.
+  phoneGone: { display: { default: "contents", [media.phone]: "none" } },
+  appBig: {
+    paddingTop: { default: 0, [media.phone]: "env(safe-area-inset-top, 0px)" },
+    paddingBottom: { default: shape.gutter, [media.phone]: 0 },
+  },
   gone: { display: "none" },
   // The guide beside a quiet map; on a phone, a strip of map above it.
   guided: {

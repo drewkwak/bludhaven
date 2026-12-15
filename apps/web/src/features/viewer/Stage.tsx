@@ -158,7 +158,10 @@ export const Stage = forwardRef<StageApi, {
   quiet?: boolean;
   /** The answer on its own (ADR 0029): the strip keeps the scale and the credit, not the instruments. */
   simple?: boolean;
-}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame, paint, marks, onAround, encoding, cameras, pins, stack, subway, neutral: plain, quiet = false, simple = false }, ref) {
+  /** A phone's full-screen map, and its switch. */
+  big?: boolean;
+  onBig?: (big: boolean) => void;
+}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame, paint, marks, onAround, encoding, cameras, pins, stack, subway, neutral: plain, quiet = false, simple = false, big = false, onBig }, ref) {
   const box = useRef<HTMLDivElement>(null);
   const stageEl = useRef<HTMLElement>(null);
   const mapRef = useRef<MapInst | null>(null);
@@ -914,7 +917,18 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
             {markBest ? <div {...stylex.props(s.menuRow)}><span {...stylex.props(s.menuLab)}>{m.app_map_draw_as()}</span>{drawAs}</div> : null}
             <div {...stylex.props(s.menuRow)}><span {...stylex.props(s.menuLab)}>{m.app_map_view()}</span>{reliefAs}</div>
           </ViewMenu>}
+          <span {...stylex.props(s.sp)} />
           {geo.tiles?.basemap && search.view !== "table" ? <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" title={m.app_map_osm_credit()} {...stylex.props(s.footCredit)}>© OSM</a> : null}
+          {onBig ? (
+            // Full screen and back from the same spot, so the finger that opened it finds Done.
+            <button type="button" aria-pressed={big} aria-label={big ? m.app_map_full_done_label() : m.app_map_full_label()} title={big ? m.app_map_full_done_label() : m.app_map_full_label()}
+              onClick={() => onBig(!big)} {...stylex.props(vm.btn, s.bigBtn, big && s.bigOn)}>
+              <svg viewBox="0 0 24 24" aria-hidden="true" {...stylex.props(vm.icon)}>
+                {big ? <path d="M19.5 9.5h-5v-5M4.5 14.5h5v5M14.5 9.5l5.5-5.5M9.5 14.5L4 20" /> : <path d="M14.5 4.5h5v5M9.5 19.5h-5v-5M19.5 4.5l-6 6M4.5 19.5l6-6" />}
+              </svg>
+              {big ? m.app_map_full_done() : null}
+            </button>
+          ) : null}
         </div>
       )}
     </main>
@@ -1032,8 +1046,10 @@ const s = stylex.create({
   // Small, as map apps print it: the credit must show, but it is not something to read.
   footCredit: {
     pointerEvents: "auto", fontSize: t.xs, color: color.fg3, textDecoration: "none", paddingInline: "6px", borderRadius: shape.round, cornerShape: "round",
-    backgroundColor: color.glass, lineHeight: "18px", marginInlineStart: "auto",
+    backgroundColor: color.glass, lineHeight: "18px", alignSelf: "center",
   },
+  bigBtn: { pointerEvents: "auto", paddingInline: "12px", minWidth: layout.touch, justifyContent: "center" },
+  bigOn: { backgroundColor: color.solid, color: color.onSolid, borderColor: "transparent" },
   menuRow: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "16px", minHeight: layout.touch },
   menuLab: { fontSize: t.sm, color: color.fg2 },
   // Priority when the strip is short (it narrows with the panels, not only the window): the cursor
