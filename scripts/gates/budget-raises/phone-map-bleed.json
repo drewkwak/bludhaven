@@ -1,9 +1,9 @@
 {
-  "reason": "Dec 15 (PR 997): the phone map runs under a floating key and the strip's switches open from one view capsule (Stage ViewMenu, the key-height observer in Workspace), about 1 KB gzip on the map route. Desktop draws the same strip as before.",
+  "reason": "Dec 15 (PR 997): the phone map runs under a floating key, the strip's switches open from one view capsule (Stage ViewMenu), and a full-screen button hides the header and sheet (Workspace's key-height observer and full-screen state, four languages' labels), about 1.6 KB gzip on the map route. Desktop draws the same strip as before.",
   "routes": {
     "/": {
-      "js": 1.2,
-      "total": 1.2
+      "js": 1.8,
+      "total": 1.8
     }
   }
 }
