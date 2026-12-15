@@ -103,9 +103,10 @@ function OfferCard({ offers }: { offers: Offer[] | undefined }) {
             <div key={o.key} {...stylex.props(s.leg)}>
               <dt {...stylex.props(s.legName)}>{o.label}</dt>
               <dd {...stylex.props(s.legVal)}>
-                <span {...stylex.props(s.share)}>{pct(o.yes, o.shown)}% switched</span>
-                <span {...stylex.props(s.n)}>
-                  {countText(o.yes)} of {countText(o.shown)} · {countText(o.no)} closed
+                <span {...stylex.props(s.unit, s.nowrap)}>{countText(o.no)} closed</span>
+                <span {...stylex.props(s.unit, s.nowrap)}>{pct(o.yes, o.shown)}% switched</span>
+                <span {...stylex.props(s.n, s.nowrap)}>
+                  {countText(o.yes)} of {countText(o.shown)}
                 </span>
               </dd>
             </div>
@@ -229,5 +230,6 @@ const s = stylex.create({
   keyPhone: { backgroundColor: color.fg },
   keyDesk: { backgroundColor: color.fg3 },
   legVal: { margin: 0, display: "flex", gap: space.s3, alignItems: "baseline" },
+  nowrap: { whiteSpace: "nowrap" },
   foot: { gridColumn: "1 / -1", margin: 0, fontSize: t.sm, color: color.fg3 },
 });
