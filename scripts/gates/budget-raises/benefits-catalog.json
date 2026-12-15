@@ -1,0 +1,9 @@
+{
+  "reason": "Dec 15: the benefits checkup grows from 21 to 78 programs (PR 1001). The home page's search rule (lib/benefits/asked.ts) learns the new program names (Section 8, Head Start, NYCHA, SYEP, STAR and others) so those questions open the checkup, about 0.2 KB gzip; the checkup itself stays in its own route chunk.",
+  "routes": {
+    "/": {
+      "js": 0.5,
+      "total": 0.5
+    }
+  }
+}
