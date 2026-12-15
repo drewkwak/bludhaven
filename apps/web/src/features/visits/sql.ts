@@ -22,6 +22,9 @@ export function queries(ds: string, start: number) {
     // Visits by the language of the page they started on (blob7, empty before it was kept).
     langs: `SELECT blob7 AS x, '' AS d, SUM(_sample_interval) AS n FROM ${ds}
       WHERE blob1 = 'from' AND timestamp >= toDateTime('${sqlTime(start)}') GROUP BY x`,
+    // The language offer: shown, switched (yes) and closed (no), by the language offered.
+    offers: `SELECT blob4 AS x, '' AS d, SUM(_sample_interval) AS n FROM ${ds}
+      WHERE blob1 = 'langoffer' AND timestamp >= toDateTime('${sqlTime(start)}') GROUP BY x`,
     // How stories were read: one row per path, seconds and depth (features/visits/reads.ts).
     reads: `SELECT blob4 AS x, '' AS d, SUM(_sample_interval) AS n FROM ${ds}
       WHERE blob1 = 'read' AND timestamp >= toDateTime('${sqlTime(start)}') GROUP BY x`,

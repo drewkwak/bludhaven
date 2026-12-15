@@ -41,6 +41,8 @@ export interface Visits {
   device: { phone: number; desktop: number };
   /** Visits by the site language they started in; "Not recorded" for visits before it was kept. */
   langs?: Row[];
+  /** The language offer by the language it offered: times shown, switched and closed. */
+  offers?: Offer[];
   /** The first day visits were counted (the first "direct" visit), when that is within the 30 days. */
   since?: string;
   /** Cloudflare Web Analytics' own count for the same range, when the token can read it. */
@@ -230,6 +232,29 @@ export const LANG_NAMES: Record<string, string> = {
   "zh-hans": "Chinese (Simplified)",
   "zh-hant": "Chinese (Traditional)",
 };
+
+export interface Offer {
+  key: string;
+  label: string;
+  shown: number;
+  yes: number;
+  no: number;
+}
+
+/** The language offer's rows ("shown:es", "yes:zh-hans"...) as one line per language, most shown first. */
+export function offersOf(rows: DetailRow[]): Offer[] {
+  const out = new Map<string, Offer>();
+  for (const r of rows) {
+    const [what = "", key = ""] = /^(shown|yes|no):(es|zh-hans|zh-hant)$/.exec(r.x)?.slice(1) ?? [];
+    if (!key) continue;
+    const o = out.get(key) ?? { key, label: LANG_NAMES[key] ?? key, shown: 0, yes: 0, no: 0 };
+    if (what === "shown") o.shown += r.n;
+    else if (what === "yes") o.yes += r.n;
+    else o.no += r.n;
+    out.set(key, o);
+  }
+  return [...out.values()].sort((a, b) => b.shown - a.shown || a.key.localeCompare(b.key));
+}
 
 /** Visits by the language they started in, biggest first; rows from before it was kept last. */
 export function langsOf(rows: DetailRow[]): Row[] {

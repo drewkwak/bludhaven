@@ -76,6 +76,11 @@ export const EVENT_KINDS = [
    * as a percent of the page, in steps of 10 (/s/a-grade-restaurants:42:70). qid: the visit id.
    */
   "read",
+  /**
+   * The one-time offer to read the site in the browser's language: "shown:<lang>" when it appears,
+   * "yes:<lang>" when the reader switches, "no:<lang>" when they close it (lang: an EVENT_LANGS value).
+   */
+  "langoffer",
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 

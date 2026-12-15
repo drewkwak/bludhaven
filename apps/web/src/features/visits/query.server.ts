@@ -10,6 +10,7 @@ import { readsOf } from "./reads";
 import { businessName } from "../business/data.server";
 import {
   langsOf,
+  offersOf,
   liveOf,
   nyOf,
   bizIds,
@@ -109,7 +110,7 @@ export async function readVisits(range: Range, host: string, now = Date.now()): 
   if (typeof c === "string") return c;
   const start = rangeStart(range, now);
   const q = queries(c.ds, start);
-  const [hours, pages, sources, minutes, first, recent, reads, langs, cloudflare] = await Promise.all([
+  const [hours, pages, sources, minutes, first, recent, reads, langs, offers, cloudflare] = await Promise.all([
     visitsSql(c, q.hours),
     visitsSql(c, q.pages),
     visitsSql(c, q.sources),
@@ -126,6 +127,10 @@ export async function readVisits(range: Range, host: string, now = Date.now()): 
     }),
     visitsSql(c, q.langs).catch((err: unknown) => {
       console.error("visits: langs failed", String(err).slice(0, 200));
+      return undefined;
+    }),
+    visitsSql(c, q.offers).catch((err: unknown) => {
+      console.error("visits: offers failed", String(err).slice(0, 200));
       return undefined;
     }),
     webAnalytics(c, host, start),
@@ -147,6 +152,7 @@ export async function readVisits(range: Range, host: string, now = Date.now()): 
     device: src.device.phone + src.device.desktop > 0 ? src.device : viewDevices(hourRows(hours), start),
     ...(since ? { since } : {}),
     ...(langs ? { langs: langsOf(detailRows(langs)) } : {}),
+    ...(offers ? { offers: offersOf(detailRows(offers)) } : {}),
     ...(cloudflare ? { cloudflare } : {}),
     recent: recentOf(visitRows(recent), titles),
     reading: readsOf(detailRows(reads), TITLES),

@@ -4,7 +4,7 @@
 // language picked from the ⋯ menu, so it shows once.
 import * as stylex from "@stylexjs/stylex";
 import { useRouterState } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
@@ -15,6 +15,7 @@ import { part } from "@bludhaven/ui";
 import { localPath } from "../../lib/i18n";
 import { remember, type Offered } from "../../lib/langOffer";
 import { deLocalizeHref } from "../../paraglide/runtime.js";
+import { track } from "../analytics/track";
 
 /** The offer's words, each in the language it offers, so a reader who can't read the page can read it. */
 const OFFER_TEXT: Record<Offered, { ask: string; yes: string; no: string }> = {
@@ -26,6 +27,8 @@ const OFFER_TEXT: Record<Offered, { ask: string; yes: string; no: string }> = {
 export default function LangOffer({ to }: { to: Offered }) {
   const [open, setOpen] = useState(true);
   const here = useRouterState({ select: (x) => x.location.href });
+  // Counted so the visitors page can show how often the offer is taken (C12 "langoffer").
+  useEffect(() => track("langoffer", `shown:${to}`), [to]);
   if (!open) return null;
   const say = OFFER_TEXT[to];
   return (
@@ -35,7 +38,7 @@ export default function LangOffer({ to }: { to: Offered }) {
         href={localPath(deLocalizeHref(here), to)}
         hrefLang={to}
         rel="alternate"
-        onClick={() => remember(to)}
+        onClick={() => (remember(to), track("langoffer", `yes:${to}`))}
         {...stylex.props(part.btn, part.solid, s.yes)}
       >
         {say.yes}
@@ -44,7 +47,7 @@ export default function LangOffer({ to }: { to: Offered }) {
         type="button"
         aria-label={say.no}
         title={say.no}
-        onClick={() => (remember("no"), setOpen(false))}
+        onClick={() => (remember("no"), track("langoffer", `no:${to}`), setOpen(false))}
         {...stylex.props(part.btn, part.quiet, s.x)}
       >
         <svg aria-hidden="true" viewBox="0 0 16 16" {...stylex.props(s.xIcon)}>

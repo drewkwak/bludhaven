@@ -11,6 +11,8 @@ const isLang = (x: unknown): x is EventLang => typeof x === "string" && (EVENT_L
 const ROUTE = /^(\/|\/[a-z]+|\/[a-z]\/:id|other)$/;
 const DETAIL = /^[a-z0-9:_./-]{1,48}$/i;
 const QID = /^[a-f0-9]{16}$/;
+/** The language offer's answer and the language it offered (C12 "langoffer"). */
+export const OFFER = /^(shown|yes|no):(es|zh-hans|zh-hant)$/;
 /** An area visit names a neighborhood, nothing finer (ADR 0030). */
 export const AREA = /^nta:[A-Z]{2}\d{2,4}$/;
 const PLACE = /^(tract|nta|zip|borough|cd):[A-Za-z0-9]{1,12}$/;
@@ -25,6 +27,7 @@ function eventOk(x: unknown): x is BeaconEvent {
   if (ev.x !== undefined && (typeof ev.x !== "string" || !DETAIL.test(ev.x))) return false;
   if (ev.qid !== undefined && (typeof ev.qid !== "string" || !QID.test(ev.qid))) return false;
   if (ev.k === "area" && (typeof ev.x !== "string" || !AREA.test(ev.x) || ev.qid !== undefined)) return false;
+  if (ev.k === "langoffer" && (typeof ev.x !== "string" || !OFFER.test(ev.x))) return false;
   return true;
 }
 

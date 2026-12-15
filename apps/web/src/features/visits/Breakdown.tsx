@@ -11,7 +11,7 @@ import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { localHref } from "../../lib/i18n";
 import { Reading } from "./Reading";
-import { countText, type Row, type Visits } from "./report";
+import { countText, type Offer, type Row, type Visits } from "./report";
 
 /** Rows shown before "Show all". */
 const FIRST = 8;
@@ -86,6 +86,36 @@ function ListCard({
   );
 }
 
+/** The language offer: for each language, the share of readers shown it who switched. */
+function OfferCard({ offers }: { offers: Offer[] | undefined }) {
+  const shown = offers?.reduce((a, o) => a + o.shown, 0) ?? 0;
+  return (
+    <section {...stylex.props(part.card, s.card)}>
+      <div {...stylex.props(s.head)}>
+        <h2 {...stylex.props(s.h2)}>Language offer</h2>
+        <span {...stylex.props(s.unit)}>{offers ? `${countText(shown)} shown` : ""}</span>
+      </div>
+      {offers?.length === 0 && <p {...stylex.props(s.empty)}>Not shown yet</p>}
+      {!offers && <div aria-hidden {...stylex.props(s.skelRows)} />}
+      {offers && offers.length > 0 && (
+        <dl {...stylex.props(s.legend)}>
+          {offers.map((o) => (
+            <div key={o.key} {...stylex.props(s.leg)}>
+              <dt {...stylex.props(s.legName)}>{o.label}</dt>
+              <dd {...stylex.props(s.legVal)}>
+                <span {...stylex.props(s.share)}>{pct(o.yes, o.shown)}% switched</span>
+                <span {...stylex.props(s.n)}>
+                  {countText(o.yes)} of {countText(o.shown)} · {countText(o.no)} closed
+                </span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </section>
+  );
+}
+
 function DeviceCard({ device }: { device: Visits["device"] | undefined }) {
   const total = device ? device.phone + device.desktop : 0;
   const phone = device ? pct(device.phone, total) : 50;
@@ -127,6 +157,7 @@ export function Breakdown({ data }: { data: Visits | undefined }) {
       <ListCard title="Businesses" unit="views" rows={data?.businesses} empty="No business pages seen yet" />
       <DeviceCard device={data?.device} />
       <ListCard title="Languages" unit="visits" rows={data && (data.langs ?? [])} empty="No visits yet" />
+      <OfferCard offers={data && (data.offers ?? [])} />
       <Reading rows={data?.reading} />
       <p {...stylex.props(s.foot)}>
         Bots and our own visits are left out.

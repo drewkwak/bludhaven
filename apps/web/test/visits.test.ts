@@ -10,6 +10,7 @@ import {
   countText,
   dayBefore,
   langsOf,
+  offersOf,
   liveOf,
   nyMidnight,
   nyOf,
@@ -280,5 +281,23 @@ describe("how stories are read", () => {
     expect(js).toContain('addEventListener("pagehide",L)');
     expect(js).toContain("if(done)return;done=1");
     expect(js).toContain("Math.min(1800,");
+  });
+});
+
+describe("language offer", () => {
+  test("one line per offered language, most shown first; odd rows are skipped", () => {
+    const rows = [
+      { x: "shown:zh-hans", d: "", n: 20 },
+      { x: "yes:zh-hans", d: "", n: 5 },
+      { x: "no:zh-hans", d: "", n: 3 },
+      { x: "shown:es", d: "", n: 30 },
+      { x: "no:es", d: "", n: 12 },
+      { x: "yes:fr", d: "", n: 9 },
+      { x: "", d: "", n: 4 },
+    ];
+    expect(offersOf(rows)).toEqual([
+      { key: "es", label: "Spanish", shown: 30, yes: 0, no: 12 },
+      { key: "zh-hans", label: "Chinese (Simplified)", shown: 20, yes: 5, no: 3 },
+    ]);
   });
 });

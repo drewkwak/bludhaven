@@ -122,3 +122,13 @@ test("the beacon carries the page's site language, and the server keeps only the
   expect(odd?.l).toBeUndefined();
   expect(odd?.e).toHaveLength(1);
 });
+
+test("the language offer's answers pass the server's check; anything else is dropped", () => {
+  const b = parseEvents({
+    p: "/",
+    d: "phone",
+    e: [{ k: "langoffer", x: "shown:zh-hans" }, { k: "langoffer", x: "yes:es" }, { k: "langoffer", x: "no:zh-hant" }, { k: "langoffer", x: "yes:fr" }, { k: "langoffer" }],
+  });
+  expect(b?.e.map((e) => ("x" in e ? e.x : ""))).toEqual(["shown:zh-hans", "yes:es", "no:zh-hant"]);
+  expect(b?.dropped).toEqual(["langoffer", "langoffer"]);
+});

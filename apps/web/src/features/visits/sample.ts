@@ -2,6 +2,7 @@
 // code as the real rows. Never shipped: only a development-only import reaches it.
 import {
   langsOf,
+  offersOf,
   liveOf,
   recentOf,
   pagesOf,
@@ -142,6 +143,15 @@ export function sampleVisits(range: Range, now: number): Visits {
       { x: "zh-hans", d: "", n: Math.round(visits * 0.05) },
       { x: "zh-hant", d: "", n: Math.round(visits * 0.02) },
       { x: "", d: "", n: Math.round(visits * 0.1) },
+    ]),
+    offers: offersOf([
+      { x: "shown:zh-hans", d: "", n: Math.round(visits * 0.06) },
+      { x: "yes:zh-hans", d: "", n: Math.round(visits * 0.02) },
+      { x: "no:zh-hans", d: "", n: Math.round(visits * 0.01) },
+      { x: "shown:es", d: "", n: Math.round(visits * 0.09) },
+      { x: "yes:es", d: "", n: Math.round(visits * 0.03) },
+      { x: "no:es", d: "", n: Math.round(visits * 0.04) },
+      { x: "shown:zh-hant", d: "", n: Math.round(visits * 0.01) },
     ]),
     cloudflare: { visits: Math.round(visits * 0.86), views: Math.round(visits * 2.1) },
     recent: recentOf(visitRows(now, r), titles),
