@@ -97,6 +97,7 @@ function mailFor(c: SendCtx, s: Sub, l: LotData) {
     hearings: l.hearings,
     open: l.open ? { C: l.open.open.C, B: l.open.open.B, A: l.open.open.A } : null,
     ...(c.paidOnly ? { remind: PRO_REMIND } : {}),
+    explain: paid,
     footer: watchFooter({
       lang: s.lang,
       place: l.place,
