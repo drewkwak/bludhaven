@@ -38,9 +38,41 @@ export function suggestionAlert(d: Draft, origin: string, inboxPath: string): Al
   };
 }
 
-export function signupAlert(list: List, total: number, page: string): Alert {
+/** The demand test's counts (MailBook.stats): confirmed subscribers by role, and Pro interest. */
+export interface ListStats {
+  total: number;
+  pro?: number;
+  roles?: Record<string, number>;
+}
+const ROLE_NAME: Record<string, [one: string, many: string]> = {
+  owner: ["owner", "owners"],
+  manager: ["manager", "managers"],
+  tenant: ["tenant", "tenants"],
+  other: ["other", "other"],
+  unsaid: ["not said", "not said"],
+};
+const roleName = (r: string, c = 1) => ROLE_NAME[r]?.[c === 1 ? 0 : 1] ?? r;
+
+/** Who signed up: the role they picked and whether they asked to hear about Pro (Watch only). */
+export interface SignupWho {
+  role?: string;
+  pro?: boolean;
+}
+
+export function signupAlert(list: List, stats: ListStats, page: string, who: SignupWho = {}): Alert {
+  const { total } = stats;
   const lines = [`Someone confirmed the ${LIST_NAME[list]}. ${n(total)} subscriber${total === 1 ? "" : "s"} now.`];
   if (page) lines.push(`Signed up on ${page}`);
+  if (list === "watch") {
+    const role = roleName(who.role === undefined || who.role === "" ? "unsaid" : who.role);
+    lines.push(`This one: ${role}${who.pro === true ? ", wants Pro" : ""}`);
+    const roles = Object.entries(stats.roles ?? {})
+      .filter(([, c]) => c > 0)
+      .sort((a, b) => b[1] - a[1])
+      .map(([r, c]) => `${n(c)} ${roleName(r, c)}`);
+    if (roles.length) lines.push(`All: ${roles.join(" · ")}`);
+    lines.push(`Asked to hear about Pro: ${n(stats.pro ?? 0)} of ${n(total)}`);
+  }
   return { subject: `New subscriber: ${LIST_NAME[list]} (${n(total)} total)`, lines };
 }
 

@@ -9,7 +9,7 @@ import type { Draft } from "../suggest/shape";
 import { nyMidnight, nyOf } from "../visits/report";
 import { visitsConfig, visitsSql, type VisitsEnv } from "../visits/query.server";
 import { todayVisits } from "../visits/sql";
-import { alertEmail, signupAlert, suggestionAlert, VISITS_ALERT, visitsAlert, type Alert } from "./compose";
+import { alertEmail, signupAlert, suggestionAlert, VISITS_ALERT, visitsAlert, type Alert, type ListStats } from "./compose";
 
 /** The bucket calls the once-a-day mark needs (R2Bucket has them). */
 interface Marks {
@@ -49,14 +49,14 @@ export function alertSuggestion(d: Draft, e = envOf()) {
 
 /** Someone confirmed a subscription. */
 export function alertSignup(
-  s: Pick<Sub, "list" | "page">,
-  stats: () => Promise<{ total: number } | undefined>,
+  s: Pick<Sub, "list" | "page"> & Partial<Pick<Sub, "role" | "pro">>,
+  stats: () => Promise<ListStats | undefined>,
   e = envOf(),
 ) {
   if (!alertsOn(e)) return;
   later(async () => {
-    const total = (await stats())?.total ?? 0;
-    return alertOwner(e, signupAlert(s.list, total, s.page));
+    const st = (await stats()) ?? { total: 0 };
+    return alertOwner(e, signupAlert(s.list, st, s.page, { role: s.role, pro: s.pro === 1 }));
   });
 }
 

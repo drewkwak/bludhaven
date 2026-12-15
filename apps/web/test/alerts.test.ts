@@ -67,8 +67,24 @@ describe("words", () => {
     expect(alertEmail(suggestionAlert({ ...draft, text: "<b>hi</b>" }, "", "/i")).html).toContain("&lt;b&gt;");
   });
   test("a signup names the list and the count", () => {
-    expect(signupAlert("letter", 1, "/stories").subject).toBe("New subscriber: weekly story email (1 total)");
-    expect(signupAlert("watch", 1200, "").lines).toEqual(["Someone confirmed the Pier Watch. 1,200 subscribers now."]);
+    expect(signupAlert("letter", { total: 1 }, "/stories").subject).toBe("New subscriber: weekly story email (1 total)");
+    expect(signupAlert("letter", { total: 1200 }, "").lines).toEqual([
+      "Someone confirmed the weekly story email. 1,200 subscribers now.",
+    ]);
+  });
+
+  test("a Watch signup carries the demand test: role, Pro interest, and the totals", () => {
+    const stats = { total: 5, pro: 2, roles: { owner: 3, tenant: 1, unsaid: 1, manager: 0 } };
+    expect(signupAlert("watch", stats, "", { role: "owner", pro: true }).lines).toEqual([
+      "Someone confirmed the Pier Watch. 5 subscribers now.",
+      "This one: owner, wants Pro",
+      "All: 3 owners · 1 tenant · 1 not said",
+      "Asked to hear about Pro: 2 of 5",
+    ]);
+    expect(signupAlert("watch", { total: 1 }, "").lines.slice(1)).toEqual([
+      "This one: not said",
+      "Asked to hear about Pro: 0 of 1",
+    ]);
   });
   test("visits", () => {
     const a = visitsAlert(1042, "2026-12-13", "3:15 PM", "https://example.org");
