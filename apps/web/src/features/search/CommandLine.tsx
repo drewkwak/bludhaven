@@ -2,7 +2,7 @@
 // The parse line is drawn from URL state, never from the question text, so changing the year,
 // lens or layers rewrites it at once. ⌘K focuses the query from anywhere.
 import { latestRefresh, refreshDay } from "../../lib/freshness";
-import { locateMe } from "../../lib/myLocation";
+import { locateMe, whyNoSpot } from "../../lib/myLocation";
 import { keepTyped, typedAs } from "../../lib/typed";
 import { phrasebookFor, readerWords } from "../../lib/lang";
 import { withAsked } from "../../lib/viewState";
@@ -711,7 +711,8 @@ function locate(places: Places | undefined, onPlace: (p: NonNullable<Parsed["pla
   if (!places) return off();
   // Through the shared store, so the map marks the reader with the same dot as its own Near me.
   void locateMe().then((at) => {
-    if (!at) return off();
+    // A fix outside the city also comes back empty: say so rather than "location is off".
+    if (!at) return whyNoSpot() === "outside" ? setNote(m.search_outside_nyc()) : off();
     const { lon: x, lat: y } = at;
     let best: [string, number] | undefined;
     for (const [id, t] of Object.entries(places.tract)) {

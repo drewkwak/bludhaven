@@ -68,11 +68,18 @@ describe("the daily release", () => {
     expect((await release(env, now, g.fetcher)).action).toBe("off");
     expect(g.calls).toHaveLength(0);
   });
-  test("deploys main to production when the latest staging deploy is green", async () => {
-    const g = gh([run("completed", "success")]);
+  test("deploys the latest staging deploy's commit when it is green", async () => {
+    const g = gh([{ ...run("completed", "success"), head_sha: "abc123" }]);
     expect(await release(rel, now, g.fetcher)).toEqual({ action: "dispatched" });
-    expect(g.calls[0]!.url).toContain("/actions/workflows/deploy.yml/runs?branch=main&status=completed&per_page=1");
-    expect(g.calls.at(-1)).toEqual({ url: "https://api.github.com/repos/someone/repo/actions/workflows/deploy-production.yml/dispatches", method: "POST", body: '{"ref":"main"}' });
+    expect(g.calls[0]!.url).toContain("/actions/workflows/deploy.yml/runs?branch=main&event=push&per_page=1");
+    expect(g.calls.at(-1)).toEqual({ url: "https://api.github.com/repos/someone/repo/actions/workflows/deploy-production.yml/dispatches", method: "POST", body: '{"ref":"main","inputs":{"sha":"abc123"}}' });
+  });
+  // Model check (TLA-ts): a merge whose staging deploy was still running went out with the release,
+  // then its staging deploy failed. The newest deploy must have finished green.
+  test("holds the release while the newest staging deploy is still running", async () => {
+    const g = gh([{ ...run("in_progress", null), head_sha: "new" }]);
+    expect(await release(rel, now, g.fetcher)).toEqual({ action: "skipped", why: "staging is running" });
+    expect(g.calls.some((c) => c.method === "POST")).toBe(false);
   });
   test("holds the release while staging is red", async () => {
     const g = gh([run("completed", "failure")]);

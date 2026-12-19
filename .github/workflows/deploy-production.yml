@@ -20,8 +20,12 @@ on:
         description: Also deploy the tile Worker (starts its cache cold)
         type: boolean
         default: false
+      sha:
+        description: Deploy this commit instead of main as it is (the daily release names the one staging passed)
+        type: string
+        default: ""
 concurrency: { group: deploy-production, cancel-in-progress: false }
-permissions: { contents: read }
+permissions: { contents: read, actions: read }
 jobs:
   production:
     if: vars.R2_BUCKET != ''
@@ -30,4 +34,5 @@ jobs:
       environment: production
       tiles: ${{ inputs.tiles || false }}
       data: ${{ inputs.data || false }}
+      sha: ${{ inputs.sha || '' }}
     secrets: inherit

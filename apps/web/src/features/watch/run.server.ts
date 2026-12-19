@@ -46,13 +46,21 @@ export interface WatchBooks {
   seen: SeenBook;
 }
 
-/** The daily look: what is at each watched lot now (or at the lots given). */
+/**
+ * The daily look: what is at each watched lot now. With `only` (a new watcher's lots), it sets the
+ * baseline of a lot nobody watched yet and leaves lots already watched to the next daily look
+ * (SeenBook.baseline says why).
+ */
 export async function look(b: WatchBooks, now = Date.now(), only?: readonly string[]) {
   const day = nyDay(now);
   const lots = only ?? b.book.topics("watch");
   if (!only) b.seen.keepOnly(lots);
   let fresh = 0;
-  for (const bbl of lots) fresh += b.seen.see(bbl, [...(await recordsAt(bbl)).keys()], day);
+  for (const bbl of lots) {
+    const keys = [...(await recordsAt(bbl)).keys()];
+    if (only) b.seen.baseline(bbl, keys);
+    else fresh += b.seen.see(bbl, keys, day);
+  }
   return { lots: lots.length, fresh };
 }
 
