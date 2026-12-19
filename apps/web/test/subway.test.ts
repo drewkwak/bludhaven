@@ -66,6 +66,28 @@ describe("live subway arrivals", () => {
     expect((await subwayResponse("/../x", new URLSearchParams("r=A"), fetcher)).status).toBe(404);
     expect((await subwayResponse("/A27", new URLSearchParams("r=Q9"), fetcher)).status).toBe(400);
   });
+  // Model check (TLA-ts): a request that started earlier finished after a newer one and put its
+  // older feed back in the cache.
+  test("a slow, older read never replaces a newer feed in the cache", async () => {
+    const t1 = NOW * 1000 + 600_000;
+    const t2 = t1 + 25_000;
+    let release!: () => void;
+    const slow = new Promise<void>((r) => (release = r));
+    let reads = 0;
+    const fetcher = async (u: string) => {
+      if (u.includes("alerts")) return new Response("{}");
+      reads++;
+      if (reads === 1) await slow;
+      return new Response(FEED);
+    };
+    const first = subwayResponse("/A27", new URLSearchParams("r=A"), fetcher, t1);
+    await subwayResponse("/A27", new URLSearchParams("r=A"), fetcher, t2);
+    release();
+    await first;
+    // Within 20 seconds of the newer read the cache answers; with the older feed kept it wouldn't.
+    await subwayResponse("/A27", new URLSearchParams("r=A"), fetcher, t2 + 10_000);
+    expect(reads).toBe(2);
+  });
 });
 
 const cx = (x: Partial<SubwayComplex>): SubwayComplex => ({

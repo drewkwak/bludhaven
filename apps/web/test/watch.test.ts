@@ -31,6 +31,25 @@ describe("SeenBook", () => {
     expect(s.see("1009720005", ["hpdcomp|9|2026-12-08"], "2026-12-08")).toBe(1);
     expect(s.since("1009720005", "2026-12-07")).toEqual(["hpdcomp|9|2026-12-08"]);
   });
+  // Model check (TLA-ts): Monday's email went out, a record appeared, and a new watcher's
+  // confirmation looked at the lot, stamping the record with Monday. since(Monday) never returned it.
+  test("a new watcher's look leaves a watched lot's new records to the next daily look", () => {
+    const s = new SeenBook(sqlite());
+    s.see("1009720001", ["hpdviol|1|2026-11-02"], "2026-12-07");
+    // Monday 2026-12-14: the alarm looks (nothing new) and emails; last_sent is Monday.
+    s.see("1009720001", ["hpdviol|1|2026-11-02"], "2026-12-14");
+    // Later Monday: a violation is published and a second watcher confirms.
+    s.baseline("1009720001", ["hpdviol|1|2026-11-02", "hpdviol|7|2026-12-14"]);
+    // Tuesday's look records it with Tuesday, so next Monday's email (since Monday) includes it.
+    expect(s.see("1009720001", ["hpdviol|1|2026-11-02", "hpdviol|7|2026-12-14"], "2026-12-15")).toBe(1);
+    expect(s.since("1009720001", "2026-12-14")).toEqual(["hpdviol|7|2026-12-14"]);
+  });
+  test("a new watcher's look sets the baseline of a lot nobody watched", () => {
+    const s = new SeenBook(sqlite());
+    s.baseline("1009720005", ["hpdcomp|9|2026-12-08"]);
+    expect(s.see("1009720005", ["hpdcomp|9|2026-12-08"], "2026-12-09")).toBe(0);
+    expect(s.since("1009720005", "")).toEqual([]);
+  });
   test("lots nobody watches are forgotten", () => {
     const s = new SeenBook(sqlite());
     s.see("1009720001", ["a"], "d");

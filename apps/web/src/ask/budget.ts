@@ -10,11 +10,13 @@ export interface Limits {
   ipShare: number;
   sessionQuestions: number;
   ipQuestions: number;
-  /** The most one question can cost (6 small-model calls at 1,500 output tokens each). */
+  /** What one question reserves: the meter (ask/meter.ts) stops its model calls there. */
   ceiling: number;
+  /** What one deep analysis reserves (up to 6 calls of 2,500 output tokens over a long prompt). */
+  deepCeiling: number;
 }
 
-export const LIMITS: Limits = { monthCap: 15, sessionShare: 0.2, ipShare: 0.3, sessionQuestions: 100, ipQuestions: 500, ceiling: 0.01 };
+export const LIMITS: Limits = { monthCap: 15, sessionShare: 0.2, ipShare: 0.3, sessionQuestions: 100, ipQuestions: 500, ceiling: 0.01, deepCeiling: 0.03 };
 
 export interface Usage {
   month: number;
@@ -47,7 +49,9 @@ export type Verdict = { ok: true } | { ok: false; reason: "empty" | "month" | "d
  * `pass` is the owner's or QA's pass: the session and network limits don't apply to it.
  */
 export function admit(l: Limits, u: Usage, daysLeft: number, cost = l.ceiling, pass = false): Verdict {
-  if (u.pool !== undefined && u.pool < 1) return { ok: false, reason: "empty" };
+  // The pool must cover the question's worst case, which is what reserve() holds from it, so
+  // questions running at once can never draw it below zero between them.
+  if (u.pool !== undefined && u.pool < Math.max(1, unitsFor(cost))) return { ok: false, reason: "empty" };
   if (u.month + cost > l.monthCap) return { ok: false, reason: "month" };
   const share = dayShare(l, u.monthBeforeToday, daysLeft);
   if (u.day + cost > share) return { ok: false, reason: "day" };

@@ -85,26 +85,28 @@ export class AskLedger extends DurableObject {
   }
 
   /**
-   * Reserve the worst case for one question. Unsettled reservations older than a minute are dropped.
+   * Reserve the worst case for one question: `ceiling` dollars (the meter holds its calls to that)
+   * and the pool questions that covers. A reservation stays booked until it settles: one dropped
+   * while its question still ran let its spend go unbooked, so a request that dies keeps its
+   * worst case (one ceiling) on the books, which is what it may have spent.
    * A pass holder's questions are booked under the pass, not the network, so they never use up
    * the limit of others on the same network.
    */
-  reserve(session: string, ipIn: string, pass?: string): Verdict & { id?: string } {
+  reserve(session: string, ipIn: string, pass?: string, ceiling = this.limits.ceiling): Verdict & { id?: string; budget?: number } {
     const ip = pass ? `pass:${pass}` : ipIn;
     const now = Date.now();
-    this.sql.exec(`DELETE FROM spend WHERE settled = 0 AND at < ?`, now - 60_000);
     const { month, day, daysLeft } = nyDay(now);
     this.forget(day);
     const m = Number(this.one(`SELECT COALESCE(SUM(cost),0) s FROM spend WHERE month = ?`, month).s);
     const d = Number(this.one(`SELECT COALESCE(SUM(cost),0) s FROM spend WHERE day = ?`, day).s);
     const s = this.one(`SELECT COALESCE(SUM(cost),0) s, COUNT(*) n FROM spend WHERE day = ? AND session = ? AND pick = 0`, day, session);
     const i = this.one(`SELECT COALESCE(SUM(cost),0) s, COUNT(*) n FROM spend WHERE day = ? AND ip = ? AND pick = 0`, day, ip);
-    const v = admit(this.limits, { month: m, monthBeforeToday: m - d, day: d, session: { spent: Number(s.s), questions: Number(s.n) }, ip: { spent: Number(i.s), questions: Number(i.n) }, pool: this.left() }, daysLeft, this.limits.ceiling, !!pass);
+    const v = admit(this.limits, { month: m, monthBeforeToday: m - d, day: d, session: { spent: Number(s.s), questions: Number(s.n) }, ip: { spent: Number(i.s), questions: Number(i.n) }, pool: this.left() }, daysLeft, ceiling, !!pass);
     if (!v.ok) return v;
     const id = crypto.randomUUID();
-    // One question is held from the pool while the models run; settling sets what it really drew.
-    this.sql.exec(`INSERT INTO spend (id, month, day, session, ip, cost, settled, at, units) VALUES (?, ?, ?, ?, ?, ?, 0, ?, 1)`, id, month, day, session, ip, this.limits.ceiling, now);
-    return { ok: true, id };
+    // The worst case is held from the pool while the models run; settling sets what it really drew.
+    this.sql.exec(`INSERT INTO spend (id, month, day, session, ip, cost, settled, at, units) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)`, id, month, day, session, ip, ceiling, now, unitsFor(ceiling));
+    return { ok: true, id, budget: ceiling };
   }
 
   /**
@@ -118,7 +120,8 @@ export class AskLedger extends DurableObject {
     const { month, day } = nyDay(now);
     const m = Number(this.one(`SELECT COALESCE(SUM(cost),0) s FROM spend WHERE month = ?`, month).s);
     const n = Number(this.one(`SELECT COUNT(*) n FROM spend WHERE day = ? AND ip = ? AND pick = 1`, day, ip).n);
-    if (m >= this.limits.monthCap || n >= PICKS_PER_DAY) return { ok: false };
+    // The pick books the ceiling until it settles, so the month must have room for all of it.
+    if (m + this.limits.ceiling > this.limits.monthCap || n >= PICKS_PER_DAY) return { ok: false };
     const id = crypto.randomUUID();
     this.sql.exec(`INSERT INTO spend (id, month, day, session, ip, cost, settled, at, units, pick) VALUES (?, ?, ?, ?, ?, ?, 0, ?, 0, 1)`, id, month, day, session, ip, this.limits.ceiling, now);
     return { ok: true, id };

@@ -24,6 +24,17 @@ export class SeenBook {
     return first ? 0 : n;
   }
 
+  /**
+   * A new watcher's look: sets a lot's baseline if it has none, and records nothing at a lot
+   * already watched. A record first seen there after that day's emails went out would carry the
+   * day the other watchers were last sent, which since() excludes, so it would never reach them;
+   * the next morning's look records it with its own day instead.
+   */
+  baseline(bbl: string, keys: readonly string[]): void {
+    if (this.sql.exec(`SELECT 1 FROM watch_seen WHERE bbl = ? LIMIT 1`, bbl).toArray().length > 0) return;
+    this.see(bbl, keys, "");
+  }
+
   /** Keys first seen at a lot after a day (exclusive), oldest first. */
   since(bbl: string, day: string): string[] {
     return this.sql

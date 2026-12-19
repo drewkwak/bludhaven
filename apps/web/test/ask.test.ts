@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { checkHeadline, fillHeadline } from "@bludhaven/schema";
 import { admit, costOf, dayShare, LIMITS, nyDay, POOL, split, unitsFor } from "../src/ask/budget";
+import { metered, OverBudget, replyCost, worstCost } from "../src/ask/meter";
 import { paidOf, sign, verify } from "../src/ask/stripe";
 
 describe("headline templates", () => {
@@ -41,7 +42,13 @@ describe("shared question pool", () => {
   test("an empty pool turns every model question away, before any other cap", () => {
     expect(admit(LIMITS, { ...base, pool: 0 }, 30)).toEqual({ ok: false, reason: "empty" });
     expect(admit(LIMITS, { ...base, month: 15, pool: 0 }, 30)).toEqual({ ok: false, reason: "empty" });
-    expect(admit(LIMITS, { ...base, pool: 1 }, 30)).toEqual({ ok: true });
+    expect(admit(LIMITS, { ...base, pool: unitsFor(LIMITS.ceiling) }, 30)).toEqual({ ok: true });
+  });
+  // Model check (TLA-ts): two questions each held one pool question and then drew their real
+  // cost, which took the pool below zero. A question now needs the pool to cover its worst case.
+  test("the pool must cover a question's worst case, so questions at once can't overdraw it", () => {
+    expect(admit(LIMITS, { ...base, pool: unitsFor(LIMITS.ceiling) - 1 }, 30)).toEqual({ ok: false, reason: "empty" });
+    expect(admit(LIMITS, { ...base, pool: unitsFor(LIMITS.deepCeiling) - 1 }, 30, LIMITS.deepCeiling)).toEqual({ ok: false, reason: "empty" });
   });
   test("free answers draw nothing; a model answer draws at least one; a long one draws its cost", () => {
     expect(unitsFor(0)).toBe(0);
@@ -79,5 +86,36 @@ describe("Stripe webhook", () => {
     expect(paidOf(o({ payment_status: "unpaid" }))).toBeUndefined();
     expect(paidOf(o({ currency: "eur" }))).toBeUndefined();
     expect(paidOf({ type: "charge.refunded", data: { object: {} } })).toBeUndefined();
+  });
+});
+
+// Model check (TLA-ts): a deep question's real cost passed what it reserved and took the month over
+// its cap, and a loop that failed part way settled at less than it spent. The meter holds each
+// question's calls to its reservation and counts every call that ran.
+describe("spend meter", () => {
+  const model = "meta/muse-ember-1.0";
+  const reply = (inTokens: number, out: number) => ({ choices: [], usage: { prompt_tokens: inTokens, completion_tokens: out } });
+  const input = { messages: [{ role: "user", content: "x".repeat(400) }], max_completion_tokens: 1500 };
+  test("counts what each call cost", async () => {
+    const m = metered(async () => reply(1000, 200), 0.01);
+    await m.run(model, input);
+    await m.run(model, input);
+    expect(m.spent()).toBeCloseTo(2 * costOf(model, { in: 1000, out: 200 }), 12);
+  });
+  test("refuses a call whose worst case could pass the reservation", async () => {
+    const budget = worstCost(model, input) * 1.5;
+    const m = metered(async () => reply(1000, 1500), budget);
+    await m.run(model, input);
+    const err = await m.run(model, input).then(() => undefined, (e: unknown) => e);
+    expect(err).toBeInstanceOf(OverBudget);
+    expect(m.spent()).toBeLessThanOrEqual(budget);
+  });
+  test("a call that fails is booked at its worst case", async () => {
+    const m = metered(async () => { throw new Error("gateway timeout"); }, 0.01);
+    await m.run(model, input).catch(() => undefined);
+    expect(m.spent()).toBe(worstCost(model, input));
+  });
+  test("a reused reply carries no token counts and costs nothing", () => {
+    expect(replyCost(model, { choices: [] })).toBe(0);
   });
 });

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { forgetMe, inNyc, locateMe } from "../src/lib/myLocation";
+import { forgetMe, inNyc, locateMe, whyNoSpot } from "../src/lib/myLocation";
 
 const fix = (lon: number, lat: number) =>
   ({
@@ -21,5 +21,15 @@ test("a fix in the city is kept; outside or denied gives null", async () => {
   expect(await locateMe(fix(-71.06, 42.36))).toBeNull();
   expect(await locateMe(denied)).toBeNull();
   expect(await locateMe(undefined)).toBeNull();
+  forgetMe();
+});
+
+// Model check (TLA-ts): a reader in Philadelphia tapped My area and the search box said
+// "Location is off". An empty answer now says which it was.
+test("an empty answer says whether location was off or the reader is outside the city", async () => {
+  expect(await locateMe(fix(-75.1652, 39.9526))).toBeNull();
+  expect(whyNoSpot()).toBe("outside");
+  expect(await locateMe(denied)).toBeNull();
+  expect(whyNoSpot()).toBe("off");
   forgetMe();
 });
