@@ -160,7 +160,8 @@ const s = stylex.create({
   ivArrowL: { left: 0 },
   ivArrowR: { right: 0 },
   ivArrowFill: { fill: color.fg2 },
-  wrap: { position: "absolute", inset: 0, bottom: { default: "30px", [media.phone]: "44px" }, display: "grid", gridTemplateRows: "auto minmax(0,1fr) auto", backgroundColor: color.panel },
+  // On a phone the key and the view capsule float at the map's foot: the table's rows end above them.
+  wrap: { position: "absolute", inset: 0, bottom: { default: "30px", [media.phone]: 0 }, paddingBottom: { default: 0, [media.phone]: `calc(var(--lanes-h, 0px) + ${layout.touch} + 16px)` }, display: "grid", gridTemplateRows: "auto minmax(0,1fr) auto", backgroundColor: color.panel },
   scroll: { overflow: "auto", position: "relative" },
   row: { display: "grid", gridTemplateColumns: { default: "8px minmax(70px,0.6fr) minmax(140px,1.4fr) 96px 84px 96px minmax(140px,1.2fr)", [media.phone]: "8px 70px minmax(0,1fr) 84px 0 80px 0" },
     alignItems: "center", columnGap: "12px", paddingInline: "16px", minHeight: "32px", fontSize: t.md },

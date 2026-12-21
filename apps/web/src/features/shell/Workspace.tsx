@@ -12,7 +12,7 @@ import * as stylex from "@stylexjs/stylex";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
-import { layout } from "@bludhaven/ui/tokens/space.stylex";
+import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -39,6 +39,7 @@ import { Legend, type LegendKey } from "../legend/Legend";
 import { Lanes } from "../timeline/Lanes";
 import { Dossier } from "../place/Dossier";
 import { Sheet } from "./Sheet";
+import { useEscape } from "./useEscape";
 import type { AskState, Next } from "../ask/AnswerCard";
 import type { Parsed } from "../../lib/parse";
 
@@ -1024,6 +1025,9 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   const [around, setAround] = useState<AroundAt | null>(null);
   useEffect(() => { if (building && search.q !== (building.q ?? building.label)) setBuilding(null); }, [search.q]);
   const [sheetFull, setSheetFull] = useState(false);
+  // A phone's map full screen: the header and the sheet step away until Done (or Escape).
+  const [mapBig, setMapBig] = useState(false);
+  useEscape(mapBig, () => setMapBig(false));
   // A panel that moves the map to a spot (parking's Find, Free help's places) lowers a phone's sheet
   // and closes its keyboard, so the spot it went to is in view (QA-372).
   const lowerSheet = () => {
@@ -1192,7 +1196,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   if (!r) return <main {...stylex.props(s.empty)}><h1 {...stylex.props(s.emptyH)}>{m.app_no_data()}{import.meta.env.DEV ? <> Run <code>bun pipeline all</code>.</> : ` ${m.app_no_data_later()}`}</h1></main>;
 
   return (
-    <div {...stylex.props(s.app, shut ? s.appShut : null, s.norail, level0 ? s.onelane : null, simple ? s.simple : null, guide ? s.guided : null)}>
+    <div {...stylex.props(s.app, shut ? s.appShut : null, s.norail, level0 ? s.onelane : null, simple ? s.simple : null, guide ? s.guided : null, mapBig && !guide && s.appBig)}>
       {waiting || sent.cover ? (
         <Searching q={sent.cover?.q ?? handed} leaving={!waiting && !!sent.cover?.leaving} held={!waiting}
           step={(ask?.status === "asking" ? ask.steps.at(-1) : undefined) ?? sent.cover?.step ?? m.app_searching_read()} />
@@ -1200,7 +1204,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       {guide ? <Guide onExplore={() => nav({ explore: true, lens: "amount" }, { push: true })} datasets={boot.listed} goals={goalsFor(boot.root.datasets)} busy={sent.busy}
         updated={((t) => (t ? refreshDay(t) : undefined))(latestRefresh(boot.root.datasets))} /> : null}
       {guide ? <StoryShelf at="stage" /> : null}
-      <div {...stylex.props(guide ? s.gone : s.contents)}>
+      <div {...stylex.props(guide ? s.gone : s.contents, mapBig && !guide && s.phoneGone)}>
       {/* The first stop for a keyboard: past the command line and the map, straight to the numbers. */}
       <a href="#dossier" {...stylex.props(s.skip)}>{m.app_skip()}</a>
       <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} simple={simple} pending={sent} guide={!!guide} follow={barFollow} onAsk={(q, deep, box, about) => { sent.toAsk(); runAsk(q, deep, undefined, "typed", box, about); }} asking={ask?.status === "asking"} ev={evFrame}
@@ -1221,14 +1225,14 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       </div>
       <Stage ref={stage} boot={boot} r={r} fr={fr} search={search} selected={sel && sel.kind !== "nycha" ? sel.id : null} onSelect={(id, add) => select(id, "map", add)} nav={nav}
         focus={focus ?? answerAt} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame} paint={paint} marks={markLight} encoding={encoding} cameras={camOn ? cameras : undefined} pins={pinsOn ? { v: pins!, shade: pinShade && !!evRaw, onShade: evRaw ? setPinShade : undefined } : undefined} subway={subwayOn ? { file: subwayMap.data, failed: !!subwayMap.error } : undefined} neutral={paint?.kind === "marks" || !!solo || legendOff || !!evPending} stack={several ? stack?.layer : null}
-        onAround={(a) => setAround({ ...a, level: (evFrame?.level ?? r.info.level) as AroundAt["level"] })} quiet={guide} simple={simple} />
+        onAround={(a) => setAround({ ...a, level: (evFrame?.level ?? r.info.level) as AroundAt["level"] })} quiet={guide} simple={simple} big={mapBig} onBig={setMapBig} />
       {several && !guide ? <Suspense fallback={null}><StackFeed boot={boot} places={places} focusId={severalAt} refs={several} onStack={setStack} /></Suspense> : null}
       {several && !guide && STACK_SIDE ? <Suspense fallback={null}><MeasureStage boot={boot} places={places} focusId={severalAt} refs={several} /></Suspense> : null}
       <div {...stylex.props(guide ? s.gone : s.contents)}>
 
       <PresentBar nav={nav} />
       {around ? <Suspense fallback={null}><AroundMenu at={around} boot={boot} places={places} nav={nav} search={search} onClose={() => setAround(null)} /></Suspense> : null}
-      {legendOff ? null : <section {...stylex.props(s.lanes, !keyOpen && s.lanesFold, noLanes && s.lanesOne, solo === "restrooms" && s.lanesPhoneOff)} aria-label={m.app_legend_label()}>
+      {legendOff ? null : <section ref={lanesHeight} {...stylex.props(s.lanes, !keyOpen && s.lanesFold, noLanes && s.lanesOne, solo === "restrooms" && s.lanesPhoneOff)} aria-label={m.app_legend_label()}>
         <Legend fold={!keyOpen} r={r} fr={fr} search={search} nav={nav} rent={rent} keys={several && stack ? [] : keys} eventFrame={several && stack ? undefined : evFrame}
           neutral={neutralView || !!solo || !!(several && stack) || !!evPending} neutralText={several && stack ? { title: m.app_stack_title({ n: String(stack.measures.length) }), sub: m.app_stack_sub({ span: stack.span }) } : evPending ? { title: evPending, sub: m.app_loading_counts() } : solo ? SOLO_TEXT[solo](!!later) : netView ? NET_TEXT() : undefined} paint={several && stack ? undefined : paint} encoding={encoding} simple={simple}
           stack={several && stack ? stack.measures : undefined}
@@ -1237,7 +1241,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
           focus={focus && focusTrend && !sel ? { name: focus.name, trend: focusTrend, inside: inside! } : undefined}
           area={sel && (sel.kind === "nta" || sel.kind === "zip") && r.info.level === sel.kind ? { id: sel.id, kind: sel.kind, inside: selInside } : undefined} /></div>}
       </section>}
-      <Sheet full={sheetFull} setFull={setSheetFull}>
+      <Sheet full={sheetFull} setFull={setSheetFull} away={mapBig && !guide}>
         {simple ? (
           <nav aria-label={m.app_this_answer()} {...stylex.props(s.simpleBar)}>
             <BackButton />
@@ -1331,7 +1335,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
 }
 
 /** The phone sheet's lowered height, as in Sheet.tsx (StyleX needs it in this file too). */
-const PEEK = `min(${layout.sheetPeek}, calc(4 * ${layout.touch}), max(calc(2 * ${layout.touch}), calc(100dvh - 11 * ${layout.touch})))`;
+const PEEK = `min(${layout.sheetPeek}, calc(3 * ${layout.touch}), max(calc(2 * ${layout.touch}), calc(100dvh - 11 * ${layout.touch})))`;
 const fadeIn = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
 
 const STAGE_FLOOR = "auto minmax(max(24dvh, calc(340px - 24dvh)),1fr) minmax(0,auto)";
@@ -1341,6 +1345,12 @@ const s = stylex.create({
   notPhone: { display: { default: null, [media.phone]: "none" } },
   phoneOnly: { display: { default: "none", [media.phone]: "block" } },
   contents: { display: "contents" },
+  // The phone's full-screen map: no header, no sheet; the map runs from the screen's top to its foot.
+  phoneGone: { display: { default: "contents", [media.phone]: "none" } },
+  appBig: {
+    paddingTop: { default: 0, [media.phone]: "env(safe-area-inset-top, 0px)" },
+    paddingBottom: { default: shape.gutter, [media.phone]: 0 },
+  },
   gone: { display: "none" },
   // The guide beside a quiet map; on a phone, a strip of map above it.
   guided: {
@@ -1451,10 +1461,15 @@ const s = stylex.create({
   },
   lanes: {
     gridArea: "lanes",
-    backgroundColor: color.panel,
-    // A pane of its own under the map; on a phone it runs edge to edge under the strip's rule.
-    borderRadius: { default: shape.radiusLg, [media.phone]: 0 },
-    boxShadow: { default: depth.pane, [media.phone]: null },
+    // A pane of its own under the map; on a phone a frosted card floating on the map's foot.
+    backgroundColor: { default: color.panel, [media.phone]: color.glass },
+    backdropFilter: { default: null, [media.phone]: depth.blur },
+    WebkitBackdropFilter: { default: null, [media.phone]: depth.blur },
+    borderRadius: shape.radiusLg,
+    boxShadow: { default: depth.pane, [media.phone]: depth.float },
+    marginInline: { default: 0, [media.phone]: space.s2 },
+    marginBottom: { default: 0, [media.phone]: space.s2 },
+    zIndex: 1,
     display: "grid",
     gridTemplateRows: { default: "auto minmax(0,1fr)", [media.phone]: "max-content 64px" },
     position: "relative",
@@ -1470,6 +1485,22 @@ const s = stylex.create({
   empty: { display: "grid", placeContent: "center", height: "100%", color: color.fg2 },
   emptyH: { margin: 0, fontSize: "inherit", fontWeight: "inherit" },
 });
+
+/** On a phone the key floats over the map's foot: the map's own capsules sit above it, at its height. */
+function lanesHeight(el: HTMLElement | null) {
+  // The workspace's grid, past the display: contents wrapper the key sits in.
+  let app = el?.parentElement;
+  while (app && getComputedStyle(app).display === "contents") app = app.parentElement;
+  if (!el || !app || typeof ResizeObserver === "undefined") return;
+  const put = () => app.style.setProperty("--lanes-h", `${el.offsetHeight + (parseFloat(getComputedStyle(el).marginBottom) || 0)}px`);
+  const ro = new ResizeObserver(put);
+  ro.observe(el);
+  put();
+  return () => {
+    ro.disconnect();
+    app.style.removeProperty("--lanes-h");
+  };
+}
 
 const GUIDE_AT = "bh-guide-at";
 /** This tab showed the guide at this very URL before (Back, Forward or a reload): not a shared link. */

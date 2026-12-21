@@ -18,12 +18,12 @@ import { m } from "../../paraglide/messages.js";
 /** Fully up, the sheet stops two touch rows short of the old 88dvh, so a strip of the map shows above it
  * (pulled all the way up, it covered the screen and read as the page itself). */
 const FULL = `calc(${layout.sheetFull} - 2 * ${layout.touch})`;
-/** Lowered, the sheet shows its handle, its tabs and the first line of the answer, about four touch rows,
- * so the map above it gets most of a phone's screen (a third of the screen left the map a sliver).
+/** Lowered, the sheet shows its handle and the first line of the answer, three touch rows,
+ * so the map behind it gets most of a phone's screen (a third of the screen left the map a sliver).
  * On a short phone (an iPhone SE) it drops to its handle row, so the map key above it shows whole. */
-export const PEEK = `min(${layout.sheetPeek}, calc(4 * ${layout.touch}), max(calc(2 * ${layout.touch}), calc(100dvh - 11 * ${layout.touch})))`;
+export const PEEK = `min(${layout.sheetPeek}, calc(3 * ${layout.touch}), max(calc(2 * ${layout.touch}), calc(100dvh - 11 * ${layout.touch})))`;
 
-export function Sheet({ full, setFull, children }: { full: boolean; setFull: (v: boolean) => void; children: ReactNode }) {
+export function Sheet({ full, setFull, away = false, children }: { full: boolean; setFull: (v: boolean) => void; away?: boolean; children: ReactNode }) {
   const el = useRef<HTMLElement>(null);
   const headEl = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; y0: number; t0: number; base: number; moved: boolean } | null>(null);
@@ -76,9 +76,9 @@ export function Sheet({ full, setFull, children }: { full: boolean; setFull: (v:
   return (
     <>
     {/* Fully up, the map above it dims, and a tap there lowers the sheet: the usual sign of a layer. */}
-    {full && <button type="button" aria-label={m.app_sheet_collapse_label()} tabIndex={-1} {...stylex.props(s.scrim)} onClick={() => setFull(false)} />}
+    {full && !away && <button type="button" aria-label={m.app_sheet_collapse_label()} tabIndex={-1} {...stylex.props(s.scrim)} onClick={() => setFull(false)} />}
     {/* Lowered, most of the sheet is below the screen: Tab into it raises it, so focus is never out of sight (a tap, which shows no focus ring, doesn't). */}
-    <aside ref={el} id="dossier" tabIndex={-1} aria-label={m.app_sheet_label()} {...stylex.props(s.dos, full && s.full)} {...peek}
+    <aside ref={el} id="dossier" tabIndex={-1} aria-label={m.app_sheet_label()} {...stylex.props(s.dos, full && s.full, away && s.away)} {...peek} inert={away || undefined}
       onFocus={(e) => { if (!full && phone && e.target !== e.currentTarget && !headEl.current?.contains(e.target) && e.target.matches(":focus-visible")) setFull(true); }}>
       <div ref={headEl} {...stylex.props(s.head)}>
         <button type="button" aria-label={full ? m.app_sheet_collapse_label() : m.app_sheet_expand_label()} {...stylex.props(s.grab)}
@@ -125,6 +125,8 @@ const s = stylex.create({
     overflow: { default: "auto", [media.phone]: "auto" },
     touchAction: { default: null, [media.phone]: "pan-y" },
   },
+  // Out of the way while the map is full screen: slid below the screen's foot.
+  away: { transform: { default: null, [media.phone]: "translateY(100%)" } },
   head: {
     display: { default: "none", [media.phone]: "flex" },
     position: "sticky",
