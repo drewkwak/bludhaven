@@ -1,13 +1,15 @@
-// bun pipeline standouts (ADR 0018): every published count cube and category, at each level it is
-// published at, scanned for places that stand apart from their borough; one small file per place,
+// bun pipeline standouts (ADR 0018): the measures on the short list (measures.ts), at each level they
+// are published at, scanned for places that stand apart from their borough; one small file per place,
 // published as the "standouts" dataset. Reads only published files, so it runs after the cubes.
 import { acsValue, decodeCube, decodeDataset, decodeRoot, LAYER_RE, NO_VALUE, STANDOUT_BAR, STANDOUTS_SCHEMA_VERSION, type AcsSet, type Standout, type DatasetManifest, type StandoutArea, type StandoutLevel } from "@bludhaven/schema";
 import { indexEntry, LAYER_INFO } from "@bludhaven/catalog";
 import { Duck } from "../duck";
 import { hasLotWarehouse } from "../lots/peers";
 import { log } from "../log";
+import { pool } from "../publish/pool";
 import { openStore, publishDataset, PUB } from "../publish/publish";
-import { polarityOf, relevanceOf } from "./relevance";
+import { WORTH_KNOWING } from "./measures";
+import { relevanceOf } from "./relevance";
 import { lotStandouts } from "./lots";
 import { withoutCapped, type CappedCell } from "./capped";
 import { scanLevel, type MeasureIn, type Place } from "./scan";
@@ -18,17 +20,6 @@ const TOP = 15;
 // A tract needs as many homes as the app's own floor for a rate per home (lib/per MIN_DENOMINATOR):
 // a 56-home office tract read "2,036 felonies per 1,000 homes" (place audit, cause O).
 export const MIN_HOMES: Record<StandoutLevel, number> = { tract: 200, nta: 500, zip: 500 };
-/** Stock tables and our own derived sets: counts of what exists, not of what happens. */
-// Energy benchmarking counts buildings by property type, which says nothing about living there
-// ("the second highest rate of non-refrigerated warehouse", place audit cause O).
-const SKIP = new Set(["rent", "geo", "around", "standouts", "findings", "pluto", "acs", "landlords", "binbbl", "energy"]);
-/**
- * Measures that size the records rather than count events: bedbug filings' `units` is the homes in
- * the filing buildings, not infested homes, and read as "the third highest rate of units". All rodent
- * inspections count the Health Department's visits, which are most where its rat program works, not
- * rats: the standout is its "failed for rat activity" category instead.
- */
-const SKIP_MEASURES = new Set(["bedbugs.units", "rodents"]);
 /** Jobs for every resident at which a place is a business district (ADR 0032): rates per home there count commuters. */
 const BUSY_RATIO = 2;
 const BORO: Record<string, string> = { "36005": "Bronx", "36047": "Brooklyn", "36061": "Manhattan", "36081": "Queens", "36085": "Staten Island" };
@@ -86,8 +77,9 @@ export async function buildStandouts() {
 
   const measures: Record<StandoutLevel, MeasureIn[]> = { tract: [], nta: [], zip: [] };
   const inputs: Record<string, string> = {};
+  const listed = new Set([...WORTH_KNOWING.keys()].map((x) => x.split(".")[0]!));
   for (const [id, e] of Object.entries(root.datasets)) {
-    if (!LAYER_RE.test(id) || SKIP.has(id)) continue;
+    if (!LAYER_RE.test(id) || !listed.has(id)) continue;
     let m: DatasetManifest;
     try { m = decodeDataset(await json(e.manifest)); } catch { continue; }
     const cats = new Map(((m.headline as { categories?: { key: string; label: string }[] } | undefined)?.categories ?? []).map((c) => [c.key, c.label]));
@@ -96,7 +88,9 @@ export async function buildStandouts() {
     for (const [key, c] of Object.entries(m.cubes)) {
       const [, level, , cat, extra] = key.split(".");
       if (!LEVELS.includes(level as StandoutLevel) || extra !== undefined || c.unit !== "count") continue;
-      if (cat && /^(other|unknown|n|y)$/.test(cat)) continue;
+      const mk = cat ? `${id}.${cat}` : id;
+      const polarity = WORTH_KNOWING.get(mk);
+      if (!polarity) continue;
       const series = c.series.nominal ?? Object.values(c.series)[0];
       const bytes = series ? await store.get(PUB + series) : undefined;
       if (!bytes) continue;
@@ -109,9 +103,7 @@ export async function buildStandouts() {
       const read = (y: typeof cur) => withoutCapped(new Map(ids.flatMap((a, i) => (y.value[i] === NO_VALUE ? [] : [[a, y.value[i]! * (c.scale ?? 1)] as const]))), floods, level as StandoutLevel, y.year);
       const catLabel = cat ? (cats.get(cat) ?? cat.replace(/[-_]/g, " ")).toLowerCase() : undefined;
       const label = catLabel ? `${name}: ${catLabel}` : name;
-      const mk = cat ? `${id}.${cat}` : id;
-      if (SKIP_MEASURES.has(mk)) continue;
-      measures[level as StandoutLevel].push({ m: mk, dataset: id, label, polarity: polarityOf(mk, label, catLabel), relevance: relevanceOf(id, cur.year, nowYear, full.length), year: cur.year, cur: read(cur), ...(prev ? { prev: read(prev) } : {}) });
+      measures[level as StandoutLevel].push({ m: mk, dataset: id, label, polarity, relevance: relevanceOf(cur.year, nowYear, full.length), year: cur.year, cur: read(cur), ...(prev ? { prev: read(prev) } : {}) });
       inputs[id] = e.version;
     }
   }
@@ -124,11 +116,8 @@ export async function buildStandouts() {
   for (const level of LEVELS) {
     const ps: Place[] = [...homes[level]].flatMap(([id, h]) => { const b = boroughOf[level](id); return b ? [{ id, borough: b, homes: h }] : []; });
     const out = scanLevel(ps, measures[level], MIN_HOMES[level]);
-    for (const [id, items] of out) {
-      // `breaks` held the nightly scan's findings, now removed; kept empty for older app versions that read it.
-      const f: StandoutArea = { level, id, items, breaks: [] };
-      await store.put(`${PUB}${dir}/${level}/${id}.json`, JSON.stringify(f), "application/json");
-    }
+    // `breaks` held the nightly scan's findings, now removed; kept empty for older app versions that read it.
+    await pool([...out], ([id, items]) => store.put(`${PUB}${dir}/${level}/${id}.json`, JSON.stringify({ level, id, items, breaks: [] } satisfies StandoutArea), "application/json"));
     counts[level] = [...out.values()].reduce((a, x) => a + x.length, 0);
     if (level === "nta") {
       const seen = new Set<string>();
@@ -143,7 +132,7 @@ export async function buildStandouts() {
     try {
       const r = await lotStandouts(d, nowYear);
       if (r) {
-        for (const b of r.blocks) await store.put(`${PUB}${dir}/lot/${b.id}.json`, JSON.stringify(b), "application/json");
+        await pool(r.blocks, (b) => store.put(`${PUB}${dir}/lot/${b.id}.json`, JSON.stringify(b), "application/json"));
         counts.lot = r.blocks.reduce((a, b) => a + Object.values(b.lots).reduce((x, s) => x + s.length, 0), 0);
         log(`standouts: lot: ${r.measures} measures × ${r.lots.toLocaleString()} lots → ${counts.lot} standouts on ${r.blocks.reduce((a, b) => a + Object.keys(b.lots).length, 0)} lots in ${r.blocks.length} blocks`);
       }

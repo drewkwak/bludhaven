@@ -66,6 +66,13 @@ const commands: Record<string, () => Promise<unknown>> = {
   "index:around": async () => (await import("./indexes/around")).buildAround(),
   "index:landlords": async () => { await (await import("./indexes/landlords")).buildLandlords(); },
   "index:binbbl": async () => (await import("./indexes/binbbl")).buildBinBbl(),
+  // "yes" when a set rebuilt every <days> days is due, else "no": bun pipeline due subway 7
+  due: async () => {
+    const { isDue } = await import("./publish/recent");
+    if (!args[0] || !Number(args[1])) throw new Error("usage: bun pipeline due <dataset> <days>");
+    console.log((await isDue((await import("./publish/publish")).openStore(), args[0], Number(args[1]))) ? "yes" : "no");
+  },
+  freshness: async () => (await import("./quality/freshness")).runFreshness(),
   quality: async () => { await (await import("./quality/run")).runQuality(args); },
   standouts: async () => (await import("./standouts/run")).buildStandouts(),
   placeviews: async () => (await import("./placeviews/run")).buildPlaceViews(),

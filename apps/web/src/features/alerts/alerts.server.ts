@@ -9,12 +9,13 @@ import type { Draft } from "../suggest/shape";
 import { nyMidnight, nyOf } from "../visits/report";
 import { visitsConfig, visitsSql, type VisitsEnv } from "../visits/query.server";
 import { todayVisits } from "../visits/sql";
-import { alertEmail, signupAlert, suggestionAlert, VISITS_ALERT, visitsAlert, type Alert, type ListStats } from "./compose";
+import { alertEmail, dataAlert, type FreshnessReport, signupAlert, suggestionAlert, VISITS_ALERT, visitsAlert, type Alert, type ListStats } from "./compose";
 
 /** The bucket calls the once-a-day mark needs (R2Bucket has them). */
 interface Marks {
   head(key: string): Promise<unknown>;
   put(key: string, value: string, options?: R2PutOptions): Promise<unknown>;
+  get(key: string): Promise<{ json<T>(): Promise<T> } | null>;
 }
 export type AlertEnv = MailEnv & VisitsEnv & { ALERT_EMAIL?: string; PUB?: Marks };
 
@@ -81,7 +82,29 @@ export async function visitsCheck(e: AlertEnv, at: number): Promise<string> {
   return `alerted ${visits}`;
 }
 
+/** The hour in New York from which the day's data alert may go: the morning refresh is over by then. */
+const DATA_ALERT_HOUR = 13;
+const dataFile = (day: string) => `ops/alerts/data-${day}.json`;
+
+/** The cron: once a day at most, an alert when the data has fallen behind the city's. */
+export async function dataCheck(e: AlertEnv, at: number): Promise<string> {
+  if (!alertsOn(e) || !e.PUB) return "off";
+  const { day, hour } = nyOf(at);
+  if (hour < DATA_ALERT_HOUR) return "early";
+  if ((await e.PUB.head(dataFile(day))) != null) return "sent today";
+  const report = await (await e.PUB.get("pub/freshness.json"))?.json<FreshnessReport>();
+  const alert = report ? dataAlert(report, at) : undefined;
+  if (!alert) return report ? "current" : "no report";
+  if (!(await alertOwner(e, alert))) return "not sent";
+  await e.PUB.put(dataFile(day), JSON.stringify({ at }), { httpMetadata: { contentType: "application/json" } });
+  return "alerted";
+}
+
 /** The Cron Trigger's share: undefined for a schedule that isn't ours. */
 export async function alertsCron(cron: string, at: number, e = envOf()): Promise<string | undefined> {
-  return cron === ALERTS_CRON ? visitsCheck(e, at) : undefined;
+  if (cron !== ALERTS_CRON) return undefined;
+  // Each on its own: a failed visits query must not hold back word that the data is old.
+  const said = (p: Promise<string>) => p.catch((err: unknown) => `failed: ${String(err).slice(0, 200)}`);
+  const [visits, data] = await Promise.all([said(visitsCheck(e, at)), said(dataCheck(e, at))]);
+  return `visits ${visits}, data ${data}`;
 }

@@ -6,6 +6,7 @@ import { mkdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { config, paths } from "../../config";
 import { log } from "../../log";
+import { checkEvictionKinds, EVICTIONS, RESIDENTIAL_EVICTION } from "./evictions";
 import { viewMeta } from "./meta";
 
 export interface EventSource {
@@ -24,9 +25,9 @@ export interface EventSource {
 
 export const EVENT_SOURCES: EventSource[] = [
   { dataset: "hpd", id: "wvxf-dwi5", name: "HPD housing code violations", date: "inspectiondate", area: ["boroid", "censustract"], from: 2010 },
-  { dataset: "evictions", id: "6z8x-wfk4", name: "Evictions executed by city marshals", date: "executed_date", area: ["borough", "census_tract"],
-    where: "residential_commercial_ind = 'Residential'", from: 2017 },
-  { dataset: "311", id: "erm2-nwe9", name: "311 service requests", date: "created_date", area: ["incident_zip"], from: 2010 },
+  { dataset: "evictions", id: EVICTIONS, name: "Evictions executed by city marshals", date: "executed_date", area: ["borough", "census_tract"],
+    where: RESIDENTIAL_EVICTION, from: 2017 },
+  { dataset: "311", id: "erm2-nwe9", name: "311 service requests", date: "created_date", area: ["incident_zip"], from: 2020 },
   { dataset: "affordable", id: "hg8x-zxpr", name: "Affordable housing units started (Housing New York)", date: "project_start_date", area: ["borough", "census_tract"],
     from: 2014, agg: "sum(all_counted_units)" },
   { dataset: "dob", id: "rbx6-tga4", name: "DOB NOW building permits issued", date: "issued_date", area: ["borough", "census_tract"], from: 2017 },
@@ -47,7 +48,11 @@ async function soql(id: string, params: Record<string, string>) {
 export async function pullSource(s: EventSource) {
   const meta = await viewMeta(s.id);
   const updated = new Date(meta.rowsUpdatedAt * 1000).toISOString();
-  const dir = paths.raw("socrata", s.id, updated.slice(0, 10));
+  // Before anything is written: a kind of eviction the filter doesn't know would be dropped quietly.
+  if (s.id === EVICTIONS) await checkEvictionKinds(async (p) => JSON.parse(new TextDecoder().decode(await soql(s.id, p))));
+  // Named by the filter too, so a changed filter never reuses years pulled under the old one.
+  const filter = s.where ? `-${createHash("sha256").update(s.where).digest("hex").slice(0, 6)}` : "";
+  const dir = paths.raw("socrata", s.id, `${updated.slice(0, 10)}${filter}`);
   await mkdir(dir, { recursive: true });
   const thisYear = new Date().getFullYear();
   for (let y = s.from; y <= thisYear; y++) {

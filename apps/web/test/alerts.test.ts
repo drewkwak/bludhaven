@@ -10,9 +10,9 @@ void mock.module("cloudflare:workers", () => ({
   DurableObject: class {},
 }));
 
-const { alertEmail, signupAlert, suggestionAlert, visitsAlert, VISITS_ALERT } =
+const { alertEmail, dataAlert, signupAlert, suggestionAlert, visitsAlert, VISITS_ALERT } =
   await import("../src/features/alerts/compose");
-const { alertSignup, alertSuggestion, alertsCron, alertsOn, ALERTS_CRON, visitsCheck } =
+const { alertSignup, alertSuggestion, alertsCron, alertsOn, ALERTS_CRON, dataCheck, visitsCheck } =
   await import("../src/features/alerts/alerts.server");
 
 type Sent = { to: string; subject: string; text: string; html: string; from: { email: string } };
@@ -22,6 +22,7 @@ const files = new Map<string, string>();
 const bucket = {
   head: async (k: string) => (files.has(k) ? {} : null),
   put: async (k: string, v: string) => void files.set(k, v),
+  get: async (k: string) => (files.has(k) ? { json: async <T>() => JSON.parse(files.get(k)!) as T } : null),
 };
 const on = (extra: Partial<AlertEnv> = {}): AlertEnv => ({
   EMAIL: sender,
@@ -142,6 +143,34 @@ describe("visits cron", () => {
   test("only its own schedule", async () => {
     expect(await alertsCron("0 22 * * 5", at, on())).toBeUndefined();
     answer(5);
-    expect(await alertsCron(ALERTS_CRON, at, on(reads))).toBe("5");
+    expect(await alertsCron(ALERTS_CRON, at, on(reads))).toBe("visits 5, data no report");
+  });
+});
+
+describe("data cron", () => {
+  const at = Date.parse("2026-12-13T20:15:00Z"); // 3:15 PM in New York
+  const report = (behind: unknown[], checked_at = "2026-12-13T15:00:00Z") =>
+    void files.set("pub/freshness.json", JSON.stringify({ v: 1, checked_at, behind }));
+  const old = { dataset: "hpdopen", source: "wvxf-dwi5", days: 20.4, allowed: 3 };
+  test("current data, no report yet, or before the refresh is over: nothing goes", async () => {
+    expect(await dataCheck(on(), at)).toBe("no report");
+    report([]);
+    expect(await dataCheck(on(), at)).toBe("current");
+    report([old]);
+    expect(await dataCheck(on(), Date.parse("2026-12-13T15:00:00Z"))).toBe("early");
+    expect(sent).toEqual([]);
+  });
+  test("a set behind the city's: one email a day, naming it", async () => {
+    report([old]);
+    expect(await dataCheck(on(), at)).toBe("alerted");
+    expect(await dataCheck(on(), at + 900_000)).toBe("sent today");
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.subject).toBe("Pier's data is behind the city's (1 set)");
+    expect(sent[0]?.text).toContain("hpdopen: the city's table (wvxf-dwi5) is 20 days newer than ours");
+  });
+  test("a refresh that stopped finishing is its own alert", () => {
+    expect(dataAlert({ checked_at: "2026-12-08T15:00:00Z", behind: [] }, at)?.lines).toEqual([
+      "The last refresh to finish was 5 days ago.",
+    ]);
   });
 });
