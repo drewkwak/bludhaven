@@ -339,6 +339,8 @@ jobs:
       - uses: ./.github/actions/pipeline
       - name: Point the site at every new version
         # Jobs that publish side by side can each write the root without the other's version.
+        # Its own limit, so a stall here can't also skip the check below.
+        timeout-minutes: 8
         run: bun pipeline root
       - name: Is anything behind the city?
         if: ${{ !cancelled() }}

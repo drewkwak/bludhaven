@@ -53,7 +53,7 @@ export class LocalStore implements Store {
 export function transient(e: unknown): boolean {
   const o = e as { code?: string; name?: string; message?: string };
   const text = `${o?.code ?? ""} ${o?.name ?? ""} ${o?.message ?? String(e)}`;
-  return /ServiceUnavailable|SlowDown|InternalError|ECONNRESET|ECONNREFUSED|ConnectionRefused|ConnectionClosed|UnknownError|socket connection was closed|\b50[0-4]\b|concurrent request rate/i.test(text);
+  return /ServiceUnavailable|SlowDown|InternalError|ECONNRESET|ECONNREFUSED|ConnectionRefused|ConnectionClosed|UnknownError|socket connection was closed|no answer in|\b50[0-4]\b|concurrent request rate/i.test(text);
 }
 
 /**
@@ -69,6 +69,22 @@ export async function retryTransient<T>(fn: () => Promise<T>, what: string, wait
       console.error(`${what}: ${e instanceof Error ? e.message : String(e)}; trying again`);
       await sleep(waits[i]!);
     }
+  }
+}
+
+/**
+ * fn, or an error that counts as transient when it hasn't answered in time. For small files only: on
+ * Dec 21 (run 50896433863) one manifest read never answered, and the job waited on it until its limit.
+ */
+export async function within<T>(ms: number, fn: () => Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`no answer in ${ms} ms`)), ms);
+  });
+  try {
+    return await Promise.race([fn(), late]);
+  } finally {
+    clearTimeout(timer);
   }
 }
 

@@ -101,3 +101,5 @@ if (!run) {
   process.exit(cmd ? 1 : 0);
 }
 await run();
+// A read that was given up on still holds its socket, which would keep the process alive.
+process.exit();

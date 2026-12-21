@@ -38,6 +38,11 @@ describe("freshness", () => {
       ),
     ).toBeUndefined();
   });
+  test("a monthly table the city changed after our build counts from the build", () => {
+    const m = (built: number) => ({ refreshed_at: ago(built), source_updated_at: { "wvxf-dwi5": ago(30) } });
+    expect(behindBy({ dataset: "lotstatus", allowed: 10 }, m(1), city, now)).toBeUndefined();
+    expect(behindBy({ dataset: "lotstatus", allowed: 10 }, m(12), city, now)?.days).toBe(12);
+  });
   test("a set with no city table is judged by its own age", () => {
     expect(
       behindBy({ dataset: "around", allowed: 4 }, { refreshed_at: ago(9), source_updated_at: {} }, city, now),
