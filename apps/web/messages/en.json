@@ -11631,11 +11631,11 @@
         "rank"
       ],
       "match": {
-        "rank=1": "The highest rate of {what} of {of} {like}, {times} times theirs.",
-        "rank=2": "The second highest rate of {what} of {of} {like}, {times} times theirs.",
-        "rank=3": "The third highest rate of {what} of {of} {like}, {times} times theirs.",
-        "rank=4": "The fourth highest rate of {what} of {of} {like}, {times} times theirs.",
-        "rank=*": "The fifth highest rate of {what} of {of} {like}, {times} times theirs."
+        "rank=1": "The highest rate of {what} among {of} {like}, {times} times theirs.",
+        "rank=2": "The second highest rate of {what} among {of} {like}, {times} times theirs.",
+        "rank=3": "The third highest rate of {what} among {of} {like}, {times} times theirs.",
+        "rank=4": "The fourth highest rate of {what} among {of} {like}, {times} times theirs.",
+        "rank=*": "The fifth highest rate of {what} among {of} {like}, {times} times theirs."
       }
     }
   ],
@@ -11657,11 +11657,11 @@
         "rank"
       ],
       "match": {
-        "rank=1": "The highest rate of {what} of {boro} {of} {many}, {times} times the borough's.",
-        "rank=2": "The second highest rate of {what} of {boro} {of} {many}, {times} times the borough's.",
-        "rank=3": "The third highest rate of {what} of {boro} {of} {many}, {times} times the borough's.",
-        "rank=4": "The fourth highest rate of {what} of {boro} {of} {many}, {times} times the borough's.",
-        "rank=*": "The fifth highest rate of {what} of {boro} {of} {many}, {times} times the borough's."
+        "rank=1": "The highest rate of {what} among {boro} {of} {many}, {times} times the borough's.",
+        "rank=2": "The second highest rate of {what} among {boro} {of} {many}, {times} times the borough's.",
+        "rank=3": "The third highest rate of {what} among {boro} {of} {many}, {times} times the borough's.",
+        "rank=4": "The fourth highest rate of {what} among {boro} {of} {many}, {times} times the borough's.",
+        "rank=*": "The fifth highest rate of {what} among {boro} {of} {many}, {times} times the borough's."
       }
     }
   ],
@@ -11720,6 +11720,39 @@
       }
     }
   ],
+  "tpl_wk_311x_abandoned_vehicle": "abandoned vehicle complaints",
+  "tpl_wk_311x_blocked_driveway": "blocked driveway complaints",
+  "tpl_wk_311x_illegal_parking": "illegal parking complaints",
+  "tpl_wk_311x_street_condition": "pothole and bad street complaints",
+  "tpl_wk_311x_street_light_condition": "broken streetlight complaints",
+  "tpl_wk_311x_water_system": "water main and hydrant complaints",
+  "tpl_wk_affordable": "new affordable homes",
+  "tpl_wk_bedbugs_infested_units": "apartments reported with bedbugs",
+  "tpl_wk_collisions_cyclists_injured": "cyclists hurt in crashes",
+  "tpl_wk_collisions_pedestrians_injured": "pedestrians hurt in crashes",
+  "tpl_wk_crimetypes_burglary": "burglaries",
+  "tpl_wk_crimetypes_car_theft": "car thefts",
+  "tpl_wk_crimetypes_felony_assault": "felony assaults",
+  "tpl_wk_crimetypes_petit_larceny_theft": "petty thefts",
+  "tpl_wk_crimetypes_robbery": "robberies",
+  "tpl_wk_dobbisjobs_demolition": "demolition filings",
+  "tpl_wk_dobcomplaints_after_hours_work_illegal": "after-hours construction complaints",
+  "tpl_wk_dobcomplaints_elevator_defective_inoperative": "broken elevator complaints",
+  "tpl_wk_dobcomplaints_illegal_conversion": "illegal apartment complaints",
+  "tpl_wk_dohmh_indoor_environmental": "indoor air and mold complaints",
+  "tpl_wk_environmental_remediation_sites": "polluted site cleanups",
+  "tpl_wk_evictions": "evictions",
+  "tpl_wk_hpd": "housing violations",
+  "tpl_wk_hpdcomplaints_electric": "apartment electrical complaints",
+  "tpl_wk_hpdcomplaints_heat_hot_water": "heat and hot water complaints",
+  "tpl_wk_hpdcomplaints_unsanitary_condition": "unsanitary home complaints",
+  "tpl_wk_hpdcomplaints_water_leak": "water leak complaints",
+  "tpl_wk_litigations": "housing court cases",
+  "tpl_wk_litigations_tenant_action_harrassment": "tenant harassment cases in housing court",
+  "tpl_wk_noise311_night": "nighttime noise complaints",
+  "tpl_wk_rodents_failed_for_rat_activity": "inspections that found rats",
+  "tpl_wk_shootings": "shootings",
+  "tpl_wk_storefronts_vacant": "empty storefronts",
   "vi_a": "Non-hazardous",
   "vi_a_fix": "90 days to fix.",
   "vi_b": "Hazardous",

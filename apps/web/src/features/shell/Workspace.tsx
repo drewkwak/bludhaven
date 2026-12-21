@@ -82,14 +82,14 @@ const ReportView = lazy(() => import("../ask/Report").then((m) => ({ default: m.
 const AroundMenu = lazy(() => import("../around/Around").then((m) => ({ default: m.AroundMenu })));
 import { bblForBin, type Building } from "../../lib/building";
 import { lowerName } from "../../lib/lowerName";
-import { AnswerHover, AnswerMap, AnswerMarks, paintOverDataset, type AnswerPaint, type MarkLight } from "../../lib/answerMap";
+import { AnswerHover, AnswerMap, AnswerMarks, countsPending, paintOverDataset, type AnswerPaint, type MarkLight } from "../../lib/answerMap";
 import { StoryShelf } from "../stories/Shelf";
 import { Guide } from "../guide/Guide";
 import { goalsFor } from "../guide/goals";
 import { readHandoff, VIA, type Here } from "../../lib/handoff";
 import { aboutPage } from "../../lib/aboutPage";
 import { getLocale, intlLocale, localHref } from "../../lib/i18n";
-import { latestRefresh, refreshDay } from "../../lib/freshness";
+import { dataAsOf, refreshDay } from "../../lib/freshness";
 import { readerWords } from "../../lib/lang";
 import { m } from "../../paraglide/messages.js";
 import { Searching } from "./Searching";
@@ -390,11 +390,11 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   const evRaw = !paintOver && primaryDs && evf?.dataset === primaryDs && frameFits(evf, search.cat) ? evf : undefined;
   // Colored on classes cut from the areas in view (the focused place, else the city): lib/countScale.
   const evFrame = useMemo(() => (evRaw ? fitCounts(evRaw, withinAt(evRaw.level, inside, places)) : undefined), [evRaw, inside, places]);
+  const paint = (search.query || search.chain) && !evRaw ? paintRaw : null;
   // The asked dataset's counts are on their way: the panel, key and map wait for them instead of
   // showing rent in the meantime (no rent fallback while a measure loads).
-  const evPending = !!primaryDs && !!r && !paintOver && !evAsync.error && (evAsync.loading || evf?.dataset !== primaryDs) ? (LAYER_INFO[primaryDs]?.name ?? primaryDs) : undefined;
+  const evPending = !!primaryDs && !!r && !paintOver && !evAsync.error && countsPending({ loading: evAsync.loading, arrived: evf?.dataset === primaryDs, painted: !!paint }) ? (LAYER_INFO[primaryDs]?.name ?? primaryDs) : undefined;
   shownLevel.current = evFrame?.level ?? r?.info.level;
-  const paint = (search.query || search.chain) && !evRaw ? paintRaw : null;
   // A dataset asked beside rent ("rent and crime in Bushwick"): rent colors the map, the dataset's rings
   // sit on it, and the panel answers both, so its counts load too.
   const withDs = search.layers.includes("rent") ? search.layers.find((l) => l !== "rent" && l !== "boro" && LAYER_INFO[l]?.overlay && boot.root.datasets[l]) : undefined;
@@ -1198,7 +1198,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
           step={(ask?.status === "asking" ? ask.steps.at(-1) : undefined) ?? sent.cover?.step ?? m.app_searching_read()} />
       ) : null}
       {guide ? <Guide onExplore={() => nav({ explore: true, lens: "amount" }, { push: true })} datasets={boot.listed} goals={goalsFor(boot.root.datasets)} busy={sent.busy}
-        updated={((t) => (t ? refreshDay(t) : undefined))(latestRefresh(boot.root.datasets))} /> : null}
+        updated={((t) => (t ? refreshDay(t) : undefined))(dataAsOf(boot.root.datasets))} /> : null}
       {guide ? <StoryShelf at="stage" /> : null}
       <div {...stylex.props(guide ? s.gone : s.contents)}>
       {/* The first stop for a keyboard: past the command line and the map, straight to the numbers. */}

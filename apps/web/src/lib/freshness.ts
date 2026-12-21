@@ -36,13 +36,18 @@ export function licenceText(licence: string): string {
   return licence === "Public domain" ? m.app_licence_public() : licence;
 }
 
-/** When the app's data last changed: the newest publish of any dataset. One dataset's date (rent,
- * rebuilt monthly) read as the whole app's and stayed days behind the daily refresh. */
-export function latestRefresh(datasets: Readonly<Record<string, { refreshed_at: string }>>): string | undefined {
-  const t = Object.values(datasets)
-    .map((d) => Date.parse(d.refreshed_at))
-    .filter((x) => Number.isFinite(x));
-  return t.length ? new Date(Math.max(...t)).toISOString() : undefined;
+/** The sets the daily refresh rebuilds, that the address page and the map's first layers count from. */
+const DAILY = ["311", "hpd", "hpdopen", "evictions"];
+
+/**
+ * How current the app's data is: the oldest of the daily sets, so the date is true of all of them.
+ * The newest publish of any set read as today while complaints and violations were weeks old.
+ */
+export function dataAsOf(datasets: Readonly<Record<string, { refreshed_at: string }>>): string | undefined {
+  const daily = DAILY.flatMap((k) => datasets[k] ?? []);
+  const t = (daily.length ? daily : Object.values(datasets)).map((d) => Date.parse(d.refreshed_at)).filter((x) => Number.isFinite(x));
+  if (!t.length) return undefined;
+  return new Date(daily.length ? Math.min(...t) : Math.max(...t)).toISOString();
 }
 
 /** A refresh date as a short New York day, e.g. "Dec 2". */

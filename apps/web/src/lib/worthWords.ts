@@ -1,0 +1,40 @@
+// The plain name of each measure Worth knowing may say (packages/pipeline/src/standouts/measures.ts):
+// "heat and hot water complaints", not the source's "HPD complaints (heat-hot-water)".
+// Each reads after "the highest rate of", and is written in every language.
+import { m } from "../paraglide/messages.js";
+
+export const WORTH_WORDS: Readonly<Partial<Record<string, () => string>>> = {
+  hpd: () => m.tpl_wk_hpd(),
+  "hpdcomplaints.heat-hot-water": () => m.tpl_wk_hpdcomplaints_heat_hot_water(),
+  "hpdcomplaints.water-leak": () => m.tpl_wk_hpdcomplaints_water_leak(),
+  "hpdcomplaints.unsanitary-condition": () => m.tpl_wk_hpdcomplaints_unsanitary_condition(),
+  "hpdcomplaints.electric": () => m.tpl_wk_hpdcomplaints_electric(),
+  litigations: () => m.tpl_wk_litigations(),
+  "litigations.tenant-action-harrassment": () => m.tpl_wk_litigations_tenant_action_harrassment(),
+  evictions: () => m.tpl_wk_evictions(),
+  "bedbugs.infested_units": () => m.tpl_wk_bedbugs_infested_units(),
+  "rodents.failed-for-rat-activity": () => m.tpl_wk_rodents_failed_for_rat_activity(),
+  "dohmh-indoor-environmental": () => m.tpl_wk_dohmh_indoor_environmental(),
+  "crimetypes.felony-assault": () => m.tpl_wk_crimetypes_felony_assault(),
+  "crimetypes.robbery": () => m.tpl_wk_crimetypes_robbery(),
+  "crimetypes.burglary": () => m.tpl_wk_crimetypes_burglary(),
+  "crimetypes.car-theft": () => m.tpl_wk_crimetypes_car_theft(),
+  "crimetypes.petit-larceny-theft": () => m.tpl_wk_crimetypes_petit_larceny_theft(),
+  shootings: () => m.tpl_wk_shootings(),
+  "collisions.pedestrians_injured": () => m.tpl_wk_collisions_pedestrians_injured(),
+  "collisions.cyclists_injured": () => m.tpl_wk_collisions_cyclists_injured(),
+  "noise311.night": () => m.tpl_wk_noise311_night(),
+  "311x.illegal-parking": () => m.tpl_wk_311x_illegal_parking(),
+  "311x.blocked-driveway": () => m.tpl_wk_311x_blocked_driveway(),
+  "311x.abandoned-vehicle": () => m.tpl_wk_311x_abandoned_vehicle(),
+  "311x.street-condition": () => m.tpl_wk_311x_street_condition(),
+  "311x.street-light-condition": () => m.tpl_wk_311x_street_light_condition(),
+  "311x.water-system": () => m.tpl_wk_311x_water_system(),
+  "dobbisjobs.demolition": () => m.tpl_wk_dobbisjobs_demolition(),
+  affordable: () => m.tpl_wk_affordable(),
+  "dobcomplaints.illegal-conversion": () => m.tpl_wk_dobcomplaints_illegal_conversion(),
+  "dobcomplaints.after-hours-work-illegal": () => m.tpl_wk_dobcomplaints_after_hours_work_illegal(),
+  "dobcomplaints.elevator-defective-inoperative": () => m.tpl_wk_dobcomplaints_elevator_defective_inoperative(),
+  "storefronts.vacant": () => m.tpl_wk_storefronts_vacant(),
+  "environmental-remediation-sites": () => m.tpl_wk_environmental_remediation_sites(),
+};

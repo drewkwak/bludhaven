@@ -71,6 +71,13 @@ export const AnswerHover = createContext<(id: string | null) => void>(() => {});
 export const paintOverDataset = (asked: boolean, p: AnswerPaint | null): boolean => asked && (p?.kind === "marks" || (p?.kind === "areas" && !!p.over));
 
 /**
+ * Whether the map still waits for the asked dataset's own counts, with nothing colored meanwhile.
+ * A set with no counts to load (air quality) leaves the map to the answer's paint once that is in.
+ */
+export const countsPending = ({ loading, arrived, painted }: { loading: boolean; arrived: boolean; painted: boolean }): boolean =>
+  loading || (!arrived && !painted);
+
+/**
  * The lit record of a marks answer, shared by its list and the map: `lit` is the row pointed at or
  * picked on either side; `picked` changes on each pick, with where it came from, so the map flies to
  * a row picked in the list and the list scrolls to a mark picked on the map.
