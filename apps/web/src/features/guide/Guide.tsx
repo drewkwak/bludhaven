@@ -415,6 +415,10 @@ const s = stylex.create({
     // Room for the rows' highlight, which reaches 8 px past the text on each side.
     marginInline: "-8px",
     paddingInline: "8px",
+    // The last rows fade out where the list goes on below, instead of a row cut in half; the space
+    // under the list lets its last row scroll clear of the fade.
+    paddingBottom: { default: space.s6, [media.phone]: 0 },
+    maskImage: { default: `linear-gradient(to top, transparent, black calc(${space.s6} * 1.5))`, [media.phone]: "none" },
   },
   set: { margin: 0, padding: 0, borderWidth: 0, minWidth: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.s2 },
   exSet: {
