@@ -123,7 +123,6 @@ export async function buildAround() {
   // Read side by side (one by one, some 1,300 bucket reads took most of this step's 25 to 40
   // minutes), then added up in the root's order.
   const sets = Object.entries(root.datasets).filter(([id]) => LAYER_RE.test(id) && id !== "rent" && id !== "geo" && id !== "around");
-  const idLists = new Map<string, Promise<string[]>>();
   const read = await pool(sets, async ([id, e]) => {
     let m: DatasetManifest;
     try { m = decodeDataset(await json(e.manifest)); } catch { return undefined; }
@@ -132,7 +131,7 @@ export async function buildAround() {
     const c = m.cubes[`${id}.${level}.2020`]!;
     const series = c.series.nominal ?? Object.values(c.series)[0];
     if (!series) return undefined;
-    const ids = await (idLists.get(c.ids) ?? idLists.set(c.ids, json(c.ids) as Promise<string[]>).get(c.ids)!);
+    const ids = (await json(c.ids)) as string[];
     const bytes = await store.get(PUB + series);
     return bytes ? { id, level, c, ids, bytes } : undefined;
   });

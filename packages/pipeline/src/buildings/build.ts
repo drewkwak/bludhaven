@@ -14,6 +14,7 @@ import { pool } from "../publish/pool";
 import { openStore, publishDataset, PUB } from "../publish/publish";
 import { refPath } from "../sources/points/refs";
 import { BANDS, LOT_SCAN_LANES } from "../lots/peers";
+import { missingFrom } from "./missing";
 import { lotRaw } from "./pull";
 import { nearbyCells, NEARBY_MIN_HOMES, type NearbyLot } from "./nearby";
 import { writeTractStreets } from "./streets";
@@ -58,18 +59,6 @@ export const sqlMonth = (c: string) => `CASE
   WHEN regexp_matches(${c}, '^\\d{8}') THEN (TRY_CAST(substr(${c}, 1, 4) AS INT) - 2000) * 12 + TRY_CAST(substr(${c}, 5, 2) AS INT) - 1
   WHEN regexp_matches(${c}, '^\\d{1,2}/\\d{1,2}/\\d{4}') THEN (TRY_CAST(split_part(${c}, '/', 3)[1:4] AS INT) - 2000) * 12 + TRY_CAST(split_part(${c}, '/', 1) AS INT) - 1
   END`;
-
-interface BuildingsHeadline {
-  lanes?: { key: string; sources?: string[] }[];
-  measures?: { key: string }[];
-  rentstab?: unknown;
-}
-/** What a published build has that the next one lacks: a lane, one of its tables, a measure, the stabilized units. */
-export function missingFrom(live: BuildingsHeadline | undefined, next: BuildingsHeadline): string[] {
-  const has = new Set([...(next.lanes ?? []).flatMap((l) => [l.key, ...(l.sources ?? []).map((s) => `${l.key} (${s})`)]), ...(next.measures ?? []).map((x) => x.key), ...(next.rentstab ? ["rentstab"] : [])]);
-  const had = [...(live?.lanes ?? []).flatMap((l) => [l.key, ...(l.sources ?? []).map((s) => `${l.key} (${s})`)]), ...(live?.measures ?? []).map((x) => x.key), ...(live?.rentstab ? ["rentstab"] : [])];
-  return had.filter((k) => !has.has(k));
-}
 
 export interface CityLot { bbl: string; a: string | null; u: number | null; open: number; c: number; hpd: number }
 
@@ -237,7 +226,8 @@ async function loadAddresses(d: Duck) {
     await d.run(`INSERT INTO addr SELECT x.bbl, trim(house_number) || coalesce(trim(house_number_suffix), '') || ' ' || regexp_replace(upper(trim(full_street_name)), '\\s+', ' ', 'g'), nullif(trim(zipcode), '')
       FROM read_csv(${q(csv)}, header=true, all_varchar=true) r JOIN read_parquet(${q(refPath("bin_bbl"))}) x ON x.bin = trim(r.bin)
       WHERE house_number IS NOT NULL AND full_street_name IS NOT NULL GROUP BY ALL`);
-    return Number((await d.one<{ n: number }>(`SELECT count(*)::INT n FROM addr`))?.n ?? 0);
+    const added = await d.one<{ n: number }>(`SELECT count(*)::INT n FROM addr`);
+    return added?.n ?? 0;
   }
   if (!(await Bun.file(db).exists())) return 0;
   const tmp = paths.work("buildings-addr.csv");
@@ -477,9 +467,8 @@ export async function buildBuildings() {
   const prev = root.datasets?.buildings;
   // A source that failed to pull is skipped with a line in the log. Published, that would take its
   // records off every building, so a build missing something the live version has stops here.
-  const live = prev ? await store.get(PUB + prev.manifest) : undefined;
-  const gone = live ? missingFrom((JSON.parse(new TextDecoder().decode(live)) as { headline?: BuildingsHeadline }).headline, { lanes, measures, rentstab }) : [];
-  if (gone.length) throw new Error(`buildings: this build has no ${gone.join(", ")}, which the live version has; nothing published`);
+  const gone = prev === undefined ? [] : missingFrom(await store.get(PUB + prev.manifest), { lanes, measures, rentstab });
+  if (gone.length > 0) throw new Error(`buildings: this build has no ${gone.join(", ")}, which the live version has; nothing published`);
   const v = await publishDataset(store, {
     dataset: "buildings",
     refreshed_at: new Date().toISOString(),

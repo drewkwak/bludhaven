@@ -6,6 +6,7 @@ import { mkdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { config, paths } from "../../config";
 import { log } from "../../log";
+import { listOf, parsed } from "../../publish/loose";
 import { checkEvictionKinds, EVICTIONS, RESIDENTIAL_EVICTION } from "./evictions";
 import { viewMeta } from "./meta";
 
@@ -49,7 +50,7 @@ export async function pullSource(s: EventSource) {
   const meta = await viewMeta(s.id);
   const updated = new Date(meta.rowsUpdatedAt * 1000).toISOString();
   // Before anything is written: a kind of eviction the filter doesn't know would be dropped quietly.
-  if (s.id === EVICTIONS) await checkEvictionKinds(async (p) => JSON.parse(new TextDecoder().decode(await soql(s.id, p))));
+  if (s.id === EVICTIONS) await checkEvictionKinds(async (p) => listOf(parsed(await soql(s.id, p))));
   // Named by the filter too, so a changed filter never reuses years pulled under the old one.
   const filter = s.where ? `-${createHash("sha256").update(s.where).digest("hex").slice(0, 6)}` : "";
   const dir = paths.raw("socrata", s.id, `${updated.slice(0, 10)}${filter}`);

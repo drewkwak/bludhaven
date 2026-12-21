@@ -5,6 +5,7 @@
 // which the site's owner alert reads.
 import { decodeDataset, decodeRoot } from "@bludhaven/schema";
 import { log } from "../log";
+import { parsed } from "../publish/loose";
 import { openStore, PUB } from "../publish/publish";
 import type { Store } from "../publish/store";
 import { viewMeta } from "../sources/socrata/meta";
@@ -47,18 +48,16 @@ const SOCRATA_ID = /^[a-z0-9]{4}-[a-z0-9]{4}$/;
 
 /** One set against the city's times (table id -> ms): the table it trails by the most, if too far. */
 export function behindBy(
-  dataset: string,
-  allowed: number,
+  { dataset, allowed }: Pick<Behind, "dataset" | "allowed">,
   m: { refreshed_at: string; source_updated_at: Record<string, string> },
   city: ReadonlyMap<string, number>,
   now: number,
 ): Behind | undefined {
-  const tables = Object.entries(m.source_updated_at).filter(
-    ([id, at]) => SOCRATA_ID.test(id) && city.has(id) && Number.isFinite(Date.parse(at)),
-  );
-  const gaps = tables.length
-    ? tables.map(([source, at]) => ({ source, days: (city.get(source)! - Date.parse(at)) / DAY }))
-    : [{ source: null, days: (now - Date.parse(m.refreshed_at)) / DAY }];
+  const tables = Object.entries(m.source_updated_at).flatMap(([source, at]) => {
+    const days = ((city.get(source) ?? Number.NaN) - Date.parse(at)) / DAY;
+    return Number.isFinite(days) ? [{ source, days }] : [];
+  });
+  const gaps = tables.length > 0 ? tables : [{ source: null, days: (now - Date.parse(m.refreshed_at)) / DAY }];
   const worst = gaps.reduce((a, b) => (b.days > a.days ? b : a));
   return worst.days > allowed
     ? { dataset, source: worst.source, days: Math.round(worst.days * 10) / 10, allowed }
@@ -70,7 +69,7 @@ export async function checkFreshness(
   now = Date.now(),
   updated = async (id: string) => (await viewMeta(id)).rowsUpdatedAt * 1000,
 ) {
-  const json = async (p: string) => JSON.parse(new TextDecoder().decode(await store.get(PUB + p))) as unknown;
+  const json = async (p: string) => parsed(await store.get(PUB + p));
   const root = decodeRoot(await json("manifest.json"));
   const behind: Behind[] = [];
   const city = new Map<string, number>();
@@ -85,9 +84,9 @@ export async function checkFreshness(
       if (SOCRATA_ID.test(id) && !city.has(id)) {
         // A table the city took down has no time to compare with; the set's own checks cover it.
         const at = await updated(id).catch(() => undefined);
-        if (at) city.set(id, at);
+        if (at !== undefined) city.set(id, at);
       }
-    const b = behindBy(ds, allowed, m, city, now);
+    const b = behindBy({ dataset: ds, allowed }, m, city, now);
     if (b) behind.push(b);
   }
   const report: Freshness = { v: 1, checked_at: new Date(now).toISOString(), behind };

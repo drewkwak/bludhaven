@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { missingFrom } from "../src/buildings/build";
+import { missingFrom } from "../src/buildings/missing";
 import { PUB } from "../src/publish/publish";
 import { builtDaysAgo, isDue } from "../src/publish/recent";
 import { LocalStore } from "../src/publish/store";
@@ -20,21 +20,28 @@ describe("freshness", () => {
   ]);
   test("a copy 20 days older than the city's is behind; yesterday's isn't", () => {
     const m = (d: number) => ({ refreshed_at: ago(0), source_updated_at: { "wvxf-dwi5": ago(d) } });
-    expect(behindBy("hpdopen", 3, m(20.2), city, now)).toEqual({
+    expect(behindBy({ dataset: "hpdopen", allowed: 3 }, m(20.2), city, now)).toEqual({
       dataset: "hpdopen",
       source: "wvxf-dwi5",
       days: 20,
       allowed: 3,
     });
-    expect(behindBy("hpdopen", 3, m(1), city, now)).toBeUndefined();
+    expect(behindBy({ dataset: "hpdopen", allowed: 3 }, m(1), city, now)).toBeUndefined();
   });
   test("a table the city hasn't touched in months isn't behind, however old our build", () => {
     expect(
-      behindBy("affordable", 10, { refreshed_at: ago(60), source_updated_at: { "hg8x-zxpr": ago(80) } }, city, now),
+      behindBy(
+        { dataset: "affordable", allowed: 10 },
+        { refreshed_at: ago(60), source_updated_at: { "hg8x-zxpr": ago(80) } },
+        city,
+        now,
+      ),
     ).toBeUndefined();
   });
   test("a set with no city table is judged by its own age", () => {
-    expect(behindBy("around", 4, { refreshed_at: ago(9), source_updated_at: {} }, city, now)).toEqual({
+    expect(
+      behindBy({ dataset: "around", allowed: 4 }, { refreshed_at: ago(9), source_updated_at: {} }, city, now),
+    ).toEqual({
       dataset: "around",
       source: null,
       days: 9,
@@ -59,7 +66,7 @@ describe("weekly sets", () => {
 });
 
 test("a buildings build that lost a source, a measure or the stabilized units is named", () => {
-  const live = {
+  const next = {
     lanes: [
       { key: "hpdviol", sources: ["wvxf-dwi5"] },
       { key: "sales", sources: ["w2pb-icbu", "usep-8jbt"] },
@@ -67,11 +74,17 @@ test("a buildings build that lost a source, a measure or the stabilized units is
     measures: [{ key: "hpdviol.open" }],
     rentstab: {},
   };
-  expect(missingFrom(live, live)).toEqual([]);
-  expect(missingFrom(undefined, live)).toEqual([]);
-  expect(
-    missingFrom(live, { lanes: [{ key: "sales", sources: ["usep-8jbt"] }], measures: [], rentstab: null }),
-  ).toEqual(["hpdviol", "hpdviol (wvxf-dwi5)", "sales (w2pb-icbu)", "hpdviol.open", "rentstab"]);
+  const live = JSON.stringify({ headline: next });
+  expect(missingFrom(live, next)).toEqual([]);
+  expect(missingFrom(undefined, next)).toEqual([]);
+  const short = { lanes: [{ key: "sales", sources: ["usep-8jbt"] }], measures: [], rentstab: null };
+  expect(missingFrom(live, short)).toEqual([
+    "hpdviol",
+    "hpdviol (wvxf-dwi5)",
+    "sales (w2pb-icbu)",
+    "hpdviol.open",
+    "rentstab",
+  ]);
 });
 
 test("Worth knowing leaves out paperwork and inventories", () => {

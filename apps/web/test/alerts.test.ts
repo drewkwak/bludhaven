@@ -22,7 +22,10 @@ const files = new Map<string, string>();
 const bucket = {
   head: async (k: string) => (files.has(k) ? {} : null),
   put: async (k: string, v: string) => void files.set(k, v),
-  get: async (k: string) => (files.has(k) ? { json: async <T>() => JSON.parse(files.get(k)!) as T } : null),
+  get: async (k: string) => {
+    const f = files.get(k);
+    return f === undefined ? null : new Response(f);
+  },
 };
 const on = (extra: Partial<AlertEnv> = {}): AlertEnv => ({
   EMAIL: sender,

@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { config, paths } from "../config";
 import { log } from "../log";
+import { fieldsOf } from "../publish/loose";
 import { queryFor } from "../sources/points/pull";
 import { ADDRESS_POINTS, asPointSource, LOT_PULLS, PLUTO_FACTS, RENTSTAB, type LotSource } from "./sources";
 
@@ -107,8 +108,8 @@ async function pullAddresses(force: boolean) {
   await mkdir(dir, { recursive: true });
   const stamp = await rowsUpdatedAt(ADDRESS_POINTS.id);
   const metaFile = `${dir}/meta.json`;
-  const prev = (await Bun.file(metaFile).exists()) ? ((await Bun.file(metaFile).json()) as { rowsUpdatedAt: number }) : undefined;
-  if (prev?.rowsUpdatedAt === stamp && !force) return log("buildings/addresses: unchanged, skipped");
+  const prev = (await Bun.file(metaFile).exists()) ? fieldsOf(await Bun.file(metaFile).json()) : {};
+  if (prev.rowsUpdatedAt === stamp && !force) return log("buildings/addresses: unchanged, skipped");
   const n = await pullCsv(ADDRESS_POINTS.id, [{ $select: ADDRESS_POINTS.select, $where: "house_number IS NOT NULL AND bin IS NOT NULL", $order: ":id" }], `${dir}/points.csv`);
   await Bun.write(metaFile, JSON.stringify({ rowsUpdatedAt: stamp, pulledAt: new Date().toISOString() }, null, 1));
   log(`buildings/addresses: ${n.toLocaleString()} address points`);
