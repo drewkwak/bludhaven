@@ -1,0 +1,9 @@
+{
+  "reason": "The /tenant-help route in the shared route tree (its page and words are lazy chunks). Main sat within 0.1 KB of these caps, and each of the four measured 0.0 to 0.1 over.",
+  "routes": {
+    "/": { "js": 0.5, "total": 0.5 },
+    "/t/$geoid": { "js": 0.5, "total": 0.5 },
+    "/o/$id": { "js": 0.5, "total": 0.5 },
+    "/compare": { "js": 0.5, "total": 0.5 }
+  }
+}
