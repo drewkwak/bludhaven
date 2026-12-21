@@ -12,6 +12,7 @@ import { config, paths } from "../config";
 import { Duck, q } from "../duck";
 import { log } from "../log";
 import { openStore, publishDataset, putHashed, PUB, readControl } from "../publish/publish";
+import { isDue } from "../publish/recent";
 
 /** The five boroughs' bounding box (south, west, north, east); points outside the city are dropped after. */
 export const NYC_BBOX = [40.49, -74.26, 40.92, -73.7] as const;
@@ -95,6 +96,30 @@ export function cameraRow(n: OsmNode, makers: string[]) {
   ] as const;
 }
 
+/** How old the published set may be before a pull that can't get through fails the run. */
+const KEEP_DAYS = 30;
+const TRIES = 4;
+
+/** Overpass's answer, or in words why it gave none: busy (429, a 5xx) or unreachable. A refused query throws. */
+export async function askOverpass(query: string, wait: (ms: number) => Promise<void> = Bun.sleep): Promise<Uint8Array | string> {
+  let why = "";
+  for (let attempt = 0; attempt < TRIES; attempt++) {
+    if (attempt > 0) await wait(10_000 * 2 ** (attempt - 1));
+    // Alternate endpoints, so one that is down doesn't use up every try.
+    const url = config.osm.overpass[attempt % config.osm.overpass.length] ?? "";
+    const res = await fetch(url, {
+      method: "POST",
+      body: new URLSearchParams({ data: query }),
+      signal: AbortSignal.timeout(180_000),
+    }).catch((err: unknown) => String(err));
+    if (typeof res === "string") why = res;
+    else if (res.ok) return new Uint8Array(await res.arrayBuffer());
+    else if (res.status === 429 || res.status >= 500) why = String(res.status);
+    else throw new Error(`overpass: ${res.status}`);
+  }
+  return why;
+}
+
 export async function buildAlpr() {
   const [s, w, n, e] = NYC_BBOX;
   const query = `[out:json][timeout:120];nwr["surveillance:type"="ALPR"](${s},${w},${n},${e});out body center meta;`;
@@ -103,18 +128,15 @@ export async function buildAlpr() {
   await mkdir(dir, { recursive: true });
   const file = `${dir}/${day}.json`;
   if (!(await Bun.file(file).exists())) {
-    let body: Uint8Array | undefined;
-    for (let attempt = 0; !body; attempt++) {
-      // Alternate endpoints, so one that is down doesn't use up every try.
-      const res = await fetch(config.osm.overpass[attempt % config.osm.overpass.length]!, {
-        method: "POST",
-        body: new URLSearchParams({ data: query }),
-        signal: AbortSignal.timeout(180_000),
-      }).catch((err: Error) => err);
-      if (res instanceof Response && res.ok) body = new Uint8Array(await res.arrayBuffer());
-      else if (attempt >= 3) throw new Error(`overpass: ${res instanceof Error ? res.message : res.status}`);
-      else await Bun.sleep(10_000 * 2 ** attempt);
+    const got = await askOverpass(query);
+    if (typeof got === "string") {
+      // A busy server says nothing about the cameras: the published set stands, until it is old
+      // enough that someone should look.
+      if (await isDue(openStore(), "alpr", KEEP_DAYS)) throw new Error(`overpass: ${got}`);
+      log(`alpr: Overpass is busy (${got}); keeping the published set`);
+      return;
     }
+    const body = got;
     const parsed = JSON.parse(new TextDecoder().decode(body)) as { elements?: unknown[]; remark?: string };
     if (!Array.isArray(parsed.elements) || parsed.remark)
       throw new Error(`overpass: ${parsed.remark ?? "no elements"}`);
