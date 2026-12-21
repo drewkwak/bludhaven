@@ -1056,7 +1056,7 @@ function StillOpen({ o, total }: { o: NonNullable<BuildingView["openViol"]>; tot
           </li>
         ))}
       </ol>
-      <p {...stylex.props(s.more)}><a href={localHref("/building-violations#classes")} {...stylex.props(ps.a)}>{m.bld_open_how()}</a></p>
+      <p {...stylex.props(s.more)}><a href={localHref("/building-violations#classes")} {...stylex.props(ps.a)}>{m.bld_open_how()}</a> · <a href={localHref("/tenant-help")} {...stylex.props(ps.a)}>{m.th_link()}</a></p>
     </section>
   );
 }

@@ -39,7 +39,30 @@ const AREA = "(?:社区|地方|地区|街区|一带|区域|区)";
 /** Is (a yes-or-no question's tail). */
 const Q = "(?:吗|么|不|嘛|呢|没有)?";
 
+/** The asker's own home. */
+const HOME = "(?:我家|家里|家裡|我的公寓|我公寓|我的房间|我房间|我们家)";
+
+/**
+ * Questions about the asker's own home or landlord, read whole as the English question
+ * lib/tenantAsked reads, before the rules below take their words one at a time.
+ */
+const tenant: Rule[] = [
+  s("^.*(?:房东|业主).*(?:锁在门外|锁在外面|换锁|换了锁|不让我进).*$", "my landlord locked me out"),
+  s("^.*(?:房东|业主).*(?:骚扰|威胁|恐吓).*$", "landlord harassment"),
+  s("^.*(?:房东|业主).*(?:赶我|赶走我|驱逐我|让我搬|要我搬|逼我搬|赶我们).*$", "can my landlord evict me"),
+  s("^.*(?:收到|接到).*(?:驱逐|迫迁|逼迁).*$", "i got an eviction notice"),
+  s("^.*(?:付不起|交不起|付不了|交不了)(?:房租|租金).*$", "i can't pay my rent"),
+  s("^.*(?:房东|业主).*(?:涨租|涨房租|涨租金|加租|涨了房租|涨我房租|加房租).*$", "can my landlord raise my rent"),
+  s("^.*(?:押金|按金).*$", "how do i get my security deposit back"),
+  s("^.*(?:房东|业主).*(?:不修|不维修|不肯修|不来修).*$", "landlord won't fix my apartment"),
+  s(`^.*(?:${HOME}.*(?:没有|没|冇)(?:暖气|热水)|(?:没有|没|冇)(?:暖气|热水).*(?:怎么办|找谁|打给谁|打什么电话)).*$`, "no heat what do i do"),
+  s(`^.*${HOME}.*(?:含铅油漆|铅油漆|铅漆).*$`, "lead paint in my apartment"),
+  s(`^.*${HOME}.*(?:发霉|霉菌|有霉).*$`, "mold in my apartment"),
+  s(`^.*${HOME}.*(?:蟑螂|老鼠|臭虫|床虱|鼠患).*$`, "pests in my apartment"),
+];
+
 const rules: Rule[] = [
+  ...tenant,
   // Chinese next to Latin letters or digits gets a space between, so "350 5th Ave有什么违规" and
   // "311投诉" read like the same words typed with spaces.
   [/(?<=[a-z0-9])(?=\p{Script=Han})|(?<=\p{Script=Han})(?=[a-z0-9])/gu, ""],

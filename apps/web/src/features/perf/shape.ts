@@ -39,7 +39,7 @@ export interface ShiftCause {
 export const isRobot = (ua: string) => /Chrome-Lighthouse|HeadlessChrome|PTST|Googlebot|bot\b/i.test(ua);
 
 const KNOWN = new Set([
-  "/", "/places", "/catalog", "/compare", "/stories", "/privacy", "/park", "/restaurant-grades", "/rent-stabilized", "/building-violations",
+  "/", "/places", "/catalog", "/compare", "/stories", "/privacy", "/park", "/restaurant-grades", "/rent-stabilized", "/building-violations", "/tenant-help",
   "/priority-streets",
   "/benefits", "/donate", "/suggest", "/accessibility",
 ]);

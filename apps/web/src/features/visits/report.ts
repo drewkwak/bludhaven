@@ -150,6 +150,7 @@ const PAGES: Record<string, { label: string; href?: string }> = {
   "/compare": { label: "Compare" },
   "/park": { label: "Parking", href: "/park" },
   "/restaurant-grades": { label: "Restaurant grades", href: "/restaurant-grades" },
+  "/tenant-help": { label: "Tenant help", href: "/tenant-help" },
   "/catalog": { label: "Data catalog", href: "/catalog" },
   "/donate": { label: "Donate", href: "/donate" },
   "/suggest": { label: "Suggest a change", href: "/suggest" },

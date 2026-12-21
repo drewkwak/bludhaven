@@ -145,6 +145,11 @@ export const CASES_ZH_HANS: Case[] = [
   help("我需要帮助", "help"),
 
   // Pages.
+  special("家里没有暖气怎么办", "page", "tenant-help#heat"),
+  special("房东可以赶我走吗", "page", "tenant-help#eviction"),
+  special("房东涨房租怎么办", "page", "tenant-help#rent"),
+  special("房东不退押金", "page", "tenant-help#deposit"),
+  rank("布什维克的空气质量", "rank", "environment:pm25", "bushwick"),
   special("我符合哪些福利？", "page", "benefits"),
   special("我有资格领食品券吗", "page", "benefits"),
   special("怎么申请Medicaid", "page", "benefits"),

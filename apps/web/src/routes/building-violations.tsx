@@ -7,6 +7,7 @@ import {
   AddressLookup,
   BuildingList,
   Ext,
+  Go,
   GuideFrame,
   GuideSection,
   GuideTitle,
@@ -63,6 +64,9 @@ function BuildingViolations() {
         <List items={[m.vi_read_open(), m.vi_read_c(), m.vi_read_size()]} />
         <P>
           {m.vi_read_report()} <Ext to={REPORT}>{m.vi_report_link()}</Ext>
+        </P>
+        <P>
+          <Go to="/tenant-help">{m.th_link()}</Go>
         </P>
       </GuideSection>
       {g && g.open.length > 0 ? (

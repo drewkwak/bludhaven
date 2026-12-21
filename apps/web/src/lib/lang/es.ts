@@ -9,7 +9,36 @@ const r = (re: string, to: string): Rule => [new RegExp(` ${re} `, "g"), to];
 /** Neighborhood names New Yorkers say in Spanish, read as typed (the reader's aliases place them). */
 const names = ["el barrio", "barrio chino", "loisaida"];
 
+/** The words for a landlord. */
+const CASERO = "(?:(?:mi|el|un|la|los) )?(?:casero|dueno|duena|landlord|propietario|propietaria|arrendador|super)";
+/** The asker's own home. */
+const EN_CASA = "(?:en )?(?:mi|nuestro|nuestra) (?:apartamento|apto|departamento|casa|cuarto|habitacion|bano|cocina)";
+
+/**
+ * Questions about the asker's own home or landlord, read whole as the English question
+ * lib/tenantAsked reads. Before the rules below, which would take their words one at a time.
+ */
+const tenant: Rule[] = [
+  r(`(?:.* )?${CASERO} (?:me |nos )?(?:cambio|dejo afuera|dejo fuera|saco a la calle)(?: (?:la|las) (?:cerradura|cerraduras|chapa))?(?: .*)?`, "my landlord locked me out"),
+  r(`(?:.* )?(?:cambio|cambiaron) (?:la|las) (?:cerradura|cerraduras|chapa)(?: .*)?`, "my landlord locked me out"),
+  r(`(?:.* )?${CASERO} (?:me|nos) (?:acosa|amenaza|esta acosando|esta amenazando|hostiga)(?: .*)?`, "landlord harassment"),
+  r("acoso (?:de|del|por) (?:mi |el |un )?(?:casero|dueno|propietario)", "landlord harassment"),
+  r(`(?:.* )?${CASERO} (?:me |nos )?(?:puede|quiere|va a|esta) (?:desalojar|echar|sacar|botar|correr)(?:me|nos)?(?: .*)?`, "can my landlord evict me"),
+  r("(?:me|nos) (?:van a|quieren|pueden) (?:desalojar|echar|sacar|botar)(?: .*)?", "can my landlord evict me"),
+  r("(?:.* )?(?:aviso|notificacion|orden|carta) de desalojo(?: .*)?", "i got an eviction notice"),
+  r("no puedo pagar (?:la |mi )?(?:renta|alquiler)(?: .*)?", "i can't pay my rent"),
+  r(`(?:.* )?${CASERO} (?:me |nos )?(?:puede |quiere )?(?:subio|subir|subirme|subirnos|aumento|aumentar|aumentarme)(?: .*)? (?:renta|alquiler)(?: .*)?`, "can my landlord raise my rent"),
+  r("(?:me|nos) (?:subieron|aumentaron) (?:la |mi )?(?:renta|alquiler)(?: .*)?", "can my landlord raise my rent"),
+  r("(?:.* )?(?:mi|el) deposito(?: de (?:seguridad|garantia|renta))?(?: .*)?", "how do i get my security deposit back"),
+  r(`(?:.* )?${CASERO} (?:no |nunca )(?:me |nos )?(?:quiere )?(?:arregla|arreglar|repara|reparar|hace)(?: .*)?`, "landlord won't fix my apartment"),
+  r("(?:no (?:tengo|tenemos|hay)|estoy sin|estamos sin|me quede sin) (?:la )?(?:calefaccion|calor|agua caliente)(?: (?:que|como|a quien|en mi|en nuestro) ?.*)?", "no heat what do i do"),
+  r(`(?:.* )?pintura (?:con|de) plomo ${EN_CASA}(?: .*)?`, "lead paint in my apartment"),
+  r(`(?:.* )?(?:moho|hongos?|humedad) ${EN_CASA}(?: .*)?`, "mold in my apartment"),
+  r(`(?:.* )?(?:chinches|cucarachas|ratones|ratas) ${EN_CASA}(?: .*)?`, "pests in my apartment"),
+];
+
 const rules: Rule[] = [
+  ...tenant,
   // The silent h left off ("peatones eridos", "omicidios"): put back before any rule reads the word (QA-483).
   r("(eridos?|eridas?|omicidios?|abitantes?|ogar(?:es)?)", "h$1"),
   // The building in the past (the page's Then view): "como se veia 350 5th Ave en 1924".
