@@ -46,18 +46,25 @@ export interface Freshness {
 const DAY = 86_400_000;
 const SOCRATA_ID = /^[a-z0-9]{4}-[a-z0-9]{4}$/;
 
-/** One set against the city's times (table id -> ms): the table it trails by the most, if too far. */
+/**
+ * One set against the city's times (table id -> ms): the table it trails by the most, if too far. A
+ * table the city updated after our build counts from the build at most: one that changes monthly is a
+ * month newer than ours the day it changes. An update our build should have had counts in full.
+ */
 export function behindBy(
   { dataset, allowed }: Pick<Behind, "dataset" | "allowed">,
   m: { refreshed_at: string; source_updated_at: Record<string, string> },
   city: ReadonlyMap<string, number>,
   now: number,
 ): Behind | undefined {
+  const built = Date.parse(m.refreshed_at);
   const tables = Object.entries(m.source_updated_at).flatMap(([source, at]) => {
-    const days = ((city.get(source) ?? Number.NaN) - Date.parse(at)) / DAY;
+    const theirs = city.get(source) ?? Number.NaN;
+    const gap = (theirs - Date.parse(at)) / DAY;
+    const days = theirs > built ? Math.min(gap, (now - built) / DAY) : gap;
     return Number.isFinite(days) ? [{ source, days }] : [];
   });
-  const gaps = tables.length > 0 ? tables : [{ source: null, days: (now - Date.parse(m.refreshed_at)) / DAY }];
+  const gaps = tables.length > 0 ? tables : [{ source: null, days: (now - built) / DAY }];
   const worst = gaps.reduce((a, b) => (b.days > a.days ? b : a));
   return worst.days > allowed
     ? { dataset, source: worst.source, days: Math.round(worst.days * 10) / 10, allowed }

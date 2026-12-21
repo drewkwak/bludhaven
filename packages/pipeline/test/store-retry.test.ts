@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { retryTransient, transient } from "../src/publish/store";
+import { readSmall } from "../src/publish/publish";
+import { LocalStore, retryTransient, transient } from "../src/publish/store";
 
 const noWait = async () => {};
 
@@ -53,4 +54,12 @@ test("a refused connection counts as transient", () => {
   expect(transient(Object.assign(new Error("connect failed"), { code: "ECONNREFUSED" }))).toBe(true);
   expect(transient(Object.assign(new Error("S3Error: an unexpected error has occurred"), { code: "ConnectionClosed" }))).toBe(true);
   expect(transient(Object.assign(new Error("S3Error: an unexpected error has occurred"), { code: "UnknownError" }))).toBe(true);
+});
+
+test("a read that never answers is cut off and tried again", async () => {
+  let calls = 0;
+  const store = new LocalStore("/nowhere");
+  store.get = () => (++calls === 1 ? new Promise(() => {}) : Promise.resolve(new Uint8Array([7])));
+  expect(await readSmall(store, "pub/x.json", 5)).toEqual(new Uint8Array([7]));
+  expect(calls).toBe(2);
 });

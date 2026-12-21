@@ -14,7 +14,7 @@ import { splitAreas } from "@bludhaven/schema/areas";
 import { config, paths } from "../config";
 import { driftAccepted, headlineDrift } from "../quality/expect";
 import { pool } from "./pool";
-import { LocalStore, R2Store, type Store } from "./store";
+import { LocalStore, R2Store, retryTransient, type Store, within } from "./store";
 
 export const PUB = "pub/";
 
@@ -117,25 +117,28 @@ export async function rollback(store: Store, dataset: string, version: string) {
 /** Datasets that are the app's own precomputed pages, not data anyone reads: kept off the changelog. */
 const UNLISTED = new Set(["placeviews"]);
 
-/** The root and the changelog are rebuilt from every dataset manifest, so a cancelled rebuild is fixed by the next. */
+/** Longer than a store's own retries take (33 s of waits), so only a read that never answers is cut off. */
+const READ_MS = 60_000;
+export const readSmall = (store: Store, key: string, ms = READ_MS) => retryTransient(() => within(ms, () => store.get(key)), key);
 const seen = new WeakMap<Store, Map<string, DatasetManifest>>();
 export async function manifestAt(store: Store, rel: string) {
   let memo = seen.get(store);
   if (!memo) seen.set(store, (memo = new Map()));
   const hit = memo.get(rel);
   if (hit) return hit;
-  const m = dec<DatasetManifest>(await store.get(PUB + rel));
+  const m = dec<DatasetManifest>(await readSmall(store, PUB + rel));
   if (m) memo.set(rel, m);
   return m;
 }
 
+/** The root and the changelog are rebuilt from every dataset manifest, so a cancelled rebuild is fixed by the next. */
 export async function rebuildRoot(store: Store) {
   const controls = (await store.list("control/")).filter((k) => k.endsWith(".json"));
   const datasets: Record<string, RootManifest["datasets"][string]> = {};
   const log: ChangelogEntry[] = [];
   // Every version's manifest, fetched in parallel. Versions are immutable, so a process that
   // publishes many datasets (points:cubes) reads each one once, not once per publish.
-  const cs = await pool(controls, async (key) => [key.replace(/^control\//, "").replace(/\.json$/, ""), dec<Control>(await store.get(key))] as const);
+  const cs = await pool(controls, async (key) => [key.replace(/^control\//, "").replace(/\.json$/, ""), dec<Control>(await readSmall(store, key))] as const);
   const ms = new Map(await pool(cs.flatMap(([d, c]) => (c ? c.history.map((v) => manifestRel(d, v)) : [])), async (rel) => [rel, await manifestAt(store, rel)] as const));
   for (const [dataset, c] of cs) {
     if (!c) continue;
@@ -160,7 +163,7 @@ export async function rebuildRoot(store: Store) {
       });
     }
   }
-  const releases = dec<ChangelogEntry[]>(await store.get(PUB + "releases.json")) ?? [];
+  const releases = dec<ChangelogEntry[]>(await readSmall(store, PUB + "releases.json")) ?? [];
   const root = decodeRoot({ schema_version: MANIFEST_SCHEMA_VERSION, generated_at: new Date().toISOString(), datasets });
   await store.put(PUB + "manifest.json", JSON.stringify(root, null, 1), "application/json");
   const all = [...log, ...releases].sort((a, b) => b.at.localeCompare(a.at));
