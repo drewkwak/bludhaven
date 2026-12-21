@@ -19,6 +19,7 @@ import { laneAsked, laneOf } from "./lotLane";
 import { loadManifest, loadPlaces } from "./data";
 import type { Category } from "./eventFrame";
 import { DATASET_WORDS, geocodeAll, parseQuestion, trailingPlace, type Parsed } from "./parse";
+import { airAsked, airPlace } from "./airAsked";
 import { findLeading, findName, loadNames, lotOfName, namedLotOf, namedPlaceOf, nearestTract, tractOfName } from "./namedPlaces";
 import { canopyQuestion, hotspotAsked, hourNoiseQuestion, noiseHourAsked, responseAsked, restaurantAsk, trendQuestion } from "./questions";
 import { pubJson } from "./pub";
@@ -424,8 +425,9 @@ export function environmentQuery(q: string): Query | undefined {
   const s = q.toLowerCase();
   const cat = /\b(hottest|heat|heat ?waves?|coolest|summer heat)\b/.test(s) ? "hvi"
     : /\b(no2|nitrogen)\b/.test(s) ? "no2" : /\bozone|\bo3\b/.test(s) ? "o3"
-    : /\b(air quality|air pollution|polluted|pollution|pm ?2\.?5|fine particles|smog|dirtiest air|cleanest air)\b/.test(s) ? "pm25" : undefined;
-  if (!cat || !/\b(where|which|worst|best|most|least|hottest|coolest|neighbou?rhoods?|areas?|zip|places?)\b/.test(s)) return undefined;
+    : /\b(air quality|air pollution|polluted|pollution|pm ?2\.?5|fine particles|smog|dirtiest air|cleanest air)\b/.test(s) || airAsked(s) ? "pm25" : undefined;
+  // "Air quality in Mott Haven", "air quality": answered at the place named, or the city, with no ranking word.
+  if (!cat || !airAsked(s) && !/\b(where|which|worst|best|most|least|hottest|coolest|neighbou?rhoods?|areas?|zip|places?)\b/.test(s)) return undefined;
   return { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "environment", cat }] };
 }
 /** License-plate readers: Flock and the others, by the words people use (lib/parse turns the same words into the layer). */
@@ -1207,7 +1209,12 @@ async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focu
     ? await healthQuery(q.replace(/\bgreenest\b/gi, "most tree canopy cover").replace(/\b(trees?|shade|leafy)\b/gi, "tree canopy cover"), c.boot).catch(() => undefined) : undefined;
   if (canopy) return { kind: "query", query: canopy };
   const env = c.boot.root.datasets.environment ? environmentQuery(q) : undefined;
-  if (env) return { kind: "query", query: env };
+  if (env) {
+    // A place named is the answer's place; the panel reads a name over several neighborhoods from the question.
+    const geo = await loadManifest(c.boot.root, c.boot.datasets, "geo").catch(() => undefined);
+    const at = geo?.files?.places ? airPlace(q, await loadPlaces(geo)).slice(0, 1) : [];
+    return { kind: "query", query: { ...env, entities: at } };
+  }
   const shq = c.boot.root.datasets.trees ? shareQuery(q) : undefined;
   if (shq) return { kind: "query", query: shq };
   const bpq = c.boot.root.datasets.birthplace ? await birthLocal(q, c.boot).catch(() => undefined) : undefined;

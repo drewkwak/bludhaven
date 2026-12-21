@@ -387,6 +387,22 @@ export const CASES: Case[] = [
   rank("which neighborhoods wait longest for 311 heat complaints", "rank", "days_open"),
 
   // Pages and map layers of their own.
+  // A problem with the asker's own home or landlord: the tenant help page at that topic.
+  special("no heat what do i do", "page", "tenant-help#heat", undefined, "review-dec21"),
+  special("can my landlord evict me", "page", "tenant-help#eviction", undefined, "review-dec21"),
+  special("my landlord locked me out", "page", "tenant-help#lockout", undefined, "review-dec21"),
+  special("can my landlord raise my rent 10%", "page", "tenant-help#rent", undefined, "review-dec21"),
+  special("landlord won't fix my ceiling", "page", "tenant-help#repairs", undefined, "review-dec21"),
+  special("mold in my apartment", "page", "tenant-help#mold", undefined, "review-dec21"),
+  special("bedbugs what do i do", "page", "tenant-help#pests", undefined, "review-dec21"),
+  special("lead paint in my apartment", "page", "tenant-help#lead", undefined, "review-dec21"),
+  special("how do i get my security deposit back", "page", "tenant-help#deposit", undefined, "review-dec21"),
+  special("landlord harassment", "page", "tenant-help#harassment", undefined, "review-dec21"),
+  // The outdoor air at a place named, or citywide.
+  rank("air quality in mott haven", "rank", "environment:pm25", "mott haven", "review-dec21"),
+  rank("is the air bad in bushwick", "rank", "environment:pm25", "bushwick", "review-dec21"),
+  rank("air quality in 10001", "rank", "environment:pm25", undefined, "review-dec21"),
+  rank("air quality", "rank", "environment:pm25", undefined, "review-dec21"),
   // What help a household can get: the benefits checkup. Where the help is stays with the Help layer.
   special("what benefits do i qualify for", "page", "benefits", undefined, "benefits"),
   special("am i eligible for snap", "page", "benefits", undefined, "benefits"),
