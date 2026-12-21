@@ -27,14 +27,21 @@ import { BlockMarks, usePlaced } from "./BlockMarks";
 import { BlockRead } from "./BlockRead";
 import { KINDS, MEASURES, loadBlocks, placeOf, type Block, type Measure } from "./blocks";
 import { LENSES, isBlockForm, loadSkyline, perDot, type Column, type Lens, type SkylineData } from "./skylineData";
+import { SHORES, fitCity, type Point } from "./fitCity";
 import { planeAt } from "./tiltHit";
 
 /** The tallest column, in CSS pixels before the tilt. */
 const TALL = 300;
+/** The tallest tower on a short stage, where the readout sits close above the city. */
+const TALL_COMPACT = 170;
 const ROWS = 6;
 /** The city-wide card shows on a stage at least this wide and tall; on a smaller one the figure is a line under the switcher. */
 export const CARD_MIN_W = 940;
 export const CARD_MIN_H = 860;
+/** Below this height the readout keeps to its headline and its choices, so the city has the room. */
+const FULL_READ_H = 860;
+/** The biggest and smallest the whole city is drawn to fit the stage. */
+const ZOOM = { most: 1.1, least: 0.36 };
 /** The city moves left by this share of the stage while the card is open, so the card sits over the ocean. */
 const CARD_SHIFT = 0.04;
 /** And a little smaller, so the Rockaways clear the card on a 1440 × 900 screen. */
@@ -42,6 +49,8 @@ const CARD_ZOOM = 0.93;
 const CARD_KEY = "skyline.card";
 /** Complaint city: the busiest cells rise as towers; the rest lie flat on the canvas. */
 const TOWERS = 360;
+/** How many of the tallest towers the city's fit makes room for: the rest are far lower. */
+const FIT_TOWERS = 40;
 /** Plane pixels from the pointer to a cell that still counts as under it. */
 const REACH = 7;
 const pct = (a: number, b: number) => Math.round((b / a - 1) * 100);
@@ -162,6 +171,8 @@ export function Skyline({
   // On a big stage the city-wide figure and the busiest ZIP codes sit in a card over the ocean, bottom
   // right, with the city moved left to make room; it can be hidden, and stays hidden on this browser.
   const [roomy, setRoomy] = useState(false);
+  const [compact, setCompact] = useState(false);
+  const tall = compact ? TALL_COMPACT : TALL;
   const [shut, setShut] = useState(() => {
     try {
       return typeof localStorage !== "undefined" && localStorage.getItem(CARD_KEY) === "shut";
@@ -183,17 +194,39 @@ export function Skyline({
   useEffect(() => {
     const el = scene.current;
     if (!el) return;
-    const fit = () => setRoomy(el.clientWidth >= CARD_MIN_W && el.clientHeight >= CARD_MIN_H);
+    const fit = () => {
+      setRoomy(el.clientWidth >= CARD_MIN_W && el.clientHeight >= CARD_MIN_H);
+      setCompact(el.clientHeight < FULL_READ_H);
+    };
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  const shore = useMemo(() => SHORES.map(([lon, lat]) => offsetOf(lon, lat, center, zoom)), [center, zoom]);
+  // The tops of the tallest towers have to stay clear too, or they rise behind the readout.
+  const reach = useMemo((): readonly Point[] => {
+    if (shown?.form !== "city") return shore;
+    const most = shown.blocks[0]?.n ?? 1;
+    const tops = placed.slice(0, FIT_TOWERS).map((at, i): Point => [at.x, at.y, ((shown.blocks[i]?.n ?? 0) / most) * tall]);
+    return [...shore, ...tops];
+  }, [shore, shown, placed, tall]);
   const home = useCallback((): View => {
-    const w = scene.current?.clientWidth ?? 960, h = scene.current?.clientHeight ?? 800;
+    const el = scene.current;
+    const w = el?.clientWidth ?? 960, h = el?.clientHeight ?? 800;
+    if (el) {
+      // The whole city, clear of what is laid over the stage right now: the readout, the key, the card.
+      const at = el.getBoundingClientRect();
+      const covers = [...el.querySelectorAll("[data-ui]")].map((x) => {
+        const r = x.getBoundingClientRect();
+        return { left: r.left - at.left, top: r.top - at.top, right: r.right - at.left, bottom: r.bottom - at.top };
+      });
+      const got = fitCity({ w, h, d: PERSPECTIVE, ox: 0.5, oy: 0.55, tilt: HOME.tilt, spin: HOME.spin }, reach, covers, ZOOM);
+      if (got) return { ...HOME, ...got };
+    }
     const zoom = HOME.zoom * clamp(w / 960, 0.5, 1) * (card ? CARD_ZOOM : 1);
     return { ...HOME, zoom, dy: w < 760 ? Math.round(h * 0.12) : 0, dx: card ? -Math.round(w * CARD_SHIFT) : 0 };
-  }, [card]);
+  }, [card, reach]);
   const [topOpen, setTopOpen] = useState(false);
   const [hot, setHot] = useState<{ zip: string; x: number; y: number; flip: boolean } | null>(null);
   const paintMarks = useRef<(() => void) | null>(null);
@@ -213,11 +246,30 @@ export function Skyline({
   }, []);
   useEffect(() => () => clearTimeout(settle.current), []);
 
+  // The stage, the readout or the key changed size: the city is fitted again, unless the reader has
+  // turned or zoomed it. An opened list covers the city on purpose, so it doesn't push it away.
+  const moved = useRef(false);
+  const refit = useRef(() => {});
+  refit.current = () => {
+    if (moved.current || topOpen) return;
+    view.current = home();
+    draw();
+  };
+  const read = !!data || !!shown;
+  useLayoutEffect(() => {
+    const el = scene.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => refit.current());
+    ro.observe(el);
+    for (const x of el.querySelectorAll("[data-ui]")) ro.observe(x);
+    return () => ro.disconnect();
+  }, [read, card]);
+
   // Drag turns (sideways) and tilts (up and down); the wheel zooms; a double-click goes back.
   useEffect(() => {
     const el = scene.current;
     if (!el) return;
-    view.current = home();
+    if (!moved.current) view.current = home();
     draw();
     let from: { x: number; y: number; v: View; id: number } | null = null;
     const down = (e: PointerEvent) => {
@@ -230,6 +282,7 @@ export function Skyline({
       if (Math.abs(dx) + Math.abs(dy) > 3 && !el.hasPointerCapture(e.pointerId)) {
         el.setPointerCapture(e.pointerId);
         el.dataset.drag = "";
+        moved.current = true;
       }
       view.current = { ...from.v, spin: from.v.spin + dx * 0.3, tilt: clamp(from.v.tilt - dy * 0.25, 0, 72) };
       draw();
@@ -245,11 +298,13 @@ export function Skyline({
       // A sideways two-finger swipe is the browser's Back: leave it alone.
       if (sideways(e)) return;
       e.preventDefault();
-      view.current = { ...view.current, zoom: clamp(view.current.zoom * Math.exp(-e.deltaY * 0.0015), 0.6, 2.4) };
+      moved.current = true;
+      view.current = { ...view.current, zoom: clamp(view.current.zoom * Math.exp(-e.deltaY * 0.0015), ZOOM.least, 2.4) };
       draw();
     };
     const reset = (e: MouseEvent) => {
       if ((e.target as HTMLElement).closest("[data-ui]")) return;
+      moved.current = false;
       view.current = home();
       draw();
     };
@@ -424,7 +479,7 @@ export function Skyline({
                 <span key={i} {...stylex.props(s.col)} style={{ left: `calc(50% + ${placed[i]!.x}px)`, top: `calc(50% + ${placed[i]!.y}px)` }}>
                   <i {...stylex.props(s.foot, s.footSmall, m)} style={{ opacity: 0.25 + 0.5 * k }} />
                   {/* Opacity or a filter on the beam itself would flatten its 3D, so only the line dims. */}
-                  <i data-beam="" {...stylex.props(s.beam)} style={{ height: `${Math.max(3, Math.round(k * TALL))}px` }}>
+                  <i data-beam="" {...stylex.props(s.beam)} style={{ height: `${Math.max(3, Math.round(k * tall))}px` }}>
                     <i {...stylex.props(s.line, m)} style={{ opacity: 0.35 + 0.65 * k }} />
                   </i>
                 </span>
@@ -521,7 +576,7 @@ export function Skyline({
           </div>
         ) : null}
         <div ref={readBox} {...stylex.props(s.readBox)} style={pending && heldH.current ? { minHeight: `${heldH.current}px` } : undefined}>
-        {shown ? <BlockRead blocks={shown} kindOn={kindOn} setKindOn={setKindOn} setMeasure={setMeasure} topOpen={topOpen} setTopOpen={setTopOpen} places={places} /> : null}
+        {shown ? <BlockRead blocks={shown} compact={compact} kindOn={kindOn} setKindOn={setKindOn} setMeasure={setMeasure} topOpen={topOpen} setTopOpen={setTopOpen} places={places} /> : null}
         {data && !block ? (
           <p {...stylex.props(s.cap)}>
             {data.lens.money
@@ -632,7 +687,7 @@ export function Skyline({
               ) : null}
               <span>{mark311(keyWords)}</span>
             </span>
-            <span {...stylex.props(s.hint)}>{msg.side_city_hint()}</span>
+            {compact ? null : <span {...stylex.props(s.hint)}>{msg.side_city_hint()}</span>}
           </div>
         </>
       ) : null}

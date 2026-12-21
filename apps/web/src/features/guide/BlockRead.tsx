@@ -40,6 +40,7 @@ function Line({ values, up }: { values: number[]; up: boolean }) {
 
 export function BlockRead({
   blocks,
+  compact,
   kindOn,
   setKindOn,
   setMeasure,
@@ -48,6 +49,8 @@ export function BlockRead({
   places,
 }: {
   blocks: Blocks;
+  /** A short stage: the headline and the choices only, so the city under them has the room. */
+  compact: boolean;
   kindOn: number | null;
   setKindOn: (k: number | null) => void;
   setMeasure: (m: Measure) => void;
@@ -62,17 +65,21 @@ export function BlockRead({
       b = line[line.length - 1];
     return (
       <>
-        <p {...stylex.props(s.cap)}>
-          {msg.side_city_changed_cap({ from: blocks.from ?? "", year: blocks.year, label: m.label })}
-        </p>
+        {compact ? null : (
+          <p {...stylex.props(s.cap)}>
+            {msg.side_city_changed_cap({ from: blocks.from ?? "", year: blocks.year, label: m.label })}
+          </p>
+        )}
         {a && b ? (
           <>
             <p {...stylex.props(s.head)}>
               {moved(m.title, a, b, blocks.year - blocks.from!)}
             </p>
-            <p {...stylex.props(s.sub)}>
-              {msg.side_city_changed_sub({ a: fmt(a), from: blocks.from ?? "", b: fmt(b), year: blocks.year })}
-            </p>
+            {compact ? null : (
+              <p {...stylex.props(s.sub)}>
+                {msg.side_city_changed_sub({ a: fmt(a), from: blocks.from ?? "", b: fmt(b), year: blocks.year })}
+              </p>
+            )}
           </>
         ) : null}
         <div role="radiogroup" aria-label={msg.side_city_lens_changed()} {...stylex.props(s.trends)}>
@@ -86,11 +93,11 @@ export function BlockRead({
                 role="radio"
                 aria-checked={on}
                 onClick={() => setMeasure(x.measure)}
-                {...stylex.props(s.trend, on && s.trendOn)}
+                {...stylex.props(s.trend, compact && s.trendLine, on && s.trendOn)}
               >
                 <span>{x.measure.label}</span>
-                <span {...stylex.props(s.trendV)}>{p > 0 ? `+${p}%` : `${p}%`}</span>
-                <Line values={x.values} up={p > 0} />
+                <span {...stylex.props(s.trendV, compact && s.trendVLine)}>{p > 0 ? `+${p}%` : `${p}%`}</span>
+                {compact ? null : <Line values={x.values} up={p > 0} />}
               </button>
             );
           })}
@@ -102,10 +109,10 @@ export function BlockRead({
   if (blocks.form === "signature") {
     return (
       <>
-        <p {...stylex.props(s.cap)}>{msg.side_city_sig_cap({ year: blocks.year })}</p>
+        {compact ? null : <p {...stylex.props(s.cap)}>{msg.side_city_sig_cap({ year: blocks.year })}</p>}
         <p {...stylex.props(s.head)}>{msg.side_city_sig_head()}</p>
-        <p {...stylex.props(s.sub)}>{leaders(blocks.wins ?? [])}</p>
-        <div role="group" aria-label={msg.side_city_sig_kinds()} {...stylex.props(s.kinds)}>
+        {compact ? null : <p {...stylex.props(s.sub)}>{leaders(blocks.wins ?? [])}</p>}
+        <div role="group" aria-label={msg.side_city_sig_kinds()} {...stylex.props(s.kinds, compact && s.wide)}>
           {/* Most blocks first, the same order as the sentence above. */}
           {KINDS.map((k, i) => ({ k, i }))
             .sort((a, b) => (blocks.wins?.[b.i] ?? 0) - (blocks.wins?.[a.i] ?? 0))
@@ -132,13 +139,15 @@ export function BlockRead({
   const max = top[0]?.n ?? 1;
   return (
     <>
-      <p {...stylex.props(s.cap)}>{msg.side_city_city_cap({ year: blocks.year })}</p>
-      <p {...stylex.props(s.head)}>
+      {compact ? null : <p {...stylex.props(s.cap)}>{msg.side_city_city_cap({ year: blocks.year })}</p>}
+      <p {...stylex.props(s.head, compact && s.wide)}>
         {msg.side_city_city_head({ n: fmt(blocks.blocks[0]?.n ?? 0), typical: fmt(typical) })}
       </p>
-      <p {...stylex.props(s.sub)}>
-        {msg.side_city_city_sub({ total: fmt(blocks.total), blocks: fmt(blocks.blocks.length) })}
-      </p>
+      {compact ? null : (
+        <p {...stylex.props(s.sub)}>
+          {msg.side_city_city_sub({ total: fmt(blocks.total), blocks: fmt(blocks.blocks.length) })}
+        </p>
+      )}
       <button type="button" aria-expanded={topOpen} onClick={() => setTopOpen((o) => !o)} {...stylex.props(s.more)}>
         {msg.side_city_busiest()} <span aria-hidden="true">{topOpen ? "▴" : "▾"}</span>
       </button>
@@ -188,6 +197,8 @@ const s = stylex.create({
     color: color.fg,
     maxWidth: "34rem",
   },
+  // One line where the panel has the width, and even lines where it doesn't.
+  wide: { maxWidth: "none", textWrap: "balance" },
   sub: { margin: 0, fontSize: t.sm, color: color.fg2, maxWidth: "34rem" },
   trends: { display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 7.5rem))", columnGap: space.s1 },
   trend: {
@@ -207,6 +218,9 @@ const s = stylex.create({
     textAlign: "start",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
+  // One line: the measure's name and its change side by side, its trend left to a taller stage.
+  trendLine: { gridAutoFlow: "column", alignItems: "baseline", justifyContent: "space-between" },
+  trendVLine: { fontSize: t.sm },
   trendOn: { color: color.fg, borderColor: color.edge2, backgroundColor: color.select, boxShadow: depth.lift },
   trendV: { fontSize: t.md, color: color.fg, fontVariantNumeric: "tabular-nums" },
   line: { display: "block", width: "100%", height: "20px" },
