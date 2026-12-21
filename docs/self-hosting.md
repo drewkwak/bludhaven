@@ -83,6 +83,11 @@ source's `meta.json` watermarks and current-year pulls, the warehouse, and `work
 for example `aws s3 sync .data/raw s3://<bucket>/state/raw --endpoint-url <R2 endpoint>` (and the
 same for `warehouse` and `work/tiles`), then set the variable `REFRESH_ENABLED=true`.
 
+The run ends with `bun pipeline freshness`, which compares each set people rely on with the city's own
+update time (the list and the allowed days are in `packages/pipeline/src/quality/freshness.ts`). It
+fails the run when a set has fallen behind and writes `pub/freshness.json`; with mail and
+`ALERT_EMAIL` set, the site emails its owner from that file, once a day at most.
+
 ## Address search (D1)
 
 `bun pipeline index:addresses` builds `.data/work/addresses.sqlite` (the development database) and

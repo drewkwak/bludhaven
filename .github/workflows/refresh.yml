@@ -7,17 +7,24 @@
 # boundary GeoJSONSeq the cubes join to. The data pipeline seeds it once; until then this does
 # nothing. Turn it on with the repo variable REFRESH_ENABLED=true.
 #
-# Three jobs, so one slow source can't take the rest down with it:
+# Separate jobs, so one slow source can't take the rest down with it:
 # - points: pull what changed, rebuild the cubes, check quality. The pull has a time budget
 #   (PULL_BUDGET_MIN): past it, it starts nothing new, saves its state and leaves the rest for the
 #   next run. A first pull of a long history resumes from the years it already wrote.
 # - owners (ADR 0013), in parallel: PLUTO, HPD registrations, ACRIS deeds, the networks. HPD's
 #   contact files name people, so they never go into state/; ACRIS deeds name only companies and
 #   are kept, so later runs read only new deeds.
-# - derived, after both (even if one failed): indexes, the monthly panel, worth knowing.
+# - buildings, in parallel, weekly: every lot's monthly counts, from whole pulls.
+# - derived, after those (even if one failed): indexes, the monthly panel, worth knowing, place pages.
+# - sets, beside derived: the sets that need nothing derived (subway, street signs, deeds and others).
 # - archive, in parallel (ADR 0034): the day's changed rows of the housing records, kept.
-# - records, after derived: the named records behind each building's counts, this year daily and
-#   the years before weekly, uploading only the blocks that changed.
+# - records, after derived: each building's open violations, and the named records behind its counts,
+#   this year daily and the years before weekly, uploading only the blocks that changed.
+# - fresh, last: compares what is published with the city's own update times and fails when a set has
+#   fallen behind (quality/freshness.ts); the site emails its owner from the same report.
+#
+# A set rebuilt weekly asks `bun pipeline due <set> 7`, which goes by the set's own age: every run,
+# scheduled or by hand, arrives as a workflow_dispatch, so neither the day nor the trigger can say.
 #
 # Not here on purpose: points:refs (quarterly), citibike:pull (monthly, about 1 GB) and
 # points:tier2 (only when the inventory changes). Run those by hand.
@@ -58,26 +65,13 @@ jobs:
     timeout-minutes: 330
     steps:
       - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-        with: { bun-version: 1.3.8 }
-      - run: scripts/install.sh
-      - name: R2 credentials from the API token
-        # An R2 S3 key pair is the token's id and the SHA-256 of the token (spike C).
-        run: |
-          id=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify | jq -r .result.id)
-          secret=$(printf %s "$CLOUDFLARE_API_TOKEN" | sha256sum | cut -d' ' -f1)
-          echo "::add-mask::$id"
-          echo "::add-mask::$secret"
-          {
-            echo "R2_ACCESS_KEY_ID=$id"; echo "R2_SECRET_ACCESS_KEY=$secret"
-            echo "AWS_ACCESS_KEY_ID=$id"; echo "AWS_SECRET_ACCESS_KEY=$secret"
-            echo "R2_ENDPOINT=https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com"
-          } >> "$GITHUB_ENV"
+      - uses: ./.github/actions/pipeline
       - name: Restore the pull state
-        # The owners job keeps raw/owners and raw/buildings/pluto; this job leaves them alone.
+        # The owners job keeps raw/owners and raw/buildings/pluto, and the buildings job warehouse/lots;
+        # this job leaves them alone.
         run: |
           for d in raw warehouse work/tiles; do
-            scripts/r2sync.sh --exclude "owners/*" --exclude "buildings/pluto/*" "s3://$R2_BUCKET/state/$d" "$DATA_DIR/$d"
+            scripts/r2sync.sh --exclude "owners/*" --exclude "buildings/*" "s3://$R2_BUCKET/state/$d" "$DATA_DIR/$d"
           done
           test -n "$(ls -A "$DATA_DIR/raw" 2>/dev/null)" || { echo "state/ is not seeded yet; nothing to refresh"; exit 1; }
       - name: Pull what changed
@@ -89,7 +83,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           for d in raw warehouse; do
-            scripts/r2sync.sh --exclude "owners/*" --exclude "buildings/pluto/*" "$DATA_DIR/$d" "s3://$R2_BUCKET/state/$d"
+            scripts/r2sync.sh --exclude "owners/*" --exclude "buildings/*" --exclude "socrata/*" --exclude "lots/*" "$DATA_DIR/$d" "s3://$R2_BUCKET/state/$d"
           done
       - name: Rebuild and publish the cubes
         # Only sources whose inputs changed since their last build (warehouse/points-built).
@@ -98,15 +92,24 @@ jobs:
         # Before the quality check, so a timeout there doesn't make the next run rebuild everything.
         if: ${{ !cancelled() }}
         run: mkdir -p "$DATA_DIR/warehouse/points-built" && scripts/r2sync.sh "$DATA_DIR/warehouse/points-built" "s3://$R2_BUCKET/state/warehouse/points-built"
+      - name: Housing maps
+        # HPD violations, evictions, 311, new affordable homes and DOB NOW permits by tract or ZIP
+        # (sources/socrata/pull.ts): grouped by the portal, so every year is a few minutes. Before
+        # the quality check, which writes its flags into these cubes too.
+        if: ${{ !cancelled() }}
+        run: |
+          bun pipeline events:pull $DATASETS
+          bun pipeline events:cubes $DATASETS
       - name: Check data quality
         # ADR 0019: caps, pileups, unreliable estimates and reporting breaks, written back as cube
         # flags and manifest metadata so ranks and Ask skip them. Republishes only what changed.
+        if: ${{ !cancelled() }}
         run: bun pipeline quality $DATASETS
       - name: Save the warehouse
         if: ${{ !cancelled() }}
         run: |
           for d in raw warehouse; do
-            scripts/r2sync.sh --exclude "owners/*" --exclude "buildings/pluto/*" "$DATA_DIR/$d" "s3://$R2_BUCKET/state/$d"
+            scripts/r2sync.sh --exclude "owners/*" --exclude "buildings/*" --exclude "socrata/*" --exclude "lots/*" "$DATA_DIR/$d" "s3://$R2_BUCKET/state/$d"
           done
 
   owners:
@@ -116,20 +119,7 @@ jobs:
     timeout-minutes: 110
     steps:
       - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-        with: { bun-version: 1.3.8 }
-      - run: scripts/install.sh
-      - name: R2 credentials from the API token
-        run: |
-          id=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify | jq -r .result.id)
-          secret=$(printf %s "$CLOUDFLARE_API_TOKEN" | sha256sum | cut -d' ' -f1)
-          echo "::add-mask::$id"
-          echo "::add-mask::$secret"
-          {
-            echo "R2_ACCESS_KEY_ID=$id"; echo "R2_SECRET_ACCESS_KEY=$secret"
-            echo "AWS_ACCESS_KEY_ID=$id"; echo "AWS_SECRET_ACCESS_KEY=$secret"
-            echo "R2_ENDPOINT=https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com"
-          } >> "$GITHUB_ENV"
+      - uses: ./.github/actions/pipeline
       - name: Restore PLUTO and the ACRIS deeds
         run: |
           scripts/r2sync.sh "s3://$R2_BUCKET/state/raw/owners" "$DATA_DIR/raw/owners"
@@ -158,48 +148,54 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-        with: { bun-version: 1.3.8 }
-      - run: scripts/install.sh
-      - name: R2 credentials from the API token
-        run: |
-          id=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify | jq -r .result.id)
-          secret=$(printf %s "$CLOUDFLARE_API_TOKEN" | sha256sum | cut -d' ' -f1)
-          echo "::add-mask::$id"
-          echo "::add-mask::$secret"
-          {
-            echo "R2_ACCESS_KEY_ID=$id"; echo "R2_SECRET_ACCESS_KEY=$secret"
-            echo "AWS_ACCESS_KEY_ID=$id"; echo "AWS_SECRET_ACCESS_KEY=$secret"
-            echo "R2_ENDPOINT=https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com"
-          } >> "$GITHUB_ENV"
+      - uses: ./.github/actions/pipeline
       - name: Archive what changed
         run: bun pipeline archive
+  buildings:
+    # Every lot's facts and monthly counts (buildings/build.ts), behind the building pages, the
+    # landlord records and Ask's building answers. Weekly, from whole pulls: they take a few minutes,
+    # and keeping gigabytes of them between runs would slow every other job's restore. A build that
+    # is missing a source the live version has publishes nothing.
+    if: vars.REFRESH_ENABLED == 'true' && vars.R2_BUCKET != '' && inputs.datasets == '' && !inputs.records_only
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/pipeline
+      - name: Is it due?
+        id: due
+        run: |
+          due=$(bun pipeline due buildings 7)
+          echo "due=$due" >> "$GITHUB_OUTPUT"
+      - name: Pull
+        if: steps.due.outputs.due == 'yes'
+        run: |
+          bun pipeline points:refs
+          bun pipeline buildings:pull 311 &
+          bun pipeline buildings:pull hpdviol hpdcomp &
+          bun pipeline buildings:pull pluto rentstab addresses evict litig sales bedbug permits rodent &
+          bun pipeline points:pull dobviol dobcomplaints ecb dobfilings sales &
+          wait
+      - name: Build and publish
+        if: steps.due.outputs.due == 'yes'
+        run: bun pipeline buildings:build
+      - name: Save the lot warehouse
+        # Lot by month, for Ask's analysis tables and the building standouts (derived).
+        if: steps.due.outputs.due == 'yes'
+        run: scripts/r2sync.sh "$DATA_DIR/warehouse/lots" "s3://$R2_BUCKET/state/warehouse/lots"
+
   derived:
-    needs: [points, owners]
+    needs: [points, owners, buildings]
     if: ${{ !cancelled() && vars.REFRESH_ENABLED == 'true' && vars.R2_BUCKET != '' && inputs.datasets == '' && !inputs.records_only }}
     runs-on: ubuntu-24.04
-    # index:around alone ran past 39 minutes on Nov 30 and the job was cut off at 60.
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-        with: { bun-version: 1.3.8 }
-      - run: scripts/install.sh
-      - name: R2 credentials from the API token
-        run: |
-          id=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify | jq -r .result.id)
-          secret=$(printf %s "$CLOUDFLARE_API_TOKEN" | sha256sum | cut -d' ' -f1)
-          echo "::add-mask::$id"
-          echo "::add-mask::$secret"
-          {
-            echo "R2_ACCESS_KEY_ID=$id"; echo "R2_SECRET_ACCESS_KEY=$secret"
-            echo "AWS_ACCESS_KEY_ID=$id"; echo "AWS_SECRET_ACCESS_KEY=$secret"
-            echo "R2_ENDPOINT=https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com"
-          } >> "$GITHUB_ENV"
+      - uses: ./.github/actions/pipeline
       - name: Restore the warehouse
         run: |
-          for d in raw warehouse work/tiles; do
-            scripts/r2sync.sh --exclude "owners/*" --exclude "buildings/pluto/*" "s3://$R2_BUCKET/state/$d" "$DATA_DIR/$d"
+          for d in warehouse work/tiles; do
+            scripts/r2sync.sh --exclude "owners/*" "s3://$R2_BUCKET/state/$d" "$DATA_DIR/$d"
           done
       - name: Businesses by name
         # ADR 0024: restaurants and DCWP businesses, for ⌘K and /biz pages. Whole pulls, small.
@@ -212,12 +208,22 @@ jobs:
         run: bun pipeline index:landlords
       - name: Indexes
         # Rebuilt from what is published: what each area holds and how it ranks (profiles).
+        if: ${{ !cancelled() }}
         run: bun pipeline index:around
       - name: Monthly panel
         # Each place's monthly counts, for Ask's analysis tables (sets:askfacts). Not published.
+        if: ${{ !cancelled() }}
         run: bun pipeline sets:panel
+      - name: Analysis tables
+        # Monthly lines, and the lot and neighborhood tables behind Ask's analysis answers. Weekly.
+        if: ${{ !cancelled() }}
+        run: |
+          for s in monthly askfacts; do
+            if [ "$(bun pipeline due $s 7)" = no ]; then echo "$s: built this week"; else bun pipeline sets:$s || failed="${failed:-} $s"; fi
+          done
+          [ -z "${failed:-}" ] || { echo "failed:$failed"; exit 1; }
       - name: Worth knowing
-        # ADR 0018: every place on every published count against its borough.
+        # ADR 0018: every place against its borough, on the short list in standouts/measures.ts.
         if: ${{ !cancelled() }}
         run: bun pipeline standouts
       - name: Place pages
@@ -230,6 +236,24 @@ jobs:
         # the next morning (the root rebuild merges it with the data log).
         if: ${{ !cancelled() }}
         run: bun pipeline releases
+      - name: Save the panel
+        if: ${{ !cancelled() }}
+        run: |
+          scripts/r2sync.sh "$DATA_DIR/warehouse/panel" "s3://$R2_BUCKET/state/warehouse/panel"
+  sets:
+    # Sets of their own, none read by the indexes: a slow one here can't hold those up.
+    needs: [points]
+    if: ${{ !cancelled() && vars.REFRESH_ENABLED == 'true' && vars.R2_BUCKET != '' && inputs.datasets == '' && !inputs.records_only }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/pipeline
+      - name: Restore the lookups, the boundaries and the deeds
+        run: |
+          for d in warehouse/ref warehouse/deeds work/tiles; do
+            scripts/r2sync.sh "s3://$R2_BUCKET/state/$d" "$DATA_DIR/$d"
+          done
       - name: License-plate readers
         # One Overpass query for OpenStreetMap's ALPR cameras; publishes only when they changed.
         if: ${{ !cancelled() }}
@@ -241,29 +265,29 @@ jobs:
         run: bun pipeline sets:lotstatus
       - name: Subway
         # Stations, elevators, delays, crowding, late nights, weekend work and trains above ground
-        # (sets/subway.ts). The MTA's tables update monthly, so Mondays only.
+        # (sets/subway.ts). The MTA's tables update monthly, so weekly.
         if: ${{ !cancelled() }}
         run: |
-          if [ "$(date -u +%u)" = "1" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then bun pipeline sets:subway; else echo "subway: Mondays only"; fi
+          if [ "$(bun pipeline due subway 7)" = no ]; then echo "subway: built this week"; else bun pipeline sets:subway; fi
       - name: Street cleaning signs
         # Alternate side parking rules per block side from DOT's sign table (sets/asp.ts). DOT
-        # updates it every few weeks, so Mondays only.
+        # updates it every few weeks, so weekly.
         if: ${{ !cancelled() }}
         run: |
-          if [ "$(date -u +%u)" = "1" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then bun pipeline sets:asp; else echo "asp: Mondays only"; fi
+          if [ "$(bun pipeline due asp 7)" = no ]; then echo "asp: built this week"; else bun pipeline sets:asp; fi
       - name: Public restrooms
         # The city's Public Restrooms list with hours read into a week (sets/restrooms.ts). The list
-        # changes every few weeks, so Mondays only.
+        # changes every few weeks, so weekly.
         if: ${{ !cancelled() }}
         run: |
-          if [ "$(date -u +%u)" = "1" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then bun pipeline sets:restrooms; else echo "restrooms: Mondays only"; fi
+          if [ "$(bun pipeline due restrooms 7)" = no ]; then echo "restrooms: built this week"; else bun pipeline sets:restrooms; fi
       - name: City facilities
         # sets/facilities.ts: the Facilities Database as named points, so a kind of place in an area
         # (child care, senior centers, police stations) answers with dots. DCP updates it a few times
-        # a year, so Mondays only.
+        # a year, so weekly.
         if: ${{ !cancelled() }}
         run: |
-          if [ "$(date -u +%u)" = "1" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then bun pipeline sets:facilityplaces; else echo "facilityplaces: Mondays only"; fi
+          if [ "$(bun pipeline due facilityplaces 7)" = no ]; then echo "facilityplaces: built this week"; else bun pipeline sets:facilityplaces; fi
       - name: Free help
         # sets/help.ts: HRA benefits offices, DHS drop-in centers, public libraries and live LinkNYC
         # kiosks as one set for the map's Help layer. Small pulls, so daily.
@@ -282,34 +306,40 @@ jobs:
         # the warehouse's newest document every run; publishes weekly.
         if: ${{ !cancelled() }}
         run: bun pipeline sets:lotdeeds
-      - name: Save the warehouse
+      - name: Save the deeds
         if: ${{ !cancelled() }}
-        run: |
-          scripts/r2sync.sh "$DATA_DIR/warehouse" "s3://$R2_BUCKET/state/warehouse"
+        run: scripts/r2sync.sh "$DATA_DIR/warehouse/deeds" "s3://$R2_BUCKET/state/warehouse/deeds"
+
   records:
     # The named records behind each building's counts (sets/lotrecords.ts): this year every day,
     # the three years before it weekly. Nothing to restore: each run reads the last published
     # version from the bucket and uploads only the block files that changed. After derived, so two
     # jobs never rebuild the root at once.
-    needs: [derived]
+    needs: [derived, sets]
     if: ${{ !cancelled() && vars.REFRESH_ENABLED == 'true' && vars.R2_BUCKET != '' && inputs.datasets == '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-        with: { bun-version: 1.3.8 }
-      - run: scripts/install.sh
-      - name: R2 credentials from the API token
-        run: |
-          id=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify | jq -r .result.id)
-          secret=$(printf %s "$CLOUDFLARE_API_TOKEN" | sha256sum | cut -d' ' -f1)
-          echo "::add-mask::$id"
-          echo "::add-mask::$secret"
-          {
-            echo "R2_ACCESS_KEY_ID=$id"; echo "R2_SECRET_ACCESS_KEY=$secret"
-            echo "AWS_ACCESS_KEY_ID=$id"; echo "AWS_SECRET_ACCESS_KEY=$secret"
-            echo "R2_ENDPOINT=https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com"
-          } >> "$GITHUB_ENV"
+      - uses: ./.github/actions/pipeline
+      - name: Open violations
+        # Each building's open HPD violations and the worst of them by name (sets/hpdopen.ts).
+        run: bun pipeline sets:hpdopen
       - name: Building records
+        if: ${{ !cancelled() }}
         run: bun pipeline sets:lotrecords
+
+  fresh:
+    needs: [points, owners, buildings, derived, sets, records]
+    if: ${{ !cancelled() && vars.REFRESH_ENABLED == 'true' && vars.R2_BUCKET != '' && inputs.datasets == '' && !inputs.records_only }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/pipeline
+      - name: Point the site at every new version
+        # Jobs that publish side by side can each write the root without the other's version.
+        run: bun pipeline root
+      - name: Is anything behind the city?
+        if: ${{ !cancelled() }}
+        run: bun pipeline freshness

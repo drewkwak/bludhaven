@@ -12,8 +12,10 @@ import { log } from "../../log";
 import { openStore, publishDataset, putHashed, PUB } from "../../publish/publish";
 import { EVENT_SOURCES, type EventSource } from "../../sources/socrata/pull";
 
-const BOROID = `CASE b WHEN '1' THEN '36061' WHEN '2' THEN '36005' WHEN '3' THEN '36047' WHEN '4' THEN '36081' WHEN '5' THEN '36085'
-  WHEN 'MANHATTAN' THEN '36061' WHEN 'BRONX' THEN '36005' WHEN 'BROOKLYN' THEN '36047' WHEN 'QUEENS' THEN '36081' WHEN 'STATEN ISLAND' THEN '36085' END`;
+/** A borough code or name to its county; the marshals' evictions write some boroughs by county name. */
+export const BOROID = `CASE b WHEN '1' THEN '36061' WHEN '2' THEN '36005' WHEN '3' THEN '36047' WHEN '4' THEN '36081' WHEN '5' THEN '36085'
+  WHEN 'MANHATTAN' THEN '36061' WHEN 'BRONX' THEN '36005' WHEN 'BROOKLYN' THEN '36047' WHEN 'QUEENS' THEN '36081' WHEN 'STATEN ISLAND' THEN '36085'
+  WHEN 'NEW YORK' THEN '36061' WHEN 'KINGS' THEN '36047' WHEN 'RICHMOND' THEN '36085' END`;
 
 interface Plan {
   level: "tract" | "zip";

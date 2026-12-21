@@ -83,6 +83,33 @@ export function visitsAlert(visits: number, day: string, time: string, origin: s
   };
 }
 
+/** The pipeline's freshness report (packages/pipeline quality/freshness.ts, pub/freshness.json). */
+export interface FreshnessReport {
+  checked_at: string;
+  behind: { dataset: string; source: string | null; days: number }[];
+}
+/** Hours without a finished refresh before that itself is worth an email. */
+export const REFRESH_LATE_HOURS = 60;
+
+/** Data that fell behind the city's, or a refresh that stopped finishing; undefined when all is well. */
+export function dataAlert(r: FreshnessReport, at: number): Alert | undefined {
+  const late = (at - Date.parse(r.checked_at)) / 3_600_000;
+  if (late > REFRESH_LATE_HOURS)
+    return {
+      subject: "Pier's daily data refresh has stopped finishing",
+      lines: [`The last refresh to finish was ${n(Math.round(late / 24))} days ago.`],
+    };
+  if (!r.behind.length) return undefined;
+  return {
+    subject: `Pier's data is behind the city's (${n(r.behind.length)} set${r.behind.length === 1 ? "" : "s"})`,
+    lines: r.behind.map((b) =>
+      b.source === null
+        ? `${b.dataset}: last built ${n(Math.round(b.days))} days ago`
+        : `${b.dataset}: the city's table (${b.source}) is ${n(Math.round(b.days))} days newer than ours`,
+    ),
+  };
+}
+
 /** The alert as an email: plain text, and the same lines in the shared light layout. */
 export function alertEmail(a: Alert): { subject: string; text: string; html: string } {
   const isLink = (l: string) => /^https?:\/\//.test(l);

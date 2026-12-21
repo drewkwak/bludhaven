@@ -10,14 +10,16 @@ import { config, paths } from "../config";
 import { Duck, q } from "../duck";
 import { log } from "../log";
 import { sqlNoOwner } from "../owners/placeholder";
+import { pool } from "../publish/pool";
 import { openStore, publishDataset, PUB } from "../publish/publish";
 import { refPath } from "../sources/points/refs";
 import { BANDS, LOT_SCAN_LANES } from "../lots/peers";
+import { missingFrom } from "./missing";
 import { lotRaw } from "./pull";
 import { nearbyCells, NEARBY_MIN_HOMES, type NearbyLot } from "./nearby";
 import { writeTractStreets } from "./streets";
 import { publishRentstab, stabLost, undouble, type StabLot } from "./rentstab";
-import { DOB_CONSTRUCTION, LOT_PULLS, LOT_REUSE, PLUTO_FACTS, RENTSTAB } from "./sources";
+import { ADDRESS_POINTS, DOB_CONSTRUCTION, LOT_PULLS, LOT_REUSE, PLUTO_FACTS, RENTSTAB } from "./sources";
 
 const COUNTY: Record<string, string> = { "1": "36061", "2": "36005", "3": "36047", "4": "36081", "5": "36085" };
 /** Lots shown per owner, and per tract or ZIP. */
@@ -218,6 +220,15 @@ async function writeLotWarehouse(d: Duck) {
 async function loadAddresses(d: Duck) {
   const db = paths.work("addresses.sqlite");
   await d.run(`CREATE TABLE addr (bbl VARCHAR, a VARCHAR, z VARCHAR)`);
+  // The address points as pulled (buildings:pull addresses) serve as well as the index built from them.
+  const csv = lotRaw(`${ADDRESS_POINTS.dir}/points.csv`);
+  if (await Bun.file(csv).exists()) {
+    await d.run(`INSERT INTO addr SELECT x.bbl, trim(house_number) || coalesce(trim(house_number_suffix), '') || ' ' || regexp_replace(upper(trim(full_street_name)), '\\s+', ' ', 'g'), nullif(trim(zipcode), '')
+      FROM read_csv(${q(csv)}, header=true, all_varchar=true) r JOIN read_parquet(${q(refPath("bin_bbl"))}) x ON x.bin = trim(r.bin)
+      WHERE house_number IS NOT NULL AND full_street_name IS NOT NULL GROUP BY ALL`);
+    const added = await d.one<{ n: number }>(`SELECT count(*)::INT n FROM addr`);
+    return added?.n ?? 0;
+  }
   if (!(await Bun.file(db).exists())) return 0;
   const tmp = paths.work("buildings-addr.csv");
   const s = new Database(db, { readonly: true });
@@ -241,7 +252,8 @@ export async function buildBuildings() {
   const used: string[] = [];
   const coverage: Record<string, { rows: number; ids: string[] }> = {};
   const add = async (lane: string, id: string, dir: string, keepCat: boolean | readonly string[], sums?: Record<string, string>) => {
-    const files = await csvs(dir);
+    // meta.json is written once every year is in, so a pull that failed halfway counts as no pull.
+    const files = (await Bun.file(`${dir}/meta.json`).exists()) ? await csvs(dir) : [];
     const rows = await loadLane(d, lane, files, keepCat, sums);
     if (files.length) {
       inputs[id] = dir.replace(paths.raw(), "raw");
@@ -339,7 +351,7 @@ export async function buildBuildings() {
         file[k] = prev ? { name: prev.name, n: prev.n + r.n, units: prev.units + r.units, lots: [...prev.lots, ...lots].slice(0, OWNER_CAP) } : { name: r.o, n: r.n, units: r.units, lots };
         shards.set(sh, file);
       }
-      for (const [sh, file] of shards) await store.put(`${PUB}${base}owners/${sh}.json`, JSON.stringify(file), "application/json");
+      await pool([...shards], ([sh, file]) => store.put(`${PUB}${base}owners/${sh}.json`, JSON.stringify(file), "application/json"));
       log(`buildings: ${owners.length.toLocaleString()} owners in ${shards.size} shards`);
     }
 
@@ -352,11 +364,11 @@ export async function buildBuildings() {
           row_number() OVER (PARTITION BY l.${col} ORDER BY coalesce(act.hpd, 0) DESC, coalesce(act.allv, 0) DESC, l.bbl) rk FROM lots l LEFT JOIN act USING (bbl) WHERE l.${col} IS NOT NULL)
         SELECT g, json_object('lots', count(*), 'units', sum(coalesce(u, 0)),
           'top', list([bbl, a, u::VARCHAR, hpd::VARCHAR, allv::VARCHAR] ORDER BY rk) FILTER (WHERE rk <= ${PLACE_TOP} AND allv > 0))::VARCHAR body FROM r GROUP BY g`);
-      for (const r of rows) {
+      await pool(rows, async (r) => {
         const o = JSON.parse(r.body) as { lots: number; units: number; top: (string | null)[][] | null };
         const top = (o.top ?? []).map(([b, a, u, h, x]) => [b, a, u == null ? null : Number(u), Number(h), Number(x)]);
         await store.put(`${PUB}${base}places/${kind}/${r.g}.json`, JSON.stringify({ lots: o.lots, units: o.units, top }), "application/json");
-      }
+      });
       log(`buildings: ${rows.length.toLocaleString()} ${kind} files`);
     }
     // The city's lots with the most open HPD violations, and the most per home among lots with at least
@@ -406,7 +418,7 @@ export async function buildBuildings() {
         LEFT JOIN h USING (bbl) LEFT JOIN o USING (bbl) LEFT JOIN r USING (bbl) LEFT JOIN s USING (bbl)
       WHERE coalesce(l.u, 0) >= ${NEARBY_MIN_HOMES} AND l.lon IS NOT NULL AND l.lat IS NOT NULL`);
     const cells = nearbyCells(rows.map((r) => ({ ...r, lon: Number(r.lon), lat: Number(r.lat) })));
-    for (const [k, list] of cells) await store.put(`${PUB}${nearby}${k}.json`, JSON.stringify({ v: 1, b: list }), "application/json");
+    await pool([...cells], ([k, list]) => store.put(`${PUB}${nearby}${k}.json`, JSON.stringify({ v: 1, b: list }), "application/json"));
     await store.put(`${PUB}${nearby}done.json`, JSON.stringify({ at: new Date().toISOString(), cells: cells.size }));
     log(`buildings: nearby grid, ${rows.length.toLocaleString()} rental buildings in ${cells.size.toLocaleString()} cells`);
   }
@@ -453,6 +465,10 @@ export async function buildBuildings() {
   const rentstab = rsSpan?.lots ? { first: rsSpan.first, last: rsSpan.last, lots: rsSpan.lots, sources: RENTSTAB.filter((r) => rsFiles.some((f) => f.endsWith(`/${r.name}.csv`))).map((r) => r.credit) } : null;
   const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json")) ?? new TextEncoder().encode("{}"))) as { datasets?: Record<string, { manifest: string }> };
   const prev = root.datasets?.buildings;
+  // A source that failed to pull is skipped with a line in the log. Published, that would take its
+  // records off every building, so a build missing something the live version has stops here.
+  const gone = prev === undefined ? [] : missingFrom(await store.get(PUB + prev.manifest), { lanes, measures, rentstab });
+  if (gone.length > 0) throw new Error(`buildings: this build has no ${gone.join(", ")}, which the live version has; nothing published`);
   const v = await publishDataset(store, {
     dataset: "buildings",
     refreshed_at: new Date().toISOString(),
@@ -462,7 +478,7 @@ export async function buildBuildings() {
     years: {},
     breaks: {},
     cubes: {},
-    headline: { set, plutoAsOf: facts.asOf, owners: facts.owners, ...counts, lanes, measures, rentstab },
+    headline: { set, plutoAsOf: facts.asOf, owners: facts.owners, addressPoints: nAddr, ...counts, lanes, measures, rentstab },
     files: { lots: `${base}lots/`, owners: `${base}owners/`, places: `${base}places/`, sitemap, peers, nearby, streets, ...(measures.some((x) => x.key === "hpdviol.open") || rentstab ? { top: `${base}places/city.json` } : {}) },
     changes: {
       kind: "publish",
