@@ -76,6 +76,17 @@ export function signupAlert(list: List, stats: ListStats, page: string, who: Sig
   return { subject: `New subscriber: ${LIST_NAME[list]} (${n(total)} total)`, lines };
 }
 
+/** Someone paid for Watch Pro. */
+export function paidAlert(paying: number, lang: string): Alert {
+  return {
+    subject: `Pier Watch Pro: new subscriber (${n(paying)} paying)`,
+    lines: [
+      `Someone started Watch Pro at $12 a month. ${n(paying)} paying now.`,
+      ...(lang !== "en" ? [`Language: ${lang}`] : []),
+    ],
+  };
+}
+
 export function visitsAlert(visits: number, day: string, time: string, origin: string): Alert {
   return {
     subject: `Pier passed ${n(VISITS_ALERT)} visits today (${n(visits)})`,

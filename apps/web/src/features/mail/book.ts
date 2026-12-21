@@ -60,6 +60,9 @@ export class MailBook {
     sql.exec(`CREATE TABLE IF NOT EXISTS gone (hash TEXT, list TEXT, PRIMARY KEY (hash, list))`);
     sql.exec(`CREATE TABLE IF NOT EXISTS net (who TEXT PRIMARY KEY, day TEXT, n INTEGER)`);
     sql.exec(`CREATE TABLE IF NOT EXISTS mailed (email TEXT PRIMARY KEY, day TEXT, n INTEGER)`);
+    // Watch Pro (watch/pro.ts): an address that pays, by its Stripe subscription. Kept apart from
+    // subs, so changing building keeps Pro, and Pro ends only when Stripe says the subscription did.
+    sql.exec(`CREATE TABLE IF NOT EXISTS paid (email TEXT, list TEXT, sub TEXT, since INTEGER, PRIMARY KEY (email, list))`);
   }
 
   /**
@@ -186,6 +189,46 @@ export class MailBook {
     this.sql.exec(`UPDATE subs SET last_sent = ? WHERE email = ? AND list = ?`, day, email, list);
   }
 
+  /** The address pays for this list (Watch Pro), through this Stripe subscription. */
+  setPaid(email: string, list: List, sub: string, now = Date.now()) {
+    this.sql.exec(
+      `INSERT INTO paid VALUES (?, ?, ?, ?) ON CONFLICT (email, list) DO UPDATE SET sub = excluded.sub`,
+      email,
+      list,
+      sub,
+      now,
+    );
+  }
+
+  /** Pro ended: the subscription was cancelled or stopped paying. */
+  unpaid(sub: string) {
+    this.sql.exec(`DELETE FROM paid WHERE sub = ?`, sub);
+  }
+
+  isPaid(email: string, list: List): boolean {
+    return this.sql.exec(`SELECT 1 FROM paid WHERE email = ? AND list = ?`, email, list).toArray().length > 0;
+  }
+
+  /** Every paying subscription of a list, to check with Stripe. */
+  paidSubs(list: List): string[] {
+    return this.sql
+      .exec<{ sub: string }>(`SELECT sub FROM paid WHERE list = ? ORDER BY since`, list)
+      .toArray()
+      .map((r) => r.sub);
+  }
+
+  /** Confirmed subscribers of a list who pay for it, in address order. */
+  paidBatch(list: List, after = "", limit = 50): Sub[] {
+    return this.sql
+      .exec<Sub & Record<string, SqlStorageValue>>(
+        `SELECT s.* FROM subs s JOIN paid p ON p.email = s.email AND p.list = s.list WHERE s.list = ? AND s.email > ? ORDER BY s.email LIMIT ?`,
+        list,
+        after,
+        limit,
+      )
+      .toArray();
+  }
+
   /** Every topic someone on the list subscribes to (a Watch's lots). */
   topics(list: List): string[] {
     return this.sql
@@ -195,7 +238,7 @@ export class MailBook {
   }
 
   /** The demand test: confirmed subscribers by role, and how many ticked the Pro box. */
-  stats(list: List): { total: number; pro: number; pending: number; roles: Record<string, number> } {
+  stats(list: List): { total: number; pro: number; pending: number; paying: number; roles: Record<string, number> } {
     const roles = Object.fromEntries(
       this.sql
         .exec<{ role: string; n: number }>(`SELECT role, COUNT(*) n FROM subs WHERE list = ? GROUP BY role`, list)
@@ -209,6 +252,7 @@ export class MailBook {
       )
       .toArray();
     const [p] = this.sql.exec<{ n: number }>(`SELECT COUNT(*) n FROM pending WHERE list = ?`, list).toArray();
-    return { total: t?.total ?? 0, pro: t?.pro ?? 0, pending: p?.n ?? 0, roles };
+    const [g] = this.sql.exec<{ n: number }>(`SELECT COUNT(*) n FROM paid WHERE list = ?`, list).toArray();
+    return { total: t?.total ?? 0, pro: t?.pro ?? 0, pending: p?.n ?? 0, paying: g?.n ?? 0, roles };
   }
 }

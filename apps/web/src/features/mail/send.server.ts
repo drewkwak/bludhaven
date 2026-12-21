@@ -26,6 +26,9 @@ export interface MailEnv {
   MAIL_POSTAL?: string;
   SITE_ORIGIN?: string;
   ANALYTICS_SALT?: string;
+  /** Watch Pro (watch/pro.ts): Stripe's key, and the customer portal link where Pro is cancelled. */
+  STRIPE_SECRET_KEY?: string;
+  WATCH_PRO_MANAGE?: string;
 }
 
 export const mailOn = (e: MailEnv) => !!(e.EMAIL && e.MAIL && e.MAIL_DOMAIN);
