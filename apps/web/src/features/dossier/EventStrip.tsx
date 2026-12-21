@@ -347,7 +347,7 @@ const s = stylex.create({
     right: { default: "168px", [media.phone]: "68px" }, cursor: "crosshair", touchAction: "pan-y",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, outlineOffset: "4px" },
   cursor: { position: "absolute", top: 0, bottom: 0, width: "1px", backgroundColor: color.fg3, pointerEvents: "none" },
-  mk: { position: "absolute", top: 0, bottom: 0, width: 0, borderLeftWidth: "1px", borderLeftStyle: "dashed", borderLeftColor: color.ice, opacity: 0.55, pointerEvents: "none" },
+  mk: { position: "absolute", top: 0, bottom: 0, width: 0, borderLeftWidth: "1px", borderLeftStyle: "dashed", borderLeftColor: `color-mix(in srgb, ${color.ice} 55%, transparent)`, pointerEvents: "none" },
   mkL: { position: "absolute", bottom: "100%", left: "4px", fontSize: t.xs, color: color.ice, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
   mkLeft: { left: "auto", right: "4px" },
   cap: { maxWidth: "78ch" },

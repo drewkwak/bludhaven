@@ -35,6 +35,30 @@ export const Route = createFileRoute("/catalog")({
 });
 
 
+/** Years in a row as one [first, how many]: a bar per run, not per year, keeps the page half the size. */
+function runs(years: readonly number[]): [number, number][] {
+  const out: [number, number][] = [];
+  for (const y of years) {
+    const last = out.at(-1);
+    if (last && last[0] + last[1] === y) last[1]++;
+    else out.push([y, 1]);
+  }
+  return out;
+}
+
+/** The years a dataset covers on an axis from `from` to this year, hatched as partial. */
+function YearBars({ years, from, now }: { years: readonly number[]; from: number; now: number }) {
+  const pct = (n: number) => `${(n / (now - from + 1)) * 100}%`;
+  return (
+    <>
+      {runs(years.filter((y) => y >= from && y < now)).map(([y, n]) => (
+        <span key={y} {...stylex.props(s.yr)} style={{ left: pct(y - from), width: pct(n), backgroundSize: `${100 / n}% 100%` }} />
+      ))}
+      {years.includes(now) ? <span {...stylex.props(s.yr, s.partial)} style={{ left: pct(now - from), width: pct(1) }} /> : null}
+    </>
+  );
+}
+
 function Catalog() {
   const res = Route.useLoaderData();
   if (!res.ok) return <BootError error={res.error} missing={res.missing} />;
@@ -78,9 +102,7 @@ function Catalog() {
                 <div {...stylex.props(s.sub)}>{layer?.sub || geoCadence(d.geography ?? "", d.cadence ?? "")}</div>
               </div>
               <div {...stylex.props(s.bar)} role="img" aria-label={m.app_catalog_years({ years: years.join(listSep()) })}>
-                {years.filter((y) => y >= AXIS0 && y <= NOW).map((y) => (
-                  <span key={y} {...stylex.props(s.yr, y === NOW && s.partial)} style={{ left: `${((y - AXIS0) / (NOW - AXIS0 + 1)) * 100}%`, width: `${100 / (NOW - AXIS0 + 1)}%` }} />
-                ))}
+                <YearBars years={years} from={AXIS0} now={NOW} />
               </div>
               <div {...stylex.props(s.src)}>
                 {d.sourceUrl ? <a href={localHref(d.sourceUrl)} target="_blank" rel="noreferrer" {...stylex.props(s.srcA)}>{d.source}</a> : <span>{d.source}</span>}
@@ -126,8 +148,9 @@ const s = stylex.create({
   sub: { fontSize: t.sm, color: color.fg3, marginTop: "2px" },
   a: { color: color.fg, textDecoration: { default: "none", [media.hover]: { default: "none", ":hover": "underline" } }, textDecorationColor: { default: null, [media.hover]: { default: null, ":hover": color.rule2 } }, textUnderlineOffset: { default: null, [media.hover]: { default: null, ":hover": "3px" } } },
   bar: { position: "relative", height: "8px", backgroundColor: color.raise },
-  yr: { position: "absolute", top: 0, bottom: 0, backgroundColor: color.fg2, borderRightWidth: "1px", borderRightStyle: "solid", borderRightColor: color.panel },
-  partial: { backgroundColor: "transparent", backgroundImage: `repeating-linear-gradient(-45deg, ${color.fg3} 0 1px, transparent 1px 4px)` },
+  // One tile a year (backgroundSize), its last pixel left clear so the years read apart.
+  yr: { position: "absolute", top: 0, bottom: 0, backgroundImage: `linear-gradient(to left, transparent 1px, ${color.fg2} 1px)` },
+  partial: { backgroundImage: `repeating-linear-gradient(-45deg, ${color.fg3} 0 1px, transparent 1px 4px)` },
   src: { fontSize: t.md, color: color.fg2 },
   credit: { fontSize: t.sm, color: color.fg3, marginBlock: "32px 0", paddingTop: "16px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   // Set in running text, so it carries a quiet underline, not color alone (WCAG 1.4.1).

@@ -450,7 +450,7 @@ function DosRow({ r, i, lotMonths, lotHead = false }: { r: CompareRow; i: number
         {c?.months ? <Spark v={c.months} bad={tone === "worse"} label={msg.side_cmp_by_month({ label, from: lotMonths[0] ?? "", to: lotMonths[11] ?? "" })} />
           : c?.pctile != null ? msg.side_cmp_pctile({ n: Math.min(99, Math.max(1, Math.round(c.pctile))) }) : ""}
       </span>
-      <i aria-label={tone ? (tone === "better" ? msg.side_cmp_better() : msg.side_cmp_worse()) : undefined} {...stylex.props(s.sq, tone === "better" && s.sqGood, tone === "worse" && s.sqBad)} />
+      <i role={tone ? "img" : undefined} aria-label={tone ? (tone === "better" ? msg.side_cmp_better() : msg.side_cmp_worse()) : undefined} {...stylex.props(s.sq, tone === "better" && s.sqGood, tone === "worse" && s.sqBad)} />
     </a>
   );
 }
@@ -489,7 +489,7 @@ function WhereItSits({ p, i, schools = true, flood = true }: { p: Pair; i: numbe
         <div key={r.label} {...stylex.props(s.row, s.rowText)}>
           <span {...stylex.props(s.rowLabel)}>{r.label}</span>
           <span {...stylex.props(s.rowBody, r.tone === "worse" && s.nBad)}>{r.body}</span>
-          <i aria-label={r.tone ? (r.tone === "better" ? msg.side_cmp_better() : msg.side_cmp_worse()) : undefined} {...stylex.props(s.sq, r.tone === "better" && s.sqGood, r.tone === "worse" && s.sqBad)} />
+          <i role={r.tone ? "img" : undefined} aria-label={r.tone ? (r.tone === "better" ? msg.side_cmp_better() : msg.side_cmp_worse()) : undefined} {...stylex.props(s.sq, r.tone === "better" && s.sqGood, r.tone === "worse" && s.sqBad)} />
         </div>
       ))}
     </section>

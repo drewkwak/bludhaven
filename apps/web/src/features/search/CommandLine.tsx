@@ -1,7 +1,7 @@
 // The command line: ask in plain words, see how the question was understood as one editable line.
 // The parse line is drawn from URL state, never from the question text, so changing the year,
 // lens or layers rewrites it at once. ⌘K focuses the query from anywhere.
-import { latestRefresh, refreshDay } from "../../lib/freshness";
+import { dataAsOf, refreshDay } from "../../lib/freshness";
 import { locateMe, whyNoSpot } from "../../lib/myLocation";
 import { keepTyped, typedAs } from "../../lib/typed";
 import { phrasebookFor, readerWords } from "../../lib/lang";
@@ -580,7 +580,7 @@ export function CommandLine({ boot, search, r, nav, places, simple, onPlace, onC
         <LensBar search={search} r={r} nav={nav} places={places} live={Object.keys(boot.root.datasets)} ev={ev} inputRef={input} here={here} drawn={drawn} />
       </div>
     );
-  const refreshed = latestRefresh(boot.root.datasets);
+  const refreshed = dataAsOf(boot.root.datasets);
   // The longest hint the box has room for (a phone or a small laptop gets a shorter one).
   const hint = useFitPlaceholder(input, here ? [m.search_placeholder_here({ place: here.label }), m.search_placeholder_short()] : [m.search_placeholder(), m.search_placeholder_mid(), m.search_placeholder_short()]);
   // Donations (ADR 0030): one short link in the header to the donate page, once donations are set up.

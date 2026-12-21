@@ -89,7 +89,7 @@ import { goalsFor } from "../guide/goals";
 import { readHandoff, VIA, type Here } from "../../lib/handoff";
 import { aboutPage } from "../../lib/aboutPage";
 import { getLocale, intlLocale, localHref } from "../../lib/i18n";
-import { latestRefresh, refreshDay } from "../../lib/freshness";
+import { dataAsOf, refreshDay } from "../../lib/freshness";
 import { readerWords } from "../../lib/lang";
 import { m } from "../../paraglide/messages.js";
 import { Searching } from "./Searching";
@@ -1198,7 +1198,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
           step={(ask?.status === "asking" ? ask.steps.at(-1) : undefined) ?? sent.cover?.step ?? m.app_searching_read()} />
       ) : null}
       {guide ? <Guide onExplore={() => nav({ explore: true, lens: "amount" }, { push: true })} datasets={boot.listed} goals={goalsFor(boot.root.datasets)} busy={sent.busy}
-        updated={((t) => (t ? refreshDay(t) : undefined))(latestRefresh(boot.root.datasets))} /> : null}
+        updated={((t) => (t ? refreshDay(t) : undefined))(dataAsOf(boot.root.datasets))} /> : null}
       {guide ? <StoryShelf at="stage" /> : null}
       <div {...stylex.props(guide ? s.gone : s.contents)}>
       {/* The first stop for a keyboard: past the command line and the map, straight to the numbers. */}

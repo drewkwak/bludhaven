@@ -340,7 +340,7 @@ const s = stylex.create({
   k: { color: color.fg3, flexShrink: 0 },
   v: { margin: 0, textAlign: "right", fontVariantNumeric: "tabular-nums", color: color.fg, minWidth: 0, overflowWrap: "anywhere" },
   list: { listStyle: "none", margin: 0, padding: 0 },
-  row: { justifyContent: "space-between", gap: "12px", color: { default: null, [media.hover]: { default: null, ":hover": color.fg } } },
+  row: { justifyContent: "space-between", gap: "12px", color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } } },
   rowL: { minWidth: 0, overflowWrap: "anywhere" },
   sub: { color: color.fg3, fontSize: t.sm },
   rowV: { fontVariantNumeric: "tabular-nums", color: color.fg, flexShrink: 0 },

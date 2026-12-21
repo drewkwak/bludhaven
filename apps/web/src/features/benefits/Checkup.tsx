@@ -530,7 +530,7 @@ export function Checkup() {
               </tr>
             </thead>
             <Group label={m.benefits_likely_group} tone={s.betterBg} rows={shown.filter((r) => r.chance === "likely")} onAsk={ask} />
-            <Group label={m.benefits_maybe_group} tone={s.typicalBg} rows={shown.filter((r) => r.chance === "maybe")} onAsk={ask} />
+            <Group label={m.benefits_maybe_group} tone={s.typicalBg} rows={shown.filter((r) => r.chance === "maybe")} onAsk={ask} folded={maybeFolded(shown, find)} />
             <Group label={m.benefits_other_group} tone={s.otherBg} rows={shown.filter((r) => r.chance === "other")} onAsk={ask} />
             <Group label={m.benefits_unlikely_group} rows={shown.filter((r) => r.chance === "unlikely")} onAsk={ask} folded />
           </table>
@@ -589,6 +589,9 @@ function Meta({ k, v }: { k: string; v: string }) {
   );
 }
 
+/** The maybes wait folded under the likely ones, unless a filter is looking for one or nothing is likely yet. */
+const maybeFolded = (shown: readonly Screened[], find: string) => find === "" && shown.some((r) => r.chance === "likely");
+
 function Group({ label, tone, rows, onAsk, folded = false }: {
   label: (p: { n: string }) => string;
   tone?: stylex.StyleXStyles;
@@ -596,13 +599,15 @@ function Group({ label, tone, rows, onAsk, folded = false }: {
   onAsk: (f: Fact) => void;
   folded?: boolean;
 }) {
-  const [open, setOpen] = useState(!folded);
+  // Until it is pressed, a group follows `folded`, which changes as the answers do.
+  const [pressed, setPressed] = useState<boolean>();
+  const open = pressed ?? !folded;
   if (!rows.length) return null;
   return (
     <tbody {...stylex.props(s.tbody)}>
       <tr {...stylex.props(s.groupTr)}>
         <td colSpan={5} {...stylex.props(s.groupCell)}>
-          <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} {...stylex.props(s.groupBtn)}>
+          <button type="button" aria-expanded={open} onClick={() => setPressed(!open)} {...stylex.props(s.groupBtn)}>
             <span {...stylex.props(s.dot, tone ?? s.plainBg)} />
             {label({ n: String(rows.length) })}
             <span {...stylex.props(s.push)}>{open ? "−" : "+"}</span>
