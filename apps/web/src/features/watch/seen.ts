@@ -43,6 +43,18 @@ export class SeenBook {
       .map((r) => r.key);
   }
 
+  /** Whether any look has been at a lot (its marker or a record is there). */
+  looked(bbl: string): boolean {
+    return this.sql.exec(`SELECT 1 FROM watch_seen WHERE bbl = ? LIMIT 1`, bbl).toArray().length > 0;
+  }
+
+  /** Every key recorded at a lot with the day it was first seen ("" for the baseline), the marker left out. */
+  rows(bbl: string): { key: string; day: string }[] {
+    return this.sql
+      .exec<{ key: string; day: string }>(`SELECT key, day FROM watch_seen WHERE bbl = ? AND key != '*'`, bbl)
+      .toArray();
+  }
+
   /** Forgets lots nobody watches any more. */
   keepOnly(bbls: readonly string[]) {
     const all = this.sql.exec<{ bbl: string }>(`SELECT DISTINCT bbl FROM watch_seen`).toArray();

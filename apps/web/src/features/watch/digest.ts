@@ -48,6 +48,7 @@ interface Words {
   openPart: (n: number, cls: string) => string;
   noOpen: string;
   seeAll: string;
+  more: (n: number) => string;
   late: string;
   why: (place: string) => string;
   stop: string;
@@ -84,6 +85,7 @@ const W: Record<MailLang, Words> = {
     openPart: (n, c) => `${n} Class ${c}`,
     noOpen: "No open HPD violations.",
     seeAll: "See every record",
+    more: (n) => `And ${n} more on the building’s page.`,
     late: "City records reach open data a few days after they’re filed. Pier checks every morning and writes on Mondays when something is new or a hearing is near.",
     why: (p) => `You watch ${p} on Pier.`,
     stop: "Stop watching",
@@ -113,6 +115,7 @@ const W: Record<MailLang, Words> = {
     openPart: (n, c) => `${n} de clase ${c}`,
     noOpen: "No hay violaciones abiertas de HPD.",
     seeAll: "Ver todos los registros",
+    more: (n) => `Y ${n} más en la página del edificio.`,
     late: "Los registros llegan a los datos abiertos de la ciudad unos días después de presentarse. Pier revisa cada mañana y escribe los lunes cuando hay algo nuevo o una audiencia cerca.",
     why: (p) => `Sigues ${p} en Pier.`,
     stop: "Dejar de seguir",
@@ -142,6 +145,7 @@ const W: Record<MailLang, Words> = {
     openPart: (n, c) => `${c}类${n}条`,
     noOpen: "没有未结的HPD违规。",
     seeAll: "查看全部记录",
+    more: (n) => `另有${n}条，请在大楼页面查看。`,
     late: "市政府的记录通常在登记几天后才出现在公开数据里。Pier每天早上检查，有新记录或听证临近时，周一发邮件给您。",
     why: (p) => `您在Pier关注了${p}。`,
     stop: "取消关注",
@@ -171,6 +175,7 @@ const W: Record<MailLang, Words> = {
     openPart: (n, c) => `${c}類${n}條`,
     noOpen: "沒有未結的HPD違規。",
     seeAll: "查看全部記錄",
+    more: (n) => `另有${n}條，請在大樓頁面查看。`,
     late: "市政府的記錄通常在登記幾天後才出現在公開數據裡。Pier每天早上檢查，有新記錄或聽證臨近時，週一發郵件給您。",
     why: (p) => `您在Pier關注了${p}。`,
     stop: "取消關注",
@@ -270,6 +275,13 @@ function recordsPart(recs: readonly NewRecord[], w: Words, lang: MailLang): [str
 }
 
 /** The email, or undefined when there is nothing new and no hearing within two weeks. */
+/**
+ * The most records one email lists, newest first; the rest are counted with a link to the building.
+ * A big building after a slow week (or the city publishing a backlog at once) can have hundreds,
+ * and a long email gets clipped by mail apps (Gmail cuts at about 100 KB).
+ */
+export const MAX_LISTED = 15;
+
 export function digest(d: DigestInput): { subject: string; html: string; text: string } | undefined {
   const w = W[d.lang];
   const hs = upcoming(d.hearings, d.today);
@@ -282,7 +294,12 @@ export function digest(d: DigestInput): { subject: string; html: string; text: s
   const lead = recs.length ? w.lead(recs.length) : w.leadQuiet;
   const open = openLine(d.open, w, d.lang);
   const [hHtml, hText] = hearingsPart(hs, w, d.lang);
-  const [rHtml, rText] = recordsPart(recs, w, d.lang);
+  const [listed, rest] = [recs.slice(0, MAX_LISTED), recs.length - MAX_LISTED];
+  let [rHtml, rText] = recordsPart(listed, w, d.lang);
+  if (rest > 0) {
+    rHtml += P(esc(w.more(rest)), "margin:8px 0 0");
+    rText = [...rText, w.more(rest)];
+  }
   let html = `<p style="font-size:13px;color:${INK.fg3};margin:0 0 4px">${esc(dayText(d.today, d.lang))}</p>`;
   html += `<h1 style="font-size:22px;margin:0 0 4px;color:${INK.fg}">${esc(d.place)}</h1>${P(esc(lead), "margin:0 0 8px")}${hHtml}${rHtml}`;
   const text = [d.place, lead, ...hText, ...rText];

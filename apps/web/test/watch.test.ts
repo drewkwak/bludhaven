@@ -1,8 +1,9 @@
 import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
 import type { Sql } from "../src/features/mail/book";
-import { digest, upcoming, watchFooter, type DigestInput } from "../src/features/watch/digest";
+import { digest, MAX_LISTED, upcoming, watchFooter, type DigestInput } from "../src/features/watch/digest";
 import { ecbLot, hearingsOf, hearingsUrl } from "../src/features/watch/hearings.server";
+import { verdict } from "../src/features/watch/report";
 import { SeenBook } from "../src/features/watch/seen";
 
 // run.server reads published files through the Worker; only its pure parts are tested here.
@@ -49,6 +50,15 @@ describe("SeenBook", () => {
     s.baseline("1009720005", ["hpdcomp|9|2026-12-08"]);
     expect(s.see("1009720005", ["hpdcomp|9|2026-12-08"], "2026-12-09")).toBe(0);
     expect(s.since("1009720005", "")).toEqual([]);
+  });
+  test("rows list each recorded key with its day, the marker left out", () => {
+    const s = new SeenBook(sqlite());
+    s.see("1009720001", ["a"], "2026-12-07");
+    s.see("1009720001", ["a", "b"], "2026-12-08");
+    expect(s.rows("1009720001").sort((x, y) => x.key.localeCompare(y.key))).toEqual([
+      { key: "a", day: "" },
+      { key: "b", day: "2026-12-08" },
+    ]);
   });
   test("lots nobody watches are forgotten", () => {
     const s = new SeenBook(sqlite());
@@ -166,5 +176,40 @@ describe("digest", () => {
     );
     expect(d?.html).not.toContain("<img");
     expect(d?.html).toContain("&lt;img");
+  });
+});
+
+describe("a backlog of records", () => {
+  test("lists the newest few and counts the rest, so the email stays short", () => {
+    const records = Array.from({ length: MAX_LISTED + 7 }, (_, i) => ({
+      lane: "hpdcomp" as const,
+      rec: { date: `2026-12-${String(1 + (i % 20)).padStart(2, "0")}`, id: String(i), type: "HEAT", detail: null, status: null, apt: null, amount: null },
+    }));
+    const m = digest({ ...base(), records });
+    expect(m?.subject).toContain(`${MAX_LISTED + 7} new city records`);
+    expect(m?.text).toContain("And 7 more on the building’s page.");
+    expect(m?.text.split("HPD complaint").length).toBe(MAX_LISTED + 1);
+  });
+});
+
+describe("the public check", () => {
+  test("says yes or no only, and flags records that no longer match what was recorded", () => {
+    const now = Date.parse("2026-12-22T15:00:00Z");
+    const lot = { lot: 1, looked: true, placeKnown: true, now: { hpdviol: 40 }, baseline: 40, seenByDay: { "2026-12-21": 3 }, vanished: 1, unrecorded: 0, newestRecord: "2026-12-19", hearingsUpcoming: 0 };
+    const report = {
+      at: new Date(now).toISOString(),
+      mailOn: true,
+      siteOrigin: true,
+      nextAlarm: "2026-12-23T14:30:00.000Z",
+      expectedAlarm: "2026-12-23T14:30:00.000Z",
+      stats: { total: 1, pending: 0, pro: 0 },
+      lots: [lot],
+      watchers: [{ lot: 1, confirmed: "2026-12-20", lastSent: "", lang: "en", role: "owner", pro: false, pending: 3, listed: 3, wouldSend: true }],
+    };
+    const v = verdict(report, now);
+    expect(Object.values(v).every((x) => typeof x === "boolean")).toBe(true);
+    expect(Object.values(v).every(Boolean)).toBe(true);
+    expect(verdict({ ...report, lots: [{ ...lot, vanished: 30 }] }, now).recordsMatch).toBe(false);
+    expect(verdict({ ...report, nextAlarm: null }, now).alarmScheduled).toBe(false);
   });
 });

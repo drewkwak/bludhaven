@@ -8,6 +8,7 @@ import { networkKey } from "../../ask/network";
 import { sha256 } from "../../lib/hash";
 import { isMondayNy, look, nextRun, send } from "../watch/run.server";
 import { SeenBook } from "../watch/seen";
+import { watchReport, watchTest } from "../watch/ops.server";
 import { MailBook, nyDay, type Sub } from "./book";
 import { placeOf } from "./place.server";
 import { letterAlready, letterConfirm } from "../letter/confirm";
@@ -62,6 +63,15 @@ export class MailList extends DurableObject<MailEnv> {
     const seen = await look(this, now);
     const mailed = isMondayNy(now) ? await send(this, this.env, now) : null;
     console.log(JSON.stringify({ watch: { ...seen, ...mailed } }));
+  }
+  /** The owner's check (watch/ops.server): counts and days only. */
+  async watchReport() {
+    return watchReport(this, await this.ctx.storage.getAlarm(), this.env);
+  }
+  /** The owner's test digest for one building, to the owner's own address. */
+  watchTest(bbl: string, since: string) {
+    const to = (this.env as MailEnv & { ALERT_EMAIL?: string }).ALERT_EMAIL ?? "";
+    return watchTest(this.env, { bbl, since, to });
   }
   byUnsub(u: string) {
     return this.book.byUnsub(u);
