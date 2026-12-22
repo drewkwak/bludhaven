@@ -47,6 +47,7 @@ import { confirmResponse, signupResponse, unsubscribeResponse } from "./features
 import { CONFIRM_PATH, MAIL_PATH, UNSUBSCRIBE_PATH } from "./features/mail/shape";
 import { mailOn } from "./features/mail/send.server";
 import { letterOpsResponse } from "./features/letter/ops.server";
+import { WATCH_OPS_PATH, watchOpsResponse } from "./features/watch/ops.server";
 import { LETTER_OPS_PATH, letterCron } from "./features/letter/send.server";
 import { alertsCron } from "./features/alerts/alerts.server";
 import { paraglideMiddleware } from "./paraglide/server.js";
@@ -183,6 +184,7 @@ async function route(req: Request, url: URL, nonce: string): Promise<Response> {
     if (url.pathname === CONFIRM_PATH && (req.method === "GET" || req.method === "POST")) return confirmResponse(req, url);
     if (url.pathname === UNSUBSCRIBE_PATH && (req.method === "GET" || req.method === "POST")) return unsubscribeResponse(req, url);
     if (url.pathname === LETTER_OPS_PATH && (req.method === "GET" || req.method === "POST")) return letterOpsResponse(req, url);
+    if (url.pathname === WATCH_OPS_PATH && (req.method === "GET" || req.method === "POST")) return watchOpsResponse(req, url);
     if (url.pathname === VISITS_API) return visitsApiResponse(req, url);
     if (isVisitsPage(url.pathname)) {
       const gate = await visitsPageGate(req);

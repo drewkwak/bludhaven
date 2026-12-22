@@ -33,7 +33,7 @@ async function read<T>(path: string): Promise<T> {
 }
 
 /** A lot's Watch records by key. */
-async function recordsAt(bbl: string): Promise<Map<string, NewRecord>> {
+export async function recordsAt(bbl: string): Promise<Map<string, NewRecord>> {
   const all = await lotRecordsWith(read, bbl).catch(() => undefined);
   const out = new Map<string, NewRecord>();
   for (const lane of WATCH_LANES)
