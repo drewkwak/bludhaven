@@ -26,4 +26,4 @@ jobs:
           OWNER_KEY: ${{ secrets.OWNER_KEY }}
           CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
           TEST: ${{ inputs.test == true || contains(github.event.head_commit.message, '[watch-test]') }}
-        run: bun scripts/ops/watch-check.ts "$(echo "$CUSTOM_DOMAIN" | tr ',' ' ' | awk '{print $1}')" $([ "$TEST" = true ] && echo "--test 1008350041")
+        run: bun scripts/ops/watch-check.ts "$(echo "$CUSTOM_DOMAIN" | tr ',' ' ' | awk '{print $1}')" $([ "$TEST" = true ] && echo "--test 1008350041 ${{ vars.WATCH_TEST_DAYS || 3650 }}")
