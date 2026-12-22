@@ -4,11 +4,11 @@
 // building sent to the owner's own address. Prints yes/no, counts of public records and HTTP codes
 // only: CI logs are public. The full report is for the owner's browser at /ops/watch.
 //
-//   OWNER_KEY=… bun scripts/ops/watch-check.ts <site host> [--test <bbl>]
+//   OWNER_KEY=… bun scripts/ops/watch-check.ts <site host> [--test <bbl> [days back, default 90]]
 import { hearingsOf, hearingsUrl } from "../../apps/web/src/features/watch/hearings.server";
 
 const ownerKey = process.env.OWNER_KEY;
-const [host = "", flag, testBbl = ""] = process.argv.slice(2);
+const [host = "", flag, testBbl = "", days = "90"] = process.argv.slice(2);
 if (!host) {
   console.log("usage: OWNER_KEY=… bun scripts/ops/watch-check.ts <site host> [--test <bbl>]");
   process.exit(2);
@@ -70,7 +70,7 @@ else {
 
 // 3. A test digest to the owner's own address.
 if (flag === "--test" && pass && /^[1-5]\d{9}$/.test(testBbl)) {
-  const since = day(Date.now() - 90 * 86_400_000);
+  const since = day(Date.now() - (Number(days) || 90) * 86_400_000);
   const r = await fetch(`${site}/ops/watch`, {
     method: "POST",
     headers: { cookie: pass, "user-agent": UA, origin: site, "content-type": "application/x-www-form-urlencoded" },
