@@ -63,3 +63,7 @@ test("a read that never answers is cut off and tried again", async () => {
   expect(await readSmall(store, "pub/x.json", 5)).toEqual(new Uint8Array([7]));
   expect(calls).toBe(2);
 });
+
+test("a request that timed out counts as transient", () => {
+  expect(transient(Object.assign(new Error("an unexpected error has occurred"), { name: "S3Error", code: "Timeout" }))).toBe(true);
+});

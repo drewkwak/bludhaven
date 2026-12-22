@@ -48,12 +48,13 @@ export class LocalStore implements Store {
  * R2's "reduce your concurrent request rate" (two publishes writing the root at once), 5xx, or a dropped
  * or refused connection. A refused connection on a read failed two refresh steps on Nov 30 (run 46477292479);
  * on Dec 1 (run 46634936647) Bun's S3 client reported a closed connection as ConnectionClosed and another
- * drop as UnknownError, both with the same generic message.
+ * drop as UnknownError, both with the same generic message. On Dec 22 (run 51043712598) one upload that
+ * ended in Timeout failed the open violations, and with them the day's refresh.
  */
 export function transient(e: unknown): boolean {
   const o = e as { code?: string; name?: string; message?: string };
   const text = `${o?.code ?? ""} ${o?.name ?? ""} ${o?.message ?? String(e)}`;
-  return /ServiceUnavailable|SlowDown|InternalError|ECONNRESET|ECONNREFUSED|ConnectionRefused|ConnectionClosed|UnknownError|socket connection was closed|no answer in|\b50[0-4]\b|concurrent request rate/i.test(text);
+  return /ServiceUnavailable|SlowDown|InternalError|ECONNRESET|ECONNREFUSED|ConnectionRefused|ConnectionClosed|UnknownError|socket connection was closed|no answer in|Timeout|ETIMEDOUT|timed out|\b50[0-4]\b|concurrent request rate/i.test(text);
 }
 
 /**
@@ -118,6 +119,6 @@ export class R2Store implements Store {
     return keys;
   }
   async delete(key: string) {
-    await this.s3.file(key).delete();
+    await retryTransient(() => this.s3.file(key).delete(), key);
   }
 }
