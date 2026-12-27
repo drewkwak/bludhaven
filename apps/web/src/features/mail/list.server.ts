@@ -10,6 +10,7 @@ import { isMondayNy, look, nextRun, send } from "../watch/run.server";
 import { SeenBook } from "../watch/seen";
 import { watchReport, watchTest } from "../watch/ops.server";
 import { MailBook, nyDay, type Sub } from "./book";
+import { takesMail } from "./domain.server";
 import { placeOf } from "./place.server";
 import { letterAlready, letterConfirm } from "../letter/confirm";
 import { shownStories } from "../stories/list";
@@ -151,6 +152,7 @@ export async function signupResponse(req: Request, e = env as MailEnv): Promise<
   const c = checkSignup(body);
   if (!c.ok) return c.reason === "bot" ? reply({ ok: true, state: "sent" }) : reply({ ok: false, reason: c.reason });
   if (c.signup.list === "watch" && !(await placeOf(c.signup.topic))) return reply({ ok: false, reason: "topic" });
+  if (!(await takesMail(c.signup.email, e.MAIL_DNS))) return reply({ ok: false, reason: "domain" });
   const who = await networkKey(req.headers.get("cf-connecting-ip"), nyDay(Date.now()), e.ANALYTICS_SALT);
   const t = await list.request(c.signup, who);
   if (!t) return reply({ ok: false, reason: "limit" }, 429);

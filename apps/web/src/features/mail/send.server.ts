@@ -24,6 +24,8 @@ export interface MailEnv {
   MAIL_DOMAIN?: string;
   /** A postal address for the footer of mail that needs one. Unset: left out. */
   MAIL_POSTAL?: string;
+  /** The DNS-over-HTTPS resolver for the domain check. Unset: the default; "": no check. */
+  MAIL_DNS?: string;
   SITE_ORIGIN?: string;
   ANALYTICS_SALT?: string;
 }

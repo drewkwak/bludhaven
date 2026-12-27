@@ -22,6 +22,7 @@ const ROLES: [Exclude<Role, "">, () => string][] = [
 ];
 const ERROR: Record<Exclude<MailReply, { ok: true }>["reason"], () => string> = {
   email: m.watch_err_email,
+  domain: m.mail_no_domain,
   disposable: m.watch_err_disposable,
   topic: m.watch_err_topic,
   limit: m.watch_err_limit,

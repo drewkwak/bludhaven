@@ -2,6 +2,7 @@ import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
 import { MailBook, PER_ADDRESS, PER_NETWORK, type Sql } from "../src/features/mail/book";
 import { isDisposable } from "../src/features/mail/disposable";
+import { takesMail } from "../src/features/mail/domain.server";
 import { emailHtml, esc } from "../src/features/mail/render";
 import { checkSignup, mailReplyOf, maskEmail, normalEmail, type Signup } from "../src/features/mail/shape";
 
@@ -97,9 +98,54 @@ test("isDisposable catches subdomains, not look-alikes", () => {
   expect(isDisposable("a@gmail.com")).toBe(false);
 });
 
+describe("takesMail", () => {
+  /** A resolver that answers from a table, by record type; a type it lacks has no records. */
+  const dns = (table: Record<string, unknown>) => {
+    const asked: string[] = [];
+    const get = (url: string) => {
+      asked.push(url);
+      const type = new URL(url).searchParams.get("type") ?? "";
+      return Promise.resolve(Response.json(table[type] ?? { Status: 0 }));
+    };
+    return { asked, takes: (email: string) => takesMail(email, "https://dns.test/q", get) };
+  };
+  const rows = (type: number, ...data: string[]) => ({ Status: 0, Answer: data.map((d) => ({ type, data: d })) });
+
+  test("a domain with a mail server passes, and only the domain is looked up", async () => {
+    const d = dns({ MX: rows(15, "10 mx.example.com.") });
+    expect(await d.takes("pat.lee@example.com")).toBe(true);
+    expect(d.asked).toEqual(["https://dns.test/q?name=example.com&type=MX"]);
+  });
+  test("refuses a domain that doesn't exist, says it takes no mail, or has nowhere to deliver", async () => {
+    expect(await dns({ MX: { Status: 3 } }).takes("a@example.com")).toBe(false);
+    expect(await dns({ MX: rows(15, "0 .") }).takes("a@example.com")).toBe(false);
+    expect(await dns({}).takes("a@example.com")).toBe(false);
+  });
+  test("a domain with only an address still passes: mail falls back to it", async () => {
+    expect(await dns({ A: rows(1, "192.0.2.1") }).takes("a@example.com")).toBe(true);
+    expect(await dns({ AAAA: rows(28, "2001:db8::1") }).takes("a@example.com")).toBe(true);
+  });
+  test("a lookup that fails or can't be read never turns anyone away", async () => {
+    expect(await dns({ MX: { Status: 2 } }).takes("a@example.com")).toBe(true);
+    expect(await dns({ A: { Status: 2 } }).takes("a@example.com")).toBe(true);
+    expect(await dns({ MX: "?" }).takes("a@example.com")).toBe(true);
+    const down = () => Promise.resolve(new Response("no", { status: 503 }));
+    expect(await takesMail("a@example.com", "https://dns.test/q", down)).toBe(true);
+    const slow = () => Promise.reject(new DOMException("late", "TimeoutError"));
+    expect(await takesMail("a@example.com", "https://dns.test/q", slow)).toBe(true);
+  });
+  test("known dead domains are refused without a lookup; no resolver means no check", async () => {
+    const d = dns({});
+    expect(await d.takes("a@b.co")).toBe(false);
+    expect(d.asked).toEqual([]);
+    expect(await takesMail("a@example.com", "")).toBe(true);
+  });
+});
+
 test("mailReplyOf reads only known answers", () => {
   expect(mailReplyOf({ ok: true })).toEqual({ ok: true, state: "sent" });
   expect(mailReplyOf({ ok: false, reason: "limit" })).toEqual({ ok: false, reason: "limit" });
+  expect(mailReplyOf({ ok: false, reason: "domain" })).toEqual({ ok: false, reason: "domain" });
   expect(mailReplyOf({ ok: false, reason: "<b>" })).toEqual({ ok: false, reason: "off" });
   expect(mailReplyOf("nope")).toEqual({ ok: false, reason: "off" });
 });

@@ -30,7 +30,9 @@ export interface Signup {
 
 /** The endpoint's answer. "bot" is never sent: a bot is told "sent". */
 export type MailReply =
-  { ok: true; state: "sent" } | { ok: false; reason: "email" | "disposable" | "topic" | "limit" | "off" };
+  { ok: true; state: "sent" } | { ok: false; reason: "email" | "domain" | "disposable" | "topic" | "limit" | "off" };
+
+const REASONS = ["email", "domain", "disposable", "topic", "limit", "off"] as const;
 
 /** A form sent this fast after it opened was filled by a script. */
 const MIN_FILL_MS = 1500;
@@ -91,8 +93,7 @@ export function checkSignup(body: unknown): MailChecked {
 export function mailReplyOf(v: unknown): MailReply {
   if (typeof v !== "object" || v === null || !("ok" in v)) return { ok: false, reason: "off" };
   if (v.ok === true) return { ok: true, state: "sent" };
-  const r = "reason" in v ? v.reason : undefined;
-  return { ok: false, reason: r === "email" || r === "disposable" || r === "topic" || r === "limit" ? r : "off" };
+  return { ok: false, reason: oneOf(REASONS, "reason" in v ? v.reason : undefined, "off") };
 }
 
 /** An address shown back to its owner without spelling it out: a•••@gmail.com. */
