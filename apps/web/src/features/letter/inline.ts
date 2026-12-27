@@ -12,6 +12,7 @@ const SAY = {
   sent: "Check your inbox. We sent a link to confirm; nothing comes until you tap it.",
   done: "You’re subscribed. New stories come Saturday mornings.",
   email: "That address doesn’t look right.",
+  domain: "That domain doesn’t receive email. Check the part after the @.",
   disposable: "Use an address you keep.",
   limit: "Too many tries today. Try again tomorrow.",
   off: "Signup isn’t working right now. Try again later.",

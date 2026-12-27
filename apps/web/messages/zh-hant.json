@@ -4915,6 +4915,7 @@
   "letter_line": "Pier分析數百個紐約市數據集，發現令人意外的事就寫成報道。每週一封郵件，把這些報道發給你。",
   "letter_off": "訂閱暫時無法使用，請稍後再試。",
   "letter_sent": "請查看郵箱，點擊我們發送的鏈接確認。",
+  "mail_no_domain": "這個域名收不到郵件，請檢查 @ 後面的部分。",
   "money_ask_amount": "金額",
   "money_ask_close": "30天內不再顯示",
   "money_ask_go": "捐款{usd}",

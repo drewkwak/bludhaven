@@ -15,6 +15,16 @@ test("a story's signup posts to the list and says to check the inbox", async ({ 
   await expect(box).toContainText("Check your inbox");
 });
 
+test("an address whose domain takes no mail is refused, and the form says why", async ({ page }) => {
+  await page.goto("/s/no-heat-complaints-record-winter");
+  const box = page.locator("[data-letter]");
+  await page.waitForTimeout(1600);
+  await box.locator("input[type=email]").fill("a@b.co");
+  await box.locator("button").click();
+  await expect(box).toContainText("That domain doesn’t receive email");
+  await expect(box.locator("button")).toBeEnabled();
+});
+
 test("/stories offers the letter, and says so once confirmed", async ({ page }) => {
   await page.goto("/stories");
   await expect(page.getByRole("button", { name: "Get them weekly" })).toBeVisible();

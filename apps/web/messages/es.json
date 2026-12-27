@@ -4915,6 +4915,7 @@
   "letter_line": "Pier analiza cientos de bases de datos de la ciudad. Cuando una revela algo sorprendente, lo contamos. Recibe esos reportajes por email, una vez a la semana.",
   "letter_off": "La suscripción no funciona ahora. Inténtalo más tarde.",
   "letter_sent": "Revisa tu correo. Toca el enlace que te enviamos para confirmar.",
+  "mail_no_domain": "Ese dominio no recibe correo. Revisa lo que va después de la @.",
   "money_ask_amount": "Cantidad",
   "money_ask_close": "Ocultar por 3 días",
   "money_ask_go": "Donar {usd}",

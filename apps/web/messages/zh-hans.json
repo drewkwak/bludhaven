@@ -3973,6 +3973,7 @@
   "letter_line": "Pier分析数百个纽约市数据集，发现令人意外的事就写成报道。每周一封邮件，把这些报道发给你。",
   "letter_off": "订阅暂时无法使用，请稍后再试。",
   "letter_sent": "请查看邮箱，点击我们发送的链接确认。",
+  "mail_no_domain": "这个域名收不到邮件，请检查 @ 后面的部分。",
   "money_ask_amount": "金额",
   "money_ask_close": "30天内不再显示",
   "money_ask_go": "捐款{usd}",

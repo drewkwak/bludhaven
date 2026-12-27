@@ -4915,6 +4915,7 @@
   "letter_line": "Pier reads hundreds of city datasets. When one turns up something surprising, we write it up. Get those stories by email, once a week.",
   "letter_off": "Signup isn’t working right now. Try again later.",
   "letter_sent": "Check your inbox. Tap the link we sent to confirm.",
+  "mail_no_domain": "That domain doesn’t receive email. Check the part after the @.",
   "money_ask_amount": "Amount",
   "money_ask_close": "Hide for 3 days",
   "money_ask_go": "Donate {usd}",

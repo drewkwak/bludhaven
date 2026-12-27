@@ -16,6 +16,7 @@ type State = "open" | "busy" | "sent" | "done";
 const reasonText = (r: MailReply): string => {
   if (r.ok) return m.letter_sent();
   if (r.reason === "email") return m.letter_bad_email();
+  if (r.reason === "domain") return m.mail_no_domain();
   if (r.reason === "disposable") return m.letter_disposable();
   if (r.reason === "limit") return m.letter_limit();
   return m.letter_off();
