@@ -94,6 +94,7 @@ export async function send(b: WatchBooks, e: MailEnv, now = Date.now()) {
     return p;
   };
   let sent = 0;
+  let failed = 0;
   let after = "";
   for (;;) {
     const batch = b.book.batch("watch", after, 50);
@@ -125,10 +126,21 @@ export async function send(b: WatchBooks, e: MailEnv, now = Date.now()) {
       if (ok) {
         b.book.markSent(s.email, "watch", today);
         sent++;
-      }
+      } else failed++;
     }
   }
-  return { sent };
+  return { sent, failed };
+}
+
+/** Durable Object storage key for LastSend. */
+export const LAST_SEND = "watch:last-send";
+
+/** What the last Monday send did, kept so the owner's check can tell a quiet week from a failed one. */
+export interface LastSend {
+  day: string;
+  sent: number;
+  failed: number;
+  skipped?: string;
 }
 
 export type { WatchLane };

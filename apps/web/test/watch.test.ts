@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import type { Sql } from "../src/features/mail/book";
 import { digest, MAX_LISTED, upcoming, watchFooter, type DigestInput } from "../src/features/watch/digest";
 import { ecbLot, hearingsOf, hearingsUrl } from "../src/features/watch/hearings.server";
-import { quietFacts, verdict } from "../src/features/watch/report";
+import { lastMonday, quietFacts, verdict } from "../src/features/watch/report";
 import { SeenBook } from "../src/features/watch/seen";
 
 // run.server reads published files through the Worker; only its pure parts are tested here.
@@ -203,6 +203,7 @@ describe("the public check", () => {
       siteOrigin: true,
       nextAlarm: "2026-12-23T14:30:00.000Z",
       expectedAlarm: "2026-12-23T14:30:00.000Z",
+      lastSend: null,
       stats: { total: 1, pending: 0, pro: 0 },
       lots: [lot],
       watchers: [watcher],
@@ -212,7 +213,12 @@ describe("the public check", () => {
     expect(Object.values(v).every(Boolean)).toBe(true);
     expect(verdict({ ...report, lots: [{ ...lot, vanished: 30 }] }, now).recordsMatch).toBe(false);
     expect(verdict({ ...report, nextAlarm: null }, now).alarmScheduled).toBe(false);
+    expect(lastMonday("2026-12-22T15:00:00Z")).toBe("2026-12-21");
+    expect(lastMonday("2026-12-21T15:00:00Z")).toBe("2026-12-21");
+    expect(lastMonday("2026-12-21T03:00:00Z")).toBe("2026-12-14");
     const q = quietFacts(report);
+    expect(q.anyEmailOwedLastMonday).toBe(true);
+    expect(quietFacts({ ...report, watchers: [{ ...watcher, confirmed: "2026-12-21" }] }).anyEmailOwedLastMonday).toBe(false);
     expect(q.anyEmailSent).toBe(false);
     expect(q.anyRecordSeenSinceBaseline).toBe(true);
     expect(q.anyRecordDatedAfterSignup).toBe(false);

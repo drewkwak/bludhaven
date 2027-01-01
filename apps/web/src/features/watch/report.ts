@@ -40,6 +40,8 @@ export interface WatchReport {
   siteOrigin: boolean;
   nextAlarm: string | null;
   expectedAlarm: string;
+  /** The last Monday send (kept from Jan 2027 on; null before the first one after that). */
+  lastSend: { day: string; sent: number; failed: number; skipped?: string } | null;
   stats: { total: number; pending: number; pro: number };
   lots: LotReport[];
   watchers: WatcherReport[];
@@ -72,7 +74,16 @@ export function verdict(r: WatchReport, now = Date.now()) {
  */
 export function quietFacts(r: WatchReport) {
   const after = (w: WatcherReport) => r.lots.find((l) => l.lot === w.lot);
+  const monday = lastMonday(r.at);
+  // A record first seen after a watcher's last email (or signup day) and by the last Monday should
+  // have gone out that Monday.
+  const owed = (w: WatcherReport) =>
+    (w.lastSent || "") < monday &&
+    Object.keys(after(w)?.seenByDay ?? {}).some((d) => d > (w.lastSent || w.confirmed) && d <= monday);
   return {
+    lastMondaySendRecorded: r.lastSend?.day === monday,
+    anySendFailed: (r.lastSend?.failed ?? 0) > 0,
+    anyEmailOwedLastMonday: r.watchers.some(owed),
     anyEmailSent: r.watchers.some((w) => w.lastSent !== ""),
     anyRecordSeenSinceBaseline: r.lots.some((l) => Object.keys(l.seenByDay).length > 0),
     anyRecordDatedAfterSignup: r.watchers.some((w) => (after(w)?.newestRecord ?? "") > w.confirmed),
@@ -80,4 +91,12 @@ export function quietFacts(r: WatchReport) {
     anyHearingUpcoming: r.lots.some((l) => l.hearingsUpcoming > 0),
     anyEmailPendingForMonday: r.watchers.some((w) => w.wouldSend),
   };
+}
+
+/** The New York day of the latest Monday on or before a moment. */
+export function lastMonday(at: string): string {
+  const day = new Date(at).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  const d = new Date(`${day}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
 }
