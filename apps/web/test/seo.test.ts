@@ -310,7 +310,9 @@ describe("crawling", () => {
   test("robots.txt: staging disallows all, production points at the sitemap", () => {
     expect(robotsTxt(staging)).toContain("Disallow: /\n");
     expect(robotsTxt(prod)).toContain("Sitemap: https://example.org/sitemap.xml");
-    expect(robotsTxt(prod)).not.toMatch(/Disallow: \/\n/);
+    // Open to all but the crawlers it names (crawlers.test.ts).
+    expect(robotsTxt(prod).split("User-agent: *\n")[1]).toStartWith("Allow: /\n");
+    expect(robotsTxt(prod).split("User-agent: *\n")[1]).not.toMatch(/Disallow: \/\n/);
   });
 
   test("robots.txt: crawlers skip comparisons and map states in every language", () => {

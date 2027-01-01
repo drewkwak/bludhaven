@@ -98,9 +98,14 @@ export class R2Store implements Store {
     await retryTransient(() => this.s3.write(key, body, contentType ? { type: contentType } : {}), key);
   }
   async get(key: string) {
+    // One request, not an exists() first: R2 bills both, and a root rebuild reads thousands of files.
     return retryTransient(async () => {
-      const f = this.s3.file(key);
-      return (await f.exists()) ? new Uint8Array(await f.arrayBuffer()) : undefined;
+      try {
+        return new Uint8Array(await this.s3.file(key).arrayBuffer());
+      } catch (e) {
+        if (e instanceof Error && "code" in e && e.code === "NoSuchKey") return undefined;
+        throw e;
+      }
     }, key);
   }
   exists(key: string) {

@@ -11,8 +11,11 @@ import { edgeHit, keptHit, timedRead } from "./timing.server";
 export function immutablePub(path: string) {
   return /\.[0-9a-f]{8}\.[a-z]+$/.test(path) || /^(manifests|profiles|buildings|owners)\//.test(path);
 }
-/** Also kept by the server for a day: files under a set's hashed folder (hpdopen/bf41058a/…). */
-const keepable = (path: string) => immutablePub(path) || /^[a-z]+\/[0-9a-f]{8,}\//.test(path);
+/**
+ * Also kept by the server: files under a folder named by its content or its build (hpdopen/bf41058a/…,
+ * sets/schools/areas.1a2b3c4d/…, landlords/v-2026-12-31-mybm1zp4/…). A new build is a new folder.
+ */
+const keepable = (path: string) => immutablePub(path) || /\/(?:[a-z]+\.)?[0-9a-f]{8,}\//.test(path) || /\/v-\d{4}-\d{2}-\d{2}-[0-9a-z]+\//.test(path);
 
 /** This deployment's own origin, for cache keys (the data center cache is per zone). Set per request. */
 let origin = "";
@@ -23,10 +26,14 @@ export function setPubOrigin(o: string) {
 const dataCenterCache = () => (origin && typeof caches !== "undefined" ? (caches as unknown as { default?: Cache }).default : undefined);
 // Outside the public paths, so a cached file is never answered for a real URL.
 const cacheKey = (path: string) => `${origin}/__pub-cache/${path}`;
-// A day: long enough to cover a day's cold starts, short enough to drop old versions.
-const KEEP = "public, max-age=86400";
-// An hour for an absence: short, in case an upload is ever read before it finishes.
-const KEEP_MISSING = "public, max-age=3600";
+// A month: these files never change under their name, and the cache drops what nobody asks for.
+// A shorter life only sends the same bytes' next reader back to R2, which bills every read.
+const KEEP = "public, max-age=2592000";
+// A day for a derived value, whose key changes with every publish.
+const KEEP_DERIVED = "public, max-age=86400";
+// A day for an absence. A manifest names a folder only once its files are up, so an absence is real;
+// the day is a limit in case one ever isn't.
+const KEEP_MISSING = "public, max-age=86400";
 
 /**
  * An immutable file from this data center's cache, else R2 (then cached). A cold isolate reads
@@ -209,7 +216,7 @@ export async function edgeDerived<T>(key: string, make: () => Promise<T>): Promi
     const done = p.then(
       async (v) => {
         deriving.delete(key);
-        if (cache) await cache.put(url, new Response(JSON.stringify(v), { headers: { "cache-control": KEEP, "content-type": "application/json" } })).catch(() => {});
+        if (cache) await cache.put(url, new Response(JSON.stringify(v), { headers: { "cache-control": KEEP_DERIVED, "content-type": "application/json" } })).catch(() => {});
       },
       () => void deriving.delete(key),
     );

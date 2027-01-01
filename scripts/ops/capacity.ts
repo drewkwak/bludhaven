@@ -344,4 +344,37 @@ else {
   }
 }
 
+// Where the bill comes from: who asks (visitors' side only, not the Worker's own cache lookups), who
+// asks for the drawn pictures, and how much the bucket holds. Shares, so a day's change shows.
+if (zoneId) {
+  type Who = { count: number; dimensions: { userAgent: string } };
+  const Q = `query($zone: String!, $since: Time!, $until: Time!) { viewer { zones(filter: {zoneTag: $zone}) {
+    all: httpRequestsAdaptiveGroups(limit: 2000, filter: {datetime_geq: $since, datetime_leq: $until, requestSource: "eyeball"}, orderBy: [count_DESC]) { count dimensions { userAgent } }
+    cards: httpRequestsAdaptiveGroups(limit: 500, filter: {datetime_geq: $since, datetime_leq: $until, requestSource: "eyeball", clientRequestPath_like: "/og/%"}, orderBy: [count_DESC]) { count dimensions { userAgent } }
+    maps: httpRequestsAdaptiveGroups(limit: 500, filter: {datetime_geq: $since, datetime_leq: $until, requestSource: "eyeball", clientRequestPath: "/streetmap.svg"}, orderBy: [count_DESC]) { count dimensions { userAgent } } } } }`;
+  const r = await gql<{ viewer?: { zones?: Record<"all" | "cards" | "maps", Who[]>[] } }>(Q, { zone: zoneId, since: vars.since, until: vars.until });
+  const z = r.data?.viewer?.zones?.[0];
+  const name = (ua: string) => /[\w-]*(?:bot|crawler|spider|externalagent|externalhit|webindexer|GPT-?User)[\w-]*/i.exec(ua)?.[0] ?? "browsers, or posing as one";
+  if (!z) unavailable("Requests by crawler", r.errors?.map((e) => e.message).join("; ").replaceAll(zoneId, "zone") ?? "no data");
+  else
+    for (const [title, rows] of [["Requests by crawler", z.all], ["Share cards by crawler", z.cards], ["Street maps by crawler", z.maps]] as const) {
+      const by = new Map<string, number>();
+      for (const g of rows) by.set(name(g.dimensions.userAgent), (by.get(name(g.dimensions.userAgent)) ?? 0) + g.count);
+      const total = [...by.values()].reduce((x, y) => x + y, 0);
+      console.log(`\n${title}, last 24 h: ${n(total)}`);
+      for (const [k, v] of [...by].sort((x, y) => y[1] - x[1]).slice(0, 15)) console.log(`  ${n(v).padStart(11)}  ${((100 * v) / Math.max(1, total)).toFixed(1).padStart(5)}%  ${k}`);
+    }
+}
+{
+  type Held = { max: { payloadSize: number; metadataSize: number; objectCount: number } };
+  const Q = `query($acc: String!, $day: Date!) { viewer { accounts(filter: {accountTag: $acc}) { s: r2StorageAdaptiveGroups(limit: 100, filter: {date: $day}) { max { payloadSize metadataSize objectCount } dimensions { bucketName } } } } }`;
+  const r = await gql<{ viewer?: { accounts?: { s: Held[] }[] } }>(Q, { acc: account, day: since.toISOString().slice(0, 10) });
+  const held = r.data?.viewer?.accounts?.[0]?.s;
+  if (!held) unavailable("R2 storage", r.errors?.map((e) => e.message).join("; ") ?? "no data");
+  else {
+    const gb = held.reduce((x, h) => x + h.max.payloadSize + h.max.metadataSize, 0) / 1e9;
+    console.log(`\nR2 storage, all buckets: ${gb.toFixed(1)} GB in ${n(held.reduce((x, h) => x + h.max.objectCount, 0))} files, about $${(Math.max(0, gb - 10) * 0.015).toFixed(2)} a month`);
+  }
+}
+
 export {};

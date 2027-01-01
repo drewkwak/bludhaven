@@ -72,6 +72,11 @@ set. Without them, which is what staging and forks get, every response carries
 `X-Robots-Tag: noindex`, pages say `noindex`, and robots.txt disallows everything. One- and
 two-family homes never have an owner name in a title, description, card or JSON-LD (ADR 0011).
 
+An indexed deployment is open to Google, Bing, DuckDuckGo and link previews. Ranking tools, AI
+crawlers and scripts posing as browsers are asked to stay out in robots.txt and get a 403 if they
+come anyway, because drawing pages for them was most of the hosting cost. The lists are in
+`apps/web/src/features/seo/crawl.ts` and `crawlers.server.ts`.
+
 ## Daily refresh
 
 `.github/workflows/refresh.yml` pulls what changed on the portals and publishes only the datasets
