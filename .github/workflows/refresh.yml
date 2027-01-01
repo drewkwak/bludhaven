@@ -246,6 +246,9 @@ jobs:
     if: ${{ !cancelled() && vars.REFRESH_ENABLED == 'true' && vars.R2_BUCKET != '' && inputs.datasets == '' && !inputs.records_only }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
+    # A busy source here isn't worth a second full refresh the same day: the last step of the run fails
+    # it when one of these sets has really fallen behind (KEEP_CURRENT in quality/freshness.ts).
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/pipeline
@@ -257,28 +260,33 @@ jobs:
       - name: License-plate readers
         # One Overpass query for OpenStreetMap's ALPR cameras; publishes only when they changed.
         if: ${{ !cancelled() }}
+        timeout-minutes: 20
         run: bun pipeline sets:alpr
       - name: Building status
         # Energy grades, landmarks, vacate orders, sheds, facades, boilers, elevators, lead lines
         # (sets/lotstatus.ts). Weekly: the step skips itself when the last build is under 7 days old.
         if: ${{ !cancelled() }}
+        timeout-minutes: 45
         run: bun pipeline sets:lotstatus
       - name: Subway
         # Stations, elevators, delays, crowding, late nights, weekend work and trains above ground
         # (sets/subway.ts). The MTA's tables update monthly, so weekly.
         if: ${{ !cancelled() }}
+        timeout-minutes: 20
         run: |
           if [ "$(bun pipeline due subway 7)" = no ]; then echo "subway: built this week"; else bun pipeline sets:subway; fi
       - name: Street cleaning signs
         # Alternate side parking rules per block side from DOT's sign table (sets/asp.ts). DOT
         # updates it every few weeks, so weekly.
         if: ${{ !cancelled() }}
+        timeout-minutes: 30
         run: |
           if [ "$(bun pipeline due asp 7)" = no ]; then echo "asp: built this week"; else bun pipeline sets:asp; fi
       - name: Public restrooms
         # The city's Public Restrooms list with hours read into a week (sets/restrooms.ts). The list
         # changes every few weeks, so weekly.
         if: ${{ !cancelled() }}
+        timeout-minutes: 10
         run: |
           if [ "$(bun pipeline due restrooms 7)" = no ]; then echo "restrooms: built this week"; else bun pipeline sets:restrooms; fi
       - name: City facilities
@@ -286,25 +294,30 @@ jobs:
         # (child care, senior centers, police stations) answers with dots. DCP updates it a few times
         # a year, so weekly.
         if: ${{ !cancelled() }}
+        timeout-minutes: 15
         run: |
           if [ "$(bun pipeline due facilityplaces 7)" = no ]; then echo "facilityplaces: built this week"; else bun pipeline sets:facilityplaces; fi
       - name: Free help
         # sets/help.ts: HRA benefits offices, DHS drop-in centers, public libraries and live LinkNYC
         # kiosks as one set for the map's Help layer. Small pulls, so daily.
         if: ${{ !cancelled() }}
+        timeout-minutes: 15
         run: bun pipeline sets:help
       - name: Murders and shootings as points
         # sets/violence.ts: NYPD's own generalized points, month only, no victim or suspect fields.
         if: ${{ !cancelled() }}
+        timeout-minutes: 15
         run: bun pipeline sets:violence
       - name: Place names
         # Names of places for search (sets/placenames.ts): CommonPlace and LPC landmarks, small pulls.
         if: ${{ !cancelled() }}
+        timeout-minutes: 15
         run: bun pipeline sets:placenames
       - name: Sales and mortgages
         # ACRIS deeds and mortgages since 2003 per lot (sets/lotdeeds.ts). Pulls what was recorded since
         # the warehouse's newest document every run; publishes weekly.
         if: ${{ !cancelled() }}
+        timeout-minutes: 60
         run: bun pipeline sets:lotdeeds
       - name: Save the deeds
         if: ${{ !cancelled() }}
