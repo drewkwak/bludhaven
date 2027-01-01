@@ -151,23 +151,23 @@ footer a{text-decoration:none}
 figure.zone{max-width:1180px;display:grid;grid-template-columns:minmax(260px,1fr) auto;grid-template-areas:"read map" "track track" "cred cred" "tx tx";column-gap:clamp(20px,4vw,56px);align-items:start;margin-top:1.6em}
 .zread{grid-area:read;align-self:center}
 .zmap{grid-area:map;position:relative;height:min(84vh,900px);height:min(84svh,900px);aspect-ratio:1372/2000;background:#2a2a28}
-.zmap img{position:absolute;inset:0;width:100%;height:100%;filter:saturate(.55) brightness(.62) contrast(1.05)}
+.zmap img{position:absolute;inset:0;width:100%;height:100%}.zmap::after{content:"";position:absolute;inset:0;background:rgba(21,23,26,.42);pointer-events:none}.zmap svg{z-index:1}
 .zmap svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;will-change:transform}
 .zd{margin:0;font:800 clamp(26px,2.6vw,36px)/1 var(--cond);letter-spacing:-.01em}
 .zt{margin:10px 0 0;font:700 clamp(54px,6vw,92px)/.9 var(--cond);letter-spacing:-.01em}
-.zt .zu{display:block;font:400 18px/1.3 var(--serif);letter-spacing:0;color:var(--ink2);margin-top:6px}
+.zd{white-space:nowrap}@media (max-width:380px){.zt .zu{min-height:2.6em}}.zt .zu{display:block;font:400 18px/1.3 var(--serif);letter-spacing:0;color:var(--ink2);margin-top:6px}
 .zk{margin:18px 0 0;font:400 14px/1.9 var(--mono);color:var(--ink2)}
 .zk i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:8px;vertical-align:-1px}
 .zk .kc{border:1.5px solid var(--ink);background:none}.zk .kr{border:1.2px dashed var(--ink);background:none}.zk .kt{background:var(--taxi)}
 .zk span{color:var(--ink);font-weight:500}
 .zh{margin:18px 0 0;font:400 15px/1.45 var(--serif);color:var(--ink3);max-width:30ch}
 .ztrack{grid-area:track;display:flex;gap:14px;align-items:flex-end;margin-top:18px}
-.zplay{flex:none;font:600 15px var(--cond);letter-spacing:.06em;text-transform:uppercase;background:none;border:1.5px solid var(--ink);color:var(--ink);padding:0 14px;height:40px;cursor:pointer}
+.zfoot{grid-area:cred;display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:44px}.zplay{flex:none;font:600 15px var(--cond);background:none;border:0;color:var(--ink);padding:0;height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}.zplay[hidden]{display:block;visibility:hidden}
 .zbar{position:relative;flex:1;height:96px;cursor:ew-resize;touch-action:none;outline:none}
 .zbar:focus-visible{box-shadow:0 0 0 2px var(--toll)}
 .zbar canvas{position:absolute;inset:0;width:100%;height:100%}
 .zcur{position:absolute;top:-6px;bottom:0;width:2px;background:var(--toll);left:0;pointer-events:none;will-change:transform;transition:opacity .2s}
-.zcred{grid-area:cred;margin:8px 0 0;font:400 12px var(--mono);color:var(--ink3)}
+.zcred{margin:0;font:400 12px var(--mono);color:var(--ink3)}
 figure.zone .tx{grid-area:tx}
 figcaption.tx{color:var(--ink3);font-size:15px;line-height:1.45}
 .zl{font:600 14px var(--cond);letter-spacing:.02em;fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.65);stroke-width:3px}
@@ -221,8 +221,8 @@ figcaption.tx{color:var(--ink3);font-size:15px;line-height:1.45}
     <p class="zh">Each circle is one way in, sized by its average day in 2026. Drag along the strip, or use the arrow keys, to see any week from Jan. 2025 to Dec. 26, 2026.</p>
   </div>
   <div class="zmap" id="zmap"><picture><source media="(max-width:700px)" srcset="/s/congestion-pricing-year-two/zone-686.jpg"><img src="/s/congestion-pricing-year-two/zone-1372.jpg" width="1372" height="2000" alt="Aerial photo of Manhattan below 60th Street" loading="lazy"></picture><svg id="zsvg" aria-hidden="true"></svg></div>
-  <div class="ztrack"><button type="button" class="zplay" id="zplay" aria-label="Play two years">Play</button><div class="zbar" id="zbar" role="slider" tabindex="0" aria-label="Week"><canvas id="zcv" aria-hidden="true"></canvas><div class="zcur" id="zcur"></div></div></div>
-  <p class="zcred">Aerial: NYS ITS Geospatial Services, 2024 orthoimagery</p>
+  <div class="ztrack"><div class="zbar" id="zbar" role="slider" tabindex="0" aria-label="Week"><canvas id="zcv" aria-hidden="true"></canvas><div class="zcur" id="zcur"></div></div></div>
+  <div class="zfoot"><p class="zcred">Aerial: NYS ITS Geospatial Services, 2024 orthoimagery</p><button type="button" class="zplay" id="zplay" hidden>Back to 2026 average</button></div>
   <figcaption class="tx">Vehicles entering Manhattan below 60th Street each day since congestion pricing began in January 2025. Circles show each crossing. In 2026 it averaged 476,000 a day. On Feb. 23, 2026, a snowstorm, only 64,167 came in.</figcaption>
 </figure>
 
@@ -522,8 +522,7 @@ const ZLAB = {
   "Queensboro Bridge": [0.2, 1.3, "middle"], "Queens Midtown Tunnel": [1, 0.2, "start"], "Lincoln Tunnel": [-1, 0.2, "end"], "Holland Tunnel": [-1, 0.2, "end"],
   "Williamsburg Bridge": [1, 0.2, "start"], "Manhattan Bridge": [0.6, 1.1, "start"], "Brooklyn Bridge": [-0.7, 1.1, "end"], "Hugh L. Carey Tunnel": [-1, 0.2, "end"],
 };
-const ZLABN = { "East 60th St": [-0.5, 1.6, "end"], "Queensboro Bridge": [0.2, 2.1, "middle"], "Lincoln Tunnel": [0, 1.45, "middle"], "FDR Drive at 60th St": [0.3, -1.5, "middle"] };
-const WD = ["Sun.", "Mon.", "Tue.", "Wed.", "Thu.", "Fri.", "Sat."];
+const ZLABN = { "East 60th St": [-0.5, 1.6, "end"], "Queensboro Bridge": [0.2, 2.1, "middle"], "Lincoln Tunnel": [0, 1.45, "middle"], "FDR Drive at 60th St": [0.3, -2.9, "middle"] };
 function zone() {
   const host = $("#zmap"), svg = $("#zsvg"), bar = $("#zbar"), cv = $("#zcv"), cur = $("#zcur"), play = $("#zplay");
   const ds = D.days, n = ds.length, G = D.gates, ng = G.length;
@@ -536,7 +535,7 @@ function zone() {
   const S25 = span("2025-01-05", "2025-12-26"), S26 = span("2026-01-04", "2026-12-25");
   const Y = [S25, S26].map((S) => ({ t: mean((k) => ds[k][1], S), x: mean((k) => ds[k][3], S), g: G.map((_, g) => mean((k) => D.gday[g][k] * 10, S)), gx: G.map((_, g) => mean((k) => D.gtlc[g][k] * 10, S)) }));
   const chg = (a, b) => { const v = Math.round((b / a - 1) * 100); return v > 0 ? `+${v}%` : v < 0 ? `\u2212${-v}%` : "0%"; };
-  let W = 0, H = 0, k = 0, pos = n - 1, mode = "year", timer = 0, tw0 = 0;
+  let W = 0, H = 0, k = 0, pos = n - 1, mode = "year";
   const px = ([lon, lat]) => [((lon - BB.w) / (BB.e - BB.w)) * W, ((my(BB.n) - my(lat)) / (my(BB.n) - my(BB.s))) * H];
   const parts = G.map((gt) => {
     const g = el("g", {}, svg);
@@ -562,8 +561,8 @@ function zone() {
       for (const [t, yy] of [[p.lab, ly], [p.val, ly + 15]]) { t.setAttribute("x", lx); t.setAttribute("y", yy); t.setAttribute("text-anchor", an); }
     });
   }
-  function layout() {
-    const r = host.getBoundingClientRect(); W = r.width; H = r.height;
+  function layout(force) {
+    const r = host.getBoundingClientRect(); if (force !== true && r.width === W && r.height === H && bar.clientWidth === cv.width / (devicePixelRatio || 1)) return; W = r.width; H = r.height;
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     const dpr = devicePixelRatio || 1, bw = bar.clientWidth, bh = bar.clientHeight;
     cv.width = bw * dpr; cv.height = bh * dpr;
@@ -582,7 +581,7 @@ function zone() {
     const t1 = narrow ? "Toll starts" : "Toll starts, Jan. 5, 2025"; c.fillText(t1, 2, 12);
     const t2 = narrow ? "Snow, Feb. 23" : "Snowstorm, Feb. 23", w2 = c.measureText(t2).width;
     if (sn > 0 && sn * sw - w2 / 2 > c.measureText(t1).width + 10) { c.textAlign = "center"; c.fillText(t2, sn * sw, 12); c.textAlign = "left"; }
-    place(); draw(tw0 ? 1 : (reduce ? 1 : 0));
+    place(); draw();
   }
   /* mix: 0 = 2025 average, 1 = 2026 average (year mode); in week mode pos picks the week */
   function draw(mix = 1) {
@@ -592,7 +591,7 @@ function zone() {
     cur.style.opacity = yr ? 0 : 1; cur.style.transform = `translateX(${pos * sw + sw / 2 - 1}px)`;
     const d = ds[Math.round(pos)];
     const T = yr ? lerp(Y[0].t, Y[1].t) : at(wT), X = yr ? lerp(Y[0].x, Y[1].x) : at(wX);
-    $("#zd").textContent = yr ? "The average day in 2026" : `7 days to ${WD[new Date(d[0] + "T12:00:00").getDay()]} ${dname(d[0])}`;
+    $("#zd").textContent = yr ? "The average day in 2026" : `Week to ${dname(d[0])}`;
     const rd = (v) => (yr ? Math.round(v / 1000) * 1000 : v);
     $("#zt").textContent = fmt(rd(T)); $("#zc").textContent = fmt(rd(T - X)); $("#zx").textContent = fmt(rd(X));
     $("#zu").textContent = yr ? `vehicles a day, ${((1 - Y[1].t / Y[0].t) * 100).toFixed(1)}% fewer than in 2025` : "vehicles a day";
@@ -605,30 +604,21 @@ function zone() {
       p.val.textContent = yr ? `${fmt(v)} ${chg(Y[0].g[g], v)}` : fmt(v);
     });
   }
-  const stop = () => { if (timer) cancelAnimationFrame(timer); timer = 0; play.textContent = "Play"; play.setAttribute("aria-label", "Play two years"); };
-  const week = (j) => { stop(); mode = "week"; pos = Math.max(0, Math.min(n - 1, j)); draw(); };
+  const yearView = () => { mode = "year"; play.hidden = true; draw(); };
+  const week = (j) => { const q = n - 1 - Math.round((n - 1 - Math.max(0, Math.min(n - 1, j))) / 7) * 7; if (mode === "week" && q === pos) return; mode = "week"; play.hidden = false; pos = Math.max(6, q); draw(); };
   const at = (e) => { const r = bar.getBoundingClientRect(); return Math.floor(((e.clientX - r.left) / r.width) * n); };
   bar.addEventListener("pointerdown", (e) => { bar.setPointerCapture(e.pointerId); week(at(e)); });
-  bar.addEventListener("pointermove", (e) => { if (bar.hasPointerCapture(e.pointerId)) { mode = "week"; pos = Math.max(0, Math.min(n - 1, at(e))); draw(); } });
+  bar.addEventListener("pointermove", (e) => { if (bar.hasPointerCapture(e.pointerId)) week(at(e)); });
   bar.addEventListener("keydown", (e) => {
-    const step = { ArrowRight: 1, ArrowLeft: -1, ArrowUp: 1, ArrowDown: -1, PageUp: 7, PageDown: -7 }[e.key];
+    const step = { ArrowRight: 7, ArrowLeft: -7, ArrowUp: 7, ArrowDown: -7, PageUp: 28, PageDown: -28 }[e.key];
     const from = mode === "year" ? n - 1 : Math.round(pos);
-    if (step) { e.preventDefault(); week(from + step); } else if (e.key === "Home") week(0); else if (e.key === "End") { stop(); mode = "year"; draw(); }
+    if (step) { e.preventDefault(); week(from + step); } else if (e.key === "Home") week(0); else if (e.key === "End" || e.key === "Escape") yearView();
   });
   bar.setAttribute("aria-valuemin", 0); bar.setAttribute("aria-valuemax", n - 1);
-  /* one smooth pass through both years in about six seconds, then back to the 2026 average */
-  function run() {
-    mode = "week"; pos = 0; play.textContent = "Pause"; play.setAttribute("aria-label", "Pause");
-    let last = 0; const perMs = n / 6000;
-    const tick = (ts) => { if (last) pos = Math.min(n - 1, pos + (ts - last) * perMs); last = ts; draw(); if (pos >= n - 1) { stop(); mode = "year"; draw(); return; } timer = requestAnimationFrame(tick); };
-    timer = requestAnimationFrame(tick);
-  }
-  play.addEventListener("click", () => (timer ? stop() : run()));
+  play.addEventListener("click", yearView);
   new ResizeObserver(layout).observe(host);
-  layout();
-  /* on first view the circles move once from their 2025 size to their 2026 size */
-  if (!reduce) onSee(host, () => { const t0 = performance.now(); const ease = (t) => 1 - Math.pow(1 - t, 3); const tw = (ts) => { const t = Math.min(1, (ts - t0) / 1400); tw0 = t; if (mode === "year") draw(ease(t)); if (t < 1) requestAnimationFrame(tw); }; setTimeout(() => requestAnimationFrame(tw), 400); });
-  else tw0 = 1;
+  layout(true);
+  if (document.fonts) Promise.all([document.fonts.load("600 13px Overpass"), document.fonts.load("400 11px 'Overpass Mono'")]).then(() => layout(true), () => {});
 }
 
 /* ---- hour by hour, by crossing ---- */
