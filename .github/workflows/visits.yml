@@ -53,5 +53,5 @@ jobs:
           CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
         run: |
           host="$(echo "$CUSTOM_DOMAIN" | tr ',' ' ' | awk '{print $1}')"
-          bun scripts/ops/rum-detail.ts "$host" /es/ 168 4
-          bun scripts/ops/rum-detail.ts "$host" / 48 4
+          bun scripts/ops/rum-detail.ts "$host" /es/ 24 8
+          bun scripts/ops/rum-detail.ts "$host" / 12 8
