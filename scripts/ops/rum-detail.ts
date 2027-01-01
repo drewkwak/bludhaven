@@ -35,6 +35,7 @@ const wanted = [
   "datetimeHour",
   "deviceType",
   "userAgentBrowser",
+  "browserVersion",
   "userAgentOS",
   "countryName",
   "connectionType",
