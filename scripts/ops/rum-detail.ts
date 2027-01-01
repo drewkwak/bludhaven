@@ -84,3 +84,31 @@ for (const x of rows) {
   );
 }
 export {};
+
+// The zone's own log of the same path: who asked for it, by user agent (agents are not personal).
+{
+  const zone = await (
+    await fetch(`https://api.cloudflare.com/client/v4/zones?name=${encodeURIComponent(host)}`, {
+      headers: { authorization: `Bearer ${token}` },
+    })
+  ).json<{ result?: { id: string }[] }>();
+  const zs = new Date(until.getTime() - Math.min(hours, 72) * 3600e3);
+  const z = await gql<{
+    viewer?: { zones?: { h?: { count: number; dimensions: Record<string, string | number> }[] }[] };
+  }>(
+    `query($zone: String!, $since: Time!, $until: Time!) { viewer { zones(filter: {zoneTag: $zone}) {
+      h: httpRequestsAdaptiveGroups(limit: 100, orderBy: [datetimeHour_ASC], filter: {datetime_geq: $since, datetime_leq: $until,
+        clientRequestPath: "${path}", requestSource: "eyeball"}) {
+        count dimensions { datetimeHour edgeResponseStatus clientCountryName clientDeviceType verifiedBotCategory userAgent } } } } }`,
+    { zone: zone.result?.[0]?.id, since: zs.toISOString(), until: until.toISOString() },
+  );
+  const h = z.data?.viewer?.zones?.[0]?.h;
+  if (!h) console.log(`zone log: unavailable (${JSON.stringify(z.errors ?? []).slice(0, 300)})`);
+  else {
+    console.log(`\nZone requests for ${path} (hour, status, country, device, bot category, count, agent):`);
+    for (const x of h)
+      console.log(
+        `  ${String(x.dimensions.datetimeHour).slice(5, 13)} ${x.dimensions.edgeResponseStatus} ${x.dimensions.clientCountryName} ${x.dimensions.clientDeviceType} ${x.dimensions.verifiedBotCategory || "-"} ${x.count} ${String(x.dimensions.userAgent).slice(0, 160)}`,
+      );
+  }
+}
