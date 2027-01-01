@@ -79,7 +79,7 @@ const commands: Record<string, () => Promise<unknown>> = {
   releases: async () => (await import("./publish/releases")).publishReleases(),
   root: async () => {
     const p = await import("./publish/publish");
-    return p.rebuildRoot(p.openStore());
+    return p.rebuildRoot(p.openStore(), { full: args[0] === "full" });
   },
   rollback: async () => {
     const p = await import("./publish/publish");

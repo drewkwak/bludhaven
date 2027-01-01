@@ -13,6 +13,7 @@ import {
 import { splitAreas } from "@bludhaven/schema/areas";
 import { config, paths } from "../config";
 import { driftAccepted, headlineDrift } from "../quality/expect";
+import { fieldsOf, listOf, parsed } from "./loose";
 import { pool } from "./pool";
 import { LocalStore, R2Store, retryTransient, type Store, within } from "./store";
 
@@ -131,42 +132,84 @@ export async function manifestAt(store: Store, rel: string) {
   return m;
 }
 
-/** The root and the changelog are rebuilt from every dataset manifest, so a cancelled rebuild is fixed by the next. */
-export async function rebuildRoot(store: Store) {
-  const controls = (await store.list("control/")).filter((k) => k.endsWith(".json"));
-  const datasets: Record<string, RootManifest["datasets"][string]> = {};
-  const log: ChangelogEntry[] = [];
-  // Every version's manifest, fetched in parallel. Versions are immutable, so a process that
-  // publishes many datasets (points:cubes) reads each one once, not once per publish.
-  const cs = await pool(controls, async (key) => [key.replace(/^control\//, "").replace(/\.json$/, ""), dec<Control>(await readSmall(store, key))] as const);
-  const ms = new Map(await pool(cs.flatMap(([d, c]) => (c ? c.history.map((v) => manifestRel(d, v)) : [])), async (rel) => [rel, await manifestAt(store, rel)] as const));
-  for (const [dataset, c] of cs) {
-    if (!c) continue;
-    for (const v of c.history) {
-      const m = ms.get(manifestRel(dataset, v));
-      if (!m) continue;
-      if (v === c.current)
-        datasets[dataset] = { version: v, manifest: manifestRel(dataset, v), refreshed_at: m.refreshed_at, ...(c.paused ? { paused: true } : {}) };
-      // Quality corrections (ADR 0019) only add flags and metadata, and file corrections only change
-      // how the same data is stored; neither is news.
-      if (UNLISTED.has(dataset)) continue;
-      if (m.changes.kind === "correction" && /^(Quality|Files):/.test(m.changes.summary)) continue;
-      log.push({
-        at: m.refreshed_at,
-        kind: "data",
-        dataset,
-        version: v,
-        title: m.changes.kind === "rollback" ? `${dataset}: rollback` : `${dataset}: ${m.changes.summary}`,
-        summary: m.changes.summary,
-        ...(m.changes.rows ? { rows: m.changes.rows } : {}),
-        url: `/d/${dataset}`,
-      });
-    }
-  }
+/** How far before the last root's time a control file is still read again: clocks differ, and jobs publish side by side. */
+const OVERLAP_MS = 600_000;
+
+interface Index {
+  datasets: RootManifest["datasets"];
+  log: ChangelogEntry[];
+}
+
+/** A published changelog line, checked as far as the rebuild relies on it. */
+const isEntry = (v: unknown): v is ChangelogEntry => {
+  const e = fieldsOf(v);
+  return typeof e.at === "string" && typeof e.kind === "string";
+};
+
+/** The published root and changelog, to build on; undefined when either is missing or can't be read. */
+async function published(store: Store): Promise<(Index & { at: number }) | undefined> {
+  const read = async (f: string) => parsed(await readSmall(store, PUB + f));
+  const [root, log] = await Promise.all([read("manifest.json"), read("changelog.json")]);
+  if (root === undefined || log === undefined) return undefined;
+  const { datasets, generated_at } = decodeRoot(root);
+  const at = Date.parse(generated_at);
+  return Number.isFinite(at) ? { datasets, log: listOf(log).filter(isEntry), at } : undefined;
+}
+
+/** One version's line in the changelog; undefined for one that isn't news. */
+function entryOf(dataset: string, version: string, m: DatasetManifest): ChangelogEntry | undefined {
+  // Quality corrections (ADR 0019) only add flags and metadata, and file corrections only change
+  // how the same data is stored; neither is news.
+  if (UNLISTED.has(dataset) || (m.changes.kind === "correction" && /^(Quality|Files):/.test(m.changes.summary))) return undefined;
+  return {
+    at: m.refreshed_at,
+    kind: "data",
+    dataset,
+    version,
+    title: m.changes.kind === "rollback" ? `${dataset}: rollback` : `${dataset}: ${m.changes.summary}`,
+    summary: m.changes.summary,
+    ...(m.changes.rows ? { rows: m.changes.rows } : {}),
+    url: `/d/${dataset}`,
+  };
+}
+
+/** One dataset's place in the root, and its versions the changelog doesn't have yet. */
+async function indexOne(store: Store, dataset: string, had: ReadonlySet<string>) {
+  const c = dec<Control>(await readSmall(store, controlKey(dataset)));
+  if (!c) return undefined;
+  const wanted = c.history.filter((v) => v === c.current || (!UNLISTED.has(dataset) && !had.has(`${dataset}/${v}`)));
+  const ms = await pool(wanted, async (v) => [v, await manifestAt(store, manifestRel(dataset, v))] as const, 4);
+  const now = ms.find(([v]) => v === c.current)?.[1];
+  const entry = now && { version: c.current, manifest: manifestRel(dataset, c.current), refreshed_at: now.refreshed_at, ...(c.paused ? { paused: true } : {}) };
+  const log = ms.flatMap(([v, m]) => (m && !had.has(`${dataset}/${v}`) ? (entryOf(dataset, v, m) ?? []) : []));
+  return { dataset, entry, log };
+}
+
+/**
+ * The root and the changelog, from every dataset's control file. Only datasets whose control file was
+ * written since the last root are read: reading every version of every dataset was 6,000 reads for each
+ * publish by the end of 2026. The root's time is taken before the control files are listed, so a publish
+ * that another job's root missed is always newer than that root, and the next rebuild picks it up.
+ * `full` reads everything again.
+ */
+export async function rebuildRoot(store: Store, { full = false } = {}) {
+  const generated_at = new Date().toISOString();
+  const base = full ? undefined : await published(store);
+  const controls = [...(await store.modified("control/"))].filter(([k]) => k.endsWith(".json"));
+  const names = new Set(controls.map(([k]) => k.replace(/^control\//, "").replace(/\.json$/, "")));
+  const old = (base?.log ?? []).filter((e) => e.kind === "data");
+  const had = new Set(old.map((e) => `${e.dataset}/${e.version}`));
+  const due = [...names].filter((d) => {
+    const at = controls.find(([k]) => k === controlKey(d))?.[1] ?? 0;
+    return !base?.datasets[d] || at > base.at - OVERLAP_MS;
+  });
+  const fresh = (await pool(due, (d) => indexOne(store, d, had))).filter((x) => x !== undefined);
+  const datasets = Object.fromEntries(Object.entries(base?.datasets ?? {}).filter(([d]) => names.has(d)));
+  for (const { dataset, entry } of fresh) if (entry) datasets[dataset] = entry;
   const releases = dec<ChangelogEntry[]>(await readSmall(store, PUB + "releases.json")) ?? [];
-  const root = decodeRoot({ schema_version: MANIFEST_SCHEMA_VERSION, generated_at: new Date().toISOString(), datasets });
-  await store.put(PUB + "manifest.json", JSON.stringify(root, null, 1), "application/json");
-  const all = [...log, ...releases].sort((a, b) => b.at.localeCompare(a.at));
+  const root = decodeRoot({ schema_version: MANIFEST_SCHEMA_VERSION, generated_at, datasets });
+  const all = [...old, ...fresh.flatMap((x) => x.log), ...releases].sort((a, b) => b.at.localeCompare(a.at));
   await store.put(PUB + "changelog.json", JSON.stringify(all, null, 1), "application/json");
+  await store.put(PUB + "manifest.json", JSON.stringify(root, null, 1), "application/json");
   return root;
 }
