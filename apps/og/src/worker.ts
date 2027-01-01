@@ -9,6 +9,7 @@ import regular from "../fonts/hanken-400.woff";
 import medium from "../fonts/hanken-500.woff";
 import semibold from "../fonts/hanken-600.woff";
 import { isBbl } from "@bludhaven/schema/building";
+import { setPubOrigin } from "../../web/src/lib/pub.server";
 import { loadBuilding, loadPlace } from "../../web/src/features/dossier/data.server";
 import { buildingCard, compareCard, placeCard, type Card } from "./card";
 import { renderPng } from "./render";
@@ -38,7 +39,9 @@ async function cardFor(kind: keyof typeof VALID, id: string): Promise<Card | und
 export default {
   async fetch(req: Request): Promise<Response> {
     if (req.method !== "GET" && req.method !== "HEAD") return new Response("method not allowed", { status: 405 });
-    const path = new URL(req.url).pathname;
+    const { origin, pathname: path } = new URL(req.url);
+    // Published files come from this data center's cache when the app has already read them.
+    setPubOrigin(origin);
     const m = ROUTE.exec(path);
     const kind = m?.[1] as keyof typeof VALID | undefined;
     const id = m?.[2];

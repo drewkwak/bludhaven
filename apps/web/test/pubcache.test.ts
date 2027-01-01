@@ -47,6 +47,18 @@ describe("published files on the server", () => {
     expect(gets).toBe(1);
   });
 
+  test("so is a file in a folder named by its content or its build", async () => {
+    setPubOrigin("https://example.test");
+    for (const path of ["sets/schools/areas.1a2b3c4d/12_9.json", "subwayfacts/areas.1a2b3c4d/12_9.json", "landlords/v-2026-12-31-mybm1zp4/7.json"]) {
+      gets = 0;
+      await serverPubFetch(path);
+      await new Promise((r) => setTimeout(r, 0));
+      await serverPubFetch(path);
+      expect([path, gets]).toEqual([path, 1]);
+    }
+    expect(stored.get("https://example.test/__pub-cache/sets/schools/areas.1a2b3c4d/12_9.json")?.headers.get("cache-control")).toBe("public, max-age=2592000");
+  });
+
   test("a file missing from a versioned folder is looked up in R2 once, then known missing", async () => {
     setPubOrigin("https://example.test");
     gets = 0;

@@ -25,6 +25,7 @@ import { reportHtml, type Report } from "./features/analytics/report";
 import { applySecurityHeaders, makeNonce } from "./security";
 import { storyAt, storyResponse, storySpanish, storyTranslationResponse } from "./features/stories/story.server";
 import { GO_PATH, goResponse } from "./features/stories/go.server";
+import { turnedAway, turnedAwayResponse } from "./features/seo/crawlers.server";
 import { withPageStatus } from "./features/seo/status";
 import { paintFirst } from "./lib/paintFirst";
 import { unavailable } from "./lib/unavailable";
@@ -87,6 +88,13 @@ async function servePub(req: Request, path: string): Promise<Response | undefine
     if (r.status === 404) return new Response("not found", { status: 404 });
     return new Response(r.body, { headers: { "content-type": "application/json", "cache-control": "public, max-age=60" } });
   }
+  // A versioned JSON file comes through the data center's copy too: crawlers that run the page's
+  // scripts ask for these hundreds of thousands of times a day, and R2 bills each read.
+  if (path.endsWith(".json") && immutablePub(path)) {
+    const r = await serverPubFetch(path);
+    if (r.status === 404) return new Response("not found", { status: 404 });
+    return new Response(r.body, { headers: { "content-type": "application/json", "cache-control": "public, max-age=31536000, immutable" } });
+  }
   const obj = await b.get(`pub/${path}`);
   if (!obj) return new Response("not found", { status: 404 });
   const hashed = immutablePub(path);
@@ -128,6 +136,8 @@ const entry = createServerEntry({
     setPubOrigin(url.origin);
     const moved = toSiteOrigin(url, (env as { SITE_ORIGIN?: string }).SITE_ORIGIN);
     if (moved) return Response.redirect(moved, 301);
+    // Production only: staging and previews are already closed to crawlers, and our tests run there.
+    if (siteFor(req.url).index && turnedAway(req)) return turnedAwayResponse();
     // pier.nyc/ig, the Instagram bio link: the home page, marked so its first view counts as Instagram.
     const short = shortLink(url);
     if (short) return new Response(null, { status: 302, headers: { location: short, "cache-control": "no-store" } });
