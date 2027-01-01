@@ -35,6 +35,12 @@ export function posesAsBrowser(req: Request): boolean {
   return version >= 100;
 }
 
+/**
+ * Playwright and Puppeteer name Chrome's full build (Chrome/143.0.7499.4). Chrome itself has sent
+ * zeros there (Chrome/143.0.0.0) since 2023; apps built on it add a name of their own or "wv".
+ */
+const SCRIPTED = /^Mozilla\/5\.0 \((?:X11|Macintosh|Windows NT)[^)]*\) AppleWebKit\/537\.36 \(KHTML, like Gecko\) Chrome\/1[2-9]\d\.0\.[1-9]\d*\.\d+ Safari\/537\.36$/;
+
 /** A reader that is asked to stay out. Posts (webhooks, forms) are never judged, and our own checks (PierInternal) always pass. */
 export function turnedAway(req: Request): boolean {
   if (req.method !== "GET" && req.method !== "HEAD") return false;
@@ -44,7 +50,7 @@ export function turnedAway(req: Request): boolean {
   if (NAMED_UA.test(ua)) return true;
   const category = robotCategory(req);
   if (category) return KEPT_OUT.has(category);
-  return isRobot(req) || posesAsBrowser(req);
+  return isRobot(req) || SCRIPTED.test(ua) || posesAsBrowser(req);
 }
 
 export const turnedAwayResponse = () =>

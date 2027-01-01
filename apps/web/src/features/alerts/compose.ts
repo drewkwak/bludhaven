@@ -1,10 +1,11 @@
 // Owner alerts: short emails to the site's owner when a suggestion arrives, someone confirms an email
-// subscription, or a New York day passes VISITS_ALERT visits. This file only words them; sending is
+// subscription, a New York day passes VISITS_ALERT visits, or a day's use costs too much. This file only words them; sending is
 // in alerts.server.ts. They carry counts and the suggestion's own text, never a subscriber's address
 // or anything about a visitor.
 import type { Draft } from "../suggest/shape";
 import type { List } from "../mail/shape";
 import { emailHtml, esc, INK } from "../mail/render";
+import { COST_ALERT, monthAtPace, type DayUse } from "./cost";
 
 /** Visits in one New York day that earn an alert (once per day). */
 export const VISITS_ALERT = 1000;
@@ -107,6 +108,22 @@ export function dataAlert(r: FreshnessReport, at: number): Alert | undefined {
         ? `${b.dataset}: last built ${n(Math.round(b.days))} days ago`
         : `${b.dataset}: the city's table (${b.source}) is ${n(Math.round(b.days))} days newer than ours`,
     ),
+  };
+}
+
+/** A day whose use would pass COST_ALERT over a month; undefined under it. */
+export function costAlert(day: DayUse): Alert | undefined {
+  const { total, parts } = monthAtPace(day);
+  if (total < COST_ALERT) return undefined;
+  const usd = (x: number) => `$${n(Math.round(x))}`;
+  const over = parts.filter((p) => p.dollars >= 0.5).map((p) => `${p.name} ${usd(p.dollars)}`);
+  return {
+    subject: `Pier's hosting is running at ${usd(total)} a month`,
+    lines: [
+      `At the last 24 hours' pace, Cloudflare would charge about ${usd(total)} for a month. This email comes at ${usd(COST_ALERT)} or more.`,
+      `On top of the $5 plan: ${over.join(" · ")}`,
+      `${n(Math.round(day.requests))} requests in those 24 hours. A jump with no more visits than usual is most likely crawlers.`,
+    ],
   };
 }
 
