@@ -4,6 +4,7 @@
 // page because someone asked it to. robots.txt names the rest (crawl.ts); this turns away those
 // that come anyway, before any page is made.
 import { isInternal, isRobot, robotCategory } from "../../lib/internal.server";
+import { KEPT_OUT as NAMED } from "./crawl";
 
 const SEARCH =
   /googlebot|google-inspectiontool|googleother|adsbot-google|storebot-google|chrome-lighthouse|bingbot|bingpreview|adidxbot|duckduckbot|duckassistbot/i;
@@ -14,6 +15,9 @@ const ASKED_BY_A_PERSON = /chatgpt-user|claude-user|perplexity-user|mistralai-us
 
 /** Cloudflare's categories for the crawlers that are kept out. Its others (webhooks, accessibility, uptime checks) are let in. */
 const KEPT_OUT = new Set(["AI Crawler", "AI Search", "Search Engine Optimization", "Search Engine Crawler"]);
+
+/** The crawlers robots.txt names stay out whatever category Cloudflare gives them. */
+const NAMED_UA = new RegExp(NAMED.join("|"), "i");
 
 /** Stays open to everyone: a crawler has to read robots.txt to learn that it should stop. */
 const ALWAYS_OPEN = "/robots.txt";
@@ -37,6 +41,7 @@ export function turnedAway(req: Request): boolean {
   if (new URL(req.url).pathname === ALWAYS_OPEN || isInternal(req)) return false;
   const ua = req.headers.get("user-agent") ?? "";
   if (SEARCH.test(ua) || LINK_PREVIEW.test(ua) || ASKED_BY_A_PERSON.test(ua)) return false;
+  if (NAMED_UA.test(ua)) return true;
   const category = robotCategory(req);
   if (category) return KEPT_OUT.has(category);
   return isRobot(req) || posesAsBrowser(req);
