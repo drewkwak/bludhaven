@@ -1,4 +1,4 @@
-// Checks Pier Watch in production from outside: the yes/no checks at /ops/watch?verdict (see
+// Checks Pier Watch in production from outside: the yes/no checks at /ops/watch?verdict and the quiet-week facts at ?facts (see
 // apps/web/src/features/watch/ops.server.ts; nothing about who watches what), the OATH hearing
 // columns the Watch email reads from NYC Open Data, and, with --test, one test digest for a public
 // building sent to the owner's own address. Prints yes/no, counts of public records and HTTP codes
