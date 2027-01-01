@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import type { Sql } from "../src/features/mail/book";
 import { digest, MAX_LISTED, upcoming, watchFooter, type DigestInput } from "../src/features/watch/digest";
 import { ecbLot, hearingsOf, hearingsUrl } from "../src/features/watch/hearings.server";
-import { verdict } from "../src/features/watch/report";
+import { quietFacts, verdict } from "../src/features/watch/report";
 import { SeenBook } from "../src/features/watch/seen";
 
 // run.server reads published files through the Worker; only its pure parts are tested here.
@@ -196,6 +196,7 @@ describe("the public check", () => {
   test("says yes or no only, and flags records that no longer match what was recorded", () => {
     const now = Date.parse("2026-12-22T15:00:00Z");
     const lot = { lot: 1, looked: true, placeKnown: true, now: { hpdviol: 40 }, baseline: 40, seenByDay: { "2026-12-21": 3 }, vanished: 1, unrecorded: 0, newestRecord: "2026-12-19", hearingsUpcoming: 0 };
+    const watcher = { lot: 1, confirmed: "2026-12-20", lastSent: "", lang: "en", role: "owner", pro: false, pending: 3, listed: 3, wouldSend: true };
     const report = {
       at: new Date(now).toISOString(),
       mailOn: true,
@@ -204,12 +205,18 @@ describe("the public check", () => {
       expectedAlarm: "2026-12-23T14:30:00.000Z",
       stats: { total: 1, pending: 0, pro: 0 },
       lots: [lot],
-      watchers: [{ lot: 1, confirmed: "2026-12-20", lastSent: "", lang: "en", role: "owner", pro: false, pending: 3, listed: 3, wouldSend: true }],
+      watchers: [watcher],
     };
     const v = verdict(report, now);
     expect(Object.values(v).every((x) => typeof x === "boolean")).toBe(true);
     expect(Object.values(v).every(Boolean)).toBe(true);
     expect(verdict({ ...report, lots: [{ ...lot, vanished: 30 }] }, now).recordsMatch).toBe(false);
     expect(verdict({ ...report, nextAlarm: null }, now).alarmScheduled).toBe(false);
+    const q = quietFacts(report);
+    expect(q.anyEmailSent).toBe(false);
+    expect(q.anyRecordSeenSinceBaseline).toBe(true);
+    expect(q.anyRecordDatedAfterSignup).toBe(false);
+    expect(q.anyEmailPendingForMonday).toBe(true);
+    expect(Object.values(quietFacts({ ...report, lots: [{ ...lot, seenByDay: {} }], watchers: [{ ...watcher, wouldSend: false }] })).some(Boolean)).toBe(false);
   });
 });

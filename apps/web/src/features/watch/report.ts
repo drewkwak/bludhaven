@@ -65,3 +65,19 @@ export function verdict(r: WatchReport, now = Date.now()) {
     emailsFitCap: r.watchers.every((w) => w.listed <= MAX_LISTED),
   };
 }
+
+/**
+ * Why a Monday sent nothing, as yes/no facts for a public CI log (nothing about who or where).
+ * None is a failure: a quiet building has every one false.
+ */
+export function quietFacts(r: WatchReport) {
+  const after = (w: WatcherReport) => r.lots.find((l) => l.lot === w.lot);
+  return {
+    anyEmailSent: r.watchers.some((w) => w.lastSent !== ""),
+    anyRecordSeenSinceBaseline: r.lots.some((l) => Object.keys(l.seenByDay).length > 0),
+    anyRecordDatedAfterSignup: r.watchers.some((w) => (after(w)?.newestRecord ?? "") > w.confirmed),
+    anyRecordNotYetSeen: r.lots.some((l) => l.unrecorded > 0),
+    anyHearingUpcoming: r.lots.some((l) => l.hearingsUpcoming > 0),
+    anyEmailPendingForMonday: r.watchers.some((w) => w.wouldSend),
+  };
+}
