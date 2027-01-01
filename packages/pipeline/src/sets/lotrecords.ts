@@ -436,7 +436,7 @@ export async function buildLotRecords(opts: { full?: boolean; store?: Store; pul
         .reduce((a, b) => a + b, 0)
         .toLocaleString("en-US")}, ${upload.size.toLocaleString("en-US")} blocks changed`,
     },
-  });
+  }, { yearsMoved: last?.index.layers.past !== undefined && last.index.layers.past.years.join() !== pastLayer?.years.join() });
   // Only now that the new version is current: the files the last version had already stopped naming.
   const kept = new Set(upload.keys());
   for (const m of maps.values()) for (const e of Object.values(m)) for (const f of Object.values(e)) if (f) kept.add(f);
