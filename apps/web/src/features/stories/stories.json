@@ -1,5 +1,25 @@
 [
   {
+    "path": "/s/congestion-pricing-year-two",
+    "title": "Congestion pricing, year two: fewer private cars, more taxis and app cars",
+    "dek": "476,000 vehicles a day still drive into Manhattan below 60th Street. Who they are and where they come in.",
+    "date": "2027-01-05",
+    "on": [
+      "building",
+      "place"
+    ],
+    "topics": [
+      "streets"
+    ],
+    "cover": "/s/congestion-pricing-year-two/cover.jpg",
+    "coverAlt": "The Congestion Relief Zone toll sign on a Manhattan street at night",
+    "card": "/s/congestion-pricing-year-two/og.jpg?v=4",
+    "credit": {
+      "text": "Photo: MTA, edited by Mariordo, CC BY-SA 4.0",
+      "href": "https://commons.wikimedia.org/wiki/File:NYC_CRZ_Sign.jpg"
+    }
+  },
+  {
     "path": "/s/no-heat-complaints-record-winter",
     "title": "New York’s heat complaints hit a record last winter. Two in five came from 1,247 buildings.",
     "dek": "342,547 calls about no heat or hot water from October to May, up 22% in a year. Look up your building’s winter.",
