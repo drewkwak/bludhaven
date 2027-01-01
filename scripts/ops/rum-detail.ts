@@ -2,7 +2,7 @@
 // a record page) with its time, device, browser, OS, country, LCP and the LCP element's selector,
 // plus first-byte and render timings. Prints no ids: selectors are CSS paths, countries are names.
 //
-//   CLOUDFLARE_ACCOUNT_ID=… CLOUDFLARE_API_TOKEN=… bun scripts/ops/rum-detail.ts <host> <path> [hours]
+//   CLOUDFLARE_ACCOUNT_ID=… CLOUDFLARE_API_TOKEN=… bun scripts/ops/rum-detail.ts <host> <path> [hours] [zone log hours]
 const account = process.env.CLOUDFLARE_ACCOUNT_ID;
 const token = process.env.CLOUDFLARE_API_TOKEN;
 const [host = "", path = "/", hoursArg] = process.argv.slice(2);
@@ -92,13 +92,14 @@ export {};
       headers: { authorization: `Bearer ${token}` },
     })
   ).json<{ result?: { id: string }[] }>();
-  const zs = new Date(until.getTime() - Math.min(hours, 72) * 3600e3);
+  // Only the last few hours: the log is by hour and agent, so a long window is cut off at 200 rows.
+  const zs = new Date(until.getTime() - Number(process.argv[5] ?? 3) * 3600e3);
   const z = await gql<{
     viewer?: { zones?: { h?: { count: number; dimensions: Record<string, string | number> }[] }[] };
   }>(
     `query($zone: String!, $since: Time!, $until: Time!) { viewer { zones(filter: {zoneTag: $zone}) {
-      h: httpRequestsAdaptiveGroups(limit: 100, orderBy: [datetimeHour_ASC], filter: {datetime_geq: $since, datetime_leq: $until,
-        clientRequestPath: "${path}", requestSource: "eyeball"}) {
+      h: httpRequestsAdaptiveGroups(limit: 200, orderBy: [datetimeHour_ASC], filter: {datetime_geq: $since, datetime_leq: $until,
+        clientRequestPath: "${path}", requestSource: "eyeball", userAgent_like: "%Linux x86_64%"}) {
         count dimensions { datetimeHour edgeResponseStatus clientCountryName clientDeviceType verifiedBotCategory userAgent } } } } }`,
     { zone: zone.result?.[0]?.id, since: zs.toISOString(), until: until.toISOString() },
   );
