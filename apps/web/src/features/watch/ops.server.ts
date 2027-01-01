@@ -15,7 +15,7 @@ import { mailOn, siteOrigin, type MailEnv } from "../mail/send.server";
 import { isBbl } from "../mail/shape";
 import { digest, MAX_LISTED, upcoming, watchFooter, type NewRecord } from "./digest";
 import { hearingsAt } from "./hearings.server";
-import { verdict, type LotReport, type WatcherReport, type WatchReport } from "./report";
+import { quietFacts, verdict, type LotReport, type WatcherReport, type WatchReport } from "./report";
 import { nextRun, recordsAt, type WatchBooks } from "./run.server";
 
 export const WATCH_OPS_PATH = "/ops/watch";
@@ -153,5 +153,6 @@ export async function watchOpsResponse(req: Request, url: URL, e = env as MailEn
     return json(await list.watchTest(bbl, since));
   }
   const report = await list.watchReport();
+  if (url.searchParams.has("facts")) return json(quietFacts(report));
   return json(url.searchParams.has("verdict") ? verdict(report) : report);
 }

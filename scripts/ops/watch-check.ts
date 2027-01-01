@@ -36,6 +36,11 @@ else {
   const v: unknown = await r.json().catch(() => null);
   if (typeof v === "object" && v !== null)
     for (const [k, ok] of Object.entries(v)) if (typeof ok === "boolean") console.log(`  ${ok ? "ok  " : "FAIL"} ${k}`);
+  const f = await fetch(`${site}/ops/watch?facts`, { headers: { cookie: pass, "user-agent": UA } });
+  console.log(`\nWhy a week is quiet: HTTP ${f.status}`);
+  const q: unknown = await f.json().catch(() => null);
+  if (typeof q === "object" && q !== null)
+    for (const [k, yes] of Object.entries(q)) if (typeof yes === "boolean") console.log(`  ${yes ? "yes" : "no "} ${k}`);
 }
 
 // 2. The hearing columns: any upcoming hearings city-wide, then the Watch query for one of their lots.
