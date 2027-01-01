@@ -71,7 +71,7 @@ export async function readControl(store: Store, dataset: string) {
 }
 
 /** Write the dataset manifest (after its files are uploaded), point the dataset at it, rebuild the root. */
-export async function publishDataset(store: Store, m: Omit<DatasetManifest, "schema_version" | "version">, opts: { rebuild?: boolean } = {}) {
+export async function publishDataset(store: Store, m: Omit<DatasetManifest, "schema_version" | "version">, opts: { rebuild?: boolean; yearsMoved?: boolean } = {}) {
   const draft = { schema_version: MANIFEST_SCHEMA_VERSION, ...m };
   const version = newVersion(enc(draft));
   const manifest = decodeDataset({ ...draft, version }); // fails loudly on a bad manifest
@@ -83,7 +83,7 @@ export async function publishDataset(store: Store, m: Omit<DatasetManifest, "sch
   // Headline counts that halved or doubled since the last build stop the publish (quality/expect.ts).
   if (prev?.current && m.changes?.kind !== "correction") {
     const last = await manifestAt(store, manifestRel(m.dataset, prev.current));
-    const moved = headlineDrift(last?.headline, manifest.headline);
+    const moved = headlineDrift(last?.headline, manifest.headline, opts.yearsMoved);
     if (moved.length) {
       const msg = `${m.dataset}: headline moved too far since ${prev.current}:\n  ${moved.join("\n  ")}\n  (check by hand, then rerun with PUBLISH_ACCEPT_DRIFT=${m.dataset})`;
       if (!driftAccepted(m.dataset)) throw new Error(`${msg.replace(":\n", ", nothing published:\n")}`);

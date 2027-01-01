@@ -68,3 +68,11 @@ test("drift is accepted only for the named datasets, or all with *", () => {
   expect(driftAccepted("311x", "*")).toBe(true);
   expect(driftAccepted("311x", "")).toBe(false);
 });
+
+test("when the years a set covers move on January 1, a count may fall but not vanish", () => {
+  const last = { dobviol: 214_183, ecb: 214_956, sales: 153_416 };
+  const next = { dobviol: 76_370, ecb: 171_558, sales: 103_941 };
+  expect(headlineDrift(last, next)).toEqual(["dobviol: 214,183 -> 76,370"]);
+  expect(headlineDrift(last, next, true)).toEqual([]);
+  expect(headlineDrift(last, { dobviol: 0, ecb: 171_558 }, true)).toEqual(["dobviol: 214,183 -> 0", "sales: was 153,416, now missing"]);
+});
