@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { robotsTxt } from "../src/features/seo/crawl";
+import { KEPT_OUT, robotsTxt } from "../src/features/seo/crawl";
 import { turnedAway } from "../src/features/seo/crawlers.server";
 
 const ask = (ua: string, o: { category?: string; path?: string; fetchMode?: boolean } = {}) =>
@@ -61,6 +61,10 @@ describe("who may read the site", () => {
       expect([ua, turnedAway(ask(ua, category ? { category } : {}))]).toEqual([ua, true]);
       expect(turnedAway(ask(ua, { ...(category ? { category } : {}), path: "/robots.txt" }))).toBe(false);
     }
+  });
+
+  test("a crawler robots.txt names is turned away whatever category Cloudflare gives it", () => {
+    for (const ua of KEPT_OUT) expect([ua, turnedAway(ask(`Mozilla/5.0 (compatible; ${ua}/1.1)`, { category: "Page Preview" }))]).toEqual([ua, true]);
   });
 
   test("a browser gets in; a script with a browser's name and none of its headers does not", () => {
