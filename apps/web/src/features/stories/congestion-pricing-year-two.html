@@ -152,13 +152,13 @@ figure.zone{max-width:1180px;display:grid;grid-template-columns:minmax(260px,1fr
 .zread{grid-area:read;align-self:center}
 .zmap{grid-area:map;position:relative;height:min(84vh,900px);height:min(84svh,900px);aspect-ratio:1372/2000;background:#2a2a28}
 .zmap img{position:absolute;inset:0;width:100%;height:100%;filter:saturate(.55) brightness(.62) contrast(1.05)}
-.zmap svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.zmap svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;will-change:transform}
 .zd{margin:0;font:800 clamp(26px,2.6vw,36px)/1 var(--cond);letter-spacing:-.01em}
 .zt{margin:10px 0 0;font:700 clamp(54px,6vw,92px)/.9 var(--cond);letter-spacing:-.01em}
 .zt .zu{display:block;font:400 18px/1.3 var(--serif);letter-spacing:0;color:var(--ink2);margin-top:6px}
 .zk{margin:18px 0 0;font:400 14px/1.9 var(--mono);color:var(--ink2)}
 .zk i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:8px;vertical-align:-1px}
-.zk .kc{border:1.5px solid var(--ink);background:none}.zk .kt{background:var(--taxi)}
+.zk .kc{border:1.5px solid var(--ink);background:none}.zk .kr{border:1.2px dashed var(--ink);background:none}.zk .kt{background:var(--taxi)}
 .zk span{color:var(--ink);font-weight:500}
 .zh{margin:18px 0 0;font:400 15px/1.45 var(--serif);color:var(--ink3);max-width:30ch}
 .ztrack{grid-area:track;display:flex;gap:14px;align-items:flex-end;margin-top:18px}
@@ -166,7 +166,7 @@ figure.zone{max-width:1180px;display:grid;grid-template-columns:minmax(260px,1fr
 .zbar{position:relative;flex:1;height:96px;cursor:ew-resize;touch-action:none;outline:none}
 .zbar:focus-visible{box-shadow:0 0 0 2px var(--toll)}
 .zbar canvas{position:absolute;inset:0;width:100%;height:100%}
-.zcur{position:absolute;top:-6px;bottom:0;width:2px;background:var(--toll);left:0;pointer-events:none}
+.zcur{position:absolute;top:-6px;bottom:0;width:2px;background:var(--toll);left:0;pointer-events:none;will-change:transform;transition:opacity .2s}
 .zcred{grid-area:cred;margin:8px 0 0;font:400 12px var(--mono);color:var(--ink3)}
 figure.zone .tx{grid-area:tx}
 figcaption.tx{color:var(--ink3);font-size:15px;line-height:1.45}
@@ -211,17 +211,17 @@ figcaption.tx{color:var(--ink3);font-size:15px;line-height:1.45}
 <p>Year two kept going in the same direction, slowly. In 2026, 476,000 vehicles a day came in, 18,000 fewer than in the same weeks of 2025. All of the drop was private cars. Taxis and app cars went the other way.</p>
 </div>
 
-<h2>Two years, day by day</h2>
+<h2>Two years at every crossing</h2>
 <div class="t"><p>Weekdays fill up. Sundays empty out. Two snowstorms in early 2026 nearly shut the zone: on Feb. 23, 64,167 vehicles came in, the fewest of any day since the toll began.</p></div>
 <figure class="zone" id="zone" aria-label="Map of Manhattan below 60th Street with its 12 entry points, and a day-by-day control">
   <div class="zread">
     <p class="zd" id="zd">&nbsp;</p>
-    <p class="zt"><span id="zt">&nbsp;</span> <span class="zu">vehicles came in</span></p>
-    <p class="zk"><i class="kc"></i>Cars, trucks and the rest <span id="zc"></span><br><i class="kt"></i>Taxis and app cars <span id="zx"></span></p>
-    <p class="zh">Drag along the strip, or use the arrow keys, to see any day from Jan. 5, 2025, to Dec. 26, 2026. Each circle is one way in, sized by that day’s traffic.</p>
+    <p class="zt"><span id="zt">&nbsp;</span> <span class="zu" id="zu">vehicles a day</span></p>
+    <p class="zk"><i class="kc"></i>Cars, trucks and the rest <span id="zc"></span><br><i class="kt"></i>Taxis and app cars <span id="zx"></span><br><i class="kr"></i>Dashed ring: the 2025 average</p>
+    <p class="zh">Each circle is one way in, sized by its average day in 2026. Drag along the strip, or use the arrow keys, to see any week from Jan. 2025 to Dec. 26, 2026.</p>
   </div>
   <div class="zmap" id="zmap"><picture><source media="(max-width:700px)" srcset="/s/congestion-pricing-year-two/zone-686.jpg"><img src="/s/congestion-pricing-year-two/zone-1372.jpg" width="1372" height="2000" alt="Aerial photo of Manhattan below 60th Street" loading="lazy"></picture><svg id="zsvg" aria-hidden="true"></svg></div>
-  <div class="ztrack"><button type="button" class="zplay" id="zplay" aria-label="Play">Play</button><div class="zbar" id="zbar" role="slider" tabindex="0" aria-label="Day"><canvas id="zcv" aria-hidden="true"></canvas><div class="zcur" id="zcur"></div></div></div>
+  <div class="ztrack"><button type="button" class="zplay" id="zplay" aria-label="Play two years">Play</button><div class="zbar" id="zbar" role="slider" tabindex="0" aria-label="Week"><canvas id="zcv" aria-hidden="true"></canvas><div class="zcur" id="zcur"></div></div></div>
   <p class="zcred">Aerial: NYS ITS Geospatial Services, 2024 orthoimagery</p>
   <figcaption class="tx">Vehicles entering Manhattan below 60th Street each day since congestion pricing began in January 2025. Circles show each crossing. In 2026 it averaged 476,000 a day. On Feb. 23, 2026, a snowstorm, only 64,167 came in.</figcaption>
 </figure>
@@ -526,15 +526,42 @@ const ZLABN = { "East 60th St": [-0.5, 1.6, "end"], "Queensboro Bridge": [0.2, 2
 const WD = ["Sun.", "Mon.", "Tue.", "Wed.", "Thu.", "Fri.", "Sat."];
 function zone() {
   const host = $("#zmap"), svg = $("#zsvg"), bar = $("#zbar"), cv = $("#zcv"), cur = $("#zcur"), play = $("#zplay");
-  const ds = D.days, n = ds.length, names = D.gates.map((g) => g.name);
-  let i = n - 1, W = 0, H = 0, timer = 0;
+  const ds = D.days, n = ds.length, G = D.gates, ng = G.length;
+  /* 7-day trailing averages, so the weekly rhythm doesn't make the circles throb */
+  const roll = (get) => { const o = new Float64Array(n); let s = 0; for (let k = 0; k < n; k++) { s += get(k); if (k >= 7) s -= get(k - 7); o[k] = s / Math.min(k + 1, 7); } return o; };
+  const wT = roll((k) => ds[k][1]), wX = roll((k) => ds[k][3]);
+  const wG = G.map((_, g) => roll((k) => D.gday[g][k] * 10)), wGX = G.map((_, g) => roll((k) => D.gtlc[g][k] * 10));
+  const span = (a, b) => [ds.findIndex((d) => d[0] === a), ds.findIndex((d) => d[0] === b)];
+  const mean = (arr, [a, b]) => { let s = 0; for (let k = a; k <= b; k++) s += arr(k); return s / (b - a + 1); };
+  const S25 = span("2025-01-05", "2025-12-26"), S26 = span("2026-01-04", "2026-12-25");
+  const Y = [S25, S26].map((S) => ({ t: mean((k) => ds[k][1], S), x: mean((k) => ds[k][3], S), g: G.map((_, g) => mean((k) => D.gday[g][k] * 10, S)), gx: G.map((_, g) => mean((k) => D.gtlc[g][k] * 10, S)) }));
+  const chg = (a, b) => { const v = Math.round((b / a - 1) * 100); return v > 0 ? `+${v}%` : v < 0 ? `\u2212${-v}%` : "0%"; };
+  let W = 0, H = 0, k = 0, pos = n - 1, mode = "year", timer = 0, tw0 = 0;
   const px = ([lon, lat]) => [((lon - BB.w) / (BB.e - BB.w)) * W, ((my(BB.n) - my(lat)) / (my(BB.n) - my(BB.s))) * H];
-  const parts = names.map((nm) => {
-    const g = el("g", {}, svg), tot = el("circle", { fill: "rgba(255,255,255,.14)", stroke: "#fff", "stroke-width": 1.5 }, g), tl = el("circle", { fill: "var(--taxi)" }, g);
+  const parts = G.map((gt) => {
+    const g = el("g", {}, svg);
+    const ring = el("circle", { fill: "none", stroke: "#fff", "stroke-width": 1.2, "stroke-dasharray": "3 3", opacity: 0.8 }, g);
+    const tot = el("circle", { fill: "rgba(255,255,255,.16)", stroke: "#fff", "stroke-width": 1.5 }, g), tl = el("circle", { fill: "var(--taxi)" }, g);
     const lab = el("text", { class: "zl" }, g), val = el("text", { class: "zv" }, g);
-    lab.textContent = D.gates.find((x) => x.name === nm).short;
-    return { nm, tot, tl, lab, val };
+    lab.textContent = gt.short;
+    return { nm: gt.name, ring, tot, tl, lab, val, cx: 0, cy: 0 };
   });
+  /* labels are placed once per layout, never while playing */
+  function place() {
+    k = Math.min(W, H * 0.69) * (W < 500 ? 0.00016 : 0.0002);
+    parts.forEach((p, g) => {
+      [p.cx, p.cy] = px(GLL[p.nm]);
+      let mx = Math.max(Y[0].g[g], Y[1].g[g]); for (let j = 0; j < n; j++) mx = Math.max(mx, wG[g][j]);
+      p.ring.setAttribute("cx", p.cx); p.ring.setAttribute("cy", p.cy); p.ring.setAttribute("r", k * Math.sqrt(Y[0].g[g]));
+      p.tot.setAttribute("cx", p.cx); p.tl.setAttribute("cx", p.cx);
+      p.val.textContent = "00,000 \u221200%";
+      let [dx, dy, an] = (W < 500 && ZLABN[p.nm]) || ZLAB[p.nm]; const R = Math.max(k * Math.sqrt(mx), 8) + 6, tw = Math.max(p.lab.getComputedTextLength(), p.val.getComputedTextLength());
+      if (an === "end" && p.cx + dx * R - tw < 2) { dx = -dx; an = "start"; } else if (an === "start" && p.cx + dx * R + tw > W - 2) { dx = -dx; an = "end"; }
+      let lx = p.cx + dx * R; if (an === "middle") lx = Math.min(W - tw / 2 - 2, Math.max(tw / 2 + 2, lx));
+      const ly = Math.min(H - 20, Math.max(14, p.cy + dy * R));
+      for (const [t, yy] of [[p.lab, ly], [p.val, ly + 15]]) { t.setAttribute("x", lx); t.setAttribute("y", yy); t.setAttribute("text-anchor", an); }
+    });
+  }
   function layout() {
     const r = host.getBoundingClientRect(); W = r.width; H = r.height;
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
@@ -542,61 +569,66 @@ function zone() {
     cv.width = bw * dpr; cv.height = bh * dpr;
     const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, bw, bh);
     const top = 22, base = bh - 18, sc = (v) => (v / 600000) * (base - top), sw = bw / n;
-    for (let k = 0; k < n; k++) {
-      const [, t, , x] = ds[k], h = sc(t), hx = sc(x);
-      c.fillStyle = "#5d636b"; c.fillRect(k * sw, base - h, Math.max(1, sw - 0.3), h - hx);
-      c.fillStyle = "#f2c230"; c.fillRect(k * sw, base - hx, Math.max(1, sw - 0.3), hx);
+    for (let j = 0; j < n; j++) {
+      const h = sc(wT[j]), hx = sc(wX[j]);
+      c.fillStyle = "#5d636b"; c.fillRect(j * sw, base - h, Math.max(1, sw - 0.3), h - hx);
+      c.fillStyle = "#f2c230"; c.fillRect(j * sw, base - hx, Math.max(1, sw - 0.3), hx);
     }
-    c.fillStyle = "#9ea3ad"; c.font = "400 11px Mono, ui-monospace, monospace"; c.textBaseline = "alphabetic";
+    c.fillStyle = "#9ea3ad"; c.font = "400 11px 'Overpass Mono', ui-monospace, monospace"; c.textBaseline = "alphabetic";
     const narrow = bw < 520;
-    ds.forEach((d, k) => { if (d[0].endsWith("-01") && (d[0].slice(5, 7) === "01" || (!narrow && d[0].slice(5, 7) === "07"))) { c.fillRect(k * sw, base + 2, 1, 4); c.fillText((d[0].slice(5, 7) === "01" ? "Jan. " : "July ") + d[0].slice(0, 4), k * sw + 3, bh - 2); } });
+    ds.forEach((d, j) => { if (d[0].endsWith("-01") && (d[0].slice(5, 7) === "01" || (!narrow && d[0].slice(5, 7) === "07"))) { c.fillRect(j * sw, base + 2, 1, 4); c.fillText((d[0].slice(5, 7) === "01" ? "Jan. " : "July ") + d[0].slice(0, 4), j * sw + 3, bh - 2); } });
     const sn = ds.findIndex((d) => d[0] === "2026-02-23");
-    c.fillStyle = "#c9ccd3"; c.font = "600 13px Cond, 'Arial Narrow', sans-serif";
+    c.fillStyle = "#c9ccd3"; c.font = "600 13px 'Overpass', sans-serif";
     const t1 = narrow ? "Toll starts" : "Toll starts, Jan. 5, 2025"; c.fillText(t1, 2, 12);
     const t2 = narrow ? "Snow, Feb. 23" : "Snowstorm, Feb. 23", w2 = c.measureText(t2).width;
     if (sn > 0 && sn * sw - w2 / 2 > c.measureText(t1).width + 10) { c.textAlign = "center"; c.fillText(t2, sn * sw, 12); c.textAlign = "left"; }
-    draw();
+    place(); draw(tw0 ? 1 : (reduce ? 1 : 0));
   }
-  function draw() {
-    const d = ds[i], sw = bar.clientWidth / n;
-    cur.style.left = `${i * sw + sw / 2 - 1}px`;
-    $("#zd").textContent = `${WD[new Date(d[0] + "T12:00:00").getDay()]} ${dname(d[0])}`;
-    $("#zt").textContent = fmt(d[1]); $("#zc").textContent = fmt(d[1] - d[3]); $("#zx").textContent = fmt(d[3]);
-    bar.setAttribute("aria-valuetext", `${dname(d[0])}: ${fmt(d[1])} vehicles`);
-    const k = Math.min(W, H * 0.69) * (W < 500 ? 0.00016 : 0.0002);
+  /* mix: 0 = 2025 average, 1 = 2026 average (year mode); in week mode pos picks the week */
+  function draw(mix = 1) {
+    const sw = bar.clientWidth / n, yr = mode === "year";
+    const i0 = Math.floor(pos), f = pos - i0, i1 = Math.min(n - 1, i0 + 1), at = (a) => a[i0] + (a[i1] - a[i0]) * f;
+    const lerp = (a, b) => a + (b - a) * mix;
+    cur.style.opacity = yr ? 0 : 1; cur.style.transform = `translateX(${pos * sw + sw / 2 - 1}px)`;
+    const d = ds[Math.round(pos)];
+    const T = yr ? lerp(Y[0].t, Y[1].t) : at(wT), X = yr ? lerp(Y[0].x, Y[1].x) : at(wX);
+    $("#zd").textContent = yr ? "The average day in 2026" : `7 days to ${WD[new Date(d[0] + "T12:00:00").getDay()]} ${dname(d[0])}`;
+    const rd = (v) => (yr ? Math.round(v / 1000) * 1000 : v);
+    $("#zt").textContent = fmt(rd(T)); $("#zc").textContent = fmt(rd(T - X)); $("#zx").textContent = fmt(rd(X));
+    $("#zu").textContent = yr ? `vehicles a day, ${((1 - Y[1].t / Y[0].t) * 100).toFixed(1)}% fewer than in 2025` : "vehicles a day";
+    bar.setAttribute("aria-valuetext", yr ? "2026 average" : `7 days to ${dname(d[0])}: ${fmt(T)} vehicles a day`);
     parts.forEach((p, g) => {
-      const v = D.gday[g][i] * 10, x = D.gtlc[g][i] * 10, [cx, cy] = px(GLL[p.nm]), r = k * Math.sqrt(v), rt = k * Math.sqrt(x);
-      p.tot.setAttribute("cx", cx); p.tot.setAttribute("cy", cy); p.tot.setAttribute("r", Math.max(2, r));
-      p.tl.setAttribute("cx", cx); p.tl.setAttribute("cy", cy + (r - rt)); p.tl.setAttribute("r", Math.max(0, rt));
-      p.val.textContent = fmt(v);
-      let [dx, dy, an] = (W < 500 && ZLABN[p.nm]) || ZLAB[p.nm]; const R = Math.max(r, 8) + 6, tw = Math.max(p.lab.getComputedTextLength(), p.val.getComputedTextLength());
-      if (an === "end" && cx + dx * R - tw < 2) { dx = -dx; an = "start"; } else if (an === "start" && cx + dx * R + tw > W - 2) { dx = -dx; an = "end"; }
-      let lx = cx + dx * R; if (an === "middle") lx = Math.min(W - tw / 2 - 2, Math.max(tw / 2 + 2, lx));
-      const ly = Math.min(H - 20, Math.max(14, cy + dy * R));
-      for (const [t, yy] of [[p.lab, ly], [p.val, ly + 15]]) { t.setAttribute("x", lx); t.setAttribute("y", yy); t.setAttribute("text-anchor", an); }
+      const v = yr ? lerp(Y[0].g[g], Y[1].g[g]) : at(wG[g]), x = yr ? lerp(Y[0].gx[g], Y[1].gx[g]) : at(wGX[g]);
+      const r = k * Math.sqrt(v), rt = k * Math.sqrt(x);
+      p.tot.setAttribute("cy", p.cy); p.tot.setAttribute("r", Math.max(2, r));
+      p.tl.setAttribute("cy", p.cy + (r - rt)); p.tl.setAttribute("r", Math.max(0, rt));
+      p.val.textContent = yr ? `${fmt(v)} ${chg(Y[0].g[g], v)}` : fmt(v);
     });
   }
-  const set = (k) => { i = Math.max(0, Math.min(n - 1, k)); draw(); };
+  const stop = () => { if (timer) cancelAnimationFrame(timer); timer = 0; play.textContent = "Play"; play.setAttribute("aria-label", "Play two years"); };
+  const week = (j) => { stop(); mode = "week"; pos = Math.max(0, Math.min(n - 1, j)); draw(); };
   const at = (e) => { const r = bar.getBoundingClientRect(); return Math.floor(((e.clientX - r.left) / r.width) * n); };
-  const stop = () => { if (timer) cancelAnimationFrame(timer); timer = 0; play.textContent = "Play"; play.setAttribute("aria-label", "Play"); };
-  bar.addEventListener("pointerdown", (e) => { stop(); bar.setPointerCapture(e.pointerId); set(at(e)); });
-  bar.addEventListener("pointermove", (e) => { if (bar.hasPointerCapture(e.pointerId)) set(at(e)); });
+  bar.addEventListener("pointerdown", (e) => { bar.setPointerCapture(e.pointerId); week(at(e)); });
+  bar.addEventListener("pointermove", (e) => { if (bar.hasPointerCapture(e.pointerId)) { mode = "week"; pos = Math.max(0, Math.min(n - 1, at(e))); draw(); } });
   bar.addEventListener("keydown", (e) => {
     const step = { ArrowRight: 1, ArrowLeft: -1, ArrowUp: 1, ArrowDown: -1, PageUp: 7, PageDown: -7 }[e.key];
-    if (step) { e.preventDefault(); stop(); set(i + step); } else if (e.key === "Home") { stop(); set(0); } else if (e.key === "End") { stop(); set(n - 1); }
+    const from = mode === "year" ? n - 1 : Math.round(pos);
+    if (step) { e.preventDefault(); week(from + step); } else if (e.key === "Home") week(0); else if (e.key === "End") { stop(); mode = "year"; draw(); }
   });
   bar.setAttribute("aria-valuemin", 0); bar.setAttribute("aria-valuemax", n - 1);
+  /* one smooth pass through both years in about six seconds, then back to the 2026 average */
   function run() {
-    if (i >= n - 1) i = 0;
-    play.textContent = "Pause"; play.setAttribute("aria-label", "Pause");
-    let last = 0;
-    const tick = (ts) => { if (!last) last = ts; const adv = Math.floor((ts - last) / 22); if (adv) { last = ts; set(i + adv); } if (i >= n - 1) return stop(); timer = requestAnimationFrame(tick); };
+    mode = "week"; pos = 0; play.textContent = "Pause"; play.setAttribute("aria-label", "Pause");
+    let last = 0; const perMs = n / 6000;
+    const tick = (ts) => { if (last) pos = Math.min(n - 1, pos + (ts - last) * perMs); last = ts; draw(); if (pos >= n - 1) { stop(); mode = "year"; draw(); return; } timer = requestAnimationFrame(tick); };
     timer = requestAnimationFrame(tick);
   }
   play.addEventListener("click", () => (timer ? stop() : run()));
   new ResizeObserver(layout).observe(host);
   layout();
-  if (!reduce) onSee(host, () => { i = 0; draw(); run(); });
+  /* on first view the circles move once from their 2025 size to their 2026 size */
+  if (!reduce) onSee(host, () => { const t0 = performance.now(); const ease = (t) => 1 - Math.pow(1 - t, 3); const tw = (ts) => { const t = Math.min(1, (ts - t0) / 1400); tw0 = t; if (mode === "year") draw(ease(t)); if (t < 1) requestAnimationFrame(tw); }; setTimeout(() => requestAnimationFrame(tw), 400); });
+  else tw0 = 1;
 }
 
 /* ---- hour by hour, by crossing ---- */
