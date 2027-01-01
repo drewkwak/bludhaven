@@ -131,53 +131,15 @@ export async function manifestAt(store: Store, rel: string) {
   return m;
 }
 
-/** What the changelog needs of one version's manifest. */
-type Note = Pick<DatasetManifest, "refreshed_at" | "changes">;
-/**
- * Every version's note in one file, outside pub/. Each publishing step is a process of its own, and
- * without this each one read every version ever published: thousands of billed reads a step, and
- * more each day. Versions never change, so a note can't go stale, and a note lost
- * when two jobs write at once is read again from its manifest.
- */
-export const NOTES_KEY = "state/manifest-notes.json";
-/** Fewer new notes than this are left for a later process to save: a few reads cost less than writing the whole file on every publish. */
-export const NOTES_SAVE_AT = 50;
-const noted = new WeakMap<Store, { notes: Map<string, Note>; unsaved: number }>();
-
-async function notesOf(store: Store, rels: string[]): Promise<Map<string, Note>> {
-  let n = noted.get(store);
-  if (!n) {
-    const saved = await readSmall(store, NOTES_KEY);
-    let had: Record<string, Note> = {};
-    try {
-      had = dec<Record<string, Note>>(saved) ?? {};
-    } catch {
-      console.warn(`${NOTES_KEY} can't be read; starting it again from the manifests`);
-    }
-    noted.set(store, (n = { notes: new Map(Object.entries(had)), unsaved: 0 }));
-  }
-  const { notes } = n;
-  const fresh = rels.filter((rel) => !notes.has(rel));
-  await pool(fresh, async (rel) => {
-    const m = await manifestAt(store, rel);
-    if (!m) return;
-    notes.set(rel, { refreshed_at: m.refreshed_at, changes: m.changes });
-    n.unsaved++;
-  });
-  if (n.unsaved >= NOTES_SAVE_AT) {
-    await store.put(NOTES_KEY, enc(Object.fromEntries(notes)), "application/json");
-    n.unsaved = 0;
-  }
-  return notes;
-}
-
 /** The root and the changelog are rebuilt from every dataset manifest, so a cancelled rebuild is fixed by the next. */
 export async function rebuildRoot(store: Store) {
   const controls = (await store.list("control/")).filter((k) => k.endsWith(".json"));
   const datasets: Record<string, RootManifest["datasets"][string]> = {};
   const log: ChangelogEntry[] = [];
+  // Every version's manifest, fetched in parallel. Versions are immutable, so a process that
+  // publishes many datasets (points:cubes) reads each one once, not once per publish.
   const cs = await pool(controls, async (key) => [key.replace(/^control\//, "").replace(/\.json$/, ""), dec<Control>(await readSmall(store, key))] as const);
-  const ms = await notesOf(store, cs.flatMap(([d, c]) => (c ? c.history.map((v) => manifestRel(d, v)) : [])));
+  const ms = new Map(await pool(cs.flatMap(([d, c]) => (c ? c.history.map((v) => manifestRel(d, v)) : [])), async (rel) => [rel, await manifestAt(store, rel)] as const));
   for (const [dataset, c] of cs) {
     if (!c) continue;
     for (const v of c.history) {
