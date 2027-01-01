@@ -20,7 +20,7 @@ import { TextButton } from "@bludhaven/ui";
 import { fillHeadline, MAX_SEL, NO_VALUE, parseSearch, parseSel, queryOf, restoreSearch, serializeQuery, serializeSearch, whereStep, type AskVia, type Query, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, loadPlaces, prefetchNeighbors, useAsync, type Places } from "../../lib/data";
-import { eventFrame, frameFits } from "../../lib/eventFrame";
+import { eventFrame, frameFits, yearLabel } from "../../lib/eventFrame";
 import { useEncoding } from "../../lib/encoding";
 import { bivariate } from "../../lib/bivariate";
 import type { CameraSet } from "../../lib/cameras";
@@ -66,6 +66,7 @@ import { withSimple } from "../../lib/viewState";
 // The profile loads only when asked for (ADR 0015, "Profile").
 import { helpOn } from "../../lib/overlays";
 const HelpList = lazy(() => import("../help/HelpList"));
+const PriorityPanel = lazy(() => import("../priority-streets/PriorityPanel"));
 const ParkPanel = lazy(() => import("../park/ParkPanel"));
 const StackFeed = lazy(() => import("../place/StackFeed"));
 const STACK_SIDE = false;
@@ -81,13 +82,14 @@ const ReportView = lazy(() => import("../ask/Report").then((m) => ({ default: m.
 const AroundMenu = lazy(() => import("../around/Around").then((m) => ({ default: m.AroundMenu })));
 import { bblForBin, type Building } from "../../lib/building";
 import { lowerName } from "../../lib/lowerName";
-import { AnswerHover, AnswerMap, AnswerMarks, paintOverDataset, type AnswerPaint, type MarkLight } from "../../lib/answerMap";
+import { AnswerHover, AnswerMap, AnswerMarks, countsPending, paintOverDataset, type AnswerPaint, type MarkLight } from "../../lib/answerMap";
+import { StoryShelf } from "../stories/Shelf";
 import { Guide } from "../guide/Guide";
 import { goalsFor } from "../guide/goals";
 import { readHandoff, VIA, type Here } from "../../lib/handoff";
 import { aboutPage } from "../../lib/aboutPage";
 import { getLocale, intlLocale, localHref } from "../../lib/i18n";
-import { latestRefresh, refreshDay } from "../../lib/freshness";
+import { dataAsOf, refreshDay } from "../../lib/freshness";
 import { readerWords } from "../../lib/lang";
 import { m } from "../../paraglide/messages.js";
 import { Searching } from "./Searching";
@@ -121,12 +123,13 @@ const NET_TEXT = () => ({ title: m.app_lots_title(), sub: m.app_lots_sub() });
 // The colors' meaning follows parking's time buttons: for a later time they mean before or after it.
 
 /** A layer that takes the stage when asked about alone, in the order one wins over another. */
-type Solo = "asp" | "subway" | "cams" | "restrooms";
+type Solo = "asp" | "subway" | "cams" | "restrooms" | "priority";
 
 /** The layer asked about alone, if one is: no rent under it, no counts or answer painted, no steps. */
 function soloLayer(search: ViewSearch, datasets: Boot["root"]["datasets"], painted: boolean): Solo | undefined {
   const on = (l: string) => search.layers.includes(l);
   if (on("rent") || painted || search.steps.length) return undefined;
+  if (on("priority")) return "priority";
   if (on("asp") && datasets.asp) return "asp";
   if (on("subwaymap")) return "subway";
   if (on("alpr")) return "cams";
@@ -140,6 +143,7 @@ const SOLO_TEXT: Record<Solo, (later: boolean) => { title: string; sub: string }
   subway: () => ({ title: m.app_map_subway(), sub: m.app_subway_sub() }),
   cams: () => ({ title: m.app_alpr_title(), sub: m.app_alpr_sub() }),
   restrooms: () => ({ title: m.app_map_help(), sub: m.app_help_sub() }),
+  priority: () => ({ title: m.ps_map_title(), sub: m.ps_map_sub() }),
 };
 
 /** The map's caption while a solo layer other than the subway has the stage. */
@@ -151,6 +155,8 @@ function soloCaption(solo: Exclude<Solo, "subway">, later: string): string {
       return m.app_cap_alpr();
     case "restrooms":
       return m.app_cap_help();
+    case "priority":
+      return m.ps_map_cap();
   }
 }
 
@@ -373,8 +379,9 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   const evAt = joinView || (!!search.rank && search.level === "nta") ? search.level : undefined;
   const primaryDs = !search.layers.includes("rent") ? search.layers.find((l) => LAYER_INFO[l]?.overlay && boot.root.datasets[l]) : undefined;
   const evAsync = useAsync(
-    // A dataset has its own years: the asked year, else its latest full year (not rent's).
-    primaryDs && r ? async () => { const m = await loadManifest(boot.root, boot.datasets, primaryDs); return m ? eventFrame(m, search.year ?? 9999, search.cat, search.lens === "change" ? search.from : undefined, evAt) : undefined; } : null,
+    // A dataset has its own years: the asked year, else its year so far once enough of it is in, else
+    // its latest full year (not rent's).
+    primaryDs && r ? async () => { const m = await loadManifest(boot.root, boot.datasets, primaryDs); return m ? eventFrame(m, search.year ?? 9999, search.cat, search.lens === "change" ? search.from : undefined, evAt, { toDate: true }) : undefined; } : null,
     [primaryDs, search.year, search.cat, search.lens, search.from, evAt ?? ""],
   );
   const evf = evAsync.data;
@@ -383,11 +390,11 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   const evRaw = !paintOver && primaryDs && evf?.dataset === primaryDs && frameFits(evf, search.cat) ? evf : undefined;
   // Colored on classes cut from the areas in view (the focused place, else the city): lib/countScale.
   const evFrame = useMemo(() => (evRaw ? fitCounts(evRaw, withinAt(evRaw.level, inside, places)) : undefined), [evRaw, inside, places]);
+  const paint = (search.query || search.chain) && !evRaw ? paintRaw : null;
   // The asked dataset's counts are on their way: the panel, key and map wait for them instead of
   // showing rent in the meantime (no rent fallback while a measure loads).
-  const evPending = !!primaryDs && !!r && !paintOver && !evAsync.error && (evAsync.loading || evf?.dataset !== primaryDs) ? (LAYER_INFO[primaryDs]?.name ?? primaryDs) : undefined;
+  const evPending = !!primaryDs && !!r && !paintOver && !evAsync.error && countsPending({ loading: evAsync.loading, arrived: evf?.dataset === primaryDs, painted: !!paint }) ? (LAYER_INFO[primaryDs]?.name ?? primaryDs) : undefined;
   shownLevel.current = evFrame?.level ?? r?.info.level;
-  const paint = (search.query || search.chain) && !evRaw ? paintRaw : null;
   // A dataset asked beside rent ("rent and crime in Bushwick"): rent colors the map, the dataset's rings
   // sit on it, and the panel answers both, so its counts load too.
   const withDs = search.layers.includes("rent") ? search.layers.find((l) => l !== "rent" && l !== "boro" && LAYER_INFO[l]?.overlay && boot.root.datasets[l]) : undefined;
@@ -1003,6 +1010,15 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   }, [stepKey, where, paint?.title]);
 
   const addHere = !ask && !search.query && focus && primaryDs && !sel ? <Suspense fallback={null}><AddMeasure kinds={(evFrame?.categories.length ?? 0) > 1} current={search.cat ? { dataset: primaryDs, cat: search.cat } : { dataset: primaryDs }} place={focus.name.replace(/\s*\(.*\)$/, "")} nav={nav} /></Suspense> : null;
+  // A tract or neighborhood picked: a second measure can line up with the first in its neighborhood.
+  // On a phone it follows the place's own lines, which the lowered sheet must show first.
+  const addSel = !several && !search.net && search.sel.length < 2 && sel && (sel.kind === "tract" || sel.kind === "nta") && (sel.kind === "nta" || ntaOf(sel.id)) ? (
+          <Suspense fallback={null}>
+            <AddMeasure kinds={(evFrame?.categories.length ?? 0) > 1} current={primaryDs ? (search.cat ? { dataset: primaryDs, cat: search.cat } : { dataset: primaryDs }) : undefined}
+              place={(places?.nta[sel.kind === "nta" ? sel.id : ntaOf(sel.id)!]?.[0] ?? m.app_this_neighborhood()).replace(/\s*\(.*\)$/, "")}
+              nav={nav} at={{ focus: `nta:${sel.kind === "nta" ? sel.id : ntaOf(sel.id)}`, sel: [], rank: undefined }} />
+          </Suspense>
+        ) : null;
   // No timeline under the legend: on a phone its row closes up instead of leaving a gap.
   const noLanes = !!(paint || search.simple || solo || netView || (several && stack));
   const [around, setAround] = useState<AroundAt | null>(null);
@@ -1182,7 +1198,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
           step={(ask?.status === "asking" ? ask.steps.at(-1) : undefined) ?? sent.cover?.step ?? m.app_searching_read()} />
       ) : null}
       {guide ? <Guide onExplore={() => nav({ explore: true, lens: "amount" }, { push: true })} datasets={boot.listed} goals={goalsFor(boot.root.datasets)} busy={sent.busy}
-        updated={((t) => (t ? refreshDay(t) : undefined))(latestRefresh(boot.root.datasets))} /> : null}
+        updated={((t) => (t ? refreshDay(t) : undefined))(dataAsOf(boot.root.datasets))} /> : null}
+      {guide ? <StoryShelf at="stage" /> : null}
       <div {...stylex.props(guide ? s.gone : s.contents)}>
       {/* The first stop for a keyboard: past the command line and the map, straight to the numbers. */}
       <a href="#dossier" {...stylex.props(s.skip)}>{m.app_skip()}</a>
@@ -1216,7 +1233,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
           neutral={neutralView || !!solo || !!(several && stack) || !!evPending} neutralText={several && stack ? { title: m.app_stack_title({ n: String(stack.measures.length) }), sub: m.app_stack_sub({ span: stack.span }) } : evPending ? { title: evPending, sub: m.app_loading_counts() } : solo ? SOLO_TEXT[solo](!!later) : netView ? NET_TEXT() : undefined} paint={several && stack ? undefined : paint} encoding={encoding} simple={simple}
           stack={several && stack ? stack.measures : undefined}
           corner={<button type="button" aria-expanded={keyOpen} onClick={() => setKeyOpen(!keyOpen)} {...stylex.props(s.keyBtn)}>{keyOpen ? m.app_key_less() : m.app_key_more()}</button>} />
-        {noLanes ? null : <div {...stylex.props(s.lanesWrap, !keyOpen && s.lanesWrapFold)}><Lanes r={r} rent={rent} search={search} nav={nav} clock={evFrame && primaryDs ? { years: evFrame.fullYears.length ? evFrame.fullYears : evFrame.years, year: evFrame.year, label: (y) => (y === evFrame.year ? evFrame.period : String(y)) } : undefined} maxEvents={keys.length ? 1 : 3} selId={r.info.level === "tract" && sel?.kind === "tract" ? sel.id : undefined} oneLane={level0}
+        {noLanes ? null : <div {...stylex.props(s.lanesWrap, !keyOpen && s.lanesWrapFold)}><Lanes r={r} rent={rent} search={search} nav={nav} clock={evFrame && primaryDs ? { years: evFrame.change ? evFrame.fullYears : evFrame.years, year: evFrame.year, label: (y) => yearLabel(evFrame, y) } : undefined} maxEvents={keys.length ? 1 : 3} selId={r.info.level === "tract" && sel?.kind === "tract" ? sel.id : undefined} oneLane={level0}
           focus={focus && focusTrend && !sel ? { name: focus.name, trend: focusTrend, inside: inside! } : undefined}
           area={sel && (sel.kind === "nta" || sel.kind === "zip") && r.info.level === sel.kind ? { id: sel.id, kind: sel.kind, inside: selInside } : undefined} /></div>}
       </section>}
@@ -1264,13 +1281,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         {/* A tract or neighborhood picked under one measure ("highest noise", then a tract): adding a
             second lines both up in its neighborhood, block by block (ADR 0028). Not while comparing
             places: it would name only the first of them. */}
-        {!several && !search.net && search.sel.length < 2 && sel && (sel.kind === "tract" || sel.kind === "nta") && (sel.kind === "nta" || ntaOf(sel.id)) ? (
-          <Suspense fallback={null}>
-            <AddMeasure kinds={(evFrame?.categories.length ?? 0) > 1} current={primaryDs ? (search.cat ? { dataset: primaryDs, cat: search.cat } : { dataset: primaryDs }) : undefined}
-              place={(places?.nta[sel.kind === "nta" ? sel.id : ntaOf(sel.id)!]?.[0] ?? m.app_this_neighborhood()).replace(/\s*\(.*\)$/, "")}
-              nav={nav} at={{ focus: `nta:${sel.kind === "nta" ? sel.id : ntaOf(sel.id)}`, sel: [], rank: undefined }} />
-          </Suspense>
-        ) : null}
+        {addSel ? <div {...stylex.props(s.notPhone)}>{addSel}</div> : null}
         {/* Keyed by what the dossier is about, so a new subject fades in (150 ms, kept under reduced motion).
             Under a panel answer with no place picked, the city's rent dossier would describe something
             the question didn't ask about, so it stays out until a place is chosen. */}
@@ -1290,6 +1301,12 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
             <ParkPanel boot={boot} q={search.q} at={search.z && search.z.zoom >= 15 ? [search.z.lon, search.z.lat] : undefined} onGo={(lon, lat) => { lowerSheet(); stage.current?.fly([lon, lat], 17.5, "place"); }} />
           </Suspense>
         ) : null}
+        {solo === "priority" && !search.query && !sel ? (
+          // The Streets Plan's priority streets asked about alone: the board named, or every board to pick.
+          <Suspense fallback={null}>
+            <PriorityPanel q={search.q} onGo={(lon, lat, zoom) => { lowerSheet(); stage.current?.fly([lon, lat], zoom, "place"); }} onBoard={(q) => nav({ q })} onLight={(b, n) => stage.current?.lightPriority(b, n)} />
+          </Suspense>
+        ) : null}
         {solo === "restrooms" && !search.query && !sel ? (
           // Free help asked about alone: the nearest places, not the rent under them.
           <Suspense fallback={null}>
@@ -1306,6 +1323,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         {/* Asked from the guide, the answer comes first and stacking another measure follows it: on a
             phone the sheet opens half up, and its first lines must be the answer. */}
         {simple ? addHere : null}
+        {addSel ? <div {...stylex.props(s.phoneOnly)}>{addSel}</div> : null}
       </Sheet>
       </div>
     </div>
@@ -1319,14 +1337,18 @@ const fadeIn = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
 const STAGE_FLOOR = "auto minmax(max(24dvh, calc(340px - 24dvh)),1fr) minmax(0,auto)";
 
 const s = stylex.create({
+  // One of two spots for the same control: before the place on a desktop panel, after it on a phone.
+  notPhone: { display: { default: null, [media.phone]: "none" } },
+  phoneOnly: { display: { default: "none", [media.phone]: "block" } },
   contents: { display: "contents" },
   gone: { display: "none" },
   // The guide beside a quiet map; on a phone, a strip of map above it.
   guided: {
     gridTemplateColumns: { default: "minmax(0, 30rem) minmax(0,1fr)", [media.phone]: "minmax(0,1fr)" },
     // On a phone the question comes first and the map waits for an answer.
-    gridTemplateRows: { default: "minmax(0,1fr)", [media.phone]: "minmax(0,1fr) 0" },
-    gridTemplateAreas: { default: '"guide stage"', [media.phone]: '"guide" "stage"' },
+    gridTemplateRows: { default: "minmax(0,1fr) auto", [media.phone]: "minmax(0,1fr) 0" },
+    // The newest stories in a pane of their own under the map (stories/Shelf), so nothing covers it.
+    gridTemplateAreas: { default: '"guide stage" "guide shelf"', [media.phone]: '"guide" "stage"' },
     // The guide sits on the window; the map is a pane beside it, with the window showing round it.
     paddingTop: { default: shape.gutter, [media.phone]: 0 },
     paddingBottom: { default: shape.gutter, [media.phone]: 0 },
@@ -1345,11 +1367,11 @@ const s = stylex.create({
     display: "flex", alignItems: "center", justifyContent: "flex-start", gap: "20px",
     paddingBlock: "8px", paddingInline: "20px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, fontSize: t.sm,
   },
-  simpleLink: { color: { default: color.fg2, ":hover": color.fg }, textDecoration: "none", minHeight: layout.touch, display: "inline-flex", alignItems: "center" },
+  simpleLink: { color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } }, textDecoration: "none", minHeight: layout.touch, display: "inline-flex", alignItems: "center" },
   building: {
     display: "grid", gap: "2px", paddingBlock: "14px", paddingInline: "20px", textDecoration: "none", color: color.fg,
-    borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule2, backgroundColor: { default: "transparent", ":hover": color.raise },
-    transitionProperty: "background-color", transitionDuration: motion.fade, animationName: fadeIn, animationDuration: motion.fade, animationTimingFunction: motion.easeOut,
+    borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule2, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
+    transitionProperty: "background-color, scale", transitionDuration: motion.fade, animationName: fadeIn, animationDuration: motion.fade, animationTimingFunction: motion.easeOut,
   },
   bKick: { fontSize: t.xs, color: color.fg3, fontVariantNumeric: "tabular-nums" },
   bName: { fontSize: t.md, fontWeight: t.w500 },

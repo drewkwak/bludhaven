@@ -25,6 +25,7 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
+import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { EventStrip, type StripLane } from "./EventStrip";
 import { RentBand } from "./RentBand";
@@ -46,6 +47,8 @@ import { busiestHref } from "./links";
 import { BetterNearby, HeadlineList, LifeOfBuilding, SunRow } from "./HomeReport";
 import { walkMinutes } from "../../lib/subway";
 import { GlanceTabs } from "./GlanceTabs";
+import { WatchButton, WatchRow } from "../watch/Watch";
+import { DonateCard, DonateNudge } from "../money/Ask";
 import { firstGroup, glanceGroups, type GroupKey } from "./glance";
 import { pickHeadlines, sunHeadline, withSun } from "./headlineSun";
 import { useMoney } from "../money/useMoney";
@@ -56,6 +59,11 @@ import { AERIAL_NOW, AERIAL_YEARS, taxPhotoLinks } from "../../lib/aerial";
 import { m } from "../../paraglide/messages.js";
 import { listOf, rich, slot } from "./i18n";
 import { upperFirst } from "../../lib/titleCase";
+import { clauseSep, listSep, sentenceGap } from "../../lib/andList";
+
+
+// Loaded beside the page rather than in its first bundle: it carries every story's card.
+const RelatedStories = lazy(() => import("../stories/RelatedStories").then((x) => ({ default: x.RelatedStories })));
 
 const START = monthIndex(2010, 1);
 // The 3D view (ADR 0022) is its own chunk, fetched after the page is idle or when the stage is pointed at.
@@ -198,7 +206,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
   const base = rentPts.find((p) => p.year === 2010) ?? rentPts.find((p) => p.year === 2014) ?? rentPts.find((p) => p.year >= 2010);
   const ch = latest && base && base !== latest ? rentChange(base, latest) : null;
 
-  const kindLine = upperFirst([kind ?? landUse(lot.lu) ?? upperFirst(buildingWord()), lot.u != null ? homesText(lot.u) : null].filter(Boolean).join(", "));
+  const kindLine = upperFirst([kind ?? landUse(lot.lu) ?? upperFirst(buildingWord()), lot.u != null ? homesText(lot.u) : null].filter(Boolean).join(clauseSep()));
   const facts: [string, React.ReactNode][] = [
     [m.bld_fact_built(), lot.y ?? "–"], [m.bld_fact_floors(), lot.f ?? "–"], [m.bld_fact_class(), lot.c ?? "–"],
     [m.bld_fact_homes(), lot.u != null ? count(lot.u) : "–"], [m.bld_fact_units(), lot.ut != null ? count(lot.ut) : "–"],
@@ -339,7 +347,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
     pests: (
       <>
         <HeadlineList items={inGroup("pests")} />
-        {inGroup("pests").length ? null : rat.rats ? <Empty>{m.bld_glance_rats_found({ r: count(rat.rats), n: count(rat.n) })}</Empty> : <Empty>{m.bld_pests_empty()}</Empty>}
+        {inGroup("pests").length ? null : <p {...stylex.props(s.tabEmpty)}>{rat.rats ? m.bld_glance_rats_found({ r: count(rat.rats), n: count(rat.n) }) : m.bld_pests_empty()}</p>}
         {money.insurance ? <Suspense fallback={null}><InsuranceLine items={report.items} /></Suspense> : null}
       </>
     ),
@@ -417,7 +425,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
       <>
         <HeadlineList items={inGroup("transit")} />
         {v.subway ? <Suspense fallback={null}><SubwayPanel f={v.subway} at={lot.lon != null && lot.lat != null ? [lot.lon, lot.lat] : undefined} trip={v.trip} /></Suspense>
-          : <Empty>{station ? m.bld_nearest_station({ station: station.name }) : m.bld_no_station()}</Empty>}
+          : <p {...stylex.props(s.tabEmpty)}>{station ? m.bld_nearest_station({ station: station.name }) : m.bld_no_station()}</p>}
       </>
     ),
     street: (
@@ -475,18 +483,26 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
             <div {...stylex.props(s.doRow)}>
               {/* A lot with no homes (a terminal, a stadium, an office tower) has no home to weigh. */}
               {(lot.u ?? 0) > 0 ? <a href={localHref(`/compare?e=lot:${v.bbl}`)} {...stylex.props(s.doBtn, s.doMain)}>{m.bld_compare()}</a> : null}
+              <WatchButton bbl={v.bbl} place={title} style={s.doBtn} />
               <Share title={title} text={m.bld_share_text({ title })} label={m.bld_share()} style={s.doBtn} />
             </div>
           </header>
+          <WatchRow bbl={v.bbl} place={title} />
           {report.sunLine ? <div {...stylex.props(s.pad)}><SunRow line={report.sunLine} onSun={() => sun.open(false)} /></div> : null}
           </div>
           <GlanceTabs groups={groups} panels={panels} first={firstGroup(pool)}
             // Before hydration the phone's slot is an empty box of the stage's size (CSS hides it on a wide
             // screen), so the street map is requested once, by the one stage that is mounted.
-            slot={phone === true ? <><PhoneStage>{stage}</PhoneStage>{sunPanel}</> : phone === null ? <PhoneStage>{null}</PhoneStage> : null} />
+            slot={<>
+              {phone === true ? <><PhoneStage>{stage}</PhoneStage>{sunPanel}</> : phone === null ? <PhoneStage>{null}</PhoneStage> : null}
+              <DonateCard />
+            </>} />
+          <DonateNudge path={`/b/${v.bbl}`} />
+          <Suspense fallback={null}><RelatedStories ask={{ kind: "building", bbl: v.bbl, tags: (v.home?.pool ?? []).map((h) => h.tag), homes: lot.u ?? 0, nta: place.nta ?? undefined }}
+            frame={(title, list) => <Panel title={title} id="stories">{list}</Panel>} /></Suspense>
           {/* The other addresses and the lot number, after the report so the first screen is facts (audit, Nov 30). */}
           <p {...stylex.props(s.lotLine)}>
-            {also.length ? <>{m.bld_also({ list: also.join(", ") })} · </> : null}
+            {also.length ? <>{m.bld_also({ list: also.join(listSep()) })} · </> : null}
             <span {...stylex.props(s.id)} title={m.bld_bbl_title()}>{m.bld_tax_lot({ bbl: formatBbl(v.bbl) })}</span>
           </p>
         </>
@@ -502,12 +518,12 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               recentLabel={m.bld_strip_recent()} totalLabel={m.bld_strip_total()} unitWord="month"
               ticks={ticks} fmt={monthLong} {...(marks?.length ? { marks } : {})}
               caption={<>
-                {m.bld_strip_cap_marks()}{" "}
+                {m.bld_strip_cap_marks()}{sentenceGap()}
                 {m.bld_strip_cap_bright()}
-                {marks?.length ? ` ${m.bld_strip_cap_sales()}` : ""}
-                {notLoaded.length ? ` ${m.bld_strip_cap_missing({ list: notLoaded.join(", ") })}` : ""}
-                {" "}{m.bld_strip_cap_agencies()}
-                {" "}{m.bld_strip_cap_sources({ month: monthShort(end) })}
+                {marks?.length ? `${sentenceGap()}${m.bld_strip_cap_sales()}` : ""}
+                {notLoaded.length ? `${sentenceGap()}${m.bld_strip_cap_missing({ list: notLoaded.join(listSep()) })}` : ""}
+                {sentenceGap()}{m.bld_strip_cap_agencies()}
+                {sentenceGap()}{m.bld_strip_cap_sources({ month: monthShort(end) })}
               </>}
             />
           </div>
@@ -759,6 +775,8 @@ function StreetStage({ v, title, sun, mark }: { v: BuildingView; title: string; 
   // "Tap" on a touch screen, "Click" with a mouse; worked out after the first paint so the server's page matches.
   const [tapWord, setTapWord] = useState("Click");
   const [turned, setTurned] = useState(false);
+  // The drag hint goes for good at the first turn; Reset view doesn't bring it back.
+  const [dragged, setDragged] = useState(false);
   const [reset, setReset] = useState(0);
   // Zoom for every view (+ and −, as well as the wheel and a pinch), and a full-window view to see it large.
   const [zoom, setZoom] = useState({ n: 0, by: 1 });
@@ -852,7 +870,7 @@ function StreetStage({ v, title, sun, mark }: { v: BuildingView; title: string; 
             onState={(ok) => { setOk3d(ok); if (!ok && !v.sun) sun.setBrief(null); }} onBrief={sun.setBrief}
             {...(!v.sun || v.planned?.length ? { brief: sun.briefDay, briefSummer: sun.summerDay } : {})}
             sun={mode === "sun" ? { day: sun.day, minute: sun.minute, plans: sun.plans && !!v.planned?.length } : null} onSunDay={sun.onDay}
-            onTurned={setTurned} reset={reset} zoom={zoom} mark={mark} markName={markName}
+            onTurned={(t) => { setTurned(t); if (t) setDragged(true); }} reset={reset} zoom={zoom} mark={mark} markName={markName}
             {...(v.planned?.length ? { planned: v.planned } : {})} />
         </Suspense>
       ) : null}
@@ -876,24 +894,20 @@ function StreetStage({ v, title, sun, mark }: { v: BuildingView; title: string; 
           <button type="button" aria-label={m.bld_zoom_out()} onClick={zoomOut} {...stylex.props(s.zoomBtn)}>−</button>
         </div>
       ) : null}
+      {/* The 3D views keep the stage clear: the lit building and the planned ones' callouts explain
+          themselves, so only the sun's colors get a key, and the drag hint goes at the first turn.
+          The outlines' source is listed on /catalog. */}
       {then ? null : on3d && mode === "sun" ? (
-        <div {...stylex.props(s.legend)} aria-hidden="true">
-          <span><i {...stylex.props(s.sw, s.swThis)} />{m.bld_this_building()}</span>
+        <div {...stylex.props(s.key)} aria-hidden="true">
           <span><i {...stylex.props(s.sw, s.swSun)} />{m.bld_key_wall_sun()}</span>
-          <span>{m.bld_key_drag()}</span>
-          {sun.plans && v.planned?.length ? <><span><i {...stylex.props(s.sw, s.swLost)} />{m.bld_key_sun_taken()}</span><span><i {...stylex.props(s.sw, s.swPlan)} />{m.bld_key_planned()}</span></> : <span>{m.bld_key_shadow()}</span>}
-          <span {...stylex.props(s.attr)}>{m.bld_key_outlines()}</span>
+          {sun.plans && v.planned?.length ? <span><i {...stylex.props(s.sw, s.swLost)} />{m.bld_key_sun_taken()}</span> : <span>{m.bld_key_shadow()}</span>}
         </div>
       ) : on3d ? (
-        <div {...stylex.props(s.legend)} aria-hidden="true">
-          <span><i {...stylex.props(s.sw, s.swThis)} />{m.bld_this_building()}</span>
-          <span><i {...stylex.props(s.sw, s.swNear)} />{m.bld_key_neighbors()}</span>
-          {v.planned?.length ? <span><i {...stylex.props(s.sw, s.swPlan)} />{m.bld_key_planned()}</span> : null}
-          <span>{tapWord === "Tap" ? m.bld_key_drag_tap() : m.bld_key_drag()}</span>
-          <span {...stylex.props(s.attr)}>{m.bld_key_outlines()}</span>
+        <div {...stylex.props(s.hint, dragged && s.hintGone)} aria-hidden="true">
+          {tapWord === "Tap" ? m.bld_key_drag_tap() : m.bld_key_drag()}
         </div>
       ) : map ? (
-        <div {...stylex.props(s.legend)} aria-hidden="true">
+        <div {...stylex.props(s.key)} aria-hidden="true">
           <span><i {...stylex.props(s.sw, s.swThis)} />{m.bld_key_this_lot()}</span>
           <span><i {...stylex.props(s.sw, s.swBlock)} />{m.bld_key_same_block()}</span>
           <span {...stylex.props(s.attr)}>© OpenStreetMap</span>
@@ -1042,7 +1056,7 @@ function StillOpen({ o, total }: { o: NonNullable<BuildingView["openViol"]>; tot
           </li>
         ))}
       </ol>
-      <p {...stylex.props(s.more)}><a href={localHref("/building-violations#classes")} {...stylex.props(ps.a)}>{m.bld_open_how()}</a></p>
+      <p {...stylex.props(s.more)}><a href={localHref("/building-violations#classes")} {...stylex.props(ps.a)}>{m.bld_open_how()}</a> · <a href={localHref("/tenant-help")} {...stylex.props(ps.a)}>{m.th_link()}</a></p>
     </section>
   );
 }
@@ -1052,20 +1066,23 @@ const s = stylex.create({
   pad: { paddingInline: space.s6, paddingBlock: space.s2 },
   top: { scrollMarginTop: layout.cmd },
   simpleBar: { display: "flex", alignItems: "center", justifyContent: "flex-start", columnGap: space.s5, paddingInline: space.s5, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, fontSize: t.sm },
-  simpleLink: { color: { default: color.fg2, ":hover": color.fg }, textDecoration: "none", minHeight: layout.touch, display: "inline-flex", alignItems: "center" },
+  simpleLink: { color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } }, textDecoration: "none", minHeight: layout.touch, display: "inline-flex", alignItems: "center" },
   hd: { paddingTop: "20px", paddingBottom: "16px", paddingInline: "24px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   ty: { display: "flex", justifyContent: "space-between", gap: "12px", fontSize: t.sm, color: color.fg3 },
   id: { fontVariantNumeric: "tabular-nums", letterSpacing: "0.02em", flexShrink: 0 },
   h1: { marginTop: "10px", marginBottom: "4px", fontSize: t.xl, lineHeight: t.lhTight, fontWeight: t.w600, letterSpacing: t.trackTitle, textWrap: "balance" },
   where: { color: color.fg2 },
-  lotLine: { color: color.fg3, fontSize: t.sm, marginTop: "10px", marginBottom: "14px" },
+  // Under the tabs, its text in line with their sections rather than flush to the column edge.
+  lotLine: { color: color.fg3, fontSize: t.sm, lineHeight: t.lh, marginTop: space.s3, marginBottom: space.s4, paddingInline: space.s5 },
+  // A tab with nothing to list: one line in the inset and rhythm of the headline rows it stands in for.
+  tabEmpty: { margin: 0, paddingInline: space.s6, paddingBlock: space.s3, fontSize: t.sm, lineHeight: t.lh, color: color.fg2 },
   owner: { marginTop: "10px", fontSize: t.sm, color: color.fg3 },
   doRow: { display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "14px" },
   doBtn: { appearance: "none", display: "inline-flex", alignItems: "center", font: "inherit", fontSize: t.sm, fontWeight: t.w500, color: color.fg, textDecoration: "none", cursor: "pointer",
-    minHeight: { default: "32px", [media.phone]: layout.hit }, paddingInline: "14px", borderRadius: shape.round, cornerShape: "round", borderWidth: 1, borderStyle: "solid", borderColor: color.edge,
-    backgroundColor: { default: color.raise, ":hover": color.select }, outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
+    minHeight: { default: "32px", [media.noHover]: "40px" }, paddingInline: "14px", borderRadius: shape.round, cornerShape: "round", borderWidth: 1, borderStyle: "solid", borderColor: color.edge,
+    backgroundColor: { default: color.raise, [media.hover]: { default: color.raise, ":hover": color.select } }, outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
   // The page's one solid button.
-  doMain: { backgroundColor: { default: color.solid, ":hover": color.fg2 }, color: color.onSolid, borderColor: "transparent", fontWeight: t.w600 },
+  doMain: { backgroundColor: { default: color.solid, [media.hover]: { default: color.solid, ":hover": color.fg2 } }, color: color.onSolid, borderColor: "transparent", fontWeight: t.w600 },
   lede: { margin: 0, paddingBlock: "16px", paddingInline: "24px", fontSize: "0.9375rem", lineHeight: t.lhLede, color: color.fg2, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, textWrap: "pretty" },
   actions: { display: "flex", flexWrap: "wrap", columnGap: "20px", paddingBlock: "8px", paddingInline: "24px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   facts: { marginTop: "auto", marginBottom: 0, paddingTop: "12px", paddingInline: "24px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule,
@@ -1081,29 +1098,33 @@ const s = stylex.create({
   ownerA: { color: color.fg, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
   overK: { display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: t.sm, color: color.fg3 },
   overR: { display: "inline-flex", alignItems: "center", gap: "8px" },
-  overX: { appearance: "none", borderWidth: 0, backgroundColor: "transparent", color: { default: color.fg3, ":hover": color.fg }, font: "inherit", fontSize: t.md,
+  overX: { appearance: "none", borderWidth: 0, backgroundColor: "transparent", color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg } }, font: "inherit", fontSize: t.md,
     cursor: "pointer", minWidth: layout.touch, minHeight: layout.touch, marginBlock: "-12px", marginRight: "-12px", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  overTab: { position: "absolute", left: "12px", top: "12px", zIndex: 2, appearance: "none", font: "inherit", fontSize: t.sm, color: color.fg, cursor: "pointer",
+  // On a phone the view switch spans most of the stage's top edge, so the tab sits under it (Dec 13: it covered Plan).
+  overTab: { position: "absolute", left: "12px", top: { default: "12px", [media.phone]: "60px" }, zIndex: 2, appearance: "none", font: "inherit", fontSize: t.sm, color: color.fg, cursor: "pointer",
     minHeight: layout.touch, paddingInline: "14px", backgroundColor: color.glass, backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur, borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float, borderRadius: shape.round, cornerShape: "round", alignItems: "center", gap: "6px",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   shown: { display: "inline-flex" },
   gone: { display: "none" },
   block: { display: "block" },
   overP: { marginTop: "6px", marginBottom: 0, fontSize: t.md, lineHeight: 1.45, color: color.fg2 },
-  overA: { color: color.fg, fontWeight: t.w500, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", ":hover": { textDecorationColor: color.fg2 } },
+  overA: { color: color.fg, fontWeight: t.w500, textDecoration: "underline", textDecorationColor: { default: color.rule2, [media.hover]: { default: color.rule2, ":hover": color.fg2 } }, textUnderlineOffset: "3px" },
   viaList: { listStyle: "none", margin: 0, padding: 0, color: color.fg2 },
   via: { listStyle: "none", marginTop: "8px", marginBottom: 0, paddingTop: "8px", paddingInline: 0, borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule2, fontSize: t.sm, color: color.fg3, lineHeight: 1.6 },
-  // A solid plate, so a street label drawn under the corner can't run through the legend's words.
-  legend: { position: "absolute", right: { default: "14px", [media.phone]: "8px" }, left: { default: null, [media.phone]: "8px" }, bottom: { default: "10px", [media.phone]: "8px" },
-    display: "flex", flexWrap: "wrap", gap: { default: "16px", [media.phone]: "4px 12px" }, alignItems: "center", fontSize: t.sm, color: color.fg2,
-    backgroundColor: color.glass, backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur, borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float, paddingBlock: "8px", paddingInline: "12px", borderRadius: shape.radiusMd },
+  // A small plate in the corner, sized to its words, so a street label drawn under it can't run through them.
+  key: { position: "absolute", left: { default: "14px", [media.phone]: "8px" }, bottom: { default: "10px", [media.phone]: "8px" }, maxWidth: "calc(100% - 16px)",
+    display: "flex", flexWrap: "wrap", gap: "4px 12px", alignItems: "center", fontSize: t.xs, color: color.fg2, pointerEvents: "none",
+    backgroundColor: color.glass, backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur, borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float, paddingBlock: "4px", paddingInline: "8px", borderRadius: shape.radius },
+  // The 3D view's one-line hint, centered at the stage's foot; it fades once the model is turned.
+  hint: { position: "absolute", left: "50%", bottom: { default: "10px", [media.phone]: "8px" }, transform: "translateX(-50%)", whiteSpace: "nowrap", pointerEvents: "none",
+    fontSize: t.xs, color: color.fg2, backgroundColor: color.glass, backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur, borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule,
+    boxShadow: depth.float, paddingBlock: "4px", paddingInline: "10px", borderRadius: shape.round, opacity: 1, transitionProperty: "opacity", transitionDuration: motion.sheet, transitionTimingFunction: motion.easeOut },
+  hintGone: { opacity: 0 },
   sw: { display: "inline-block", width: "10px", height: "10px", marginRight: "6px", verticalAlign: "-1px" },
   swThis: { backgroundColor: color.fg, borderRadius: "3px" },
-  swNear: { borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.fg3, boxSizing: "border-box" },
   // On a phone the 3D view's notes take the stage's top left, where the owner tab sits.
   swSun: { backgroundColor: color.sun },
   swLost: { backgroundImage: `repeating-linear-gradient(135deg, ${color.sun} 0 1.5px, transparent 1.5px 4px)` },
-  swPlan: { borderRadius: shape.radius, borderWidth: "1px", borderStyle: "dashed", borderColor: color.fg2, boxSizing: "border-box" },
   plan: { marginInline: "24px", marginTop: "16px", paddingBlock: "12px", paddingInline: "14px", borderRadius: shape.radiusMd, borderWidth: "1px", borderStyle: "solid", borderColor: color.edge, backgroundColor: color.well, boxShadow: depth.card },
   planHd: { display: "flex", justifyContent: "space-between", alignItems: "baseline", columnGap: "12px", marginBottom: "6px", fontSize: t.sm },
   planH: { margin: 0, fontSize: t.sm, fontWeight: t.w500, color: color.fg },
@@ -1113,9 +1134,9 @@ const s = stylex.create({
   planP: { margin: 0, fontSize: t.sm, color: color.fg2, lineHeight: t.lh },
   planWhen: { color: color.fg3 },
   thenMark: { color: color.fg2 },
-  planBtn: { appearance: "none", backgroundColor: "transparent", borderWidth: 0, borderBottomWidth: "1px", borderStyle: "solid", borderColor: color.edge2,
+  planBtn: { appearance: "none", backgroundColor: "transparent", borderWidth: 0, borderBottomWidth: "1px", borderStyle: "solid", borderColor: { default: color.edge2, [media.hover]: { default: color.edge2, ":hover": color.fg2 } },
     padding: 0, font: "inherit", fontSize: t.sm, color: color.fg, cursor: "pointer", textAlign: "start",
-    ":hover": { borderColor: color.fg2 }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   swBlock: { borderWidth: "1.5px", borderStyle: "solid", borderColor: color.fg3 },
   attr: { color: color.fg3 },
   // Its own stacking layer: the card and its tab stay under the sticky page header while scrolling.
@@ -1127,19 +1148,19 @@ const s = stylex.create({
   // (a planned building adds two lines), so there the buttons sit on the right edge, under the view switch.
   zoom: { position: "absolute", left: { default: "14px", [media.phone]: "auto" }, right: { default: null, [media.phone]: "8px" }, top: "50%", transform: "translateY(-50%)", zIndex: 1, display: "flex", flexDirection: "column",
     backgroundColor: color.glass, backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur, borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float, borderRadius: shape.radiusMd, overflow: "hidden" },
-  zoomBtn: { appearance: "none", borderWidth: 0, backgroundColor: { default: "transparent", ":hover": color.raise }, color: color.fg, font: "inherit", fontSize: t.xl, lineHeight: 1,
+  zoomBtn: { appearance: "none", borderWidth: 0, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } }, color: color.fg, font: "inherit", fontSize: t.xl, lineHeight: 1,
     width: { default: "36px", [media.noHover]: layout.touch }, height: { default: "36px", [media.noHover]: layout.touch }, cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` },
     borderRadius: 0, borderBottomWidth: { default: "1px", ":last-child": 0 }, borderBottomStyle: "solid", borderBottomColor: color.glassRule },
   // The view switch, with Reset view beside it (under it on a phone, where the 3D notes take the left).
   viewsRow: { position: "absolute", right: "14px", top: "12px", zIndex: 1, display: "flex", gap: "8px", alignItems: { default: "center", [media.phone]: "flex-end" },
     flexDirection: { default: "row", [media.phone]: "column-reverse" } },
-  reset: { appearance: "none", backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur, borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float, borderRadius: shape.round, cornerShape: "round", backgroundColor: { default: color.glass, ":hover": color.select }, color: color.fg2,
-    font: "inherit", fontSize: t.sm, paddingBlock: "4px", paddingInline: "10px", cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
+  reset: { appearance: "none", backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur, borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float, borderRadius: shape.round, cornerShape: "round", backgroundColor: { default: color.glass, [media.hover]: { default: color.glass, ":hover": color.select } }, color: color.fg2,
+    font: "inherit", fontSize: t.sm, paddingBlock: "4px", paddingInline: "10px", minHeight: { default: null, [media.noHover]: "36px" }, cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
   views: { display: "flex", gap: "2px", padding: "2px", backgroundColor: color.glass, backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur, borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float, borderRadius: shape.round, cornerShape: "round" },
-  view: { appearance: "none", borderWidth: 0, borderRadius: shape.round, cornerShape: "round", backgroundColor: { default: "transparent", ":hover": color.raise }, color: color.fg3, font: "inherit", fontSize: t.sm, fontWeight: t.w500,
-    paddingBlock: "4px", paddingInline: "10px", cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
+  view: { appearance: "none", borderWidth: 0, borderRadius: shape.round, cornerShape: "round", backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } }, color: color.fg3, font: "inherit", fontSize: t.sm, fontWeight: t.w500,
+    paddingBlock: "4px", paddingInline: "10px", minHeight: { default: null, [media.noHover]: "36px" }, cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
   // The chosen view's fill is SlideGroup's mark, which slides between the views.
-  viewOn: { backgroundColor: { default: "transparent", ":hover": "transparent" }, color: color.fg },
+  viewOn: { backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": "transparent" } }, color: color.fg },
   viewSun: { color: color.sun },
   strip: { paddingTop: "12px", paddingBottom: "14px", paddingInline: "20px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, scrollMarginTop: "12px" },
   stand: { marginTop: "20px" },

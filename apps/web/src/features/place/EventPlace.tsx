@@ -6,8 +6,9 @@
 import * as stylex from "@stylexjs/stylex";
 import { useContext } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { count, NO_VALUE, pct } from "@bludhaven/schema";
+import { count, NO_VALUE } from "@bludhaven/schema";
 import type { PlaceLots } from "@bludhaven/schema/building";
 import { DATASET_INDEX, LAYER_INFO } from "@bludhaven/catalog";
 import { TrendChart } from "@bludhaven/charts";
@@ -15,7 +16,8 @@ import { loadCube, loadIds, loadManifest, useAsync, useDetails, type Places } fr
 import { pubJson } from "../../lib/pub";
 import { loadAcs } from "../../lib/rates";
 import { perFor, perThousand, rateText, type Per } from "../../lib/per";
-import { countChange, type EventFrame } from "../../lib/eventFrame";
+import type { EventFrame } from "../../lib/eventFrame";
+import { changeLine, toDateNote } from "../../lib/paceWords";
 import { trend, tractsIn } from "../../lib/stats";
 import { placeUse } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
@@ -31,6 +33,7 @@ import { localHref } from "../../lib/i18n";
 import { m as msg } from "../../paraglide/messages.js";
 import { Rich } from "../../lib/rich";
 import type { ReactNode } from "react";
+import { clauseSep } from "../../lib/andList";
 
 const NONE = "\u0000";
 const OF = { tract: msg.pl_ev_of_tract, nta: msg.pl_cat_word_nta, zip: msg.pl_cat_word_zip } as const;
@@ -97,14 +100,15 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
   const prev = st && yi > 0 ? st.own[yi - 1]! : null;
   const typical = st && yi >= 0 ? st.city[yi] ?? null : null;
   const rt = v != null ? ratioText(v, typical) : null;
-  const ch = v != null && prev != null ? countChange(prev, v) : null;
   const partial = ev.partial === ev.year;
+  // A year so far is set against the year before at the same pace (lib/paceWords).
+  const line = v != null && prev != null ? changeLine(ev, v, prev) : "";
   const use = placeUse(lvl, id, places);
   const what = countNoun(name, ev.catLabel);
 
   return (
     <div {...stylex.props(s.blk, s.lead)}>
-      <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.title)}>{name}{ev.catLabel ? ` · ${ev.catLabel}` : ""}</span><span>{ev.period}</span></h3>
+      <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.title)}>{name}{ev.catLabel ? ` · ${ev.catLabel}` : ""}</span><span {...stylex.props(s.when)}>{ev.period}</span></h3>
       <p {...stylex.props(s.lede)}>
         {v == null ? msg.pl_ev_none({ what, period: ev.period }) : (
           <>
@@ -119,17 +123,7 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
               if (rt === "same") return <Rich parts={(partial ? msg.pl_ev_count_partial_same : msg.pl_ev_count_same).parts({ n, what, year, one: ONE[lvl]() })} tags={BOLD} />;
               return <Rich parts={(partial ? msg.pl_ev_count_partial : msg.pl_ev_count).parts({ n, what, year })} tags={BOLD} />;
             })()}
-            {ch && !partial ? (() => {
-              const was = String(ev.year - 1);
-              if (prev === v) return ` ${msg.pl_ev_same_as({ year: was })}`;
-              const by = Number.isFinite(ch.pct) ? pct(Math.abs(ch.pct), 0).replace(/^[+−-]/, "") : "";
-              const line = !Number.isFinite(ch.pct)
-                ? (ch.clear ? msg.pl_ev_from_none_clear : msg.pl_ev_from_none_chance)({ year: was })
-                : ch.pct >= 0
-                  ? (ch.clear ? msg.pl_ev_up_clear : msg.pl_ev_up_chance)({ by, year: was })
-                  : (ch.clear ? msg.pl_ev_down_clear : msg.pl_ev_down_chance)({ by, year: was });
-              return ` ${line}`;
-            })() : null}
+            {line ? ` ${line}` : null}
             {st?.rate ? <> {<Rich parts={(st.rate.per === "homes"
                 ? st.rate.city != null ? msg.pl_ev_rate_homes_city : msg.pl_ev_rate_homes
                 : st.rate.city != null ? msg.pl_ev_rate_residents_city : msg.pl_ev_rate_residents).parts({ rate: rateText(st.rate.here), city: st.rate.city != null ? rateText(st.rate.city) : "" })} tags={BOLD} />}</> : null}
@@ -150,7 +144,7 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
             summary={(lvl === "tract" ? msg.pl_ev_summary_tract : lvl === "nta" ? msg.pl_ev_summary_nta : msg.pl_ev_summary_zip)({ name })} />
           <p {...stylex.props(s.mth)}>
             {(lvl === "tract" ? msg.pl_ev_lines_tract : lvl === "nta" ? msg.pl_ev_lines_nta : msg.pl_ev_lines_zip)()}
-            {ev.partial ? ` ${msg.pl_ev_to_date({ year: String(ev.partial) })}` : ""}
+            {ev.partial ? ` ${toDateNote(ev, !!line)}` : ""}
           </p>
           {st.mix.length && v ? (
             <table {...stylex.props(s.table)}>
@@ -296,7 +290,7 @@ function Grades({ dataset, id, level, year }: { dataset: string; id: string; lev
       <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.title)}>{msg.pl_ev_grades()}</span><span>{st.year}</span></h3>
       <p {...stylex.props(s.gradeLede)}>
         {total === 0 ? msg.pl_ev_no_grades({ year: String(st.year) })
-          : thin ? msg.pl_ev_thin({ list: st.rows.filter((r) => r.here).map((r) => `${count(r.here)} ${r.label}`).join(", "), year: String(st.year) })
+          : thin ? msg.pl_ev_thin({ list: st.rows.filter((r) => r.here).map((r) => `${count(r.here)} ${r.label}`).join(clauseSep()), year: String(st.year) })
           : cityA != null
             ? <Rich parts={(msg.pl_ev_share_a_city).parts({ share: `${Math.round(shareA ?? 0)}%`, n: count(total), city: `${Math.round(cityA)}%` })} tags={BOLD} />
             : <Rich parts={(msg.pl_ev_share_a).parts({ share: `${Math.round(shareA ?? 0)}%`, n: count(total) })} tags={BOLD} />}
@@ -317,7 +311,7 @@ const SEG_OPACITY = [0.95, 0.6, 0.38, 0.22, 0.14];
 
 const s = stylex.create({
   tableTight: { marginTop: "4px" },
-  bldg: { color: { default: color.fg, ":hover": color.ice }, textDecoration: "none" },
+  bldg: { color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.ice } }, textDecoration: "none" },
   units: { marginLeft: "8px", fontSize: t.sm, color: color.fg3 },
   grades: { marginTop: "16px", paddingTop: "14px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   gradeLede: { marginTop: 0, marginBottom: "10px", fontSize: t.md, lineHeight: t.lh, color: color.fg2 },
@@ -329,6 +323,7 @@ const s = stylex.create({
   legendSw: { display: "inline-block", width: "8px", height: "8px", backgroundColor: color.fg },
   blk: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "14px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   lead: { backgroundColor: color.raise },
+  when: { flex: "none", whiteSpace: "nowrap" },
   h3: { marginTop: 0, marginBottom: "6px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3, display: "flex", justifyContent: "space-between", gap: "12px" },
   title: { color: color.fg2 },
   lede: { marginTop: 0, marginBottom: "12px", fontSize: t.lg, lineHeight: t.lhLede, color: color.fg2 },
@@ -342,7 +337,7 @@ const s = stylex.create({
   strong: { color: color.fg },
   td: { paddingBlock: "6px", color: color.fg2, verticalAlign: "top" },
   ruled: { borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
-  cat: { borderWidth: 0, backgroundColor: "transparent", padding: 0, textAlign: "left", fontSize: "inherit", color: { default: color.fg2, ":hover": color.fg }, cursor: "pointer" },
+  cat: { borderWidth: 0, backgroundColor: "transparent", padding: 0, textAlign: "left", fontSize: "inherit", color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } }, cursor: "pointer" },
   bar: { position: "relative", display: "block", height: "3px", marginTop: "5px", backgroundColor: color.rule },
   barIn: { position: "absolute", left: 0, top: 0, bottom: 0, backgroundColor: color.fg2 },
   barCity: { position: "absolute", top: "-3px", bottom: "-3px", width: "1px", backgroundColor: color.fg },

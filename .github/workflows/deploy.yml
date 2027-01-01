@@ -22,6 +22,7 @@ jobs:
   staging:
     if: vars.R2_BUCKET != ''
     concurrency: { group: deploy-staging, cancel-in-progress: false }
+    permissions: { contents: read, actions: read }
     uses: ./.github/workflows/deploy-workers.yml
     with:
       environment: staging
@@ -64,9 +65,13 @@ jobs:
     needs: [staging, ci-passed]
     if: always() && vars.PROD_FOLLOWS_MAIN == 'on' && needs.staging.result == 'success' && (needs.ci-passed.outputs.deploy == 'true' || (github.event_name == 'workflow_dispatch' && needs.ci-passed.result == 'skipped'))
     concurrency: { group: deploy-production, cancel-in-progress: false }
+    permissions: { contents: read, actions: read }
     uses: ./.github/workflows/deploy-workers.yml
     with:
       environment: production
+      # Main may have moved on while this commit's CI ran; ship the newest commit whose CI passed,
+      # never a newer merge still under test.
+      passed_ci: ${{ github.event_name == 'push' }}
     secrets: inherit
 
   # Core Web Vitals on the deployment that just went out: Lighthouse (desktop) on the pages in

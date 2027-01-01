@@ -3,6 +3,7 @@
 // on the map, and "Open as case" turns the report into Casefile steps you can present.
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -61,10 +62,10 @@ const s = stylex.create({
   // The open section is a soft raised row, not a colored edge.
   on: { backgroundColor: color.select, borderRadius: shape.radius, borderTopColor: "transparent" },
   go: { display: "grid", gridTemplateColumns: "20px minmax(0,1fr)", gap: "6px", width: "100%", borderWidth: 0, backgroundColor: "transparent", textAlign: "left",
-    paddingBlock: "8px", paddingInline: "6px 0", cursor: "pointer", color: { default: color.fg2, ":hover": color.fg }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+    paddingBlock: "8px", paddingInline: "6px 0", cursor: "pointer", color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   n: { fontSize: t.sm, color: color.fg3, fontVariantNumeric: "tabular-nums" },
   title: { display: "block", fontSize: t.sm, color: color.fg3 },
   h: { display: "block", fontSize: t.md, lineHeight: t.lhLede, color: color.fg },
   actions: { display: "flex", gap: "14px" },
-  btn: { borderWidth: 0, backgroundColor: "transparent", padding: 0, minHeight: layout.hit, fontSize: t.sm, color: { default: color.fg, ":hover": color.ice }, cursor: "pointer" },
+  btn: { borderWidth: 0, backgroundColor: "transparent", padding: 0, minHeight: layout.hit, fontSize: t.sm, color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.ice } }, cursor: "pointer" },
 });

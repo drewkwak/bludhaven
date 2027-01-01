@@ -107,5 +107,5 @@ const s = stylex.create({
   long: { display: { default: "inline", [media.phone]: "none" } },
   short: { display: { default: "none", [media.phone]: "inline" } },
   clamp: { overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical" },
-  link: { color: color.fg, textDecoration: "none", ":hover": { textDecoration: "underline" } },
+  link: { color: color.fg, textDecoration: { default: "none", [media.hover]: { default: "none", ":hover": "underline" } } },
 });

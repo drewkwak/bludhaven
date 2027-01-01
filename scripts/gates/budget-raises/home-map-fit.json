@@ -1,0 +1,4 @@
+{
+  "reason": "The home map works out the size and place at which all five boroughs clear the panels over it (guide/fitCity.ts).",
+  "routes": { "/": { "js": 1.1, "total": 1.1 } }
+}

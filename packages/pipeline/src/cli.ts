@@ -18,6 +18,7 @@ const commands: Record<string, () => Promise<unknown>> = {
   "points:cubes": async () => (await import("./cubes/points/build")).buildPoints(args),
   "sets:nycha": async () => (await import("./sets/nycha")).buildNycha(),
   "sets:acs": async () => (await import("./sets/acs")).buildAcs(),
+  "sets:birthplace": async () => (await import("./sets/birthplace")).buildBirthplace(),
   "sets:restaurants": async () => (await import("./sets/restaurants")).buildRestaurants(),
   "sets:lotfacts": async () => (await import("./sets/lotfacts")).buildLotFacts({ accept: args.includes("--accept") }),
   "sets:areas": async () => (await import("./sets/areas.split")).buildAreas(),
@@ -65,13 +66,20 @@ const commands: Record<string, () => Promise<unknown>> = {
   "index:around": async () => (await import("./indexes/around")).buildAround(),
   "index:landlords": async () => { await (await import("./indexes/landlords")).buildLandlords(); },
   "index:binbbl": async () => (await import("./indexes/binbbl")).buildBinBbl(),
+  // "yes" when a set rebuilt every <days> days is due, else "no": bun pipeline due subway 7
+  due: async () => {
+    const { isDue } = await import("./publish/recent");
+    if (!args[0] || !Number(args[1])) throw new Error("usage: bun pipeline due <dataset> <days>");
+    console.log((await isDue((await import("./publish/publish")).openStore(), args[0], Number(args[1]))) ? "yes" : "no");
+  },
+  freshness: async () => (await import("./quality/freshness")).runFreshness(),
   quality: async () => { await (await import("./quality/run")).runQuality(args); },
   standouts: async () => (await import("./standouts/run")).buildStandouts(),
   placeviews: async () => (await import("./placeviews/run")).buildPlaceViews(),
   releases: async () => (await import("./publish/releases")).publishReleases(),
   root: async () => {
     const p = await import("./publish/publish");
-    return p.rebuildRoot(p.openStore());
+    return p.rebuildRoot(p.openStore(), { full: args[0] === "full" });
   },
   rollback: async () => {
     const p = await import("./publish/publish");
@@ -93,3 +101,5 @@ if (!run) {
   process.exit(cmd ? 1 : 0);
 }
 await run();
+// A read that was given up on still holds its socket, which would keep the process alive.
+process.exit();

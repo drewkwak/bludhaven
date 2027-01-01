@@ -3,7 +3,8 @@
 import { useScheme } from "../../lib/theme";
 import type { ReactNode } from "react";
 import * as stylex from "@stylexjs/stylex";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { Menu } from "../search/LensBar";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
@@ -279,19 +280,7 @@ export function Legend({
               )}
             </b>
             {eventFrame.categories.length > 1 && !simple ? (
-              <select
-                aria-label={m.legend_category()}
-                value={eventFrame.cat ?? ""}
-                onChange={(e) => nav({ cat: e.target.value || undefined }, { push: true })}
-                {...stylex.props(s.select, fold && s.foldInline)}
-              >
-                <option value="">{m.legend_all()}</option>
-                {eventFrame.categories.map((c) => (
-                  <option key={c.key} value={c.key}>
-                    {c.label}
-                  </option>
-                ))}
-              </select>
+<CatPicker ev={eventFrame} nav={nav} fold={fold} />
             ) : null}
             {base != null && !simple ? (
               <span role="group" aria-label={m.legend_show()} {...stylex.props(s.seg, fold && s.foldInlineFlex)}>
@@ -624,7 +613,30 @@ const LEGEND_NARROW = "@container legend (max-width: 999.98px)";
 // Below this the color key is too narrow for a number under every break.
 const LEGEND_TIGHT = "@container legend (max-width: 699.98px)";
 
-const pop = stylex.keyframes({ from: { opacity: 0, transform: "scale(0.95)" }, to: { opacity: 1, transform: "none" } });
+const pop = stylex.keyframes({ from: { opacity: 0, transform: `scale(${motion.popScale})` }, to: { opacity: 1, transform: "none" } });
+
+/** The category drawn, as a button that opens the shared menu (not the system's select). */
+function CatPicker({ ev, nav, fold }: { ev: EventFrame; nav: Nav; fold?: boolean }) {
+  const btn = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const label = ev.cat ? ev.catLabel ?? ev.cat : m.legend_all();
+  const items = [{ key: "", label: m.legend_all(), on: !ev.cat, run: () => nav({ cat: undefined }, { push: true }) },
+    ...ev.categories.map((c) => ({ key: c.key, label: c.label, on: ev.cat === c.key, run: () => nav({ cat: c.key }, { push: true }) }))];
+  return (
+    <>
+      <button ref={btn} type="button" aria-label={`${m.legend_category()}: ${label}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}
+        {...stylex.props(s.select, s.pick, open && s.pickOpen, fold && s.foldInlineFlex)}>
+        <span {...stylex.props(s.pickText)}>{label}</span>
+        <svg viewBox="0 0 10 10" aria-hidden="true" {...stylex.props(s.pickChev, open && s.pickChevOpen)}><path d="M2.5 4 5 6.5 7.5 4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      </button>
+      {open && btn.current ? (
+        <Menu anchor={btn.current} title={m.legend_category()}
+          sections={() => [{ items }]}
+          onClose={() => { setOpen(false); btn.current?.focus(); }} />
+      ) : null}
+    </>
+  );
+}
 
 const s = stylex.create({
   hidden: { display: "none" },
@@ -774,12 +786,12 @@ const s = stylex.create({
     borderColor: color.edge2,
     paddingInline: { default: "8px 10px", [LEGEND_NARROW]: "4px" },
     minHeight: "24px",
-    backgroundColor: { default: "transparent", ":hover": color.raise },
-    color: { default: color.fg2, ":hover": color.fg },
+    backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
+    color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
     fontSize: t.sm,
     cursor: "pointer",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
-    transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
+    scale: { default: null, ":active:not(:focus-visible)": motion.pressScale },
   },
   aboutText: { display: { default: "inline", [LEGEND_NARROW]: "none" } },
   aboutOn: { backgroundColor: color.raise, color: color.fg },
@@ -799,20 +811,20 @@ const s = stylex.create({
   seg: { display: "inline-flex", borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2, flexShrink: 0 },
   segBtn: {
     borderWidth: 0,
-    backgroundColor: { default: "transparent", ":hover": color.raise },
+    backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     paddingInline: "8px",
     paddingBlock: 0,
     minHeight: "22px",
     fontSize: t.sm,
-    color: { default: color.fg2, ":hover": color.fg },
+    color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
     cursor: "pointer",
     whiteSpace: "nowrap",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
-    transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
+    scale: { default: null, ":active:not(:focus-visible)": motion.pressScale },
   },
   segOn: {
-    color: { default: color.fg, ":hover": color.fg },
-    backgroundColor: { default: color.rule2, ":hover": color.rule2 },
+    color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.fg } },
+    backgroundColor: { default: color.rule2, [media.hover]: { default: color.rule2, ":hover": color.rule2 } },
   },
   // Wraps rather than pushing "Change since…" past a phone's edge, where it can't be reached.
   titleRow: { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: "10px", rowGap: "6px", minWidth: 0, flexGrow: 1 },
@@ -822,6 +834,12 @@ const s = stylex.create({
   biCell: { display: "block" },
   biAxes: { display: "grid", fontSize: t.xs, color: color.fg2, lineHeight: 1.35, minWidth: 0 },
   fadeCell: { width: "8px", height: "10px", display: "block" },
+  pick: { display: "inline-flex", alignItems: "center", gap: "6px", cursor: "pointer", fontWeight: t.w500, transitionProperty: "border-color, color", transitionDuration: motion.press,
+    borderColor: { default: color.edge2, [media.hover]: { default: color.edge2, ":hover": color.fg3 } } },
+  pickOpen: { borderColor: color.ice },
+  pickText: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+  pickChev: { width: "10px", height: "10px", flex: "none", color: color.fg2, transitionProperty: "transform", transitionDuration: motion.tooltip, transitionTimingFunction: motion.easeOut },
+  pickChevOpen: { transform: "rotate(180deg)", color: color.ice },
   select: {
     backgroundColor: color.raise,
     color: color.fg,

@@ -7,7 +7,7 @@
 // when every word typed is in its name ("greenberg's bagels") and the words are no building's name;
 // otherwise Enter still asks the question.
 import * as stylex from "@stylexjs/stylex";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
@@ -24,8 +24,8 @@ import { nearPlace, splitPlace } from "../../lib/businessPlace";
 import type { Places } from "../../lib/data";
 import { m } from "../../paraglide/messages.js";
 import { intlLocale } from "../../lib/i18n";
-import { drop, dropAt } from "./drop";
-import { KindIcon } from "./KindIcon";
+import { drop, dropAt, useDropTrack } from "./drop";
+import { KindIcon, type IconKind } from "./KindIcon";
 import type { LandlordHit } from "../../lib/landlordName";
 import type { SearchAs } from "./route";
 import { ReadAsRow } from "./SearchAs";
@@ -47,12 +47,19 @@ const tagLabel = (tag: string) =>
         ? m.app_biz_tag_closed()
         : tag;
 
+/** A row above the businesses: a place the words name, or the building they name ("Barclays Center"). */
+type PlaceRow = Omit<PlaceTyped, "kind"> & { kind: PlaceTyped["kind"] | "Building" };
+
 /** A place row's kind, in the page's language. */
-const KIND: Record<PlaceTyped["kind"], () => string> = {
+const KIND: Record<PlaceRow["kind"], () => string> = {
   Neighborhood: m.app_table_nta,
   Borough: m.app_ex_borough,
   Compare: m.search_compare,
+  Building: m.app_biz_kind_building,
 };
+
+/** A place row's icon: a pin, unless it is two places side by side or a building. */
+const ICON: Partial<Record<PlaceRow["kind"], IconKind>> = { Compare: "compare", Building: "address" };
 
 export function BusinessSuggest({
   q,
@@ -60,7 +67,7 @@ export function BusinessSuggest({
   files,
   onPick,
   place,
-  places = [],
+  places: placesTyped = [],
   onPlace,
   named,
   areas,
@@ -82,11 +89,11 @@ export function BusinessSuggest({
   places?: PlaceTyped[];
   onPlace?: (go: string) => void;
   /**
-   * Whether the text is a building's or landmark's name ("Lefrak City", "MoMA", "Empire Stat
-   * Building"): then no business is chosen ahead, and Enter opens the building, not a business whose
-   * name has the same words.
+   * The building or landmark the text names ("Lefrak City", "MoMA", "Empire Stat Building"), if any:
+   * when businesses have the same words (the concessions inside Barclays Center), the building gets a
+   * row of its own above them, chosen, so Enter or a tap opens the building, not a business in it.
    */
-  named?: (q: string) => Promise<boolean>;
+  named?: (q: string) => Promise<string | undefined>;
   /** The city's places: a neighborhood typed with a name ("elder hudson yards") lists the name there. */
   areas?: Places;
   /** Landlords whose name has the words typed: rows after the places, each opening its page. */
@@ -103,6 +110,12 @@ export function BusinessSuggest({
   const land = (as === "auto" || as === "landlord") && onLandlord ? allLand.slice(0, as === "auto" ? 3 : 8) : [];
   const [active, setActive] = useState(-1);
   const [closed, setClosed] = useState(false);
+  // The building the words name, for the text it was found for: a row above the places and businesses.
+  const [building, setBuilding] = useState<{ q: string; name: string }>();
+  const places: PlaceRow[] = useMemo(
+    () => (building && building.q === q && onPlace ? [{ name: building.name, kind: "Building" as const, go: q }, ...placesTyped] : placesTyped),
+    [building, q, onPlace, placesTyped],
+  );
   const placeRef = useRef(place);
   placeRef.current = place;
   const nPlaces = onPlace && (as === "auto" || as === "place") ? places.length : 0;
@@ -131,10 +144,19 @@ export function BusinessSuggest({
           const split = !h.length && areas ? splitPlace(q, areas) : undefined;
           if (split && areas) h = await searchBusinesses(split.name, files.manifest, cached(files), 6, nearPlace(split.place, areas)).catch(() => []);
           if (!live) return;
-          const building = h[0]?.whole && !placeRef.current && named ? await named(q).catch(() => false) : false;
+          // Asked whenever businesses have these words, even when a neighborhood reads in them too:
+          // "Barclays Center" is the arena, not the Civic Center the word "Center" reads as.
+          const name = h.length && named ? await named(q).catch(() => undefined) : undefined;
           if (!live) return;
           setHits(h);
-          setActive((i) => (nPlacesRef.current ? Math.max(0, Math.min(i, nPlacesRef.current - 1)) : h[0]?.whole && !placeRef.current && !building ? 0 : -1));
+          setBuilding(name ? { q, name } : undefined);
+          // The building's row, when there is one, is first and chosen: Enter opens what Enter always did.
+          const whole = h[0]?.whole && !placeRef.current;
+          setActive((i) => {
+            if (name) return 0;
+            if (nPlacesRef.current) return Math.max(0, Math.min(i, nPlacesRef.current - 1));
+            return whole ? 0 : -1;
+          });
         },
         () => {},
       );
@@ -154,6 +176,7 @@ export function BusinessSuggest({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);
   const open = hits.length + nPlaces + nLand > 0 && !closed;
+  useDropTrack(open);
   const rows = nPlaces + nLand + hits.length;
   // Places, then businesses, then landlords: landlords come last, so a row chosen ahead keeps its place when they arrive.
   const firstLand = nPlaces + hits.length;
@@ -213,7 +236,8 @@ export function BusinessSuggest({
   // What Enter opens: the chosen row's kind, told to the box so its tag can name it.
   const chosenKind = (): SearchAs | null => {
     if (!open || active < 0) return null;
-    if (active < nPlaces) return "place";
+    // A building's row reads as the address it is ("Barclays Center" is 620 Atlantic Ave), not a neighborhood.
+    if (active < nPlaces) return places[active]?.kind === "Building" ? "address" : "place";
     return active < firstLand ? "business" : "landlord";
   };
   const chosen = chosenKind();
@@ -227,7 +251,7 @@ export function BusinessSuggest({
   const found: SearchAs[] = ["question"];
   if (allLand.length) found.unshift("landlord");
   if (allHits.length) found.unshift("business");
-  if (places.length) found.unshift("place");
+  if (placesTyped.length) found.unshift("place");
   if (!open) return null;
   return createPortal(
     <div
@@ -250,7 +274,7 @@ export function BusinessSuggest({
             onMouseDown={() => onPlace?.(p.go)}
             onMouseEnter={() => setActive(i)}
           >
-            <KindIcon kind={p.kind === "Compare" ? "compare" : "place"} />
+            <KindIcon kind={ICON[p.kind] ?? "place"} />
             <span {...stylex.props(s.text)}>
               <span {...stylex.props(s.name)}>{p.name}</span>
             </span>

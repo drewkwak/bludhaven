@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -470,6 +471,6 @@ const s = stylex.create({
     color: color.ice,
     fontSize: t.xs,
     cursor: "pointer",
-    textDecoration: { default: "none", ":hover": "underline" },
+    textDecoration: { default: "none", [media.hover]: { default: "none", ":hover": "underline" } },
   },
 });

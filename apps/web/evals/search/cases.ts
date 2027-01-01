@@ -61,6 +61,11 @@ export const CASES: Case[] = [
   building("stuy town", "building|place"),
   building("Barclays Center", "building|place"),
   building("Rockefeller Center", "building|place"),
+  // A landmark whose name is also on businesses inside it (concession stands, its own shops): the building.
+  building("Madison Square Garden", "building"),
+  building("Yankee Stadium", "building|place"),
+  building("Citi Field", "building"),
+  building("Chelsea Market", "building"),
   building("grand central", "building|place|page"),
   building("who owns 350 5th ave", "building"),
   building("who is the landlord of stuyvesant town", "building"),
@@ -357,6 +362,15 @@ export const CASES: Case[] = [
   trend("heat complaints in brooklyn 2019 to 2025", "trend", "heat|311|hpd", "brooklyn"),
   trend("noise complaints in astoria from 2020 to 2024", "trend", "311x|noise", "astoria"),
   trend("collisions since 2019", "trend", "collision"),
+  // Where New Yorkers born abroad were born, by neighborhood (lib/birthplace).
+  rank("where do dominicans live", "rank", "birthplace:dominican-republic"),
+  rank("bangladeshi neighborhoods", "rank", "birthplace:bangladesh"),
+  rank("where do people from jamaica live", "rank", "birthplace:jamaica"),
+  rank("chinese immigrants in queens", "rank", "birthplace:china", "queens"),
+  rank("haitians in flatbush", "rank", "birthplace:haiti", "flatbush"),
+  rank("immigrants in jackson heights", "rank", "birthplace:all", "jackson heights"),
+  rank("where do new yorkers come from", "rank", "birthplace:all"),
+  rank("foreign born population by neighborhood", "rank", "birthplace:all"),
   // Hate crimes by precinct, a motive named or not (lib/hate).
   rank("asian hate crimes", "rank", "hate"),
   rank("hate crimes in queens", "rank", "hate", "queens"),
@@ -373,12 +387,31 @@ export const CASES: Case[] = [
   rank("which neighborhoods wait longest for 311 heat complaints", "rank", "days_open"),
 
   // Pages and map layers of their own.
+  // A problem with the asker's own home or landlord: the tenant help page at that topic.
+  special("no heat what do i do", "page", "tenant-help#heat", undefined, "review-dec21"),
+  special("can my landlord evict me", "page", "tenant-help#eviction", undefined, "review-dec21"),
+  special("my landlord locked me out", "page", "tenant-help#lockout", undefined, "review-dec21"),
+  special("can my landlord raise my rent 10%", "page", "tenant-help#rent", undefined, "review-dec21"),
+  special("landlord won't fix my ceiling", "page", "tenant-help#repairs", undefined, "review-dec21"),
+  special("mold in my apartment", "page", "tenant-help#mold", undefined, "review-dec21"),
+  special("bedbugs what do i do", "page", "tenant-help#pests", undefined, "review-dec21"),
+  special("lead paint in my apartment", "page", "tenant-help#lead", undefined, "review-dec21"),
+  special("how do i get my security deposit back", "page", "tenant-help#deposit", undefined, "review-dec21"),
+  special("landlord harassment", "page", "tenant-help#harassment", undefined, "review-dec21"),
+  // The outdoor air at a place named, or citywide.
+  rank("air quality in mott haven", "rank", "environment:pm25", "mott haven", "review-dec21"),
+  rank("is the air bad in bushwick", "rank", "environment:pm25", "bushwick", "review-dec21"),
+  rank("air quality in 10001", "rank", "environment:pm25", undefined, "review-dec21"),
+  rank("air quality", "rank", "environment:pm25", undefined, "review-dec21"),
   // What help a household can get: the benefits checkup. Where the help is stays with the Help layer.
   special("what benefits do i qualify for", "page", "benefits", undefined, "benefits"),
   special("am i eligible for snap", "page", "benefits", undefined, "benefits"),
   special("how do i apply for medicaid", "page", "benefits", undefined, "benefits"),
   special("help paying my heating bill", "page", "benefits", undefined, "benefits"),
   special("benefits", "page", "benefits", undefined, "benefits"),
+  special("how do i apply for section 8", "page", "benefits", undefined, "benefits"),
+  special("am i eligible for head start", "page", "benefits", undefined, "benefits"),
+  special("how do i get a free eviction lawyer", "page", "benefits", undefined, "benefits"),
   // How restaurant grades work and what a violation code means: the grades guide, at the code's row.
   // Giving to the site: the donate page. Giving things away is not this.
   special("donate", "page", "donate"),
@@ -388,6 +421,10 @@ export const CASES: Case[] = [
   special("stories", "page", "stories"),
   special("latest stories", "page", "stories"),
   special("pier articles", "page", "stories"),
+  special("where are the streets plan priority corridors", "page", "priority"),
+  special("vision zero priority intersections", "page", "priority"),
+  special("streets master plan priority corridors in brooklyn cb 14", "page", "priority"),
+  special("priority intersections in community board 3 manhattan", "page", "priority"),
   special("what does 02B mean", "page", "restaurant-grades"),
   special("what does 04L mean on a restaurant inspection", "page", "restaurant-grades"),
   special("violation 10F", "page", "restaurant-grades"),
@@ -431,7 +468,6 @@ export const CASES: Case[] = [
   nothave("dog friendly apartments in bushwick", "dont-have"),
   nothave("what's the stock price of apple", "dont-have"),
   nothave("write me a poem about brooklyn", "dont-have"),
-  nothave("how do i apply for section 8", "dont-have|help"),
   nothave("movie theaters in queens", "dont-have|dots"),
   nothave("concerts this weekend", "dont-have"),
   nothave("how long is the commute from astoria to midtown", "dont-have|verdict|area|rank"),
@@ -580,7 +616,8 @@ export const CASES: Case[] = [
   special("fdny dispatch", "model", undefined, undefined, "demo sweep"),
   special("CCRB complaints by precinct", "model"),
   special("potholes in staten island", "model"),
-  special("法拉盛的房租", "model"),
+  // A Chinese search is read through the Chinese phrasebook on any page (lib/lang, ADR 0038): rent in Flushing.
+  special("法拉盛的房租", "place|area|verdict|compare", "rent", "flushing"),
   special("abogado gratis para inmigrantes", "help|model"),
   // A real word is never respelled into another one ("election" as "eviction", "garbage" as "garage").
   special("election results by neighborhood", "model|dont-have"),

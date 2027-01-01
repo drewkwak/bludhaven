@@ -35,12 +35,36 @@
   @supports (corner-shape: squircle) { *, *::before, *::after { corner-shape: squircle; } }
   html, body { height: 100%; margin: 0; }
   body { overflow: hidden; font-feature-settings: "kern"; }
+  /* A reading page (a building, a place, a business, a list) scrolls the document itself, not a box
+     inside it. Only then does a phone's browser do its own work: Back returns to the spot you left,
+     the toolbar tucks away as you read, and a tap on the status bar goes to the top. The map keeps
+     the body fixed. A page that is exactly the window's height (the wide building layout, whose
+     columns scroll on their own) leaves the document with nothing to scroll. */
+  body:has(> [data-scroll="page"]) { overflow: visible; }
+  /* Never sideways, clipped once by the window itself. A clip on a box around a sticky bar (the top
+     bar, a building's tab strip) made iPhone Safari shake the bar while the page scrolled (Dec 12),
+     so reading pages put no overflow clip between the document and their sticky bars. */
+  html:has(> body > [data-scroll="page"]) { overflow-x: clip; }
   button, input { font: inherit; color: inherit; }
   button { cursor: pointer; }
   /* Soft corners on every control (shape.radius, handed down as --bh-radius). :where() keeps this at
      zero specificity in the lowest layer, so a component that sets its own corners wins. */
   :where(button, input, select, textarea, [role=button], [role=tab], [role=option], [role=menuitem], [role=menuitemradio], [role=switch]) {
     border-radius: var(--bh-radius);
+  }
+  /* Press feedback: every button gives a little under the finger or the mouse (Emil Kowalski's press
+     rule), with the duration, curve and scale handed down from the motion tokens (--bh-press*; reduced
+     motion sets the scale to 1). Rows in lists, menus, options and tabs are left alone: a full-width
+     row that shrinks reads as the list moving, and those already show their press with a fill. A
+     component that sets its own transition or scale wins (higher layer), and those that animate other
+     properties name scale in their own transition list. */
+  :where(button:not(:disabled), [role=button]):not(:where(li > *, [role=option], [role=menuitem], [role=menuitemradio], [role=tab], [data-glide] > *)) {
+    transition-property: scale;
+    transition-duration: var(--bh-press);
+    transition-timing-function: var(--bh-ease-out);
+  }
+  :where(button:not(:disabled), [role=button]):not(:where(li > *, [role=option], [role=menuitem], [role=menuitemradio], [role=tab], [data-glide] > *)):active:not(:focus-visible) {
+    scale: var(--bh-press-scale);
   }
   /* On a touch screen every control answers a tap anywhere in a box at least --bh-touch (44 px)
      square, centered on it, however small it is drawn: an invisible ::before grows the hit area
@@ -60,6 +84,10 @@
   }
 }
 [hidden] { display: none !important; }
+/* A phone on its side puts the camera notch and rounded corners over the page's left or right edge
+   (the page asks for the whole screen with viewport-fit=cover). Reading pages step in by the notch;
+   0 everywhere else. The map's workspace pads itself. */
+[data-scroll="page"] { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
 /* Headings and panels that take focus from code (a new page's h1, router.tsx; the sheet) are not
    controls: the screen reader reads them, and no ring is drawn, even after a keyboard Enter. Roving
    menu items and other controls with tabindex -1 keep their rings. */
@@ -77,3 +105,18 @@
 :root { --bh-light: 0; }
 @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --bh-light: 1; } }
 :root[data-theme="light"] { --bh-light: 1; }
+/* The crossfade between two pages opened in place, and between themes (lib/viewTransition): the
+   browser's own fade of the whole screen on the ease-out curve, as long as a sheet's entrance
+   (--bh-page, --bh-ease-out from the root). The new page's body rises into place as it fades in
+   (twice --bh-nudge). Reduced motion never starts one. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--bh-page);
+  animation-timing-function: var(--bh-ease-out);
+}
+::view-transition-group(bh-page) { animation: none; }
+::view-transition-new(bh-page) { animation: bh-rise var(--bh-page) var(--bh-ease-out) both; }
+@keyframes bh-rise { from { opacity: 0; translate: 0 calc(2 * var(--bh-nudge)); } }
+/* No cross-document fade (@view-transition) on full loads: the stories are documents of their own
+   that don't opt in, and a fade the browser starts and then drops on arrival throws errors into
+   them (InvalidStateError on story, home, Back). Pages opened in place fade; full loads don't. */

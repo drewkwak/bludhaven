@@ -3,12 +3,14 @@
 // one click from coloring the map. Category cubes load only when this tab opens.
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { count, NO_VALUE, pct, type ViewSearch } from "@bludhaven/schema";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import type { Boot } from "../../lib/boot";
 import { headlineCube, loadCube, loadIds, loadManifest, useAsync } from "../../lib/data";
 import type { EventFrame } from "../../lib/eventFrame";
+import { paceOf, toDateNote } from "../../lib/paceWords";
 import type { Nav } from "../shell/Workspace";
 import { onActivate } from "../../lib/activate";
 import { m as msg } from "../../paraglide/messages.js";
@@ -18,6 +20,7 @@ const MAX = 14;
 export function Breakdown({ boot, ev, inside, place, search, nav }: {
   boot: Boot; ev: EventFrame; inside?: Set<string>; place: string; search: ViewSearch; nav: Nav;
 }) {
+  const pace = paceOf(ev);
   const st = useAsync(async () => {
     const m = await loadManifest(boot.root, boot.datasets, ev.dataset);
     const head = m && headlineCube(m);
@@ -39,9 +42,11 @@ export function Breakdown({ boot, ev, inside, place, search, nav }: {
         if (pick) pick.forEach(add); else for (let i = 0; i < y.value.length; i++) add(i);
         return n * (e.scale ?? 1);
       };
-      return { ...c, now: sum(ev.year), prev: sum(ev.year - 1) };
+      // A year so far against the year before at the same pace; no through date, no comparison.
+      const was = sum(ev.year - 1);
+      return { ...c, now: sum(ev.year), prev: was != null && pace != null ? was * pace : null };
     }));
-  }, [ev.dataset, ev.year, inside]);
+  }, [ev.dataset, ev.year, inside, pace]);
   const rows = (st.data ?? []).filter((r) => r.now).sort((a, b) => (b.now ?? 0) - (a.now ?? 0));
   const max = Math.max(1, ...rows.map((r) => r.now ?? 0));
   const name = LAYER_INFO[ev.dataset]?.name ?? ev.dataset;
@@ -49,7 +54,7 @@ export function Breakdown({ boot, ev, inside, place, search, nav }: {
   const title = / by \w+$/.test(name) ? name : msg.pl_breakdown_by_kind({ name });
   return (
     <div {...stylex.props(s.blk)}>
-      <h3 {...stylex.props(s.h3)}><span>{place === "the city" ? msg.pl_breakdown_heading_city({ title }) : msg.pl_breakdown_heading({ title, place })}</span><span>{ev.year}</span></h3>
+      <h3 {...stylex.props(s.h3)}><span>{place === "the city" ? msg.pl_breakdown_heading_city({ title }) : msg.pl_breakdown_heading({ title, place })}</span><span>{ev.period}</span></h3>
       {st.loading && !st.data ? <div {...stylex.props(s.sk)} /> : null}
       {st.data && !rows.length ? <p {...stylex.props(s.note)}>{msg.pl_breakdown_none({ year: String(ev.year) })}</p> : null}
       <table {...stylex.props(s.table)}>
@@ -68,7 +73,8 @@ export function Breakdown({ boot, ev, inside, place, search, nav }: {
       <p {...stylex.props(s.note)}>{search.cat ? msg.pl_breakdown_tap_again() : msg.pl_breakdown_tap()}{" "}
         {inside
           ? msg.pl_breakdown_note_inside({ n: String(Math.min(MAX, ev.categories.length)), place, prev: String(ev.year - 1) })
-          : msg.pl_breakdown_note_city({ n: String(Math.min(MAX, ev.categories.length)), prev: String(ev.year - 1) })}</p>
+          : msg.pl_breakdown_note_city({ n: String(Math.min(MAX, ev.categories.length)), prev: String(ev.year - 1) })}
+        {ev.partial === ev.year ? ` ${toDateNote(ev, true)}` : ""}</p>
     </div>
   );
 }
@@ -78,7 +84,7 @@ const s = stylex.create({
   h3: { marginTop: 0, marginBottom: "8px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3, display: "flex", justifyContent: "space-between", gap: "12px" },
   sk: { height: "220px", backgroundColor: color.raise },
   table: { width: "100%", borderCollapse: "collapse", fontSize: t.md },
-  row: { cursor: "pointer", color: { default: color.fg2, ":hover": color.fg }, backgroundColor: { default: "transparent", ":hover": color.raise },
+  row: { cursor: "pointer", color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } }, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, outlineOffset: "-1px" },
   on: { color: color.fg },
   td: { paddingBlock: "5px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, verticalAlign: "middle" },

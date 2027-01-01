@@ -53,6 +53,7 @@ test("a building page's beacon names the neighborhood and nothing finer, and pas
   const ok = parseEvents(body);
   expect(ok?.p).toBe("/b/:id");
   expect(ok?.d).toBe("desktop");
+  expect(ok?.l).toBe("en");
   // The view carries the tab's random visit id; the area count carries none, so it joins nothing.
   const ids = ok?.e.map((e) => ("qid" in e ? e.qid : undefined)) ?? [];
   expect(ids[0]).toMatch(/^[a-f0-9]{16}$/);
@@ -102,4 +103,32 @@ test("the server drops one bad event and keeps the rest of the beacon", () => {
   });
   expect(b?.e.map((x) => x.k)).toEqual(["view", "area"]);
   expect(b?.dropped).toEqual(["worth"]);
+});
+
+test("the beacon carries the page's site language, and the server keeps only the site's languages", () => {
+  const g = globalThis as Record<string, unknown>;
+  const was = g.location;
+  g.location = { pathname: "/zh-hant/b/1009720001" };
+  sent.length = 0;
+  track.track("how");
+  hide();
+  g.location = was;
+  const body: unknown = JSON.parse(sent[0] ?? "null");
+  const ok = parseEvents(body);
+  expect(ok?.p).toBe("/b/:id");
+  expect(ok?.l).toBe("zh-hant");
+  // An unknown language is left off; the beacon still counts.
+  const odd = parseEvents({ p: "/b/:id", d: "phone", l: "fr", e: [{ k: "how" }] });
+  expect(odd?.l).toBeUndefined();
+  expect(odd?.e).toHaveLength(1);
+});
+
+test("the language offer's answers pass the server's check; anything else is dropped", () => {
+  const b = parseEvents({
+    p: "/",
+    d: "phone",
+    e: [{ k: "langoffer", x: "shown:zh-hans" }, { k: "langoffer", x: "yes:es" }, { k: "langoffer", x: "no:zh-hant" }, { k: "langoffer", x: "yes:fr" }, { k: "langoffer" }],
+  });
+  expect(b?.e.map((e) => ("x" in e ? e.x : ""))).toEqual(["shown:zh-hans", "yes:es", "no:zh-hant"]);
+  expect(b?.dropped).toEqual(["langoffer", "langoffer"]);
 });

@@ -59,6 +59,7 @@ export function installTips(): () => void {
   let on: HTMLElement | null = null;
   let timer = 0;
   let closedAt = -Infinity;
+  let warm = false;
 
   const hide = () => {
     clearTimeout(timer);
@@ -72,6 +73,9 @@ export function installTips(): () => void {
     const truncated = el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).textOverflow === "ellipsis";
     if (isRedundant(text, words, truncated) || !el.isConnected) return hide();
     tip.textContent = text;
+    // A warm hint (the pointer moving along a toolbar) opens with no fade, so neighbours read as one
+    // hint moving; only the first one after a rest fades in.
+    tip.style.animationName = warm ? "none" : "";
     // Inside an open modal dialog the hint has to be in the dialog to draw above it.
     (el.closest("dialog[open]") ?? document.body).appendChild(tip);
     const r = el.getBoundingClientRect();
@@ -85,8 +89,8 @@ export function installTips(): () => void {
     hide();
     on = el;
     adopt(el); // before the browser's own tooltip delay runs out
-    const now = performance.now() - closedAt < WARM;
-    timer = window.setTimeout(() => on === el && show(el), now ? 0 : DELAY);
+    warm = performance.now() - closedAt < WARM;
+    timer = window.setTimeout(() => on === el && show(el), warm ? 0 : DELAY);
   };
 
   const over = (e: PointerEvent) => {

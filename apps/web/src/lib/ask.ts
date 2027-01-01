@@ -124,7 +124,7 @@ export async function valuesFor(boot: Boot, places: Places, raw: Record<string, 
   const primary = !search.layers.includes("rent") ? search.layers.find((l) => l !== "boro") : undefined;
   if (primary) {
     const m = await loadManifest(boot.root, boot.datasets, primary);
-    const ev = m ? await eventFrame(m, search.year ?? 9999, search.cat, undefined, whereStep(search.steps) ? search.level : undefined) : undefined;
+    const ev = m ? await eventFrame(m, search.year ?? 9999, search.cat, undefined, whereStep(search.steps) ? search.level : undefined, { toDate: true }) : undefined;
     if (!ev) return {};
     const join = await joinFor(boot, search, places, { level: ev.level, ids: ev.frame.ids, values: ev.frame.areas.map((x) => x.value), kind: "count", label: ev.unit }, working);
     return slotValues({ search, r, ev, working: join && join.cmp !== "vs" ? join.lit : withinAt(ev.level, working, places), placeName, places, join });

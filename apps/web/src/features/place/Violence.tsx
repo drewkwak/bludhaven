@@ -21,6 +21,7 @@ import { useAnswerMap, useMarkRow } from "../../lib/answerPaint";
 import { AnswerMarks } from "../../lib/answerMap";
 import { useContext, useEffect, useState } from "react";
 import { m as msg } from "../../paraglide/messages.js";
+import { clauseSep } from "../../lib/andList";
 
 const SHOWN = 12;
 const COLS = "20px minmax(0,1fr) auto";
@@ -90,7 +91,7 @@ export function Violence({
             : [
                 msg.pl2_vi_lede(),
                 ...(years.length
-                  ? [msg.pl2_vi_by_year({ list: years.map((y) => `${y.year} ${count(y.n)}`).join(", "), partial: Number(last) === new Date().getFullYear() ? "yes" : "no" })]
+                  ? [msg.pl2_vi_by_year({ list: years.map((y) => `${y.year} ${count(y.n)}`).join(clauseSep()), partial: Number(last) === new Date().getFullYear() ? "yes" : "no" })]
                   : []),
               ].join(" ")
       }

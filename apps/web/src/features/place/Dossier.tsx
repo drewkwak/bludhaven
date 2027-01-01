@@ -9,6 +9,7 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { boroughOfGeoid, count, moeUsd, parseSel, pct, span, usd, type CubeEntry, type SelKind, type ViewSearch } from "@bludhaven/schema";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import type { EventFrame } from "../../lib/eventFrame";
+import { compareKind, paceOf } from "../../lib/paceWords";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadProfile, useAsync, useDetails, type Places, type RentProfile } from "../../lib/data";
 import { metricOf, rankNtas, trend, tractsIn } from "../../lib/stats";
@@ -137,6 +138,11 @@ function RentBelow({ on, where, children }: { on: boolean; where: string; childr
   );
 }
 
+/** The lead's words by how the count is set against the year before (lib/paceWords compareKind). */
+const LEAD = { none: msg.pl_dos_lead, full: msg.pl_dos_lead_change, pace: msg.pl_dos_lead_change_pace };
+const LEAD_ALL = { none: msg.pl_dos_lead_all, full: msg.pl_dos_lead_all_change, pace: msg.pl_dos_lead_all_change_pace };
+const LEAD_CAT_OF = { none: msg.pl_dos_lead_cat_of, full: msg.pl_dos_lead_cat_of_change, pace: msg.pl_dos_lead_cat_of_change_pace };
+
 /** A dataset question answered first: its count here, the year before, and the areas with the most. */
 function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked, pinned, typical }: {
   ev: EventFrame; inside?: Set<string>; places: Places; focusName?: string; onSelect: (id: string) => void; linked: Linked;
@@ -154,7 +160,11 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked, pi
   const lane = lanes[0];
   const yi = lane ? lane.years.indexOf(ev.year) : -1;
   const now = yi >= 0 ? lane!.values[yi] : null;
-  const prev = yi > 0 ? lane!.values[yi - 1] : null;
+  // A year so far is set against the year before at the same pace, or not at all (lib/paceWords).
+  const prev0 = yi > 0 ? lane!.values[yi - 1] : null;
+  const kind = compareKind(ev, prev0);
+  const pace = paceOf(ev);
+  const prev = kind === "none" || prev0 == null || pace == null ? null : prev0 * pace;
   // The category asked about leads ("heat complaints in Flatbush" led with all 311, 53,257, not its
   // 8,934 heat complaints; Ask audit Q15): the map's own frame is that category, summed over the place.
   const catNow = ev.catLabel && ev.level === "tract" && !ev.change
@@ -182,11 +192,11 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked, pi
           const year = String(ev.year), was = String(ev.year - 1);
           if (catNow != null && now != null) {
             const x = { n: count(catNow), what: ev.catLabel!.toLowerCase(), year, all: count(now), was, pct: prev ? pct((now / prev - 1) * 100, 0) : "" };
-            return <Rich parts={(ownCube ? msg.pl_dos_lead_cat : prev ? msg.pl_dos_lead_cat_of_change : msg.pl_dos_lead_cat_of).parts(x)} tags={BOLD} />;
+            return <Rich parts={(ownCube ? msg.pl_dos_lead_cat : LEAD_CAT_OF[kind]).parts(x)} tags={BOLD} />;
           }
           if (now == null) return "–";
           const x = { n: count(now), year, was, pct: prev ? pct((now / prev - 1) * 100, 0) : "" };
-          return <Rich parts={(ev.catLabel ? (prev ? msg.pl_dos_lead_all_change : msg.pl_dos_lead_all) : prev ? msg.pl_dos_lead_change : msg.pl_dos_lead).parts(x)} tags={BOLD} />;
+          return <Rich parts={(ev.catLabel ? LEAD_ALL : LEAD)[kind].parts(x)} tags={BOLD} />;
         })()}
         {typical && now != null ? <Suspense fallback={null}><EventTypical ev={ev} ids={typical.ids} boot={typical.boot} places={places} /></Suspense> : null}
       </p>
@@ -761,20 +771,20 @@ function Sources({ ids, boot }: { ids: string[]; boot: Boot }) {
 }
 const s = stylex.create({
   rentBelow: { borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
-  rentSum: { cursor: "pointer", paddingBlock: "12px", paddingInline: "20px", fontSize: t.sm, color: { default: color.fg3, ":hover": color.fg },
+  rentSum: { cursor: "pointer", paddingBlock: "12px", paddingInline: "20px", fontSize: t.sm, color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg } },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   ratio: { width: "40px", paddingLeft: "6px", fontSize: t.sm, color: color.fg3, textAlign: "right", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
   ratioOn: { color: color.fg2 },
   dtabs: { display: "flex", gap: "18px", paddingInline: "20px", paddingTop: "8px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, position: "sticky", top: 0, backgroundColor: color.panel, zIndex: 2 },
   dtab: { borderWidth: 0, backgroundColor: "transparent", paddingBlock: "8px", paddingInline: 0, fontSize: t.md, position: "relative", cursor: "pointer",
-    color: { default: color.fg3, ":hover": color.fg2 }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  dtabOn: { color: { default: color.fg, ":hover": color.fg }, "::after": { content: '""', position: "absolute", left: 0, right: 0, bottom: "-1px", height: "1px", backgroundColor: color.fg } },
+    color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg2 } }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  dtabOn: { color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.fg } }, "::after": { content: '""', position: "absolute", left: 0, right: 0, bottom: "-1px", height: "1px", backgroundColor: color.fg } },
   dh: { paddingTop: "18px", paddingInline: "20px", paddingBottom: "16px" },
   ty: { fontSize: t.sm, color: color.fg3, display: "flex", justifyContent: "space-between" },
   id: { fontSize: t.xs, fontVariantNumeric: "tabular-nums" },
   h2: { marginTop: "6px", marginBottom: "2px", fontSize: t.xl, lineHeight: t.lhTight, fontWeight: t.w600, letterSpacing: t.trackTitle, textWrap: "balance" },
   where: { color: color.fg2 },
-  page: { display: "inline-block", marginTop: "8px", fontSize: t.sm, color: { default: color.fg3, ":hover": color.fg }, textDecoration: "none", transitionProperty: "color", transitionDuration: motion.fade },
+  page: { display: "inline-block", marginTop: "8px", fontSize: t.sm, color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg } }, textDecoration: "none", transitionProperty: "color, scale", transitionDuration: motion.fade },
   lede: { marginTop: 0, marginBottom: 0, paddingInline: "20px", paddingBottom: "18px", fontSize: t.lg, lineHeight: t.lhLede, color: color.fg2, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   b: { color: color.fg, fontWeight: t.w500, fontVariantNumeric: "tabular-nums" },
   blk: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "12px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
@@ -799,8 +809,7 @@ const s = stylex.create({
   dimText: { color: color.fg3, fontSize: t.sm },
   mixLine: { display: "block", color: color.fg3, fontSize: t.sm },
   nowrap: { whiteSpace: "nowrap", verticalAlign: "top" },
-  inline: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: color.fg2, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", cursor: "pointer",
-    ":hover": { color: color.fg } },
+  inline: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } }, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", cursor: "pointer" },
   answer: { backgroundColor: color.raise },
   answerH: { color: color.fg, fontWeight: t.w500 },
   leadNum: { marginBlock: "4px 8px", fontSize: t.lg, color: color.fg2 },
@@ -809,7 +818,7 @@ const s = stylex.create({
   skH: { height: "24px", width: "60%", marginTop: "8px", marginBottom: "6px", backgroundColor: color.raise },
   skL: { height: "14px", width: "100%", marginTop: "8px", backgroundColor: color.raise },
   skShort: { width: "45%" },
-  a: { color: color.fg2, textDecoration: "none", ":hover": { color: color.fg, textDecoration: "underline" } },
+  a: { color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } }, textDecoration: { default: "none", [media.hover]: { default: "none", ":hover": "underline" } } },
 });
 
 // Bold spans inside a message ({#b}…{/b}).

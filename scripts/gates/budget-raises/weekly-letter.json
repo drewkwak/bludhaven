@@ -1,0 +1,4 @@
+{
+  "reason": "Dec 12 (#963): the /stories letter signup adds about 0.2 KB gzip to the one StyleX stylesheet every route loads (26.1 -> 26.3 KB), which put /t's total at 210.2 against 210.2. Its JS stays in the /stories route chunk; the story-end signup is inline in the story pages, outside the app.",
+  "routes": { "/t/$geoid": { "total": 1 } }
+}

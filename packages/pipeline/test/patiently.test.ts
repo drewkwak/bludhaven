@@ -34,3 +34,9 @@ test("a tile's quarters cover it exactly", () => {
     "-74.2400,40.5200,-74.2100,40.5500",
   ]);
 });
+
+test("a request that never ends, whatever its signal says, is cut off and tried again", async () => {
+  let n = 0;
+  const v = await patiently("stuck", 10, () => (++n === 1 ? new Promise<string>(() => {}) : Promise.resolve("ok")), { wait: 1 });
+  expect(v).toBe("ok");
+});

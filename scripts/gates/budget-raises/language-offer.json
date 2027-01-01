@@ -1,0 +1,33 @@
+{
+  "reason": "Dec 13: one-time offer to read Pier in the browser's language (PR 972). The root route checks navigator.languages and localStorage after load (lib/langOffer.ts, about 0.7 KB gzip with its chunk); the card, its words and styles load only for a browser that will see it.",
+  "routes": {
+    "/": {
+      "js": 0.9,
+      "total": 0.9
+    },
+    "/t/$geoid": {
+      "js": 0.9,
+      "total": 0.9
+    },
+    "/b/$bbl": {
+      "js": 0.9,
+      "total": 0.9
+    },
+    "/places": {
+      "js": 0.9,
+      "total": 0.9
+    },
+    "/catalog": {
+      "js": 0.9,
+      "total": 0.9
+    },
+    "/o/$id": {
+      "js": 0.9,
+      "total": 0.9
+    },
+    "/compare": {
+      "js": 0.9,
+      "total": 0.9
+    }
+  }
+}

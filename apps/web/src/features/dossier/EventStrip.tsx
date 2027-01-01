@@ -18,6 +18,7 @@ import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { mark311 } from "../../lib/pill311";
+import { scrub as scrubOf } from "../../lib/scrub";
 import { localHref } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
 
@@ -114,11 +115,23 @@ export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, 
       return { l, head, max, d: bar(l.cells), ds: bar(l.strong), dr };
     });
   }, [lanes, start, end, w]);
-  const atX = (e: PointerEvent<HTMLDivElement>) => {
+  const atX = (e: PointerEvent<HTMLElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     const p = start + Math.floor(((e.clientX - r.left) / r.width) * n);
     setCur(Math.min(end, Math.max(start, p)));
   };
+  const scrub = scrubOf(atX, () => setCur(null));
+  // The phone's card sits at the foot of the screen; once the strip is scrolled away it would cover
+  // whatever the reader moved on to, so it closes.
+  const figRef = useRef<HTMLElement>(null);
+  const on = cur != null;
+  useEffect(() => {
+    const f = figRef.current;
+    if (!on || !f || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([en]) => { if (en && !en.isIntersecting) setCur(null); });
+    io.observe(f);
+    return () => io.disconnect();
+  }, [on]);
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const step = e.shiftKey ? (unitWord === "month" ? 12 : 5) : 1;
     if (e.key === "ArrowLeft") setCur((c) => Math.max(start, (c ?? end + 1) - step));
@@ -145,7 +158,7 @@ export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, 
     );
   };
   return (
-    <figure {...stylex.props(s.fig)} aria-label={label}>
+    <figure ref={figRef} {...stylex.props(s.fig)} aria-label={label}>
       <div {...stylex.props(s.readoutBox)}>
         {sizers.map((c) => <div key={c} aria-hidden="true" {...stylex.props(s.readout, s.sizer)}>{body(c)}</div>)}
         <div {...stylex.props(s.readout, cur != null && s.readoutOn)} aria-live="polite">{body(cur)}</div>
@@ -201,7 +214,7 @@ export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, 
         {/* The cursor and the pointer surface sit over the tracks column only. */}
         <div {...stylex.props(s.hit, ratio && s.hitRatio)} tabIndex={0} role="slider" aria-label={unitWord === "month" ? m.bld_strip_choose_month({ label }) : m.bld_strip_choose_year({ label })}
           aria-valuemin={start} aria-valuemax={end} aria-valuenow={cur ?? end} aria-valuetext={cur == null ? m.bld_strip_none() : fmt(cur)}
-          onPointerMove={atX} onPointerDown={atX} onPointerLeave={(e) => { if (e.pointerType === "mouse") setCur(null); }} onKeyDown={onKey} onBlur={() => setCur(null)}>
+          {...scrub} onKeyDown={onKey} onBlur={() => setCur(null)}>
           {shown.map((m, i) => (
             <i key={m.at} {...stylex.props(s.mk)} style={{ left: `${m.f * 100}%` }} title={m.label}>
               {sides[i] ? <span {...stylex.props(s.mkL, sides[i] === "left" && s.mkLeft)}>{m.label}</span> : null}
@@ -252,6 +265,9 @@ function Row({ head, first, children }: { head?: string; first: boolean; childre
   );
 }
 
+/** The names column on a phone: room for a record type's name on two lines at most. */
+const PHONE_NAMES = "132px";
+
 const s = stylex.create({
   fig: { margin: 0 },
   // One grid cell holds the live readout and its invisible sizers, stacked.
@@ -274,13 +290,13 @@ const s = stylex.create({
   when: { color: color.fg, fontWeight: t.w500, minWidth: "88px" },
   ro: { whiteSpace: "nowrap" },
   rov: { color: color.fg, fontWeight: t.w500 },
-  grid: { position: "relative", display: "grid", gridTemplateColumns: { default: `${layout.laneNames} minmax(0,1fr) 72px 72px`, [media.phone]: "112px minmax(0,1fr) 44px 0" },
+  grid: { position: "relative", display: "grid", gridTemplateColumns: { default: `${layout.laneNames} minmax(0,1fr) 72px 72px`, [media.phone]: `${PHONE_NAMES} minmax(0,1fr) 44px 0` },
     alignItems: "center", columnGap: "12px" },
   colHead: { fontSize: t.sm, color: color.fg3, paddingBottom: "4px" },
   names: {},
   // On a phone the ratio column is display: none, so it takes no track: a fifth track would shift
   // every row by one cell and squeeze the next row's name into a zero-wide column.
-  gridRatio: { gridTemplateColumns: { default: `${layout.laneNames} minmax(0,1fr) 72px 72px 128px`, [media.phone]: "112px minmax(0,1fr) 44px 0" } },
+  gridRatio: { gridTemplateColumns: { default: `${layout.laneNames} minmax(0,1fr) 72px 72px 128px`, [media.phone]: `${PHONE_NAMES} minmax(0,1fr) 44px 0` } },
   ratioCol: { display: { default: "flex", [media.phone]: "none" } },
   ratio: { alignItems: "center", justifyContent: "flex-end", gap: "8px", fontSize: t.md, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
   ratioSvg: { display: "block", flexShrink: 0, overflow: "visible" },
@@ -296,7 +312,8 @@ const s = stylex.create({
   group: { gridColumn: "1 / -1", fontSize: t.xs, color: color.fg3, paddingBottom: "2px", paddingTop: "2px", "::first-letter": { textTransform: "uppercase" } },
   groupGap: { paddingTop: "12px" },
   // A long name ("Permits issued (DOB NOW)") wraps onto a second line rather than ending in an ellipsis.
-  name: { position: "relative", fontSize: t.md, color: color.fg2, overflowWrap: "anywhere", minHeight: "22px", lineHeight: t.lhTight, paddingBlock: "2px", display: "flex", alignItems: "center" },
+  // 13 px on a phone, in a wider column, so "Housing problems reported" takes two lines, not three.
+  name: { position: "relative", fontSize: { default: t.md, [media.phone]: t.sm }, color: color.fg2, overflowWrap: "anywhere", minHeight: "22px", lineHeight: t.lhTight, paddingBlock: "2px", display: "flex", alignItems: "center" },
   // The lane someone came for: its name bright with an ice tick before it; the others step back.
   nameOn: { color: color.fg, fontWeight: t.w500, paddingLeft: "10px" },
   flag: { position: "absolute", left: 0, top: "5px", bottom: "5px", width: "2px", backgroundColor: color.ice },
@@ -304,10 +321,10 @@ const s = stylex.create({
   faded: { opacity: 0.38 },
   // A touch target at least 24 px tall (WCAG 2.5.8), however short the name.
   // The record type's name: a dotted underline at rest, so a first-timer sees it opens its records.
-  laneLink: { color: "inherit", textDecorationLine: "underline", textDecorationStyle: { default: "dotted", ":hover": "solid" }, textDecorationColor: color.rule2, textUnderlineOffset: "3px",
+  laneLink: { color: "inherit", textDecorationLine: "underline", textDecorationStyle: { default: "dotted", [media.hover]: { default: "dotted", ":hover": "solid" } }, textDecorationColor: color.rule2, textUnderlineOffset: "3px",
     outline: { default: "none", ":focus-visible": `1px solid ${color.ice}` }, outlineOffset: "2px" },
   laneName: { display: "inline-flex", alignItems: "center", minHeight: "24px" },
-  laneA: { color: "inherit", textDecoration: { default: "none", ":hover": "underline" }, textDecorationColor: color.rule2, textUnderlineOffset: "3px",
+  laneA: { color: "inherit", textDecoration: { default: "none", [media.hover]: { default: "none", ":hover": "underline" } }, textDecorationColor: color.rule2, textUnderlineOffset: "3px",
     outline: { default: "none", ":focus-visible": `1px solid ${color.ice}` }, outlineOffset: "2px" },
   track: { height: "22px", minWidth: 0 },
   svg: { display: "block", overflow: "visible" },
@@ -326,11 +343,11 @@ const s = stylex.create({
   tick: { position: "absolute", top: "4px", transform: "translateX(-50%)", fontSize: t.xs, color: color.fg3, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap",
     "::before": { content: '""', position: "absolute", left: "50%", top: "-5px", width: "1px", height: "4px", backgroundColor: color.rule2 } },
   // Over the tracks column only: names + gap on the left, two number columns + gaps on the right.
-  hit: { position: "absolute", top: "20px", bottom: "26px", left: { default: `calc(${layout.laneNames} + 12px)`, [media.phone]: "124px" },
+  hit: { position: "absolute", top: "20px", bottom: "26px", left: { default: `calc(${layout.laneNames} + 12px)`, [media.phone]: `calc(${PHONE_NAMES} + 12px)` },
     right: { default: "168px", [media.phone]: "68px" }, cursor: "crosshair", touchAction: "pan-y",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, outlineOffset: "4px" },
   cursor: { position: "absolute", top: 0, bottom: 0, width: "1px", backgroundColor: color.fg3, pointerEvents: "none" },
-  mk: { position: "absolute", top: 0, bottom: 0, width: 0, borderLeftWidth: "1px", borderLeftStyle: "dashed", borderLeftColor: color.ice, opacity: 0.55, pointerEvents: "none" },
+  mk: { position: "absolute", top: 0, bottom: 0, width: 0, borderLeftWidth: "1px", borderLeftStyle: "dashed", borderLeftColor: `color-mix(in srgb, ${color.ice} 55%, transparent)`, pointerEvents: "none" },
   mkL: { position: "absolute", bottom: "100%", left: "4px", fontSize: t.xs, color: color.ice, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
   mkLeft: { left: "auto", right: "4px" },
   cap: { maxWidth: "78ch" },

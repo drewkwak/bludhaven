@@ -646,6 +646,10 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
   const chained = await chainOf(text, search);
   if (chained) return chained;
   if (benefitsAsked(text)) return { rule: "benefits", do: "page", track: { kind: "parse", text: "[benefits]" }, href: "/benefits" };
+  // "No heat what do i do", "can my landlord evict me", "how do i get my deposit back": the tenant
+  // help page at that topic. The words can tell of a household's trouble, so the log keeps only the topic.
+  const topic = (await import("../../lib/tenantAsked")).tenantAsked(text);
+  if (topic) return { rule: "tenant", do: "page", track: { kind: "parse", text: `[tenant help: ${topic}]` }, href: `/tenant-help#${topic}` };
   // "What does 02B mean", "what's a bad restaurant score", "how are restaurants graded": the guide to
   // restaurant grades, at the code's row when one is named. "Restaurants with a C in Astoria" is not this.
   // Loaded on a search, not with the page: no first view carries it.
@@ -657,6 +661,10 @@ async function decide(input: string, env: RouteEnv): Promise<Decision> {
   if (donateAsked(text)) return { rule: "donate", do: "page", track: { kind: "parse", text }, href: "/donate" };
   // "Stories", "latest stories", "pier articles", "reportajes": the list of stories.
   if (storiesAsked(text)) return { rule: "stories", do: "page", track: { kind: "parse", text }, href: "/stories" };
+  // "Streets Plan priority corridors", "priority intersections in brooklyn cb 3": the Streets Plan's
+  // priority streets, at the board's page when one is named.
+  const { priorityAsked, priorityHref } = await import("../priority-streets/asked");
+  if (priorityAsked(text)) return { rule: "priority", do: "page", track: { kind: "parse", text }, href: priorityHref(text) };
   if (gradesAsked(text)) {
     const code = codeIn(text);
     return { rule: "grades", do: "page", track: { kind: "parse", text }, href: `/restaurant-grades${code ? `#${code}` : ""}` };

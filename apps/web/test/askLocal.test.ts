@@ -99,6 +99,10 @@ describe("environmentQuery", () => {
     expect(environmentQuery("Where is air quality worst?")?.measures).toEqual([{ dataset: "environment", cat: "pm25" }]);
     expect(environmentQuery("Hottest neighborhoods in summer")?.measures).toEqual([{ dataset: "environment", cat: "hvi" }]);
     expect(environmentQuery("Which areas have the most nitrogen dioxide?")?.measures).toEqual([{ dataset: "environment", cat: "no2" }]);
+    expect(environmentQuery("air quality in mott haven")?.measures).toEqual([{ dataset: "environment", cat: "pm25" }]);
+    expect(environmentQuery("is the air bad in bushwick")?.measures).toEqual([{ dataset: "environment", cat: "pm25" }]);
+    expect(environmentQuery("indoor air quality complaints")).toBeUndefined();
+    expect(environmentQuery("asthma and air quality")).toBeUndefined();
     expect(environmentQuery("Is the air quality bad in my neighborhood?")).toBeUndefined();
     expect(environmentQuery("Where is rent rising fastest?")).toBeUndefined();
   });

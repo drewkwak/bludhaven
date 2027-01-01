@@ -6,6 +6,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { lazy, Suspense, useState, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { layout as size } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
@@ -170,9 +171,9 @@ function Done({ a, values, layout, body, next, onAsk, onView, onHover, onPick, h
   );
 }
 
-const slide = stylex.keyframes({ from: { opacity: 0, transform: "translateY(-4px)" }, to: { opacity: 1, transform: "none" } });
+const slide = stylex.keyframes({ from: { opacity: 0, transform: `translateY(calc(-1 * ${motion.nudge}))` }, to: { opacity: 1, transform: "none" } });
 const sweep = stylex.keyframes({ from: { transform: "translateX(-100%)" }, to: { transform: "translateX(250%)" } });
-const stepIn = stylex.keyframes({ from: { opacity: 0, transform: "translateY(3px)" }, to: { opacity: 1, transform: "none" } });
+const stepIn = stylex.keyframes({ from: { opacity: 0, transform: `translateY(${motion.nudge})` }, to: { opacity: 1, transform: "none" } });
 
 const s = stylex.create({
   card: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "14px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, backgroundColor: color.raise,
@@ -180,7 +181,7 @@ const s = stylex.create({
   top: { display: "flex", justifyContent: "space-between", alignItems: "center" },
   kick: { fontSize: t.sm, color: color.fg3 },
   kickOf: { color: color.fg2 },
-  x: { borderWidth: 0, backgroundColor: "transparent", padding: 0, width: "24px", height: "24px", color: { default: color.fg3, ":hover": color.fg }, fontSize: t.lg,
+  x: { borderWidth: 0, backgroundColor: "transparent", padding: 0, width: "24px", height: "24px", color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg } }, fontSize: t.lg,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   q: { margin: "2px 0 8px", fontSize: t.md, color: color.fg2 },
   after: { marginTop: 0, marginBottom: "8px", fontSize: t.sm, color: color.fg3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
@@ -196,11 +197,11 @@ const s = stylex.create({
   ups: { listStyle: "none", margin: "0 0 8px", padding: 0, display: "grid" },
   up: { display: "grid", gridTemplateColumns: "14px minmax(0,1fr) auto", alignItems: "baseline", gap: "6px", width: "100%", minHeight: size.hit,
     borderWidth: 0, backgroundColor: "transparent", padding: "4px 0", textAlign: "left", fontSize: t.md, cursor: "pointer",
-    color: { default: color.fg2, ":hover": color.fg }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+    color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   upGlyph: { color: color.fg3 },
   upHint: { fontSize: t.xs, color: color.fg3 },
-  howBtn: { borderWidth: 0, backgroundColor: "transparent", padding: 0, fontSize: t.sm, color: color.fg3, cursor: "pointer",
-    textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", ":hover": { color: color.fg2 } },
+  howBtn: { borderWidth: 0, backgroundColor: "transparent", padding: 0, fontSize: t.sm, color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg2 } }, cursor: "pointer",
+    textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
   how: { marginTop: "8px", display: "grid", gap: "4px" },
   steps: { margin: 0, paddingLeft: "18px", display: "grid", gap: "3px", color: color.fg3 },
   howP: { margin: 0, fontSize: t.sm, color: color.fg3, lineHeight: 1.45 },

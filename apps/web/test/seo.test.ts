@@ -84,7 +84,7 @@ describe("head tags", () => {
       ["x-default", "https://example.org/b/1"],
     ]);
     expect(meta(h, "og:url")).toBe("https://example.org/b/1");
-    expect(meta(h, "og:image")).toBe("https://example.org/og/default.png?v=4");
+    expect(meta(h, "og:image")).toBe("https://example.org/og/default.png?v=5");
     expect(meta(h, "twitter:card")).toBe("summary_large_image");
     expect(meta(h, "robots")).toStartWith("index");
     expect((h.meta[0] as { title: string }).title).toBe("A · Pier");
@@ -310,7 +310,9 @@ describe("crawling", () => {
   test("robots.txt: staging disallows all, production points at the sitemap", () => {
     expect(robotsTxt(staging)).toContain("Disallow: /\n");
     expect(robotsTxt(prod)).toContain("Sitemap: https://example.org/sitemap.xml");
-    expect(robotsTxt(prod)).not.toMatch(/Disallow: \/\n/);
+    // Open to all but the crawlers it names (crawlers.test.ts).
+    expect(robotsTxt(prod).split("User-agent: *\n")[1]).toStartWith("Allow: /\n");
+    expect(robotsTxt(prod).split("User-agent: *\n")[1]).not.toMatch(/Disallow: \/\n/);
   });
 
   test("robots.txt: crawlers skip comparisons and map states in every language", () => {
@@ -418,6 +420,20 @@ describe("business pages", () => {
     expect(JSON.parse(seo.ld!)["@graph"][1]["@type"]).toBe("LocalBusiness");
     expect(seo.ld).not.toContain("servesCuisine");
     expect(businessSeo("BA-9-2022", undefined, prod).ld).toBeUndefined();
+  });
+
+  test("a restaurant is indexed in English only; a license-only business is not indexed", () => {
+    const food = businessSeo("50012345", view({ inspections: [] }), prod);
+    as("en");
+    const en = seoHead(prod, food);
+    expect(meta(en, "robots")).toStartWith("index");
+    expect(en.links).toEqual([{ rel: "canonical", href: "https://example.org/biz/50012345" }]);
+    as("es");
+    const es = seoHead(prod, food);
+    expect(meta(es, "robots")).toBe("noindex, follow");
+    expect(es.links).toEqual([{ rel: "canonical", href: "https://example.org/es/biz/50012345" }]);
+    as("en");
+    expect(meta(seoHead(prod, businessSeo("BA-9-2022", view({ id: "BA-9-2022", what: "Tobacco Retail Dealer" }), prod)), "robots")).toBe("noindex, follow");
   });
 
   test("a sitemap shard reads each line's own date, and old shards of bare ids still work", () => {

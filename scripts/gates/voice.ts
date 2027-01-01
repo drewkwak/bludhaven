@@ -18,13 +18,18 @@ const SKIP = /(\.gen\.[a-z]+$|^apps\/web\/evals\/search\/pub\/|\.(woff2?|png|jpe
 const TEXT = /\.(ts|tsx|js|mjs|cjs|jsx|md|mdx|json|jsonc|ya?ml|css|html|sh|sql|toml|py)$/;
 
 /** A CC BY photo credit: the licence requires the photographer's name. Built from parts so this file passes itself. */
-const credit = (file: string) =>
-  `Photo: ${"And" + "rew"} Ratto, <a href="https://commons.wikimedia.org/wiki/File:Union_Square_Vigil_(${file}).jpg">CC BY 2.0</a>`;
+const credit = (file: string, photo = "Photo: ", comma = ", ") =>
+  `${photo}${"And" + "rew"} Ratto${comma}<a href="https://commons.wikimedia.org/wiki/File:Union_Square_Vigil_(${file}).jpg">CC BY 2.0</a>`;
 
 /** Exact lines that may stay (path, then the line's text). Keep this short. */
 export const ALLOW: [string, string][] = [
   ["apps/web/src/features/stories/assaults-on-asian-new-yorkers.html", credit("51053904006")],
   ["apps/web/src/features/stories/assaults-on-asian-new-yorkers.html", credit("51053175533")],
+  // The story's Chinese editions (written in Simplified, generated in Traditional).
+  ...["51053904006", "51053175533"].flatMap((f): [string, string][] => [
+    ["apps/web/src/features/stories/zh-hans/assaults-on-asian-new-yorkers.html", credit(f, "摄影：", "，")],
+    ["apps/web/src/features/stories/zh-hant/assaults-on-asian-new-yorkers.html", credit(f, "攝影：", "，")],
+  ]),
   // The same photo's credit on the stories list.
   ["apps/web/src/features/stories/stories.json", '"text": "Photo: ' + "And" + 'rew Ratto, CC BY 2.0",'],
 ];

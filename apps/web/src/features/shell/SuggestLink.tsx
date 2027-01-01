@@ -31,7 +31,7 @@ const s = stylex.create({
   link: {
     flexShrink: 0,
     gap: "6px",
-    color: { default: color.fg2, ":hover": color.fg },
+    color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
     // A conditional value replaces the whole property, so `default: null` here would drop the
     // shared button's padding (parts.ts btn) and the hover fill would end at the label's edge.
     paddingInline: { default: "14px", [media.phone]: "8px" },

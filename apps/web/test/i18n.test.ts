@@ -124,3 +124,23 @@ test("dataset names, domains and layer notes follow the page's language", async 
   expect(english.hpd).toBe("HPD violations");
 });
 
+
+test("Chinese lives under /zh-hans and /zh-hant, and its dataset names follow the page", async () => {
+  expect(localPath("/b/1009720001", "zh-hans")).toBe("/zh-hans/b/1009720001");
+  expect(localPath("/b/1009720001", "zh-hant")).toBe("/zh-hant/b/1009720001");
+  expect(deLocalizeUrl("https://example.org/zh-hant/t/36061000100").pathname).toBe("/t/36061000100");
+  const { CATALOG, LAYER_INFO, TITLES } = await import("@bludhaven/catalog");
+  const { TITLES_ZH_HANS, DOMAINS_ZH_HANS } = await import("../../../packages/catalog/src/names.zh-hans");
+  expect(Object.keys(TITLES).filter((k) => !TITLES_ZH_HANS[k])).toEqual([]);
+  expect(CATALOG.map((c) => c.domain).filter((d) => !DOMAINS_ZH_HANS[d])).toEqual([]);
+  const { overwriteGetLocale } = await import("../src/paraglide/runtime.js");
+  const layers = LAYER_INFO as Record<string, { name: string }>;
+  try {
+    overwriteGetLocale(() => "zh-hans");
+    expect(layers.hpd?.name).toBe("HPD违规");
+    overwriteGetLocale(() => "zh-hant");
+    expect(layers.hpd?.name).toBe("HPD違規");
+  } finally {
+    overwriteGetLocale(() => "en");
+  }
+});

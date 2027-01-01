@@ -8,6 +8,7 @@
 import { log } from "../log";
 import { hash8, openStore, publishDataset, PUB, readControl } from "../publish/publish";
 import type { Store } from "../publish/store";
+import { RESIDENTIAL_EVICTION } from "../sources/socrata/evictions";
 import { bblOf, isoDay, pull, str, type Want } from "./projects";
 
 export const RECORD_YEARS = 3;
@@ -76,7 +77,7 @@ export const RECORD_SOURCES: RecordSource[] = [
       detail: ["eviction_possession"],
       apt: ["eviction_apt_num"],
     },
-    where: "residential_commercial_ind = 'Residential'",
+    where: RESIDENTIAL_EVICTION,
   },
   {
     lane: "bedbug",

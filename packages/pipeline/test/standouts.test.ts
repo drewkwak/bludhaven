@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { polarityOf, dirWeight } from "../src/standouts/relevance";
+import { dirWeight, relevanceOf } from "../src/standouts/relevance";
 import { pctOf, robustZ, scanLevel, type MeasureIn, type Place } from "../src/standouts/scan";
 
 // A seeded generator, so the null run is the same every time.
@@ -64,10 +64,9 @@ describe("standouts", () => {
     expect(Math.abs(z.get("P0")!)).toBeLessThan(3);
     expect(pctOf([1, 2, 3, 4], 4)).toBe(87.5);
   });
-  test("polarity from words, and how a direction reads", () => {
-    expect(polarityOf("rodents.active-rat-signs", "Rodent inspections: active rat signs")).toBe("worse");
-    expect(polarityOf("trees.good", "Street trees: good")).toBe("better");
-    expect(polarityOf("citibike", "Citi Bike stations")).toBe("neutral");
+  test("a stopped source and a one-year snapshot count for less, and how a direction reads", () => {
+    expect(relevanceOf(2025, 2026, 5)).toBe(1);
+    expect(relevanceOf(2022, 2026, 5)).toBeLessThan(relevanceOf(2025, 2026, 1));
     expect(dirWeight("worse", -1)).toBe(0);
     expect(dirWeight("neutral", 1)).toBeLessThan(dirWeight("worse", 1));
   });

@@ -11,6 +11,7 @@ import { railScale } from "../../lib/rail";
 import type { Nav } from "../shell/Workspace";
 import { Answer, Rail, s } from "./Answer";
 import { m as msg } from "../../paraglide/messages.js";
+import { listSep } from "../../lib/andList";
 
 const SHOWN = 10;
 const COLS = "20px minmax(0,1fr) 112px";
@@ -29,7 +30,7 @@ function placeName(at: EntityRef[], places: Places | undefined): string {
     const names = at.map((x) => places?.nta[x.id]?.[0] ?? x.id);
     const base = new Set(names.map((n) => n.replace(/\s*\(.*\)$/, "")));
     const [one] = [...base];
-    return base.size === 1 && names.length > 1 && one ? one : names.join(", ");
+    return base.size === 1 && names.length > 1 && one ? one : names.join(listSep());
   }
   return msg.pl2_sc_city();
 }

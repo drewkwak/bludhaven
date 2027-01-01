@@ -3,13 +3,14 @@
 // words; a DCWP business shows its licenses, inspections and consumer complaints. Both link to the
 // building page, where the lot's 311 complaints, violations and owner are.
 import * as stylex from "@stylexjs/stylex";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { count } from "@bludhaven/schema/format";
 import { formatBbl } from "@bludhaven/schema/building";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
-import { space } from "@bludhaven/ui/tokens/space.stylex";
+import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
+import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { DossierPage, Empty, Facts, LinkList, Section, pageStyles as ps } from "../dossier/Page";
 import { NY_DATE, prettyAddress } from "../dossier/format";
@@ -21,8 +22,13 @@ import { getLocale, intlLocale, localHref } from "../../lib/i18n";
 import { Rich } from "../../lib/rich";
 import { criticalOf, groupOf, plainOf, SHARE, tierOf, uncommonSerious, type Group, type Tier } from "../../lib/foodRules";
 import { ScoreScale } from "./ScoreScale";
+import { KindIcon } from "../search/KindIcon";
+import { DonateCard, DonateNudge } from "../money/Ask";
 import { m } from "../../paraglide/messages.js";
+import type { Ask } from "../stories/related";
 
+// Loaded beside the page rather than in its first bundle: it carries every story's card.
+const RelatedStories = lazy(() => import("../stories/RelatedStories").then((x) => ({ default: x.RelatedStories })));
 
 const SHOWN = 12;
 
@@ -48,6 +54,14 @@ const TIER: Record<Tier, () => string> = {
 };
 const pctOf = (n: number) => new Intl.NumberFormat(intlLocale(), { style: "percent" }).format(n / 100);
 const day = (d: string) => NY_DATE(`${d}T12:00:00Z`);
+
+/** What this page asks of the related stories. */
+const bizAsk = (v: BusinessView): Ask => ({
+  kind: "biz",
+  id: v.b.id,
+  boro: v.b.boro,
+  codes: v.b.inspections ? v.b.inspections.map((i) => i[5]) : null,
+});
 
 export function BusinessPage({ v }: { v: BusinessView }) {
   const b = v.b;
@@ -77,14 +91,10 @@ export function BusinessPage({ v }: { v: BusinessView }) {
           {b.what ? <span {...stylex.props(ps.dim)}> · {b.what}</span> : null}
         </>
       }
+      near={b.bbl ? <BuildingLink bbl={b.bbl} address={b.address} /> : null}
       lede={food ? <FoodLede v={v} g={g!} /> : <DcwpLede v={v} />}
       actions={
         <>
-          {b.bbl ? (
-            <a href={localHref(`/b/${b.bbl}`)} {...stylex.props(ps.action)}>
-              {m.biz_open_building()}
-            </a>
-          ) : null}
           {b.lon != null && b.lat != null ? (
             <a href={localHref(`/?z=17/${b.lat}/${b.lon}`)} {...stylex.props(ps.action)}>
               {m.biz_show_map()}
@@ -100,6 +110,9 @@ export function BusinessPage({ v }: { v: BusinessView }) {
       main={food ? <FoodMain v={v} g={g!} /> : <DcwpMain v={v} />}
       side={
         <>
+          <DonateCard sx={s.ask} />
+          <DonateNudge path={`/biz/${b.id}`} />
+          <Suspense fallback={null}><RelatedStories ask={bizAsk(v)} frame={(title, list) => <Section title={title} id="stories">{list}</Section>} /></Suspense>
           <Section title={m.biz_record()} id="record">
             <Facts
               single
@@ -144,19 +157,6 @@ export function BusinessPage({ v }: { v: BusinessView }) {
               />
             </Section>
           ) : null}
-          {b.bbl ? (
-            <Section title={m.biz_building()} id="building">
-              <LinkList
-                rows={[
-                  {
-                    href: `/b/${b.bbl}`,
-                    label: prettyAddress(b.address) ?? formatBbl(b.bbl),
-                    sub: m.biz_building_sub(),
-                  },
-                ]}
-              />
-            </Section>
-          ) : null}
           <Section
             title={m.biz_sources()}
             id="sources"
@@ -171,6 +171,26 @@ export function BusinessPage({ v }: { v: BusinessView }) {
         </>
       }
     />
+  );
+}
+
+/**
+ * The building the business is in, right under its address: people who searched a landmark's name
+ * ("Barclays Center") and landed on a business inside it often wanted the building. A card the width
+ * of a phone's screen, so it is the first thing a thumb finds, not a link at the end of the lede.
+ */
+function BuildingLink({ bbl, address }: { bbl: string; address: string | null | undefined }) {
+  return (
+    <a href={localHref(`/b/${bbl}`)} {...stylex.props(s.bld)}>
+      <KindIcon kind="address" />
+      <span {...stylex.props(s.bldText)}>
+        <span {...stylex.props(s.bldName)}>{m.biz_open_building()}</span>
+        <span {...stylex.props(s.bldSub)}>
+          {prettyAddress(address) ?? formatBbl(bbl)} · {m.biz_building_sub()}
+        </span>
+      </span>
+      <span aria-hidden="true" {...stylex.props(s.bldGo)}>→</span>
+    </a>
   );
 }
 
@@ -311,7 +331,7 @@ function FoodMain({ v, g }: { v: BusinessView; g: GradeNow }) {
                       {i[5].map((c) => {
                         const x = v.violations[c];
                         const tier = tierOf(c, !!x?.[1]);
-                        const plain = plainOf(c, getLocale() === "es");
+                        const plain = plainOf(c, getLocale());
                         const share = SHARE[c];
                         const serious = tier === "hazard" || tier === "critical";
                         return (
@@ -367,8 +387,8 @@ function FoodMain({ v, g }: { v: BusinessView; g: GradeNow }) {
 
 /** The serious findings, first: each the city's finding with its date, the code linked to the guide. */
 function Flags({ flags, v }: { flags: Flag[]; v: BusinessView }) {
-  const es = getLocale() === "es";
-  const what = (c: string) => plainOf(c, es) ?? v.violations[c]?.[0] ?? c;
+  const l = getLocale();
+  const what = (c: string) => plainOf(c, l) ?? v.violations[c]?.[0] ?? c;
   const code = (c: string) => (
     <a href={localHref(`/restaurant-grades#${c}`)} {...stylex.props(s.flagCode)}>
       {c}
@@ -533,6 +553,38 @@ function DcwpMain({ v }: { v: BusinessView }) {
 }
 
 const s = stylex.create({
+  // The building card: icon, what opens and where, an arrow. Full width on a phone; as wide as its
+  // words on a wide screen, where the lede beside it would otherwise leave it a long empty bar.
+  bld: {
+    display: { default: "inline-grid", [media.phone]: "grid" },
+    gridTemplateColumns: "auto minmax(0,1fr) auto",
+    alignItems: "center",
+    columnGap: space.s3,
+    marginTop: space.s4,
+    minHeight: layout.touch,
+    paddingBlock: space.s2,
+    paddingInline: space.s3,
+    borderRadius: shape.radiusMd,
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: color.edge2,
+    backgroundColor: { default: color.raise, [media.hover]: { default: color.raise, ":hover": color.select } },
+    boxShadow: depth.lift,
+    color: color.fg,
+    textDecoration: "none",
+    transitionProperty: "background-color, scale",
+    transitionDuration: motion.press,
+    transitionTimingFunction: motion.easeOut,
+    scale: { default: null, ":active:not(:focus-visible)": motion.pressScale },
+    outline: { default: null, ":focus-visible": `${shape.focus} solid ${color.ice}` },
+    outlineOffset: shape.focusOffset,
+  },
+  bldText: { display: "flex", flexDirection: "column", rowGap: space.s0, minWidth: 0 },
+  bldName: { fontSize: t.md, fontWeight: t.w600 },
+  bldSub: { fontSize: t.sm, color: color.fg2, overflowWrap: "break-word" },
+  bldGo: { fontSize: t.md, color: color.fg2 },
+  // The side column has its own inset and starts with the card, so no outer margin.
+  ask: { marginTop: 0, marginInline: 0, marginBottom: space.s6 },
   stats: {
     display: "grid",
     gridTemplateColumns: { default: "repeat(5, minmax(0,1fr))", [media.phone]: "repeat(3, minmax(0,1fr))" },
@@ -572,12 +624,12 @@ const s = stylex.create({
     lineHeight: t.lh,
   },
   code: {
-    color: color.fg3,
+    color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg } },
     fontVariantNumeric: "tabular-nums",
     textDecoration: "underline",
     textDecorationColor: color.rule2,
     textUnderlineOffset: "3px",
-    ":hover": { color: color.fg },
+    
   },
   crit: { color: color.danger },
   tierQuiet: { color: color.fg2 },
@@ -611,34 +663,34 @@ const s = stylex.create({
   scaleCap: { margin: 0, fontSize: t.sm, color: color.fg3 },
   how: {
     fontSize: t.sm,
-    color: color.fg2,
+    color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
     textDecoration: "underline",
     textDecorationColor: color.rule2,
     textUnderlineOffset: "3px",
-    ":hover": { color: color.fg },
+    
   },
   report: {
     display: "inline-block",
     marginTop: space.s2,
     fontSize: t.sm,
-    color: color.fg2,
+    color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
     textDecoration: "underline",
     textDecorationColor: color.rule2,
     textUnderlineOffset: "3px",
-    ":hover": { color: color.fg },
+    
   },
   more: {
     marginTop: "12px",
     borderWidth: 0,
     backgroundColor: "transparent",
     padding: 0,
-    color: color.fg2,
+    color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
     fontSize: t.sm,
     cursor: "pointer",
     textDecoration: "underline",
     textDecorationColor: color.rule2,
     textUnderlineOffset: "3px",
-    ":hover": { color: color.fg },
+    
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
   tableWrap: { overflowX: "auto" },

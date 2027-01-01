@@ -5,6 +5,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { Fragment, lazy, Suspense, useEffect, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { count, pct, usd, signed } from "@bludhaven/schema";
 import { LAYER_INFO, domainOfId } from "@bludhaven/catalog";
@@ -245,17 +246,17 @@ const s = stylex.create({
   cbarTop: { backgroundColor: color.fg3 },
   head: { paddingTop: "18px", paddingInline: "20px", paddingBottom: "6px" },
   ty: { fontSize: t.sm, color: color.fg3, display: "flex", justifyContent: "space-between" },
-  clear: { borderWidth: 0, backgroundColor: "transparent", padding: 0, fontSize: t.sm, color: { default: color.fg3, ":hover": color.fg }, cursor: "pointer" },
+  clear: { borderWidth: 0, backgroundColor: "transparent", padding: 0, fontSize: t.sm, color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg } }, cursor: "pointer" },
   tip: { margin: "4px 0 0", fontSize: t.sm, color: color.fg3 },
   scroll: { overflowX: "auto", paddingInline: "20px" },
   table: { width: "100%", borderCollapse: "collapse", fontSize: t.md },
   th: { textAlign: "right", verticalAlign: "bottom", fontWeight: t.w400, paddingBlock: "8px", paddingLeft: "10px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule2 },
   rowh: { textAlign: "left", paddingLeft: 0, color: color.fg2 },
-  name: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: { default: color.fg, ":hover": color.ice }, fontSize: t.md, fontWeight: t.w500, cursor: "pointer", textAlign: "right" },
+  name: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.ice } }, fontSize: t.md, fontWeight: t.w500, cursor: "pointer", textAlign: "right" },
   sub: { display: "block", fontSize: t.xs, color: color.fg3, fontWeight: t.w400 },
   td: { paddingBlock: "6px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, verticalAlign: "top" },
   v: { textAlign: "right", fontVariantNumeric: "tabular-nums", paddingLeft: "10px", color: color.fg, whiteSpace: "nowrap" },
   unclear: { color: color.fg3, fontSize: t.sm, whiteSpace: "normal" },
-  ds: { borderWidth: 0, backgroundColor: "transparent", padding: 0, textAlign: "left", fontSize: t.md, color: { default: color.fg2, ":hover": color.fg }, cursor: "pointer" },
+  ds: { borderWidth: 0, backgroundColor: "transparent", padding: 0, textAlign: "left", fontSize: t.md, color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } }, cursor: "pointer" },
   note: { margin: 0, paddingInline: "20px", paddingBlock: "10px 16px", fontSize: t.sm, color: color.fg3, lineHeight: 1.45 },
 });

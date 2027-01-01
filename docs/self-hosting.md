@@ -72,6 +72,11 @@ set. Without them, which is what staging and forks get, every response carries
 `X-Robots-Tag: noindex`, pages say `noindex`, and robots.txt disallows everything. One- and
 two-family homes never have an owner name in a title, description, card or JSON-LD (ADR 0011).
 
+An indexed deployment is open to Google, Bing, DuckDuckGo and link previews. Ranking tools, AI
+crawlers and scripts posing as browsers are asked to stay out in robots.txt and get a 403 if they
+come anyway, because drawing pages for them was most of the hosting cost. The lists are in
+`apps/web/src/features/seo/crawl.ts` and `crawlers.server.ts`.
+
 ## Daily refresh
 
 `.github/workflows/refresh.yml` pulls what changed on the portals and publishes only the datasets
@@ -82,6 +87,11 @@ source's `meta.json` watermarks and current-year pulls, the warehouse, and `work
 `state/` in the bucket, outside `pub/`, so it is never served. Seed it once from a full local run,
 for example `aws s3 sync .data/raw s3://<bucket>/state/raw --endpoint-url <R2 endpoint>` (and the
 same for `warehouse` and `work/tiles`), then set the variable `REFRESH_ENABLED=true`.
+
+The run ends with `bun pipeline freshness`, which compares each set people rely on with the city's own
+update time (the list and the allowed days are in `packages/pipeline/src/quality/freshness.ts`). It
+fails the run when a set has fallen behind and writes `pub/freshness.json`; with mail and
+`ALERT_EMAIL` set, the site emails its owner from that file, once a day at most.
 
 ## Address search (D1)
 

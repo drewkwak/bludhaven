@@ -13,6 +13,17 @@ export const SITEMAP_MAX = 50_000;
  */
 const NOT_CRAWLED = ["/compare", "/?"];
 
+/**
+ * Crawlers asked to stay out: ranking tools, AI crawlers and indexes that send no visitors. They
+ * were most of production's requests, and each page drawn for them is paid for. crawlers.server.ts
+ * turns away the ones that don't read this. Applebot follows Googlebot's rules unless it is named.
+ */
+export const KEPT_OUT = [
+  "Applebot", "Applebot-Extended", "AhrefsBot", "AhrefsSiteAudit", "SemrushBot", "DataForSeoBot", "DotBot", "MJ12bot", "SERankingBacklinksBot", "BLEXBot",
+  "GPTBot", "OAI-SearchBot", "ClaudeBot", "Claude-SearchBot", "PerplexityBot", "CCBot", "Bytespider", "Amazonbot", "meta-externalagent", "meta-webindexer",
+  "ExaSearchBot", "ExaSearchBot-Images", "ElevenlabsCrawler", "Reflectionbot", "RiverBot", "KeenableBot", "tphotobot", "PetalBot", "YandexBot", "Baiduspider",
+];
+
 /** Staging and previews disallow everything; production allows all but the API and NOT_CRAWLED. */
 export function robotsTxt(site: Site) {
   if (!site.index) return "# This deployment is not for search engines.\nUser-agent: *\nDisallow: /\n";
@@ -20,7 +31,8 @@ export function robotsTxt(site: Site) {
   // A language's start page is both /es and /es/, so its query form is skipped under both.
   const paths = prefixes.flatMap((pre) => [...NOT_CRAWLED.map((p) => pre + p), ...(pre ? [`${pre}?`] : [])]);
   const skip = paths.map((p) => `Disallow: ${p}\n`).join("");
-  return `User-agent: *\nAllow: /\nDisallow: /api/\n${skip}\nSitemap: ${site.origin}/sitemap.xml\n`;
+  const keptOut = KEPT_OUT.map((ua) => `User-agent: ${ua}\n`).join("");
+  return `${keptOut}Disallow: /\n\nUser-agent: *\nAllow: /\nDisallow: /api/\n${skip}\nSitemap: ${site.origin}/sitemap.xml\n`;
 }
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -68,8 +80,8 @@ export const prefixed = (l: Locale, path: string) => (l === "en" ? path : `/${l}
 export const sitemapDir = (l: Locale) => (l === "en" ? "/sitemaps/" : `/sitemaps/${l}/`);
 export const SITEMAP_LOCALES: readonly Locale[] = INDEXED;
 
-/** The pages that are not entities: the map, the directory, the benefits checkup, the restaurant grades guide, the stories, the catalog and the privacy note. */
-export const STATIC_PAGES = ["/", "/benefits", "/restaurant-grades", "/rent-stabilized", "/building-violations", "/places", "/stories", "/catalog", "/privacy", "/donate"];
+/** The pages that are not entities: the map, the directory, the benefits checkup, the restaurant grades guide, the Streets Plan priority streets, the stories, the catalog and the privacy note. */
+export const STATIC_PAGES = ["/", "/benefits", "/restaurant-grades", "/rent-stabilized", "/building-violations", "/tenant-help", "/priority-streets", "/places", "/stories", "/catalog", "/privacy", "/accessibility", "/donate"];
 
 /**
  * A sitemap shard's pages: one id a line, optionally followed by a tab and that page's last-changed

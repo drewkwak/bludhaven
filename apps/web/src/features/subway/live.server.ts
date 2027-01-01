@@ -21,7 +21,10 @@ async function feed(name: string, fetcher: Fetch, now: number): Promise<Uint8Arr
   );
   if (!r?.ok) return k?.body;
   const body = new Uint8Array(await r.arrayBuffer());
-  kept.set(name, { at: now, body });
+  // Requests overlap: one that started earlier can finish later. Its older feed never replaces a
+  // newer one that another request kept in the meantime.
+  const latest = kept.get(name);
+  if (!latest || latest.at <= now) kept.set(name, { at: now, body });
   return body;
 }
 
@@ -35,7 +38,7 @@ async function alertsFeed(fetcher: Fetch, now: number): Promise<Parameters<typeo
   if (!r?.ok) return alertsKept?.feed;
   try {
     const feed = (await r.json()) as Parameters<typeof alertsAt>[0];
-    alertsKept = { at: now, feed };
+    if (!alertsKept || alertsKept.at <= now) alertsKept = { at: now, feed };
     return feed;
   } catch {
     return alertsKept?.feed;

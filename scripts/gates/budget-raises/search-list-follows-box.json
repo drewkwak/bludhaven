@@ -1,0 +1,9 @@
+{
+  "reason": "Dec 12: on phones the search list re-measures when the keyboard or a scroll moves the page (features/search/drop.ts useDropTrack), so it no longer covers the box being typed in. About 0.3 KB gzip on home, where the search box lives.",
+  "routes": {
+    "/": {
+      "js": 0.4,
+      "total": 0.4
+    }
+  }
+}

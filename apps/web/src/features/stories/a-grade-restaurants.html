@@ -68,6 +68,7 @@ figure p.note{font-family:Arch,system-ui,sans-serif;font-size:13.5px;line-height
 figure img{display:block;width:100%;height:auto}
 .art p.credit{font-family:Arch,system-ui,sans-serif;line-height:1.4;font-size:13px;font-stretch:87%;color:var(--ink2);margin-top:6px}
 .check{border-top:3px solid var(--rule);margin-top:64px;padding-top:16px}
+.method a{color:var(--blue)}
 .check a{color:var(--blue);font-weight:650}
 .look{border-top:3px solid var(--rule);margin-top:64px;padding-top:14px;position:relative}
 .ql{display:block;font-size:15px;font-weight:700;font-stretch:87%;margin-bottom:8px}
@@ -76,7 +77,8 @@ input.qi::placeholder{color:#8a8f99}
 input.qi:focus-visible{border-bottom-color:var(--blue)}
 ul.qr{list-style:none;margin:0;padding:0}
 ul.qr li{display:grid;grid-template-columns:1fr auto;column-gap:16px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--hair);cursor:pointer}
-ul.qr li[aria-selected="true"],ul.qr li:hover{background:#f1f2f4;margin:0 -10px;padding:10px}
+ul.qr li[aria-selected="true"]{background:#f1f2f4;margin:0 -10px;padding:10px}
+@media (hover:hover) and (pointer:fine){ul.qr li:hover{background:#f1f2f4;margin:0 -10px;padding:10px}}
 ul.qr .n{font-size:18px;font-weight:650;font-stretch:92%}
 ul.qr .w{grid-column:1;font-size:14px;font-stretch:87%;color:var(--ink2)}
 ul.qr .g{grid-row:1/3;grid-column:2;align-self:center;font-weight:800;font-size:22px;color:var(--blue);min-width:1.2em;text-align:center}
@@ -88,10 +90,15 @@ ul.qr .none{display:block;cursor:default;color:var(--ink2);font-size:15px}
 .more{border-top:3px solid var(--rule);margin-top:64px;padding-top:14px}
 .more ul{list-style:none;margin:0;padding:0}
 .more li{border-bottom:1px solid var(--hair)}
-.more a{display:block;padding:14px 0;color:var(--ink);text-decoration:none}
-.more a:hover .t{text-decoration:underline}
+.more a{display:grid;grid-template-columns:184px 1fr;column-gap:20px;align-items:start;padding:16px 0;color:var(--ink);text-decoration:none}
+.more .im{display:block;aspect-ratio:16/9;overflow:hidden;background:var(--hair)}
+.more .im img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .4s cubic-bezier(.2,.7,.2,1)}
+@media (hover:hover) and (pointer:fine){.more a:hover .t{text-decoration:underline}.more a:hover .im img{transform:scale(1.04)}}
+.more .x{display:block;min-width:0}
 .more .t{display:block;font:600 21px/1.25 News,Georgia,serif}
 .more .d{display:block;font-size:14px;font-stretch:87%;color:var(--ink2);margin-top:4px}
+@media(max-width:700px){.more a{grid-template-columns:1fr 112px;column-gap:14px;padding:14px 0}.more .im{order:2}.more .t{font-size:18px}.more .d{font-size:13.5px}}
+@media(prefers-reduced-motion:reduce){.more .im img{transition:none}}
 .foot{max-width:1360px;margin:48px auto 0;padding:16px 40px 48px;border-top:1px solid var(--rule);display:flex;justify-content:space-between;font-size:14px;font-stretch:87%;color:var(--ink2)}
 svg text{font-family:Arch,system-ui,sans-serif;font-stretch:87%}
 @media(max-width:700px){.art{padding:40px 20px}.art p{font-size:18px}.art h2{font-size:28px;margin-top:48px}.rulequote q{font-size:22px}.method p{font-size:16px}.foot{padding:16px 20px 40px;display:block}.foot span{display:block;margin-bottom:6px}}
@@ -102,8 +109,14 @@ svg text{font-family:Arch,system-ui,sans-serif;font-stretch:87%}
   .bot{padding:12px 0 18px}
 }
 @media(prefers-reduced-motion:reduce){.bot>*{transition:none}}
+
+/* The story's landmark only: it draws no box of its own. */
+main{display:contents}
+
+/* phone: 44 px tap target for the logo link */
+@media (pointer:coarse){a[aria-label="Pier home"]{display:inline-block;padding:11px;margin:-11px}}
 </style></head><body>
-<section class="scrolly" id="s">
+<main><section class="scrolly" id="s">
   <div class="stage">
     <div class="mast"><svg class="logo" viewBox="0 0 103.91 32" role="img" aria-label="Pier"><path d="M3 7h26v3.6h-26ZM6 10.6h3.6v8.4h-3.6ZM14.2 10.6h3.6v8.4h-3.6ZM22.4 10.6h3.6v8.4h-3.6ZM45.24 4.97h3.56v22.07h-3.56ZM48.81 4.97h11v3.56h-11ZM56.24 8.53h3.56v6.11h-3.56ZM48.81 14.64h11v3.56h-11ZM64.05 4.97h3.56v22.07h-3.56ZM71.86 4.97h3.56v22.07h-3.56ZM75.42 4.97h9.68v3.56h-9.68ZM75.42 14.22h7.29v3.56h-7.29ZM75.42 23.47h9.68v3.56h-9.68ZM89.35 4.97h3.56v22.07h-3.56ZM92.91 4.97h11v3.56h-11ZM100.35 8.53h3.56v6.11h-3.56ZM92.91 14.64h11v3.56h-11ZM95.46 18.21H99.56L103.91 27.03H99.81Z" fill="#15171b"/><path d="M6 21.4h3.6v2.6h-3.6ZM14.2 21.4h3.6v4.6h-3.6ZM22.4 21.4h3.6v6.6h-3.6Z" fill="#15171b" opacity=".5"/><path d="M1.5 19h29v2.4h-29Z" fill="#1f3b9c"/></svg><span>Dec. 2026</span></div>
     <div class="rule2"></div>
@@ -151,26 +164,21 @@ svg text{font-family:Arch,system-ui,sans-serif;font-stretch:87%}
 <p>In 2025, that happened 2,024 times at restaurants whose card said A. In 805 of them, the surprise inspection scored 28 or more, a C. In 802, inspectors cited mice, rats or roaches.</p>
 <p>The re-inspection usually came about two months later. In two of every five cases it took more than three months. On an average day in 2025, about 410 New York restaurants showed an A that their latest inspection hadn't earned. As of late November, 1,685 did.</p>
 </div>
-<figure id="f-days"><h3>How long the old A stayed up</h3><p class="sub">Days from a B-or-worse first inspection to the re-inspection, at restaurants showing an A</p><svg id="c-days" role="img" aria-label="Histogram of days until re-inspection. Median 66 days. 1,572 of 3,872 cases waited more than 90 days."></svg><p class="note">3,872 cases that have had their re-inspection, Nov. 2023 to Nov. 2026. Restaurants closed at the first inspection are left out.</p></figure>
+<figure id="f-days"><h3>How long the old A stayed up</h3><p class="sub">Days from a B-or-worse first inspection to the re-inspection, at restaurants showing an A</p><svg id="c-days" role="img" aria-label="Histogram of days until re-inspection. Median 66 days. 1,583 of 3,872 cases waited 90 days or more."></svg><p class="note">3,872 cases that have had their re-inspection, Nov. 2023 to Nov. 2026. Restaurants closed at the first inspection are left out.</p></figure>
 <div class="col">
 <h2>In every borough</h2>
 <p>The Bronx had the highest share of A-grade restaurants cited for mice, rats or roaches, at 41 percent. Manhattan had the lowest, at 29 percent, still more than one in four.</p>
 </div>
 <figure class="narrow"><h3>A-grade restaurants cited for mice, rats or roaches</h3><p class="sub">Share of restaurants whose latest grade is an A, Nov. 2023 to Nov. 2026</p><svg id="c-boro" role="img" aria-label="Bronx 41 percent, Brooklyn 37, Queens 36, Staten Island 30, Manhattan 29."></svg></figure>
 <div class="col">
-<div class="look" role="search">
-<label for="q2" class="ql">Look up a restaurant</label>
-<input id="q2" class="qi" type="search" autocomplete="off" spellcheck="false" placeholder="Name, like Joe's Pizza" role="combobox" aria-expanded="false" aria-controls="qr2" aria-autocomplete="list">
-<ul id="qr2" class="qr" role="listbox"></ul>
-<p class="qn">Opens the restaurant's page on Pier, with every city inspection in the inspector's words.</p>
-</div>
+<p data-give></p>
 <nav class="more" aria-label="More from Pier">
 <div class="ql">More from Pier</div>
 <ul>
-<li><a href="__ORIGIN__/"><span class="t">Look up any New York address</span><span class="d">Rent, repairs, complaints and sales, from city records, for any building.</span></a></li>
-<li><a href="__ORIGIN__/s/subway-crime-after-midnight"><span class="t">A quarter of violent subway crime happens between midnight and 5 a.m., when 2 in 100 rides are taken</span><span class="d">NYPD complaint records set against MTA ridership.</span></a></li>
-<li><a href="__ORIGIN__/s/building-sales-and-construction"><span class="t">When a New York building sells, illegal construction complaints jump. Then came Flatbush.</span><span class="d">Construction complaints the month a building sells.</span></a></li>
-<li><a href="__ORIGIN__/s/assaults-on-asian-new-yorkers"><span class="t">Serious assaults on Asian New Yorkers have doubled</span><span class="d">Felony assaults per resident, 2015 to 2024.</span></a></li>
+<li><a href="__ORIGIN__/"><span class="im"><img src="/s/a-grade-restaurants/lookup.jpg" alt="" width="640" height="360" loading="lazy" decoding="async"></span><span class="x"><span class="t">Look up any New York address</span><span class="d">Rent, repairs, complaints and sales, from city records, for any building.</span></span></a></li>
+<li><a href="__ORIGIN__/s/subway-crime-after-midnight"><span class="im"><img src="/s/subway-crime-after-midnight/cover.jpg" alt="" width="640" height="360" loading="lazy" decoding="async"></span><span class="x"><span class="t">A quarter of violent subway crime happens between midnight and 5 a.m., when 2 in 100 rides are taken</span><span class="d">NYPD complaint records set against MTA ridership.</span></span></a></li>
+<li><a href="__ORIGIN__/s/building-sales-and-construction"><span class="im"><img src="/s/building-sales-and-construction/cover.jpg" alt="" width="640" height="360" loading="lazy" decoding="async"></span><span class="x"><span class="t">When a New York building sells, illegal construction complaints jump. Then came Flatbush.</span><span class="d">Construction complaints the month a building sells.</span></span></a></li>
+<li><a href="__ORIGIN__/s/assaults-on-asian-new-yorkers"><span class="im"><img src="/s/assaults-on-asian-new-yorkers/cover.jpg" alt="" width="640" height="360" loading="lazy" decoding="async"></span><span class="x"><span class="t">Serious assaults on Asian New Yorkers have doubled</span><span class="d">Felony assaults per resident, 2015 to 2024.</span></span></a></li>
 </ul>
 </nav>
 <div class="method"><h2>How we counted</h2>
@@ -180,6 +188,7 @@ svg text{font-family:Arch,system-ui,sans-serif;font-stretch:87%}
 </div>
 </article>
 <div class="foot"><span>Pier · Dec. 2026</span><span>See something wrong? <a href="__ORIGIN__/suggest" style="color:inherit">Tell us</a>.</span></div>
+</main>
 <script>
 const sec=document.getElementById("s"),box=document.querySelector(".box");
 const caps=[...document.querySelectorAll(".bot>[data-i]")];
@@ -227,7 +236,8 @@ setup();
 
 // ---- body charts: plain bars, labels on the data
 const NS="http://www.w3.org/2000/svg";
-function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+// A chart drawn before its figure has a width (0 wide) would get negative sizes: clamp them.
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,(k==="width"||k==="height")&&a[k]<0?0:a[k]);if(p)p.appendChild(e);return e}
 function txt(p,x,y,t,o={}){const e=el("text",Object.assign({x,y,"font-size":o.fs||13,fill:o.fill||INK,"text-anchor":o.a||"start","font-weight":o.w||400},o.attr||{}),p);e.textContent=t;return e}
 const HIST={"0": 238, "2": 1326, "3": 519, "4": 846, "5": 1498, "6": 440, "7": 2290, "8": 1130, "9": 2109, "10": 2722, "11": 1969, "12": 5151, "13": 4296, "14": 183, "15": 227, "16": 343, "17": 554, "18": 524, "19": 789, "20": 910, "21": 856, "22": 880, "23": 837, "24": 797, "25": 769, "26": 680, "27": 707, "28": 575, "29": 527, "30": 482, "31": 446, "32": 435, "33": 429, "34": 361, "35": 320, "36": 283, "37": 257, "38": 255, "39": 221, "40": 253, "41": 190, "42": 197, "43": 159, "44": 140, "45": 161, "46": 142, "47": 105, "48": 110, "49": 98, "50": 108, "51": 93, "52": 79, "53": 80, "54": 61, "55": 73, "56": 75, "57": 62, "58": 44, "59": 48, "60": 689},BINS=[491, 1243, 555, 379, 266, 134, 350, 223, 98, 53, 32, 24, 24];
 const YEL="#ffdd40";

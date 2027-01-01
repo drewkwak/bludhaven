@@ -1,9 +1,9 @@
 // The checkup's answer helpers: taps become household facts the rules read as answered.
 import { describe, expect, test } from "bun:test";
-import { answered, answerYesNo, readAge, readAmount } from "../src/lib/benefits/answer";
+import { answered, answerUrgent, answerYesNo, readAge, readAmount } from "../src/lib/benefits/answer";
 import { nextQuestion, screen } from "../src/lib/benefits/engine";
 import type { Household } from "../src/lib/benefits/facts";
-import { APPLY, applyLink } from "../src/lib/benefits/links";
+import { AGENCY, APPLY, applyLink } from "../src/lib/benefits/links";
 import { PROGRAMS } from "../src/lib/benefits/rules";
 
 const family: Household = {
@@ -78,7 +78,9 @@ describe("the checkup loop", () => {
       else if (q === "housing") h = { ...h, housing: "rent" };
       else if (q === "rentKind") h = { ...h, rentKind: "market" };
       else if (q === "careCost") h = { ...h, careCost: 0 };
-      else if (q === "pregnant" || q === "disability" || q === "medicaid") h = answerYesNo(h, q, false);
+      else if (q === "urgent") h = answerUrgent(h, []);
+      else if (q === "pregnant" || q === "disability" || q === "medicaid" || q === "unemployed" || q === "veteran")
+        h = answerYesNo(h, q, false);
     }
     expect(nextQuestion(screen(h), answered(h).concat(asked as never[]))).toBeUndefined();
     expect(new Set(asked).size).toBe(asked.length);
@@ -89,7 +91,17 @@ test("apply links point only at the city's benefits site", () => {
   const ids = new Set(PROGRAMS.map((p) => p.id));
   for (const [id, url] of Object.entries(APPLY)) {
     expect(ids.has(id as never)).toBe(true);
-    expect(url).toMatch(/^https:\/\/access\.nyc\.gov\/programs\/[a-z0-9-]+\/$/);
+    expect(url).toMatch(/^https:\/\/access\.nyc\.gov\/programs\/[a-z0-9%A-F-]+\/$/);
+  }
+});
+
+test("agency links are https on a government or program site, and never shadow an ACCESS NYC page", () => {
+  const ids = new Set<string>(PROGRAMS.map((p) => p.id));
+  const apply = new Map<string, string>(Object.entries(APPLY));
+  for (const [id, { url }] of Object.entries(AGENCY)) {
+    expect(ids.has(id)).toBe(true);
+    expect(apply.get(id)).toBeUndefined();
+    expect(url).toMatch(/^https:\/\/([a-z0-9-]+\.)*(nyc\.gov|ny\.gov|cityofnewyork\.us|va\.gov|mta\.info|ferry\.nyc|lyfenyc\.org|lifelinesupport\.org)\//);
   }
 });
 

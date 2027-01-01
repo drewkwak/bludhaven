@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { freshText } from "../src/lib/freshness";
-import { latestRefresh, refreshDay, sourceAt } from "../src/lib/freshness";
+import { dataAsOf, refreshDay, sourceAt } from "../src/lib/freshness";
 
 const NOW = Date.parse("2026-11-30T18:00:00Z");
 
@@ -27,9 +27,18 @@ test("an unparseable source date falls back to our refresh date", () => {
   expect(freshText("2026-11-30T12:00:00Z", "not a date", NOW).text).toBe("refreshed Nov 30");
 });
 
+test("the oldest of the daily sets, so the date is true of each", () => {
+  const at = dataAsOf({
+    "311": { refreshed_at: "2026-12-20T12:00:00Z" },
+    evictions: { refreshed_at: "2026-11-28T12:00:00Z" },
+    restaurants: { refreshed_at: "2026-12-21T12:00:00Z" },
+  });
+  expect(at).toBe("2026-11-28T12:00:00.000Z");
+});
+
 describe("when the app's data last changed", () => {
   test("the newest publish of any dataset, not rent's alone", () => {
-    const at = latestRefresh({
+    const at = dataAsOf({
       rent: { refreshed_at: "2026-11-29T10:00:00Z" },
       points: { refreshed_at: "2026-12-02T13:00:48Z" },
       owners: { refreshed_at: "2026-12-02T11:37:00Z" },
@@ -38,7 +47,7 @@ describe("when the app's data last changed", () => {
     expect(refreshDay(at!)).toBe("Dec 2");
   });
   test("no dates, no claim", () => {
-    expect(latestRefresh({})).toBeUndefined();
-    expect(latestRefresh({ x: { refreshed_at: "soon" } })).toBeUndefined();
+    expect(dataAsOf({})).toBeUndefined();
+    expect(dataAsOf({ x: { refreshed_at: "soon" } })).toBeUndefined();
   });
 });

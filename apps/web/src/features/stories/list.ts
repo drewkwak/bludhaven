@@ -12,12 +12,22 @@ export interface StoryCard {
   place?: string;
   /** The day it was published (YYYY-MM-DD). */
   date: string;
-  /** 240×180 crop of the share image's picture, for the home page row. */
-  thumb: string;
+  /** The day its numbers or text last changed (YYYY-MM-DD), when after `date`: the page's dateModified and the sitemap's lastmod. */
+  updated?: string;
+  /** 640×360 picture (no words on it), for the home page's story cards. */
+  cover: string;
+  /** What the cover picture shows, for screen readers and search engines. */
+  coverAlt: string;
   /** The story's own share image (1200×630), shown on the /stories page. */
   card: string;
   /** Credit for a picture that needs one, with its licence link. */
   credit?: { text: string; href: string };
+  /** The data pages that link to it as a related story (related.ts PAGE_KINDS). */
+  on?: string[];
+  /** What it is about (related.ts TOPICS), matched against what a page's records show. */
+  topics?: string[];
+  /** The neighborhoods (NTA 2020 codes) it is about; none for a citywide story. */
+  areas?: string[];
 }
 
 /** Every story (stories.json, newest first). */
@@ -42,8 +52,8 @@ export const shownStories = (): StoryCard[] =>
 export const cardDay = (s: StoryCard, locale: string): string =>
   storyDay(s.date, locale, E2E ? new Date(`${s.date}T12:00:00Z`) : new Date());
 
-/** How many stories the home page lists; the rest are on /stories. */
-export const HOME_STORIES = 3;
+/** How many stories the home page shows; the rest are on /stories. */
+export const HOME_STORIES = 4;
 
 /** A story's day, as "Dec 6" (the year when it is not this year's). */
 export function storyDay(date: string, locale: string, now = new Date()): string {

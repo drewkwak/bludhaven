@@ -10,6 +10,7 @@ import {
   utilitiesOn,
   UTILITIES_LIVE,
 } from "../src/features/dossier/utilityWords";
+import { providerLogo } from "../src/features/dossier/providerLogos";
 
 describe("internet on the block", () => {
   test("best technology most of the block gets, providers on a good share listed", () => {
@@ -112,5 +113,17 @@ describe("Nov 30 audit fixes", () => {
   test("a score filed for several lots says how many", () => {
     expect(energyView({ year: "2023", score: 65, grade: "C", shared: 5 })?.shared).toBe(5);
     expect(energyView({ year: "2025", score: 72, grade: "B" })?.shared).toBeNull();
+  });
+});
+
+describe("provider logos", () => {
+  test("the FCC's brand spellings find one logo; others fall back to the name", () => {
+    expect(providerLogo("Verizon")?.kind).toBe("word");
+    expect(providerLogo("Verizon Fios")).toBe(providerLogo("Verizon"));
+    expect(providerLogo("Charter Spectrum")).toBe(providerLogo("Spectrum"));
+    expect(providerLogo("AT&T")).toBe(providerLogo("AT & T"));
+    expect(providerLogo("T-Mobile Home Internet")?.kind).toBe("mark");
+    expect(providerLogo("Starry")).toBeNull();
+    expect(providerLogo("Verizonia Fiber")).toBeNull();
   });
 });

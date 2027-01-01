@@ -2,6 +2,7 @@
 // so a reader never retypes what the note offers.
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { RUN_EVENT } from "../brief/Brief";
 import { tryParts } from "../../lib/noteTries";
 
@@ -12,7 +13,7 @@ const s = stylex.create({
     padding: 0,
     backgroundColor: "transparent",
     font: "inherit",
-    color: { default: color.ice, ":hover": color.fg },
+    color: { default: color.ice, [media.hover]: { default: color.ice, ":hover": color.fg } },
     textDecoration: "underline",
     cursor: "pointer",
   },

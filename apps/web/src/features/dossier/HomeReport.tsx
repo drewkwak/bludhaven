@@ -3,6 +3,7 @@
 // the records behind it, then the basics people check next (subway, school, landlord) in a quiet row.
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
@@ -107,7 +108,8 @@ export function HeadlineList({ items }: { items: Headline[] }) {
                 <RouteBullets routes={h.routes} />
               </>
             ) : null}
-            <h3 {...stylex.props(s.title)}>{h.title}</h3>
+            {/* h2: the list opens a tab right under the page's h1, so its headlines are the next level (WCAG 1.3.1). */}
+            <h2 {...stylex.props(s.title)}>{h.title}</h2>
             <p {...stylex.props(s.p)}>{h.body}</p>
             <a
               href={localHref(h.href)}
@@ -238,7 +240,7 @@ const s = stylex.create({
     color: color.sun,
     textAlign: "left",
     cursor: "pointer",
-    textDecoration: { default: "none", ":hover": "underline" },
+    textDecoration: { default: "none", [media.hover]: { default: "none", ":hover": "underline" } },
     outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` },
   },
   h: {
@@ -292,7 +294,7 @@ const s = stylex.create({
     marginTop: space.s1,
     fontSize: t.sm,
     color: color.ice,
-    textDecoration: { default: "none", ":hover": "underline" },
+    textDecoration: { default: "none", [media.hover]: { default: "none", ":hover": "underline" } },
     // A thumb-sized hit area around one line of small text, without adding space between items.
     position: "relative",
     "::after": {
@@ -304,7 +306,7 @@ const s = stylex.create({
   },
   cellA: {
     color: color.fg,
-    textDecoration: { default: "none", ":hover": "underline" },
+    textDecoration: { default: "none", [media.hover]: { default: "none", ":hover": "underline" } },
   },
   cellSub: { fontSize: t.xs, color: color.fg3, lineHeight: t.lh },
   better: { marginTop: space.s3 },

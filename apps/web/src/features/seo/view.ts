@@ -15,7 +15,7 @@ const LEVEL_WORD: Record<string, () => string> = {
 };
 /** Borough names as a sentence uses them ("in the Bronx"), per language; other boroughs keep their name. */
 const BOROUGH: Record<string, string> = { "36047": "Brooklyn", "36061": "Manhattan", "36081": "Queens", "36085": "Staten Island" };
-const BRONX: Record<ReturnType<typeof getLocale>, string> = { en: "the Bronx", es: "el Bronx" };
+const BRONX: Record<ReturnType<typeof getLocale>, string> = { en: "the Bronx", es: "el Bronx", "zh-hans": "布朗士", "zh-hant": "布朗士" };
 /** Keys that only move the camera or open a panel; they never change what a view shows. */
 const CAMERA = new Set(["z", "pitch", "bearing", "rail"]);
 /** C7 defaults: a key at its default is the same view as the key left out. */

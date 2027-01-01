@@ -6,6 +6,7 @@ import { openPage } from "../../lib/instantLinks";
 import * as stylex from "@stylexjs/stylex";
 import { ThemeSwitch } from "../shell/ThemeSwitch";
 import { SuggestLink } from "../shell/SuggestLink";
+import { DonateLink } from "../money/DonateLink";
 import { Logo } from "../brand/Logo";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { EXAMPLES_ID, exampleRows, type ExampleRow } from "../../lib/examples";
@@ -30,24 +31,26 @@ const PageSuggest = lazy(() => import("../search/PageSuggest").then((x) => ({ de
 
 export interface Crumb { href?: string; label: string }
 
-export function DossierPage({ trail, kind, id, title, where, lede, actions, main, side }: {
-  trail: Crumb[]; kind: string; id?: string; title: string; where?: ReactNode; lede: ReactNode; actions?: ReactNode; main: ReactNode; side: ReactNode;
+export function DossierPage({ trail, kind, id, title, where, near, lede, actions, main, side }: {
+  trail: Crumb[]; kind: string; id?: string; title: string; where?: ReactNode;
+  /** Right under the address, above the lede: the one link a reader may have come for (a business's building). */
+  near?: ReactNode;
+  lede: ReactNode; actions?: ReactNode; main: ReactNode; side: ReactNode;
 }) {
   return (
-    <div {...stylex.props(s.page)}>
+    <div data-scroll="page" {...stylex.props(s.page)}>
       <TopBar trail={trail} />
-      <main {...stylex.props(part.doc, s.main)}>
+      <main {...stylex.props(part.doc, s.main, s.cols)}>
         <section {...stylex.props(s.ident)}>
           <div {...stylex.props(s.ty)}><span>{kind}</span>{id ? <span {...stylex.props(s.id)}>{id}</span> : null}</div>
           <h1 {...stylex.props(s.h1)}>{title}</h1>
           {where ? <div {...stylex.props(s.where)}>{where}</div> : null}
+          {near}
           <p {...stylex.props(s.lede)}>{lede}</p>
           {actions ? <div {...stylex.props(s.actions)}>{actions}</div> : null}
         </section>
-        <div {...stylex.props(s.cols)}>
-          <div {...stylex.props(s.mainCol)}>{main}</div>
-          <aside {...stylex.props(s.side)}>{side}</aside>
-        </div>
+        <div {...stylex.props(s.mainCol)}>{main}</div>
+        <aside {...stylex.props(s.side)}>{side}</aside>
       </main>
     </div>
   );
@@ -153,6 +156,7 @@ export function TopBar({ trail, about: here }: { trail: Crumb[]; about?: string 
         {showEx ? <Suspense fallback={null}><Examples rows={rows} anchor={input.current!} active={exAt} onPick={pickRow} onHover={setEx}
           onRemove={forget} onClear={() => { setForgot((f) => [...f, ...recent]); clearRecent(); setEx(-1); }} pages={[]} onShown={noop} /></Suspense> : null}
         {/* Phones leave it out: there the search box needs the room (layout.e2e). */}
+        <DonateLink sx={s.wideOnly} />
         <SuggestLink sx={s.wideOnly} />
         <ThemeSwitch />
         <a href={localHref("/places")} {...stylex.props(s.search)}>{m.page_all_places()}</a>
@@ -237,7 +241,9 @@ export function Empty({ children }: { children: ReactNode }) {
 
 export function Missing({ title, body }: { title: string; body: ReactNode }) {
   return (
-    <div {...stylex.props(s.page)}>
+    <div data-scroll="page" {...stylex.props(s.page)}>
+      {/* The search box stays: a page that isn't there is where people search next. */}
+      <TopBar trail={[]} />
       <div {...stylex.props(s.nf)} role="status">
         <p {...stylex.props(s.nfH)}>{title}</p>
         <p {...stylex.props(s.nfP)}>{body}</p>
@@ -250,15 +256,17 @@ export function Missing({ title, body }: { title: string; body: ReactNode }) {
 export const pageStyles = stylex.create({
   b: { color: color.fg, fontWeight: t.w500, fontVariantNumeric: "tabular-nums" },
   dim: { color: color.fg3 },
-  a: { color: color.fg2, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", ":hover": { color: color.fg } },
+  a: { color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } }, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
   action: { display: "inline-flex", alignItems: "center", minHeight: layout.hit, color: color.fg, textDecoration: "none", fontSize: t.md,
-    borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule2, ":hover": { borderBottomColor: color.fg2 }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+    borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: { default: color.rule2, [media.hover]: { default: color.rule2, ":hover": color.fg2 } },  outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   tag: { fontSize: t.sm, color: color.fg3 },
 });
 
 const s = stylex.create({
   wideOnly: { display: { default: "inline-flex", [media.phone]: "none" } },
-  page: { height: "100%", overflow: "auto", backgroundColor: color.window, color: color.fg },
+  // The document scrolls (data-scroll="page", app.css), so Back on a phone returns to where you were.
+  // No clip here: the document clips sideways, and a clipping box around the sticky bar shook it on iPhone.
+  page: { minHeight: "100%", backgroundColor: color.window, color: color.fg },
   // On the window, like the app's own bar: no rule under it, the search box is the one edge.
   // The logo, the search box across the rest of the bar, then the theme switch and All places, all on
   // one center line, the box as far from the bar's top as from its bottom (as on the map).
@@ -282,7 +290,7 @@ const s = stylex.create({
   sep: { color: color.rule2, paddingInline: "8px" },
   // Its ellipsis needs overflow: hidden, which would clip the touch hit area (app.css), so on a touch
   // screen padding makes the link itself a thumb tall.
-  crumbA: { color: color.fg3, textDecoration: "none", ":hover": { color: color.fg }, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+  crumbA: { color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg } }, textDecoration: "none",  minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
     paddingBlock: { default: 0, [media.noHover]: `calc((${layout.touch} - 1lh) / 2)` } },
   // On a phone: a thumb-sized box with 16 px text, so tapping it doesn't zoom the page (iOS), and no ⌘K.
   // On the narrowest phones (320) the box gives way rather than push the bar wider than the screen.
@@ -291,17 +299,17 @@ const s = stylex.create({
   well: { flex: "1 1 0", minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center",
     height: { default: `calc(${space.s8} + 2 * ${space.s1})`, [media.phone]: layout.touch }, paddingInline: space.s3,
     backgroundColor: color.well, borderRadius: shape.radiusMd,
-    boxShadow: { default: `inset 0 0 0 1px ${color.edge}`, ":focus-within": `inset 0 0 0 1px ${color.edge2}` } },
+    boxShadow: { default: `inset 0 0 0 1px ${color.edge}`, ":focus-within": `inset 0 0 0 ${shape.focus} ${color.ice}` } },
   form: { display: "flex", alignItems: "center", gap: "10px", minWidth: 0, height: "100%" },
   kbd: { fontSize: t.xs, fontWeight: t.w500, color: color.fg3, flexShrink: 0, display: { default: "inline", [media.noHover]: "none" } },
   input: { flex: 1, minWidth: 0, alignSelf: "stretch", borderWidth: 0, backgroundColor: "transparent", outline: "none", color: color.fg, padding: 0, fontSize: { default: t.md, [media.phone]: t.touchInput },
     "::placeholder": { color: color.fg3 } },
-  search: { color: color.fg2, textDecoration: "none", fontSize: t.sm, flexShrink: 0, paddingInline: "12px", paddingBlock: 0, minHeight: "32px", alignItems: "center", borderRadius: shape.round, cornerShape: "round",
-    backgroundColor: { default: color.raise, ":hover": color.select }, boxShadow: `inset 0 0 0 1px ${color.edge}`, ":hover": { color: color.fg },
+  search: { color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } }, textDecoration: "none", fontSize: t.sm, flexShrink: 0, paddingInline: "12px", paddingBlock: 0, minHeight: "32px", alignItems: "center", borderRadius: shape.round, cornerShape: "round",
+    backgroundColor: { default: color.raise, [media.hover]: { default: color.raise, ":hover": color.select } }, boxShadow: `inset 0 0 0 1px ${color.edge}`, 
     display: { default: "inline-flex", [media.phone]: "none" } },
   // The theme switch: the same pill as All places, round, the sun or moon alone, on phones too.
   main: { maxWidth: "1180px", marginInline: "auto", paddingInline: { default: "32px", [media.phone]: "16px" }, paddingBottom: "80px" },
-  ident: { paddingTop: { default: "36px", [media.phone]: "20px" }, paddingBottom: "24px", maxWidth: "80ch" },
+  ident: { gridArea: "ident", paddingTop: { default: "36px", [media.phone]: "20px" }, paddingBottom: "24px", maxWidth: "80ch" },
   ty: { fontSize: t.sm, color: color.fg3, display: "flex", gap: "16px" },
   id: { fontSize: t.xs, fontVariantNumeric: "tabular-nums", letterSpacing: "0.04em", alignSelf: "center" },
   h1: { marginTop: "8px", marginBottom: "4px", fontSize: { default: "2rem", [media.phone]: t.xl }, lineHeight: t.lhTight, fontWeight: t.w600,
@@ -309,10 +317,16 @@ const s = stylex.create({
   where: { color: color.fg2, fontSize: t.lg },
   lede: { marginTop: "16px", marginBottom: 0, fontSize: "0.9375rem", lineHeight: t.lhLede, color: color.fg2, maxWidth: "68ch", textWrap: "pretty" },
   actions: { display: "flex", gap: "24px", marginTop: "16px", flexWrap: "wrap" },
+  // The side column sits beside the identity block, not under it: under it, the block's right side
+  // was left empty (the block stops at 80ch). Its top padding plus a section's own puts its first
+  // heading level with the kind line. The second row takes any extra height of a side column longer
+  // than the block, so the main column starts right under the block. Phones stack the three.
   cols: { display: "grid", gridTemplateColumns: { default: "minmax(0,1fr) 320px", [media.narrow]: "minmax(0,1fr) 280px", [media.phone]: "1fr" },
-    columnGap: "48px" },
-  mainCol: { minWidth: 0 },
-  side: { minWidth: 0 },
+    gridTemplateRows: { default: "auto 1fr", [media.phone]: "auto" },
+    gridTemplateAreas: { default: '"ident side" "main side"', [media.phone]: '"ident" "main" "side"' },
+    columnGap: "48px", alignItems: "start" },
+  mainCol: { gridArea: "main", minWidth: 0 },
+  side: { gridArea: "side", minWidth: 0, paddingTop: { default: "14px", [media.phone]: 0 } },
   blk: { paddingTop: "22px", paddingBottom: "20px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   h2: { marginTop: 0, marginBottom: "12px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3, display: "flex", justifyContent: "space-between", gap: "12px",
     fontVariantNumeric: "tabular-nums",
@@ -326,12 +340,13 @@ const s = stylex.create({
   k: { color: color.fg3, flexShrink: 0 },
   v: { margin: 0, textAlign: "right", fontVariantNumeric: "tabular-nums", color: color.fg, minWidth: 0, overflowWrap: "anywhere" },
   list: { listStyle: "none", margin: 0, padding: 0 },
-  row: { justifyContent: "space-between", gap: "12px", ":hover": { color: color.fg } },
+  row: { justifyContent: "space-between", gap: "12px", color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } } },
   rowL: { minWidth: 0, overflowWrap: "anywhere" },
   sub: { color: color.fg3, fontSize: t.sm },
   rowV: { fontVariantNumeric: "tabular-nums", color: color.fg, flexShrink: 0 },
   empty: { margin: 0, color: color.fg3 },
-  nf: { display: "grid", placeContent: "center", gap: "8px", minHeight: "100%", paddingInline: "16px", maxWidth: "60ch", marginInline: "auto" },
+  // The rest of the screen under the bar, the words centered in it.
+  nf: { display: "grid", placeContent: "center", gap: "8px", minHeight: `calc(100dvh - ${layout.cmd})`, paddingInline: "16px", maxWidth: "60ch", marginInline: "auto" },
   nfH: { margin: 0, fontSize: t.xl, fontWeight: t.w600, color: color.fg },
   nfP: { margin: 0, color: color.fg2, lineHeight: t.lhLede },
 });

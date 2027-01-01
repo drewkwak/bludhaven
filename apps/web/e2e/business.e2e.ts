@@ -43,7 +43,14 @@ test("the restaurant page shows its grade, inspections, violations, the building
   await expect(main.getByText(/Its posted grade is A/)).toBeVisible();
   await expect(main.getByText("Invented for tests: evidence of mice.")).toBeVisible();
   await expect(main.getByText("31 pts")).toBeVisible();
-  await expect(main.getByRole("link", { name: "Open the building" })).toHaveAttribute("href", "/b/1009720001");
+  // The building is one card right under the address, above the lede, so a reader who wanted the
+  // building (a landmark's name typed, a business inside it opened) finds it first.
+  const building = main.getByRole("link", { name: /^Open the building/ });
+  await expect(building).toHaveCount(1);
+  await expect(building).toHaveAttribute("href", "/b/1009720001");
+  await expect(building).toContainText("311, violations, owner");
+  const [card, lede] = await Promise.all([building.boundingBox(), main.getByText(/Its posted grade is A/).boundingBox()]);
+  expect(card?.y ?? Infinity).toBeLessThan(lede?.y ?? 0);
   // The city's own record sits beside the building link, and the CAMIS opens it too.
   const record = main.getByRole("link", { name: "City inspection record ↗" });
   await expect(record).toHaveAttribute("href", /ABCEatsRestaurants\/#!\/Search\/90000001$/);
@@ -140,4 +147,16 @@ test("a building page lists the businesses on its lot, each opening its own page
   await list.getByRole("link", { name: /Oval's Fixture Bagels/ }).click();
   await expect(page).toHaveURL(/\/biz\/90000001$/);
   expect(errors).toEqual([]);
+});
+
+test("on a phone, the building card is a full-width tap under the address", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "/biz/90000001");
+  const building = page.getByRole("main").getByRole("link", { name: /^Open the building/ });
+  const box = await building.boundingBox();
+  expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+  expect(box?.width ?? 0).toBeGreaterThan(390 - 2 * 16 - 2);
+  expect((box?.y ?? Infinity) + (box?.height ?? 0)).toBeLessThan(844);
+  await building.click();
+  await expect(page).toHaveURL(/\/b\/1009720001$/);
 });

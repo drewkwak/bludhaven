@@ -5,12 +5,13 @@ import * as stylex from "@stylexjs/stylex";
 import { themedSrc, useThemePick } from "../../lib/theme";
 import { count, moeUsd, pct, usd } from "@bludhaven/schema/format";
 import { formatBbl } from "@bludhaven/schema/building";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Empty, LinkList, pageStyles as ps } from "./Page";
 import { MapColumn, Panel, Workspace } from "./stage/Workspace";
 import { ReportCard, type CardRow } from "./stage/ReportCard";
 import { Worth } from "./stage/Worth";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { EventStrip, type StripLane } from "./EventStrip";
 import { RentBand } from "./RentBand";
@@ -28,20 +29,30 @@ import { listOf } from "./i18n";
 import { ComparePlace } from "../compare/ComparePlace";
 import { handoffHref } from "../../lib/handoff";
 import { upperFirst } from "../../lib/titleCase";
+import { clauseSep, sentenceGap } from "../../lib/andList";
+
+// Loaded beside the page rather than in its first bundle: it carries every story's card.
+const RelatedStories = lazy(() => import("../stories/RelatedStories").then((x) => ({ default: x.RelatedStories })));
 
 
 type Kind = PlaceView["kind"];
 const KIND: Record<Locale, Record<Kind, string>> = {
   en: { tract: "Census tract", nta: "Neighborhood", zip: "ZIP code" },
   es: { tract: "Sector censal", nta: "Barrio", zip: "Código postal" },
+  "zh-hans": { tract: "人口普查区", nta: "社区", zip: "邮编" },
+  "zh-hant": { tract: "人口普查區", nta: "社區", zip: "郵編" },
 };
 const OF_: Record<Locale, Record<Kind, string>> = {
   en: { tract: "tract", nta: "neighborhood", zip: "ZIP code" },
   es: { tract: "sector censal", nta: "barrio", zip: "código postal" },
+  "zh-hans": { tract: "人口普查区", nta: "社区", zip: "邮编区" },
+  "zh-hant": { tract: "人口普查區", nta: "社區", zip: "郵編區" },
 };
 const OFS_: Record<Locale, Record<Kind, string>> = {
   en: { tract: "tracts", nta: "neighborhoods", zip: "ZIP codes" },
   es: { tract: "sectores censales", nta: "barrios", zip: "códigos postales" },
+  "zh-hans": { tract: "人口普查区", nta: "社区", zip: "邮编区" },
+  "zh-hant": { tract: "人口普查區", nta: "社區", zip: "郵編區" },
 };
 /** "tract" in a sentence ("this tract", "the typical tract"), in the page's language. */
 const ofWord = (k: Kind) => OF_[getLocale()][k];
@@ -53,6 +64,16 @@ const LANE: Record<Locale, Record<string, string>> = {
     hpd: "Infracciones de HPD", hpdcomplaints: "Problemas reportados a HPD", litigations: "Casos en la corte de vivienda",
     evictions: "Desalojos", dobviol: "Infracciones del DOB", ecb: "Infracciones de ECB", dob: "Permisos emitidos (DOB NOW)",
     sales: "Ventas", "311x": "Solicitudes al 311", nypd: "Denuncias de delitos", collisions: "Choques",
+  },
+  "zh-hans": {
+    hpd: "HPD违规", hpdcomplaints: "向HPD报告的问题", litigations: "房屋法庭案件",
+    evictions: "驱逐", dobviol: "DOB违规", ecb: "ECB违规", dob: "已发出的许可证（DOB NOW）",
+    sales: "出售", "311x": "311服务请求", nypd: "犯罪报案", collisions: "交通事故",
+  },
+  "zh-hant": {
+    hpd: "HPD違規", hpdcomplaints: "向HPD報告的問題", litigations: "房屋法庭案件",
+    evictions: "驅逐", dobviol: "DOB違規", ecb: "ECB違規", dob: "已發出的許可證（DOB NOW）",
+    sales: "出售", "311x": "311服務請求", nypd: "犯罪報案", collisions: "交通事故",
   },
 };
 const laneLabel = (ds: string, label: string) => LANE[getLocale()][ds] ?? label;
@@ -72,6 +93,12 @@ const GROUP_OF: Record<string, string> = {
   dobviol: "Buildings", ecb: "Buildings", dob: "Buildings", sales: "Ownership", "311x": "Street", nypd: "Street", collisions: "Street",
 };
 
+
+/** The rent panel's source, built nightly in English (data.server), in the page's language. */
+const rentSource = (s: string) => (s === "ACS 5-year, median gross rent" ? m.bld_pl_rent_source() : s);
+
+/** A place page's address prefix, as its key among the related stories. */
+const PREFIX: Record<Kind, string> = { tract: "t", nta: "n", zip: "z" };
 
 export function PlacePage({ v }: { v: PlaceView }) {
   // Visits counted by neighborhood (ADR 0030): a neighborhood page, or the neighborhood a tract sits in.
@@ -120,7 +147,7 @@ export function PlacePage({ v }: { v: PlaceView }) {
           rent: rentWords(latest.v!, latest.m, latest.top),
           detail: [latest.m != null ? moeUsd(latest.m, latest.v!) : null, latest.period, v.rent?.baseYear ? m.bld_pl_in_dollars({ year: v.rent.baseYear }) : null]
             .filter(Boolean)
-            .join(", "),
+            .join(clauseSep()),
           pct: ch ? pct(ch.pct) : "",
           since: base?.period ?? "",
         };
@@ -191,11 +218,11 @@ export function PlacePage({ v }: { v: PlaceView }) {
                 recentLabel={String(lastFull)} totalLabel={m.bld_pl_typical()} unitWord="year" ratio laneHref={laneHref}
                 ticks={ticks} fmt={(y) => String(y)}
                 caption={<>
-                  {m.bld_pl_strip_cap_marks()} {m.bld_pl_strip_cap_line({ of })}{" "}
-                  {(v.kind === "nta" ? m.bld_pl_strip_cap_cols_nta : m.bld_pl_strip_cap_cols)({ year: lastFull, of })} {m.bld_pl_strip_cap_hatch({ end })}
-                  {v.events.some((e) => e.crosswalked) ? ` ${m.bld_pl_strip_cap_moved()}` : ""}
+                  {m.bld_pl_strip_cap_marks()}{sentenceGap()}{m.bld_pl_strip_cap_line({ of })}{sentenceGap()}
+                  {(v.kind === "nta" ? m.bld_pl_strip_cap_cols_nta : m.bld_pl_strip_cap_cols)({ year: lastFull, of })}{sentenceGap()}{m.bld_pl_strip_cap_hatch({ end })}
+                  {v.events.some((e) => e.crosswalked) ? `${sentenceGap()}${m.bld_pl_strip_cap_moved()}` : ""}
                   {cappedNote(v.events, lastFull)}
-                  {" "}{m.bld_pl_source({ date: NY_DATE(v.events.map((e) => e.refreshed).sort().pop()!) })}
+                  {sentenceGap()}{m.bld_pl_source({ date: NY_DATE(v.events.map((e) => e.refreshed).sort().pop()!) })}
                 </>}
               />
             </div>
@@ -209,7 +236,7 @@ export function PlacePage({ v }: { v: PlaceView }) {
           ) : null}
           {v.rent && latest ? (
             <Panel title={m.bld_pl_rent()} aside={m.bld_pl_dollars({ year: v.rent.baseYear ?? "" })} id="rent"
-              caption={(v.kind === "tract" ? m.bld_pl_rent_cap_tract : m.bld_pl_rent_cap)({ of, source: v.rent.source })}>
+              caption={(v.kind === "tract" ? m.bld_pl_rent_cap_tract : m.bld_pl_rent_cap)({ of, source: rentSource(v.rent.source) })}>
               <RentBand rent={v.rent} label={m.bld_pl_this({ of })} typical={upperFirst(m.bld_pl_typical_of({ of }))} />
             </Panel>
           ) : null}
@@ -234,6 +261,8 @@ export function PlacePage({ v }: { v: PlaceView }) {
               ) : <Empty>{m.bld_pl_no_records()}</Empty>}
             </Panel>
           ) : null}
+          <Suspense fallback={null}><RelatedStories ask={{ kind: "place", key: `/${PREFIX[v.kind]}/${v.id}`, nta, boroName: v.parents.find((p) => p.kind === "borough")?.name }}
+            frame={(title, list) => <Panel title={title} id="stories">{list}</Panel>} /></Suspense>
           {v.parents.length ? <Panel title={m.bld_inside()} id="inside">
             <LinkList rows={v.parents.filter((p) => p.kind === "nta").map((p) => ({ href: `/n/${p.id}`, label: p.name, sub: m.bld_pl_neighborhood() }))} />
             {v.parents.some((p) => p.kind === "borough") ? <p {...stylex.props(s.boro)}>{v.parents.find((p) => p.kind === "borough")!.name}</p> : null}
@@ -243,11 +272,32 @@ export function PlacePage({ v }: { v: PlaceView }) {
               <LinkList rows={v.nearby.map((x) => ({ href: `/${x.kind === "tract" ? "t" : x.kind === "nta" ? "n" : "z"}/${x.id}`, label: linkWords(x.name)!, sub: linkWords(x.sub) }))} />
             </Panel>
           ) : null}
+          {v.streets != null && v.streets.length > 0 ? <EveryBuilding rows={v.streets} /> : null}
           {/* Last in the rail: the cameras come from DOT after the page is up, so a card placed above
               Inside and Nearby pushed them down when it arrived (a layout shift on tract pages). */}
         </>
       }
     />
+  );
+}
+
+/**
+ * Every building in the tract, by street: house numbers link to their pages. A directory for readers
+ * looking for their own block, and the path by which crawlers reach every building page.
+ */
+function EveryBuilding({ rows }: { rows: NonNullable<PlaceView["streets"]> }) {
+  const n = rows.reduce((a, [, lots]) => a + lots.length, 0);
+  return (
+    <Panel title={m.bld_pl_every()} aside={m.bld_pl_every_aside({ count: n, n: count(n) })} id="every">
+      {rows.map(([street, lots]) => (
+        <p key={street} {...stylex.props(s.street)}>
+          <span {...stylex.props(s.streetName)}>{street}</span>{" "}
+          {lots.map(([b, num], i) => (
+            <span key={b}>{i > 0 ? " " : null}<a href={localHref(`/b/${b}`)} {...stylex.props(ps.a, s.num)}>{num !== "" ? num : m.bld_pl_every_lot({ lot: String(Number(b.slice(6))) })}</a></span>
+          ))}
+        </p>
+      ))}
+    </Panel>
   );
 }
 
@@ -268,7 +318,7 @@ function PlaceStage({ v, title }: { v: PlaceView; title: string }) {
 }
 
 const s = stylex.create({
-  glanceA: { color: "inherit", textDecorationLine: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", ":hover": { textDecorationColor: "currentColor" } },
+  glanceA: { color: "inherit", textDecorationLine: "underline", textDecorationColor: { default: color.rule2, [media.hover]: { default: color.rule2, ":hover": "currentColor" } }, textUnderlineOffset: "3px" },
   hd: { paddingTop: "20px", paddingBottom: "16px", paddingInline: "24px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   ty: { display: "flex", justifyContent: "space-between", gap: "12px", fontSize: t.sm, color: color.fg3 },
   id: { fontVariantNumeric: "tabular-nums", letterSpacing: "0.02em", flexShrink: 0 },
@@ -285,6 +335,10 @@ const s = stylex.create({
   sw: { display: "inline-block", width: "10px", height: "10px", marginRight: "6px", verticalAlign: "-1px", borderWidth: "1.5px", borderStyle: "solid", borderColor: color.ice },
   attr: { color: color.fg3 },
   boro: { margin: 0, paddingTop: "6px", color: color.fg3, fontSize: t.sm },
+  // Numbers a finger can pick out: wider apart, and taller lines, than running text.
+  street: { margin: 0, paddingBlock: "4px", fontSize: t.sm, lineHeight: "2", color: color.fg2, fontVariantNumeric: "tabular-nums", overflowWrap: "anywhere" },
+  streetName: { color: color.fg, fontWeight: t.w600, marginRight: "4px" },
+  num: { marginRight: "6px" },
 });
 
 /**
@@ -298,5 +352,5 @@ function cappedNote(events: readonly PlaceEvents[], year: number) {
     const had = cs.reduce((a, c) => a + c.count, 0), kept = cs.reduce((a, c) => a + c.counted, 0);
     return [m.bld_pl_capped_one({ count: cs.length, n: cs.length, label: laneLabel(e.ds, e.label), had: count(had), year, kept: count(kept) })];
   });
-  return parts.length ? ` ${m.bld_pl_capped({ list: parts.join("; ") })}` : "";
+  return parts.length ? `${sentenceGap()}${m.bld_pl_capped({ list: parts.join(clauseSep() === ", " ? "; " : "；") })}` : "";
 }

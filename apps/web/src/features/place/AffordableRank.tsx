@@ -21,6 +21,7 @@ import { useAnswerMap, useRowHover } from "../../lib/answerPaint";
 import { m as msg } from "../../paraglide/messages.js";
 import { signedPct } from "../../lib/num";
 import { usd } from "../../lib/num";
+import { clauseSep } from "../../lib/andList";
 
 const SHOWN = 12;
 const COLS = "20px minmax(0,1fr) 72px 88px";
@@ -123,7 +124,7 @@ export function AffordableRank({ q = "", boot, places, nav, ask }: { q?: string;
       msg.pl_aff_fact_rent({ rent: usd(top.rent) }),
       top.min != null ? (d.byLine ? msg.pl_aff_fact_walk : msg.pl_aff_fact_away)({ min: String(Math.round(top.min)) }) : "",
       d.hasCrime ? msg.pl_aff_fact_felonies({ n: num(top.crime) }) : "",
-    ].filter(Boolean).join(", ");
+    ].filter(Boolean).join(clauseSep());
     const change = still && d.change.has(top.id) && d.period0 ? msg.pl_aff_fact_still({ pc: signedPct(d.change.get(top.id)!), since: d.period0, typical: signedPct(d.typicalChange ?? 0) }) : "";
     const v = { name: name(top.id), scope, facts: change ? `${facts}; ${change}` : facts };
     return safe && d.hasCrime ? msg.pl_aff_headline_safe(v) : msg.pl_aff_headline(v);

@@ -4,6 +4,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout as size } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -104,15 +105,15 @@ const s = stylex.create({
   fill: { position: "absolute", inset: 0, backgroundColor: color.fg2, transformOrigin: "left center",
     transitionProperty: "transform", transitionDuration: motion.fade, transitionTimingFunction: motion.easeOut },
   count: { color: color.fg3 },
-  chip: { marginLeft: "auto", color: { default: color.fg2, ":hover": color.fg }, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px",
+  chip: { marginLeft: "auto", color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } }, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   out: { display: "grid", gap: "6px", marginTop: "10px", paddingTop: "10px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   outH: { margin: 0, fontSize: t.md, color: color.fg, fontWeight: t.w500, textWrap: "pretty" },
   outP: { margin: 0, fontSize: t.sm, lineHeight: t.lh, color: color.fg2, textWrap: "pretty" },
   offer: { display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", alignItems: "center", gap: "8px", minHeight: size.hit, marginTop: "4px",
-    paddingInline: "10px", paddingBlock: "6px", borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: { default: color.edge2, ":hover": color.fg3 },
-    fontSize: t.md, textDecoration: "none", color: color.fg, backgroundColor: { default: "transparent", ":hover": color.panel },
-    transitionProperty: "background-color, border-color", transitionDuration: motion.press, transitionTimingFunction: motion.easeOut,
+    paddingInline: "10px", paddingBlock: "6px", borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: { default: color.edge2, [media.hover]: { default: color.edge2, ":hover": color.fg3 } },
+    fontSize: t.md, textDecoration: "none", color: color.fg, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.panel } },
+    transitionProperty: "background-color, border-color, scale", transitionDuration: motion.press, transitionTimingFunction: motion.easeOut,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   offerOf: { fontSize: t.sm, color: color.fg3 },
   offerGo: { color: color.fg3 },

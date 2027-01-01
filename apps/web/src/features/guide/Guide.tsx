@@ -29,11 +29,11 @@ import { ContactLink, useContact } from "../shell/Contact";
 import { m } from "../../paraglide/messages.js";
 import { exampleLabel, exampleOf, type Goal } from "./goals";
 import { NOTE_EVENT, NOTE_INLINE } from "../../lib/searchNote";
-import { intlLocale, localHref } from "../../lib/i18n";
+import { localHref } from "../../lib/i18n";
 import { Working } from "../shell/Searching";
 import { useEarlyTyping } from "../../lib/earlyTyping";
 import { warmSearch } from "../../lib/warmSearch";
-import { cardDay, HOME_STORIES, shownStories } from "../stories/list";
+import { StoryShelf } from "../stories/Shelf";
 
 function Clock() {
   return (
@@ -71,8 +71,6 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
   const id = useId();
   const exGlide = useGlide();
   const reGlide = useGlide("li");
-  const stGlide = useGlide("li");
-  const stories = shownStories();
   // An example fills the box, cursor at the end, to be edited or sent with the button: a misplaced
   // tap never runs a search nobody meant to ask. The chip shows as picked, so the tap reads as done.
   const fill = (q: string) => {
@@ -153,7 +151,12 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
             aria-invalid={nudge || undefined}
             aria-describedby={nudge ? `${id}-nudge` : undefined}
             placeholder={m.side_guide_placeholder()}
+            // A search box, so a phone offers no contact AutoFill bar over the keyboard for "address".
+            type="search"
+            name="q"
+            enterKeyHint="search"
             autoComplete="off"
+            autoCorrect="off"
             spellCheck={false}
             {...stylex.props(s.field)}
           />
@@ -190,6 +193,9 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
           <span {...stylex.props(s.doorTitle)}>{m.side_guide_benefits()}</span>
           <span {...stylex.props(s.doorSub)}>{m.side_guide_benefits_sub()}</span>
         </a>
+
+        {/* The newest stories, on a phone (a laptop shows them under the map: Workspace). */}
+        <StoryShelf at="guide" />
 
         {/* Recent searches and examples scroll in their own box, so the footer (with Donate) always shows. */}
         <div {...stylex.props(s.lists)}>
@@ -269,33 +275,6 @@ export function Guide({ onExplore, datasets, updated, goals, busy = false }: {
           </div>
         ) : null}
 
-        {/* The stories, newest first: a picture, the headline and where and when. Their pages are
-            served by the Worker outside the router, so a click loads the page (data-reload). */}
-        {stories.length ? (
-          <section aria-labelledby={`${id}-st`} {...stylex.props(s.set)}>
-            <div {...stylex.props(s.reHead)}>
-              <h2 id={`${id}-st`} {...stylex.props(s.label)}>{m.side_guide_stories()}</h2>
-              <a href={localHref("/stories")} {...stylex.props(s.allStories)}>
-                {m.side_guide_stories_all()}
-                <span aria-hidden="true">&nbsp;›</span>
-              </a>
-            </div>
-            <ul {...stGlide.on} {...stylex.props(s.reList, stGlide.box)}>
-              {stGlide.layer}
-              {stories.slice(0, HOME_STORIES).map((st) => (
-                <li key={st.path} data-glide="" {...stylex.props(s.reRow)}>
-                  <a href={localHref(st.path)} data-reload="" {...stylex.props(s.story)}>
-                    <img src={st.thumb} alt="" width={240} height={180} loading="lazy" decoding="async" {...stylex.props(s.thumb)} />
-                    <span {...stylex.props(s.storyText)}>
-                      <span lang="en" {...stylex.props(s.storyTitle)}>{st.title}</span>
-                      <span {...stylex.props(s.storyMeta)}>{st.place ?? m.stories_citywide()} · {cardDay(st, intlLocale())}</span>
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
         </div>
       </div>
 
@@ -376,8 +355,8 @@ const s = stylex.create({
   explore: {
     font: "inherit",
     fontSize: t.sm,
-    color: { default: color.fg2, ":hover": color.fg },
-    backgroundColor: { default: "transparent", ":hover": color.raise },
+    color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
+    backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     cursor: "pointer",
     borderRadius: shape.round, cornerShape: "round", borderWidth: "1px",
     borderStyle: "solid",
@@ -386,7 +365,7 @@ const s = stylex.create({
     minHeight: "32px",
     whiteSpace: "nowrap",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
-    transitionProperty: "background-color, color",
+    transitionProperty: "background-color, color, scale",
     transitionDuration: motion.press,
   },
   // On wider screens the head, the search, recents and the footer stay put and only the
@@ -436,6 +415,10 @@ const s = stylex.create({
     // Room for the rows' highlight, which reaches 8 px past the text on each side.
     marginInline: "-8px",
     paddingInline: "8px",
+    // The last rows fade out where the list goes on below, instead of a row cut in half; the space
+    // under the list lets its last row scroll clear of the fade.
+    paddingBottom: { default: space.s6, [media.phone]: 0 },
+    maskImage: { default: `linear-gradient(to top, transparent, black calc(${space.s6} * 1.5))`, [media.phone]: "none" },
   },
   set: { margin: 0, padding: 0, borderWidth: 0, minWidth: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.s2 },
   exSet: {
@@ -469,7 +452,7 @@ const s = stylex.create({
   clear: {
     font: "inherit",
     fontSize: t.xs,
-    color: { default: color.fg3, ":hover": color.fg },
+    color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg } },
     backgroundColor: "transparent",
     borderWidth: 0,
     padding: 0,
@@ -521,7 +504,7 @@ const s = stylex.create({
     font: "inherit",
     fontSize: t.md,
     lineHeight: 1,
-    color: { default: color.fg3, ":hover": color.fg },
+    color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg } },
     backgroundColor: "transparent",
     borderWidth: 0,
     minWidth: layout.touch,
@@ -547,7 +530,7 @@ const s = stylex.create({
     backgroundColor: color.well,
     borderWidth: "1px",
     borderStyle: "solid",
-    borderColor: { default: color.edge2, ":focus-within": color.fg3 },
+    borderColor: { default: color.edge2, ":focus-within": color.ice },
     borderRadius: shape.radiusMd,
     paddingInlineStart: space.s3,
     paddingInlineEnd: space.s2,
@@ -556,6 +539,9 @@ const s = stylex.create({
   field: {
     flex: 1,
     minWidth: 0,
+    // A search field drawn like the text field it was: no rounded native look, no native clear button.
+    appearance: "none",
+    "::-webkit-search-cancel-button": { appearance: "none" },
     font: "inherit",
     fontSize: t.touchInput,
     color: color.fg,
@@ -581,7 +567,7 @@ const s = stylex.create({
     fontSize: t.md,
     fontWeight: t.w600,
     color: color.onSolid,
-    backgroundColor: { default: color.solid, ":hover": color.fg2 },
+    backgroundColor: { default: color.solid, [media.hover]: { default: color.solid, ":hover": color.fg2 } },
     cursor: "pointer",
     borderWidth: 0,
     borderRadius: shape.round, cornerShape: "round",
@@ -592,8 +578,8 @@ const s = stylex.create({
     gap: space.s2,
     outline: { default: null, ":focus-visible": `2px solid ${color.ice}` },
     outlineOffset: "2px",
-    transform: { default: null, ":active": `scale(${motion.pressScale})` },
-    transitionProperty: "background-color, transform",
+    scale: { default: null, ":active": motion.pressScale },
+    transitionProperty: "background-color, scale",
     transitionDuration: motion.press,
   },
   // The Enter key's mark means nothing on a touch screen, which has no such key on the button's side.
@@ -605,51 +591,19 @@ const s = stylex.create({
     paddingInline: space.s4,
     color: "inherit",
     textDecoration: "none",
-    backgroundColor: { default: color.panel, ":hover": color.raise },
+    backgroundColor: { default: color.panel, [media.hover]: { default: color.panel, ":hover": color.raise } },
     borderRadius: shape.radiusMd, borderWidth: "1px",
     borderStyle: "solid",
-    borderColor: { default: color.edge, ":hover": color.edge2 },
+    borderColor: { default: color.edge, [media.hover]: { default: color.edge, ":hover": color.edge2 } },
     boxShadow: depth.pane,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
-    transitionProperty: "background-color, border-color",
+    transitionProperty: "background-color, border-color, scale",
     transitionDuration: motion.press,
   },
   doorHead: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.s3 },
   doorGo: { fontSize: t.sm, fontWeight: t.w600, color: color.fg, whiteSpace: "nowrap" },
   doorTitle: { fontSize: t.lg, fontWeight: t.w500, color: color.fg, lineHeight: t.lhTight },
   doorSub: { fontSize: t.sm, color: color.fg2, lineHeight: t.lh },
-  allStories: {
-    fontSize: t.xs,
-    fontWeight: t.w500,
-    color: { default: color.fg2, ":hover": color.fg },
-    textDecoration: "none",
-    whiteSpace: "nowrap",
-    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
-  },
-  // A story row: its picture, then the headline and where and when, the whole row one link.
-  story: {
-    display: "grid",
-    gridTemplateColumns: { default: "76px minmax(0, 1fr)", [media.phone]: "64px minmax(0, 1fr)" },
-    alignItems: "center",
-    columnGap: space.s3,
-    padding: "8px",
-    color: "inherit",
-    textDecoration: "none",
-    borderRadius: shape.radius,
-    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
-  },
-  thumb: {
-    display: "block",
-    width: "100%",
-    height: "auto",
-    aspectRatio: "4 / 3",
-    objectFit: "cover",
-    borderRadius: shape.radiusSm,
-    backgroundColor: color.well,
-  },
-  storyText: { display: "grid", gap: "2px", minWidth: 0 },
-  storyTitle: { fontSize: t.md, fontWeight: t.w500, color: color.fg, lineHeight: t.lhTight, textWrap: "pretty" },
-  storyMeta: { fontSize: t.sm, color: color.fg3 },
   meta: {
     margin: 0,
     marginTop: "auto",
@@ -666,5 +620,5 @@ const s = stylex.create({
     gap: "2px",
   },
   metaV: { margin: 0, fontSize: t.sm, color: color.fg2, fontVariantNumeric: "tabular-nums" },
-  metaLink: { color: { default: color.fg2, ":hover": color.fg } },
+  metaLink: { color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } } },
 });

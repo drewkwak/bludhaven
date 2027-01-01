@@ -15,6 +15,7 @@ export const COVERAGE: Record<string, Coverage> = {
   asp: { searches: ["alternate side parking", "street cleaning near stuyvesant town tomorrow"] },
   bedbugs: { searches: ["bedbugs in bed-stuy", "bedbugs at 1 stuyvesant oval"] },
   broadband: { searches: ["what internet can I get", "is there fiber"] },
+  birthplace: { searches: ["where do dominicans live", "bangladeshi neighborhoods", "immigrants in jackson heights"] },
   bikelanes: { searches: ["bike lanes"] },
   businesses: { searches: ["smoke shops in bed-stuy", "laundromats in astoria", "car washes in queens"] },
   cannabis: { searches: ["cannabis dispensaries in manhattan"] },
@@ -44,6 +45,8 @@ export const COVERAGE: Record<string, Coverage> = {
   owners: { searches: ["who owns 350 5th ave", "who is the landlord of stuyvesant town"] },
   placenames: { searches: ["grand central", "Barclays Center", "libraries near grand central"] },
   planned: { searches: ["where is new housing being built"] },
+  // Not a pipeline set: DOT's Streets Plan map traced into apps/web/src/features/priority-streets.
+  prioritystreets: { searches: ["where are the streets plan priority corridors", "streets master plan priority corridors in brooklyn cb 14"] },
   precincts: { searches: ["asian hate crimes", "hate crimes in queens", "which precincts have the most anti-asian hate crimes"] },
   rent: { searches: ["rent in astoria", "cheapest neighborhood in queens"] },
   rentstab: { searches: ["where are rent stabilized apartments disappearing", "how many rent stabilized apartments are in the bronx"] },

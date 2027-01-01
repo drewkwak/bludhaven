@@ -9,6 +9,7 @@ import { makeApp, type Db } from "../../api/src/app";
 import { askStatus, handleAsk, handleStripe } from "./ask/handler";
 import { PASS_PATH, passResponse } from "./ask/pass";
 import { crawlResponse } from "./features/seo/crawl.server";
+import { indexNowKeyResponse } from "./features/seo/indexnow";
 import { siteFor } from "./features/seo/site.server";
 import { verifyMetaHtml, verifyTags } from "./features/seo/head";
 import { posterResponse } from "./features/poster/poster.server";
@@ -17,12 +18,14 @@ import { groundResponse } from "./features/owners/ground.server";
 import { streetMapDrawing } from "./features/dossier/data.server";
 import { vitalsResponse } from "./features/perf/field.server";
 import { withTiming } from "./lib/timing.server";
-import { immutablePub, setPubOrigin } from "./lib/pub.server";
+import { immutablePub, serverPubFetch, setPubOrigin } from "./lib/pub.server";
 import { eventsResponse } from "./features/analytics/log.server";
 import { opsGate } from "./features/analytics/access.server";
 import { reportHtml, type Report } from "./features/analytics/report";
 import { applySecurityHeaders, makeNonce } from "./security";
-import { storyAt, storyResponse, storySpanish } from "./features/stories/story.server";
+import { storyAt, storyResponse, storySpanish, storyTranslationResponse } from "./features/stories/story.server";
+import { GO_PATH, goResponse } from "./features/stories/go.server";
+import { turnedAway, turnedAwayResponse } from "./features/seo/crawlers.server";
 import { withPageStatus } from "./features/seo/status";
 import { paintFirst } from "./lib/paintFirst";
 import { unavailable } from "./lib/unavailable";
@@ -32,6 +35,7 @@ import { subwayResponse } from "./features/subway/live.server";
 import { SUBWAY_LIVE_PATH } from "./lib/gtfsrt";
 import { sponsorResponse } from "./features/money/money.server";
 import { donateResponse } from "./features/money/donate.server";
+import { moneyFrom } from "./features/money/config";
 import { toSiteOrigin } from "./lib/siteOrigin";
 import { shortLink } from "./features/analytics/from";
 import { INTERNAL_PATH, internalResponse, isInternal, isRobot, markInternalPage } from "./lib/internal.server";
@@ -40,11 +44,19 @@ import { inboxResponse } from "./features/suggest/admin.server";
 import { VISITS_API, isVisitsPage, visitsApiResponse, visitsPageGate } from "./features/visits/visits.server";
 import { INBOX_PATH } from "./features/suggest/admin";
 import { SUGGEST_PATH } from "./features/suggest/shape";
+import { confirmResponse, signupResponse, unsubscribeResponse } from "./features/mail/list.server";
+import { CONFIRM_PATH, MAIL_PATH, UNSUBSCRIBE_PATH } from "./features/mail/shape";
+import { mailOn } from "./features/mail/send.server";
+import { letterOpsResponse } from "./features/letter/ops.server";
+import { WATCH_OPS_PATH, watchOpsResponse } from "./features/watch/ops.server";
+import { LETTER_OPS_PATH, letterCron } from "./features/letter/send.server";
+import { alertsCron } from "./features/alerts/alerts.server";
 import { paraglideMiddleware } from "./paraglide/server.js";
 import "./lib/serverFnLocale";
 
 export { AskLedger } from "./ask/ledger";
 export { SuggestionInbox } from "./features/suggest/suggest.server";
+export { MailList } from "./features/mail/list.server";
 
 const start = createStartHandler(defaultStreamHandler);
 const bindings = env as { PUB?: R2Bucket; TILES?: Fetcher; DB?: D1Database; OG?: Fetcher };
@@ -70,6 +82,19 @@ async function servePub(req: Request, path: string): Promise<Response | undefine
   if (bindings.TILES && path.startsWith("tiles/")) return bindings.TILES.fetch(req);
   const tile = await tileResponse(async (k, offset, length) => (await b.get(k, { range: { offset, length } }))?.arrayBuffer(), "pub/", path);
   if (tile) return tile;
+  // The root manifest comes through the server's own minute-long copy (lib/pub.server), not R2 each time.
+  if (path === "manifest.json") {
+    const r = await serverPubFetch(path);
+    if (r.status === 404) return new Response("not found", { status: 404 });
+    return new Response(r.body, { headers: { "content-type": "application/json", "cache-control": "public, max-age=60" } });
+  }
+  // A versioned JSON file comes through the data center's copy too: crawlers that run the page's
+  // scripts ask for these hundreds of thousands of times a day, and R2 bills each read.
+  if (path.endsWith(".json") && immutablePub(path)) {
+    const r = await serverPubFetch(path);
+    if (r.status === 404) return new Response("not found", { status: 404 });
+    return new Response(r.body, { headers: { "content-type": "application/json", "cache-control": "public, max-age=31536000, immutable" } });
+  }
   const obj = await b.get(`pub/${path}`);
   if (!obj) return new Response("not found", { status: 404 });
   const hashed = immutablePub(path);
@@ -105,12 +130,14 @@ async function opsResponse(req: Request, md: boolean): Promise<Response> {
   return new Response(reportHtml(report), { headers: { ...headers, "content-type": "text/html; charset=utf-8" } });
 }
 
-export default createServerEntry({
+const entry = createServerEntry({
   async fetch(req) {
     const url = new URL(req.url);
     setPubOrigin(url.origin);
     const moved = toSiteOrigin(url, (env as { SITE_ORIGIN?: string }).SITE_ORIGIN);
     if (moved) return Response.redirect(moved, 301);
+    // Production only: staging and previews are already closed to crawlers, and our tests run there.
+    if (siteFor(req.url).index && turnedAway(req)) return turnedAwayResponse();
     // pier.nyc/ig, the Instagram bio link: the home page, marked so its first view counts as Instagram.
     const short = shortLink(url);
     if (short) return new Response(null, { status: 302, headers: { location: short, "cache-control": "no-store" } });
@@ -131,6 +158,21 @@ export default createServerEntry({
   },
 });
 
+/**
+ * The Worker: the app's fetch (TanStack Start's entry keeps only fetch), and the Cron Triggers in
+ * wrangler.jsonc: the weekly letter (features/letter/send.server) and the owner's visits alert
+ * (features/alerts).
+ */
+export default {
+  fetch: entry.fetch,
+  async scheduled(event: ScheduledController) {
+    const out = await letterCron(event.cron, event.scheduledTime);
+    if (out !== undefined) console.log(JSON.stringify({ cron: event.cron, letter: out }));
+    const alert = await alertsCron(event.cron, event.scheduledTime);
+    if (alert !== undefined) console.log(JSON.stringify({ cron: event.cron, alert }));
+  },
+};
+
 async function route(req: Request, url: URL, nonce: string): Promise<Response> {
   {
     if (url.pathname === "/api/v1/ask" && req.method === "POST") return handleAsk(req);
@@ -148,6 +190,11 @@ async function route(req: Request, url: URL, nonce: string): Promise<Response> {
     if (url.pathname === "/ops/questions" || url.pathname === "/ops/questions.md") return opsResponse(req, url.pathname.endsWith(".md"));
     if (url.pathname === SUGGEST_PATH && req.method === "POST") return suggestResponse(req);
     if (url.pathname === INBOX_PATH) return inboxResponse(req, url);
+    if (url.pathname === MAIL_PATH && req.method === "POST") return signupResponse(req);
+    if (url.pathname === CONFIRM_PATH && (req.method === "GET" || req.method === "POST")) return confirmResponse(req, url);
+    if (url.pathname === UNSUBSCRIBE_PATH && (req.method === "GET" || req.method === "POST")) return unsubscribeResponse(req, url);
+    if (url.pathname === LETTER_OPS_PATH && (req.method === "GET" || req.method === "POST")) return letterOpsResponse(req, url);
+    if (url.pathname === WATCH_OPS_PATH && (req.method === "GET" || req.method === "POST")) return watchOpsResponse(req, url);
     if (url.pathname === VISITS_API) return visitsApiResponse(req, url);
     if (isVisitsPage(url.pathname)) {
       const gate = await visitsPageGate(req);
@@ -173,12 +220,17 @@ async function route(req: Request, url: URL, nonce: string): Promise<Response> {
     if (url.pathname === "/ground.svg") return groundResponse(req);
     const site = siteFor(req.url);
     // The stories: hand-built pages with their own policy (features/stories).
+    if (url.pathname === GO_PATH && req.method === "GET") return goResponse(url);
     const story = storyAt(url.pathname);
-    if (story && (req.method === "GET" || req.method === "HEAD")) return storyResponse(story, site.origin);
+    if (story && (req.method === "GET" || req.method === "HEAD")) return storyResponse(story, site.origin, moneyFrom(env).donate, mailOn(env));
+    const translated = req.method === "GET" || req.method === "HEAD" ? storyTranslationResponse(url.pathname, site.origin, moneyFrom(env).donate) : undefined;
+    if (translated) return translated;
     const storyEs = storySpanish(url.pathname);
     if (storyEs) return Response.redirect(`${site.origin}${storyEs}`, 301);
     const crawl = await crawlResponse(url.pathname, site);
     if (crawl) return crawl;
+    const indexNow = indexNowKeyResponse(url.pathname, (env as { INDEXNOW_KEY?: string }).INDEXNOW_KEY, site.index);
+    if (indexNow) return indexNow;
     // Share images are drawn by the image Worker (OG, behind Workers Cache); without it, the default card.
     if (url.pathname.startsWith("/og/") && url.pathname !== "/og/default.png") {
       if (bindings.OG) return bindings.OG.fetch(req);

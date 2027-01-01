@@ -5,13 +5,14 @@ import * as stylex from "@stylexjs/stylex";
 import { scaleLinear } from "d3-scale";
 import { useState, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { count, pct, signed, usd } from "@bludhaven/schema";
 import { gapWords, shiftWords, type BodyData, type CompareData, type DeltaData, type FigureData, type PodiumData, type ScatterData, type SplitData, type TrendData } from "../../lib/answer";
 import { corrWords, offPattern, rhoInterval } from "../../lib/join";
-import { andList } from "../../lib/andList";
+import { andList, fullStop } from "../../lib/andList";
 import { getLocale } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
 
@@ -366,7 +367,7 @@ function Scatter({ d, onHover, onPick }: { d: ScatterData; onHover: (id: string 
           : m.tpl_blk_scatter_read({ y: d.yLabel, x: d.xLabel, one })}
         {on.length > 0 && !hot ? <> <span {...stylex.props(s.onKey)}>{m.tpl_blk_scatter_on({ n: count(on.length) })}</span></> : null}
       </p>
-      <p {...stylex.props(s.note)}>{m.tpl_blk_across({ link, n: count(d.points.length), many })}{ci ? ` ${(ci[0] < 0 && ci[1] > 0 ? m.tpl_blk_ci_zero : m.tpl_blk_ci)({ lo: ci[0].toFixed(2), hi: ci[1].toFixed(2) })}` : ""}.{causeNote(d.rho, ci)}</p>
+      <p {...stylex.props(s.note)}>{m.tpl_blk_across({ link, n: count(d.points.length), many })}{ci ? ` ${(ci[0] < 0 && ci[1] > 0 ? m.tpl_blk_ci_zero : m.tpl_blk_ci)({ lo: ci[0].toFixed(2), hi: ci[1].toFixed(2) })}` : ""}{fullStop()}{causeNote(d.rho, ci)}</p>
       {off.upLeft.length || off.downRight.length ? (
         <p {...stylex.props(s.note)}>
           {m.tpl_blk_off()}{" "}
@@ -385,7 +386,7 @@ export function Enter({ i, children }: { i: number; children: ReactNode }) {
 }
 
 const fadeIn = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
-const rise = stylex.keyframes({ from: { opacity: 0, transform: "translateY(4px)" }, to: { opacity: 1, transform: "none" } });
+const rise = stylex.keyframes({ from: { opacity: 0, transform: `translateY(${motion.nudge})` }, to: { opacity: 1, transform: "none" } });
 
 const s = stylex.create({
   enter: { animationName: { default: rise, "@media (prefers-reduced-motion: reduce)": fadeIn }, animationDuration: motion.fade, animationTimingFunction: motion.easeOut, animationFillMode: "both" },
@@ -406,9 +407,9 @@ const s = stylex.create({
   pick: { font: "inherit", color: color.fg2, backgroundColor: "transparent", borderWidth: 0, padding: 0, cursor: "pointer", textDecorationLine: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "2px", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   row: {
     display: "grid", gridTemplateColumns: "16px minmax(0,1fr) auto", gridTemplateRows: "auto auto", columnGap: "8px", alignItems: "baseline", width: "100%",
-    borderWidth: 0, borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, backgroundColor: { default: "transparent", ":hover": color.raise }, textAlign: "left", cursor: "pointer",
+    borderWidth: 0, borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } }, textAlign: "left", cursor: "pointer",
     paddingBlock: "7px 6px", paddingInline: "2px", minHeight: layout.hit, color: color.fg2,
-    transitionProperty: "background-color", transitionDuration: motion.press, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+    transitionProperty: "background-color, scale", transitionDuration: motion.press, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
   rowFlush: { gridTemplateColumns: "minmax(0,1fr) auto" },
   trackFlush: { gridColumn: "1 / 3" },

@@ -13,6 +13,7 @@ import { acsValue, decodeCube, decodeDataset, decodeRoot, LAYER_RE, NO_VALUE, ty
 import { config, paths } from "../config";
 import { Duck, q } from "../duck";
 import { log } from "../log";
+import { pool } from "../publish/pool";
 import { openStore, publishDataset, PUB } from "../publish/publish";
 
 
@@ -119,18 +120,24 @@ export async function buildAround() {
     c[2] = c[2] == null && p == null ? null : (c[2] ?? 0) + (p ?? 0);
   };
   const used: string[] = [];
-  for (const [id, e] of Object.entries(root.datasets)) {
-    if (!LAYER_RE.test(id) || id === "rent" || id === "geo" || id === "around") continue;
+  // Read side by side (one by one, some 1,300 bucket reads took most of this step's 25 to 40
+  // minutes), then added up in the root's order.
+  const sets = Object.entries(root.datasets).filter(([id]) => LAYER_RE.test(id) && id !== "rent" && id !== "geo" && id !== "around");
+  const read = await pool(sets, async ([id, e]) => {
     let m: DatasetManifest;
-    try { m = decodeDataset(await json(e.manifest)); } catch { continue; }
+    try { m = decodeDataset(await json(e.manifest)); } catch { return undefined; }
     const level: "tract" | "zip" | undefined = m.cubes[`${id}.tract.2020`] ? "tract" : m.cubes[`${id}.zip.2020`] ? "zip" : undefined;
-    if (!level) continue;
+    if (!level) return undefined;
     const c = m.cubes[`${id}.${level}.2020`]!;
     const series = c.series.nominal ?? Object.values(c.series)[0];
-    if (!series) continue;
+    if (!series) return undefined;
     const ids = (await json(c.ids)) as string[];
     const bytes = await store.get(PUB + series);
-    if (!bytes) continue;
+    return bytes ? { id, level, c, ids, bytes } : undefined;
+  });
+  for (const r of read) {
+    if (!r) continue;
+    const { id, level, c, ids, bytes } = r;
     const cube = decodeCube(bytes);
     // The latest year that is not partial ("to date"), else the latest.
     const full = cube.years.filter((y) => !(c.periods[y.year] ?? "").includes("to date"));
@@ -157,7 +164,7 @@ export async function buildAround() {
   const version = `v-${new Date().toISOString().slice(0, 10)}-${Date.now().toString(36)}`;
   const dir = `profiles/around/${version}`;
   for (const level of ["tract", "nta", "zip"] as const)
-    for (const [area, row] of rows[level]) await store.put(`${PUB}${dir}/${level}/${area}.json`, JSON.stringify(row), "application/json");
+    await pool([...rows[level]], ([area, row]) => store.put(`${PUB}${dir}/${level}/${area}.json`, JSON.stringify(row), "application/json"));
   const tracts = Object.keys(places.tract);
   const universe: Record<Level, string[]> = {
     tract: tracts,
@@ -168,8 +175,8 @@ export async function buildAround() {
     const counts = new Map<string, Map<string, number>>();
     for (const [area, row] of rows[level])
       for (const [ds, c] of Object.entries(row)) (counts.get(ds) ?? counts.set(ds, new Map()).get(ds)!).set(area, c[1]);
-    for (const [area, f] of rankLevel(level, universe[level], counts, homes[level]))
-      if (Object.keys(f.ds).length) await store.put(`${PUB}${dir}/rank/${level}/${area}.json`, JSON.stringify(f), "application/json");
+    const ranked = [...rankLevel(level, universe[level], counts, homes[level])].filter(([, f]) => Object.keys(f.ds).length);
+    await pool(ranked, ([area, f]) => store.put(`${PUB}${dir}/rank/${level}/${area}.json`, JSON.stringify(f), "application/json"));
   }
   log(`around: ${rows.tract.size} tracts, ${rows.nta.size} NTAs, ${rows.zip.size} ZIPs × ${used.length} datasets`);
   await publishDataset(store, {

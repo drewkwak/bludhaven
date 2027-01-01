@@ -61,10 +61,10 @@ export const s = stylex.create({
   note: { margin: "10px 0 0", fontSize: t.sm, color: color.fg3, lineHeight: t.lh, textWrap: "pretty" },
   next: { display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "12px" },
   chip: {
-    font: "inherit", fontSize: t.sm, color: { default: color.fg2, ":hover": color.fg }, cursor: "pointer", backgroundColor: { default: "transparent", ":hover": color.raise },
+    font: "inherit", fontSize: t.sm, color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } }, cursor: "pointer", backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2, borderRadius: shape.round, cornerShape: "round", paddingBlock: "5px", paddingInline: "10px", minHeight: layout.hit,
-    transitionProperty: "background-color, color, transform", transitionDuration: motion.press, transitionTimingFunction: motion.easeOut,
-    transform: { default: null, ":active": `scale(${motion.pressScale})` }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+    transitionProperty: "background-color, color, scale", transitionDuration: motion.press, transitionTimingFunction: motion.easeOut,
+    scale: { default: null, ":active": motion.pressScale }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
   head: { display: "grid", columnGap: "10px", paddingInline: "2px", marginBottom: "2px" },
   hcol: { fontSize: t.sm, color: color.fg3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
@@ -72,8 +72,8 @@ export const s = stylex.create({
   rows: { listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)" },
   row: {
     display: "grid", columnGap: "10px", alignItems: "center", inlineSize: "100%", textAlign: "start", font: "inherit", color: color.fg2,
-    borderWidth: 0, borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, backgroundColor: { default: "transparent", ":hover": color.raise },
-    paddingBlock: "7px", paddingInline: "2px", minHeight: layout.hit, transitionProperty: "background-color", transitionDuration: motion.press,
+    borderWidth: 0, borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
+    paddingBlock: "7px", paddingInline: "2px", minHeight: layout.hit, transitionProperty: "background-color, scale", transitionDuration: motion.press,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
   button: { cursor: "pointer" },
@@ -83,7 +83,7 @@ export const s = stylex.create({
   /** A listed record opened under its row. */
   record: { paddingLeft: "30px", paddingTop: "2px", paddingBottom: "10px" },
   recordLine: { margin: "0 0 4px", fontSize: t.sm, lineHeight: t.lh, color: color.fg2, fontVariantNumeric: "tabular-nums" },
-  more: { marginTop: "6px", padding: 0, borderWidth: 0, backgroundColor: "transparent", fontFamily: "inherit", fontSize: t.sm, color: { default: color.fg2, ":hover": color.ice }, cursor: "pointer", minHeight: layout.hit },
+  more: { marginTop: "6px", padding: 0, borderWidth: 0, backgroundColor: "transparent", fontFamily: "inherit", fontSize: t.sm, color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.ice } }, cursor: "pointer", minHeight: layout.hit },
   anchor: { textDecoration: "none" },
   link: { color: "inherit", textDecorationColor: color.rule2, textUnderlineOffset: "3px", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   big: { margin: "0 0 8px", fontSize: t.md, color: color.fg2, fontVariantNumeric: "tabular-nums" },

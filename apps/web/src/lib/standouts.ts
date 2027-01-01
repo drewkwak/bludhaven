@@ -7,6 +7,7 @@ import { loadManifest } from "./data";
 import { getLocale, intlLocale } from "./i18n";
 import { catName } from "./catNames";
 import { pubJson } from "./pub";
+import { WORTH_WORDS } from "./worthWords";
 
 /** The places a level counts, in the plural: "tracts", "neighborhoods", "ZIP codes". */
 const MANY: Record<StandoutLevel, () => string> = { tract: () => m.tpl_standout_many_tract(), nta: () => m.tpl_standout_many_nta(), zip: () => m.tpl_standout_many_zip() };
@@ -55,8 +56,10 @@ const num = (n: number) => n.toLocaleString(intlLocale());
 const times = (r: number) => (r >= 10 ? num(Math.round(r)) : r.toFixed(1).replace(/\.0$/, ""));
 const rate = (r: number) => (r < 10 ? r.toFixed(1) : num(Math.round(r)));
 
-/** "noise (311 service requests)": a category first, its dataset after, lower case unless it starts with an acronym. */
+/** A listed measure's plain name; for any other, "noise (311 service requests)": a category first, its dataset after, lower case unless it starts with an acronym. */
 export function measureWords(label: string, measure?: string): string {
+  const plain = measure ? WORTH_WORDS[measure]?.() : undefined;
+  if (plain) return plain;
   // The dataset first, its category after: "NYPD complaints (felony)", not "felony (NYPD complaints)",
   // which read as "the highest rate of felony" (place audit, cause O).
   const i = label.indexOf(": ");

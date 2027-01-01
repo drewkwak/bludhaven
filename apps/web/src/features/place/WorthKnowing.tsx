@@ -5,6 +5,7 @@
 import { useEffect } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -108,8 +109,8 @@ const s = stylex.create({
   list: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
   item: {
     display: "grid", rowGap: "2px", inlineSize: "100%", textAlign: "start", font: "inherit", cursor: "pointer", color: color.fg,
-    borderWidth: 0, borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, backgroundColor: { default: "transparent", ":hover": color.raise },
-    paddingBlock: "7px", paddingInline: "2px", minHeight: layout.hit, transitionProperty: "background-color", transitionDuration: motion.press,
+    borderWidth: 0, borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
+    paddingBlock: "7px", paddingInline: "2px", minHeight: layout.hit, transitionProperty: "background-color, scale", transitionDuration: motion.press,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
   text: { fontSize: t.md, color: color.fg, lineHeight: t.lh, textWrap: "pretty" },

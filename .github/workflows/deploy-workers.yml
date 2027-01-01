@@ -12,7 +12,7 @@
 # copied from), for Ask's pool TURNSTILE_SITE_KEY, ASK_SUPPORT_URL and ASK_MONTH_CAP, and for the
 # private question report (ADR 0017) ACCESS_TEAM_DOMAIN and ACCESS_AUD.
 # Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, and optionally TURNSTILE_SECRET,
-# STRIPE_WEBHOOK_SECRET, STRIPE_SECRET_KEY (the donate page), ANALYTICS_SALT, and OWNER_KEY / QA_KEY (Ask's owner and QA pass, ask/pass.ts), which go up with the app's version and never touch a file in the repo.
+# STRIPE_WEBHOOK_SECRET, STRIPE_SECRET_KEY (the donate page), ANALYTICS_SALT, OWNER_KEY / QA_KEY (Ask's owner and QA pass, ask/pass.ts), INDEXNOW_KEY (production: IndexNow, scripts/seo/indexnow.ts), and ALERT_EMAIL (production: where owner alerts go, features/alerts), which go up with the app's version and never touch a file in the repo.
 # Staging also deploys the refresh scheduler (apps/cron) when REFRESH_DISPATCH_TOKEN is set; with
 # RELEASE_DAILY=on it also starts deploy-production.yml once a day.
 # Production may serve the staging bucket's data (SHARED_DATA=on): the Workers only read pub/, so
@@ -25,9 +25,11 @@ on:
       worker_suffix: { type: string, default: "", description: "-staging, or empty for production" }
       tiles: { type: boolean, default: false, description: Deploy the tile Worker even if unchanged }
       data: { type: boolean, default: false, description: Copy pub/ from DATA_FROM_BUCKET first }
+      sha: { type: string, default: "", description: Deploy exactly this commit (the daily release names the one staging passed) }
+      passed_ci: { type: boolean, default: false, description: "Deploy main's newest commit whose CI run on main passed, not main as it is" }
     outputs:
       url: { description: The deployed app's origin, value: "${{ jobs.deploy.outputs.url }}" }
-permissions: { contents: read }
+permissions: { contents: read, actions: read }
 jobs:
   deploy:
     runs-on: ubuntu-24.04
@@ -50,6 +52,8 @@ jobs:
       WRANGLER_SEND_METRICS: "false"
       WORKER_SUFFIX: ${{ inputs.worker_suffix }}
       SITE_ORIGIN: ${{ vars.SITE_ORIGIN }}
+      MAIL_DOMAIN: ${{ vars.MAIL_DOMAIN }}
+      MAIL_POSTAL: ${{ vars.MAIL_POSTAL }}
       INDEXING: ${{ vars.INDEXING }}
       SITE_VERIFY: ${{ vars.SITE_VERIFY }}
       CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
@@ -72,10 +76,22 @@ jobs:
       # A deploy from main ships main as it is now, not the commit that triggered it: push events can
       # arrive late (a GitHub outage delivered them minutes apart), and the deploy group keeps only
       # one pending run, so an older commit's run could otherwise go out last and roll a site back.
+      # With passed_ci it ships the newest commit on main whose CI passed instead: main as it is now
+      # may hold a merge whose CI is still running, which an earlier commit's green CI must not carry
+      # out. CI on main runs one commit at a time, so that commit only ever moves forward.
+      - name: Newest commit on main that passed CI
+        id: passed
+        if: inputs.passed_ci && inputs.sha == ''
+        env: { GH_TOKEN: "${{ github.token }}", REPO: "${{ github.repository }}" }
+        run: |
+          sha=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1" -q '.workflow_runs[0].head_sha // empty')
+          test -n "$sha" || { echo "::error::no CI run on main has passed"; exit 1; }
+          echo "newest commit with green CI on main: $sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0 # changed.sh diffs against the commit each Worker runs
-          ref: ${{ github.ref == 'refs/heads/main' && 'main' || '' }}
+          ref: ${{ inputs.sha || steps.passed.outputs.sha || (github.ref == 'refs/heads/main' && 'main' || '') }}
       # The commit actually checked out, which each Worker version is stamped with (changed.sh).
       - name: Commit being deployed
         run: echo "DEPLOY_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
@@ -191,14 +207,18 @@ jobs:
           ETHICALADS_TOKEN: ${{ secrets.ETHICALADS_TOKEN }}
           OWNER_KEY: ${{ secrets.OWNER_KEY }}
           QA_KEY: ${{ secrets.QA_KEY }}
+          # IndexNow's key, served at /<key>.txt so Bing can check it (features/seo/indexnow.ts).
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
           # /ops/visits reads the events back with a read-only token (Account Analytics Read).
           ANALYTICS_READ_TOKEN: ${{ secrets.ANALYTICS_READ_TOKEN }}
           ANALYTICS_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # Owner alerts (features/alerts) go to this address; set in the production environment only.
+          ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
         run: |
           # Ask's pool secrets ride along with the version when they are set; unset ones are left as
           # they are on the Worker. jq builds the JSON so no value is ever echoed.
           secrets=$(mktemp)
-          jq -n 'env | {TURNSTILE_SECRET, STRIPE_WEBHOOK_SECRET, STRIPE_SECRET_KEY, ANALYTICS_SALT, ETHICALADS_TOKEN, OWNER_KEY, QA_KEY, ANALYTICS_READ_TOKEN, ANALYTICS_ACCOUNT} | with_entries(select(.value != null and .value != ""))' > "$secrets"
+          jq -n 'env | {TURNSTILE_SECRET, STRIPE_WEBHOOK_SECRET, STRIPE_SECRET_KEY, ANALYTICS_SALT, ETHICALADS_TOKEN, OWNER_KEY, QA_KEY, INDEXNOW_KEY, ANALYTICS_READ_TOKEN, ANALYTICS_ACCOUNT, ALERT_EMAIL} | with_entries(select(.value != null and .value != ""))' > "$secrets"
           bunx wrangler deploy -c dist/server/wrangler.json --message "$DEPLOY_SHA" --secrets-file "$secrets" | tee deploy.log
           shred -u "$secrets" 2>/dev/null || true
           # CUSTOM_DOMAIN may list several hostnames; the first is the main one.
@@ -230,6 +250,38 @@ jobs:
           else [ -n "$robots" ] || { echo "::error::indexing is off but the page has no noindex header"; fail=1; }; fi
           echo "indexing: ${robots:-allowed}"
           exit ${fail:-0}
+      - name: Recall what IndexNow was sent today
+        # Production deploys many times a day; the record keeps later deploys from sending the same
+        # unchanged URLs again (scripts/seo/indexnow.ts, INDEXNOW_STATE).
+        if: inputs.environment == 'production' && steps.web.outcome == 'success'
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: .indexnow-state.json
+          key: indexnow-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: indexnow-
+      - name: Tell IndexNow engines about the pages
+        id: indexnow
+        # Production with indexing on and INDEXNOW_KEY set: the core pages and the day's slice of the
+        # rest go to Bing and the other IndexNow engines (scripts/seo/indexnow.ts), once a day; later
+        # deploys that day send only core pages that are new or changed. A refusal is flagged without
+        # failing the deploy, which is already live.
+        if: inputs.environment == 'production' && steps.web.outcome == 'success'
+        continue-on-error: true
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+          INDEXNOW_STATE: .indexnow-state.json
+        run: |
+          if [ -z "$INDEXNOW_KEY" ]; then echo "::notice::INDEXNOW_KEY is not set; nothing sent to IndexNow"; exit 0; fi
+          if [ -z "$SITE_ORIGIN" ] || [[ ! "${INDEXING,,}" =~ ^(1|on|true|yes)$ ]]; then echo "::notice::indexing is off; nothing sent to IndexNow"; exit 0; fi
+          bun scripts/seo/indexnow.ts || { echo "::warning::IndexNow did not take this run's URLs (see the log)"; exit 1; }
+      - name: Remember what IndexNow was sent
+        if: inputs.environment == 'production' && steps.indexnow.outcome == 'success' && hashFiles('.indexnow-state.json') != ''
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: .indexnow-state.json
+          key: indexnow-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Keep this build's files for tabs opened on it
         if: always() && steps.web.outcome == 'success'
         # Hashed names never change, so nothing is overwritten with other bytes and nothing is

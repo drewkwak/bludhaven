@@ -8,6 +8,19 @@ export const UNITS = 2;
 /** Zooms the picture is drawn for. Outside this range the live map starts at once. */
 export const POSTER_ZOOM: readonly [number, number] = [9, 11];
 
+/**
+ * The view the Skyline draws beside the guide. It is drawn only from the picture, so it has no turn
+ * or tilt, and a position the picture can't draw (zoomed in past its range, as a cleared search can
+ * leave the URL) is set aside: the guide then shows the whole city, not a blank map that can't move.
+ */
+export function skyView<S extends { z?: { zoom: number }; pitch?: number; bearing?: number }>(search: S): S {
+  const out = { ...search };
+  delete out.pitch;
+  delete out.bearing;
+  if (out.z && !(out.z.zoom >= POSTER_ZOOM[0] && out.z.zoom <= POSTER_ZOOM[1])) delete out.z;
+  return out;
+}
+
 export const worldX = (lon: number, z: number) => ((lon + 180) / 360) * TILE_PX * 2 ** z;
 export const worldY = (lat: number, z: number) => {
   const s = Math.sin((lat * Math.PI) / 180);

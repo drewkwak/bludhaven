@@ -277,7 +277,7 @@ const s = stylex.create({
     font: "inherit",
     fontSize: t.sm,
     color: color.fg2,
-    backgroundColor: { default: "transparent", ":hover": color.raise },
+    backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     borderRadius: shape.round, cornerShape: "round", borderWidth: "1px",
     borderStyle: "solid",
     borderColor: color.edge2,

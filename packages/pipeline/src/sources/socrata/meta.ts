@@ -1,6 +1,7 @@
 /** Socrata view metadata and the retry wrapper the pipeline's downloads share. */
 import { config } from "../../config";
 import { log } from "../../log";
+import { within } from "../../publish/store";
 
 /**
  * A request and its body read, tried again with backoff. The timeout covers the body too, so a
@@ -15,7 +16,8 @@ export async function patiently<T>(
 ): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     try {
-      return await fn(AbortSignal.timeout(timeoutMs));
+      // Our own timer as well, a little later: on Dec 31 a pull sat here for two hours and the signal never ended it.
+      return await within(timeoutMs * 1.1, () => fn(AbortSignal.timeout(timeoutMs)));
     } catch (e) {
       const why = e instanceof Error ? e.message : String(e);
       if (attempt >= attempts - 1) throw new Error(`${what}: ${why}`);

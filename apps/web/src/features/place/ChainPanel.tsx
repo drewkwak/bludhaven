@@ -7,6 +7,7 @@ import { LAYER_INFO } from "@bludhaven/catalog";
 import * as stylex from "@stylexjs/stylex";
 import { count, type Chain, type ChainGrain } from "@bludhaven/schema";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -27,6 +28,7 @@ import { Answer, num, s } from "./Answer";
 import { m as msg } from "../../paraglide/messages.js";
 import { upperFirst } from "../../lib/titleCase";
 import { chainFrame, scopeBox } from "../../lib/chainBox";
+import { listSep } from "../../lib/andList";
 
 /** Rows shown before "Show all". */
 const SHOWN = 12;
@@ -172,7 +174,7 @@ function notesOf(r: Ready, boroName: (fips: string) => string): string | undefin
       ? msg.ch_boros({
           list: link.boros
             .map((x) => msg.ch_boro_item({ boro: boroName(x.boro), word: msg.ch_word_short({ word: x.word }) }))
-            .join(", "),
+            .join(listSep()),
         })
       : "";
   const upgraded = out.steps.map((st, j) =>
@@ -427,7 +429,7 @@ const c = stylex.create({
     font: "inherit",
     color: "inherit",
     borderWidth: 0,
-    backgroundColor: { default: "transparent", ":hover": color.raise },
+    backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     cursor: "pointer",
     paddingBlock: "5px",
     paddingInlineStart: "10px",
@@ -438,9 +440,9 @@ const c = stylex.create({
   cond: { color: color.fg3 },
   x: {
     font: "inherit",
-    color: { default: color.fg3, ":hover": color.fg },
+    color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg } },
     borderWidth: 0,
-    backgroundColor: { default: "transparent", ":hover": color.raise },
+    backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     cursor: "pointer",
     paddingInline: "8px",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },

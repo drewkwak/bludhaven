@@ -1,9 +1,9 @@
 // The map picture (features/poster) and the real-user vitals beacon (features/perf): the parts that
 // are plain code. No network: tiles are encoded here, by hand, in the vector tile format.
-import { expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { decodeLayer } from "../src/features/poster/mvt";
 import { drawPoster, litColor } from "../src/features/poster/draw";
-import { parsePoster, posterBox, posterSrc, tileSet, worldX, worldY, type PosterParams } from "../src/features/poster/geometry";
+import { parsePoster, posterBox, posterSrc, skyView, tileSet, worldX, worldY, type PosterParams } from "../src/features/poster/geometry";
 import { parseBeacon, routeShape } from "../src/features/perf/shape";
 import type { Frame } from "../src/lib/view";
 
@@ -165,4 +165,16 @@ test("decodeLayer reads only the asked-for layer, and layerExtent names a layer'
   expect(layerExtent(b, "buildings")).toBe(512);
   expect(layerExtent(b, "landuse")).toBe(512);
   expect(layerExtent(b, "water")).toBeUndefined();
+});
+
+describe("skyView", () => {
+  test("keeps a position the picture can draw, without a turn or tilt", () => {
+    const z = { zoom: 10.5, lat: 40.7, lon: -73.95 };
+    const turned: { z: typeof z; pitch?: number; bearing?: number; q: string } = { z, pitch: 40, bearing: 20, q: "x" };
+    expect(skyView(turned)).toEqual({ z, q: "x" });
+  });
+  test("sets aside a position zoomed in past the picture's range", () => {
+    const far: { z?: { zoom: number; lat: number; lon: number } } = { z: { zoom: 12.1, lat: 40.6958, lon: -73.9747 } };
+    expect(skyView(far)).toEqual({});
+  });
 });

@@ -6,7 +6,7 @@
 // only a daily hash of Ask's own session, when there is one.
 import { EVENTS_PER_BEACON, type BeaconEvent, type EventKind, type LocalPath } from "@bludhaven/schema";
 import { routeShape } from "../perf/shape";
-import { detailOf } from "./shape";
+import { detailOf, langOf } from "./shape";
 import { sourceOf, withoutMarker } from "./from";
 
 const queue: BeaconEvent[] = [];
@@ -16,7 +16,7 @@ function flush() {
   if (!queue.length || typeof navigator === "undefined" || !("sendBeacon" in navigator)) return;
   const e = queue.splice(0, EVENTS_PER_BEACON);
   const phone = matchMedia("(max-width: 899.98px)").matches;
-  navigator.sendBeacon("/api/v1/events", JSON.stringify({ p: routeShape(location.pathname), d: phone ? "phone" : "desktop", e }));
+  navigator.sendBeacon("/api/v1/events", JSON.stringify({ p: routeShape(location.pathname), d: phone ? "phone" : "desktop", l: langOf(location.pathname), e }));
   if (queue.length) flush();
 }
 
@@ -63,8 +63,8 @@ export function visitId(): string {
   return id;
 }
 
-/** A business page's own address (/biz/<id>, es pages folded), or undefined for any other page. */
-const BIZ = /^(?:\/es)?\/biz\/(\d{5,10}|BA-\d{1,9}-\d{4})\/?$/;
+/** A business page's own address (/biz/<id>, other languages folded), or undefined for any other page. */
+const BIZ = /^(?:\/(?:es|zh-hans|zh-hant))?\/biz\/(\d{5,10}|BA-\d{1,9}-\d{4})\/?$/;
 
 /**
  * What a page view names: a business by its public agency id (a business is a public record, never a

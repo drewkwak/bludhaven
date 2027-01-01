@@ -151,7 +151,7 @@ test("measure comparisons and standouts read in Spanish", async () => {
   expect(moved([100, 150])).toBe("subió alrededor de un 50%");
   expect(standoutSentence(s as never, "nta")).toBe("La segunda tasa más alta de rodent inspections (failed) entre los 197 barrios del Bronx, 3.4 veces la del condado.");
   as("en");
-  expect(standoutSentence(s as never, "nta")).toBe("The second highest rate of rodent inspections (failed) of the Bronx's 197 neighborhoods, 3.4 times the borough's.");
+  expect(standoutSentence(s as never, "nta")).toBe("The second highest rate of rodent inspections (failed) among the Bronx's 197 neighborhoods, 3.4 times the borough's.");
 });
 
 test("correlation words, renter facts and Ask card text read in Spanish", async () => {

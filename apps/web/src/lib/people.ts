@@ -3,6 +3,7 @@
 // Hispanic, so the groups sum to everyone.
 import { acsValue, type AcsFieldName, type AcsSet, type AskAnswer } from "@bludhaven/schema";
 import { m as msg } from "../paraglide/messages.js";
+import { clauseSep } from "./andList";
 
 export const GROUPS: { readonly label: string; fields: AcsFieldName[] }[] = [
   { get label() { return msg.tpl_people_hispanic(); }, fields: ["hispanic"] },
@@ -77,7 +78,7 @@ export function mixLine(
     .sort((a, b) => b.pct - a.pct)
     .slice(0, top)
     .map((r) => `${pc(r.pct)} ${r.label}${r.moe !== undefined ? ` (±${Math.max(1, Math.round(r.moe))})` : ""}`)
-    .join(", ");
+    .join(clauseSep());
 }
 
 /** "Who lives here", "ethnic makeup": a question the People here block answers, with no map of its own. */

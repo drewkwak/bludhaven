@@ -355,7 +355,7 @@ export const d = stylex.create({
   go: { cursor: "pointer", color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
     backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, outlineOffset: "-1px" },
-  me: { color: { default: color.fg, ":hover": color.fg } },
+  me: { color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.fg } } },
   muted: { color: color.fg3, fontSize: t.sm },
   spk: { width: "64px", paddingLeft: "12px" },
   barCell: { width: "40%", paddingLeft: "12px" },

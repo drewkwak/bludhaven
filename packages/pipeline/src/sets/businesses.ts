@@ -546,8 +546,9 @@ export function businessFiles(
   for (const [k, v] of lots) files.set(`${base}lots/${k}.json`, JSON.stringify(v));
   files.set(`${base}index.json`, JSON.stringify(index));
   // Sitemap shards for the /biz pages, as buildings writes them for /b (crawl.server.ts): ids, one a
-  // line, at most SITEMAP_SHARD to a file, listed in sitemap/index.json.
-  const ids = all.map((b) => b.id).sort();
+  // line, at most SITEMAP_SHARD to a file, listed in sitemap/index.json. Restaurants only: DCWP
+  // license pages are noindex, and a shard of nothing but license ids becomes an empty sitemap.
+  const ids = f.list.map((b) => b.id).sort();
   const sitemap: string[] = [];
   for (let i = 0; i < ids.length; i += SITEMAP_SHARD) {
     const name = `${sitemap.length + 1}.txt`;

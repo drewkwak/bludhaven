@@ -13,10 +13,17 @@ import { Logo } from "../brand/Logo";
 import { getLocale, intlLocale, localHref } from "../../lib/i18n";
 import { m } from "../../paraglide/messages.js";
 import { cardDay, shownStories, type StoryCard } from "./list";
+import { LetterSignup } from "../letter/Signup";
+import { useMoney } from "../money/useMoney";
+import { storyIn } from "./translations";
 
 export function StoriesPage({ stories = shownStories() }: { stories?: StoryCard[] }) {
+  // Where this deployment sends email, the weekly letter's signup shows under the heading.
+  const mail = !!useMoney().mail;
+  const l = getLocale();
+  const cards = stories.map((st) => storyIn(st, l));
   return (
-    <div {...stylex.props(part.docPage)}>
+    <div data-scroll="page" {...stylex.props(part.docPage)}>
       <header {...stylex.props(s.top, part.docTop)}>
         <a href={localHref("/")} {...stylex.props(s.brand)}>
           <Logo />
@@ -28,21 +35,24 @@ export function StoriesPage({ stories = shownStories() }: { stories?: StoryCard[
         <div {...stylex.props(s.head)}>
           <p {...stylex.props(s.label)}>{m.app_seo_stories()}</p>
           <h1 {...stylex.props(s.claim)}>{m.stories_claim()}</h1>
-          {getLocale() !== "en" ? <p {...stylex.props(s.note)}>{m.stories_in_english()}</p> : null}
+          {cards.every((c) => !c.translated && !c.markEnglish) && l !== "en" ? <p {...stylex.props(s.note)}>{m.stories_in_english()}</p> : null}
+          {mail ? <LetterSignup /> : null}
         </div>
         {stories.length ? (
           <ol {...stylex.props(s.grid)}>
-            {stories.map((st) => (
+            {cards.map((st) => (
               <li key={st.path} {...stylex.props(s.cell)}>
                 <a href={localHref(st.path)} data-reload="" {...stylex.props(s.card)}>
-                  <img src={st.card} alt="" width={1200} height={630} decoding="async" {...stylex.props(s.pic)} />
+                  {/* The plain cover photo: the share card has the headline printed on it, which then read twice. */}
+                  <img src={st.cover} alt="" width={640} height={360} decoding="async" {...stylex.props(s.pic)} />
                   <span {...stylex.props(s.label)}>
                     {st.place ?? m.stories_citywide()} · {cardDay(st, intlLocale())}
+                    {st.markEnglish ? ` · ${m.stories_card_english()}` : null}
                   </span>
-                  <span lang="en" {...stylex.props(s.title)}>
+                  <span lang={st.translated ? undefined : "en"} {...stylex.props(s.title)}>
                     {st.title}
                   </span>
-                  <span lang="en" {...stylex.props(s.dek)}>
+                  <span lang={st.translated ? undefined : "en"} {...stylex.props(s.dek)}>
                     {st.dek}
                   </span>
                 </a>
@@ -116,7 +126,7 @@ const s = stylex.create({
     display: "block",
     width: "100%",
     height: "auto",
-    aspectRatio: "1200 / 630",
+    aspectRatio: "16 / 9",
     objectFit: "cover",
     borderRadius: shape.radiusMd,
     backgroundColor: color.well,
@@ -127,14 +137,14 @@ const s = stylex.create({
     lineHeight: 1.25,
     fontWeight: t.w500,
     letterSpacing: "-0.01em",
-    color: { default: color.fg, ":hover": color.fg2 },
+    color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.fg2 } },
     textWrap: "balance",
   },
   dek: { fontSize: t.md, lineHeight: t.lhLede, color: color.fg2, textWrap: "pretty" },
   credit: {
     alignSelf: "flex-start",
     fontSize: t.xs,
-    color: { default: color.fg3, ":hover": color.fg2 },
+    color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg2 } },
     textDecoration: "none",
   },
 });

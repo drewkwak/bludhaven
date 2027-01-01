@@ -3,6 +3,7 @@ import { useState } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { addStep, type Chain, type Keep, type MeasureRef } from "@bludhaven/schema";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
@@ -105,7 +106,7 @@ const l = stylex.create({
   add: { paddingTop: "8px", paddingBottom: "14px" },
   addBtn: {
     ...button,
-    backgroundColor: { default: "transparent", ":hover": color.raise },
+    backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     paddingBlock: "5px",
     paddingInline: "10px",
     minHeight: layout.hit,
@@ -120,7 +121,7 @@ const l = stylex.create({
   addOpen: {
     borderStyle: "solid",
     borderColor: color.edge2,
-    backgroundColor: { default: color.raise, ":hover": color.raise },
+    backgroundColor: { default: color.raise, [media.hover]: { default: color.raise, ":hover": color.raise } },
   },
   chev: {
     display: "inline-block",
@@ -145,7 +146,7 @@ const l = stylex.create({
   picks: { display: "flex", flexWrap: "wrap", gap: "6px" },
   pick: {
     ...button,
-    backgroundColor: { default: color.panel, ":hover": color.raise },
+    backgroundColor: { default: color.panel, [media.hover]: { default: color.panel, ":hover": color.raise } },
     paddingBlock: "4px",
     paddingInline: "10px",
     minHeight: layout.hit,

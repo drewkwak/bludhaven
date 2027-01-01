@@ -1,6 +1,7 @@
 // The latest visits on the visitors page: when each started, where it came from, on what, and its
 // pages in order. A visit is a random id kept in one browser tab (analytics/track.ts): no address,
-// no person, nothing that links it to another visit. Pages are kinds (a building page), never which.
+// no person, nothing that links it to another visit. Pages are kinds (a building page), never which,
+// except stories and businesses, which are named and linked.
 import { part } from "@bludhaven/ui";
 import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
@@ -9,7 +10,7 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { localHref } from "../../lib/i18n";
-import { TZ, type Recent } from "./report";
+import { LANG_NAMES, TZ, type Recent } from "./report";
 
 const FIRST = 12;
 const clock = (ms: number) =>
@@ -60,6 +61,10 @@ function Visit({ v }: { v: Recent }) {
       <div {...stylex.props(s.who)}>
         <span {...stylex.props(s.source)}>{v.source ?? "Already on the site"}</span>
         <span {...stylex.props(s.meta)}>{v.device === "phone" ? "Phone" : "Desktop"}</span>
+        {/* English is most visits, so only another language (or a switch) gets a line. */}
+        {v.langs.some((l) => l !== "en") && (
+          <span {...stylex.props(s.meta)}>{v.langs.map((l) => LANG_NAMES[l] ?? l).join(" › ")}</span>
+        )}
       </div>
       <Path pages={v.pages} />
     </li>
@@ -149,7 +154,12 @@ const s = stylex.create({
   },
   step: { minWidth: 0 },
   sep: { color: color.fg3 },
-  link: { color: { default: color.fg2, ":hover": color.fg }, textDecoration: "none" },
+  link: {
+    color: color.fg,
+    textDecorationLine: "underline",
+    textDecorationColor: { default: color.rule2, [media.hover]: { default: color.rule2, ":hover": color.fg } },
+    textUnderlineOffset: "3px",
+  },
   times: { color: color.fg3, fontVariantNumeric: "tabular-nums" },
   none: { margin: 0, fontSize: t.sm, color: color.fg3 },
   skel: { height: "160px", borderRadius: "8px", backgroundColor: color.raise, opacity: 0.6 },

@@ -5,6 +5,7 @@
 // dataset with this place kept. No dataset has code of its own here.
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -152,9 +153,9 @@ const s = stylex.create({
   rows: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
   row: {
     display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", columnGap: "8px", rowGap: "2px", alignItems: "baseline", width: "100%",
-    borderWidth: 0, borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, backgroundColor: { default: "transparent", ":hover": color.raise }, textAlign: "left", cursor: "pointer",
+    borderWidth: 0, borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } }, textAlign: "left", cursor: "pointer",
     paddingBlock: "7px 6px", paddingInline: "2px", minHeight: layout.hit, color: color.fg2,
-    transitionProperty: "background-color", transitionDuration: motion.press, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+    transitionProperty: "background-color, scale", transitionDuration: motion.press, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
   standout: { paddingBlock: "9px 8px" },
   name: { fontSize: t.md, color: color.fg2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },

@@ -5,6 +5,7 @@ import { caveats, CubeFlag, NO_VALUE, rankable, rankableAt, type DatasetManifest
 import { headlineCube, loadCube, loadIds } from "./data";
 import { catName as catNameOf } from "./catNames";
 import type { Area, Frame } from "./view";
+import { intlLocale } from "./i18n";
 
 export interface EventFrame {
   dataset: string;
@@ -19,6 +20,10 @@ export interface EventFrame {
   /** Every year the cube has, oldest first, and which one is partial (to date). */
   years: number[];
   partial?: number;
+  /** The last day the partial year's records run through (YYYY-MM-DD), when the source says. */
+  through?: string;
+  /** How much of the partial year those records cover, 0 to 1, when the through date is known. */
+  share?: number;
   /** Set when the map shows change since a baseline year instead of counts. */
   change?: { from: number; fromPeriod: string; breaks: readonly number[] };
   /** Set when the asked year is before the dataset's first: nothing is drawn, and this is its first year. */
@@ -31,6 +36,13 @@ export interface EventFrame {
   caveats: QualityIssue[];
   /** Where every year of the drawn cube lives, for a trend over the years. */
   src: { ids: string; series: string; scale: number };
+}
+
+/** A year on a frame's clock: the year so far says so, the drawn year is its period, others the year. */
+export function yearLabel(ev: Pick<EventFrame, "year" | "partial" | "period">, y: number): string {
+  if (y === ev.partial) return msg.app_lens_so_far({ year: String(y) });
+  if (y === ev.year) return ev.period;
+  return String(y);
 }
 
 /** Percent-change classes for counts: counts swing more than rent, so the bands are wider. */
@@ -53,14 +65,63 @@ const classOf = (v: number, breaks: readonly number[]) => {
 
 export interface Category { key: string; label: string; total: number }
 
-/** `from` is the Change baseline; `level` asks for a coarser cube (a joined view at ZIP codes). */
+/** The year in progress is shown by default once its records cover at least this share of it. */
+export const TO_DATE_MIN = 0.5;
+
+/** The share of `year` that records through `through` (YYYY-MM-DD) cover, 0 to 1. */
+const DAY_RE = /^(\d{4})-(\d{2})-(\d{2})/;
+
+export function yearShare(through: string | undefined, year: number): number | undefined {
+  const m = through == null ? null : DAY_RE.exec(through);
+  if (m == null) return undefined;
+  const ty = Number(m[1]);
+  if (ty < year) return 0;
+  if (ty > year) return 1;
+  const day = (Date.UTC(ty, Number(m[2]) - 1, Number(m[3])) - Date.UTC(year, 0, 1)) / 864e5 + 1;
+  const days = (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / 864e5;
+  return Math.max(0, Math.min(1, day / days));
+}
+
+/**
+ * Which year a frame draws. A year asked for by name is drawn when it has data, the year in progress
+ * included; otherwise the latest full year at or before it. With `toDate`, an unnamed year (`want` past
+ * every year on file) is the year in progress once its records cover enough of it to read as a year.
+ */
+export function pickYear(years: readonly number[], partial: number | undefined, want: number, opts: { toDate?: boolean; share?: number } = {}): { year: number; early: boolean } {
+  if (partial != null && want === partial) return { year: partial, early: false };
+  if (partial != null && opts.toDate && want > partial && (opts.share ?? 0) >= TO_DATE_MIN) return { year: partial, early: false };
+  const full = years.filter((y) => y !== partial);
+  const pool = full.length ? full : [...years];
+  const at = pool.filter((y) => y <= want).pop();
+  return { year: at ?? pool[0] ?? want, early: at === undefined };
+}
+
+/** A frame's period: as published, else the year; a year so far names the day it runs to (`through`). */
+function periodOf(year: number, published: string | undefined, through: string | null | undefined): string {
+  if (through !== null) return toDateLabel(year, through);
+  return published ?? String(year);
+}
+
+/** "2026 to Dec 12": a partial year with the day its records run through, in the page's language. */
+function toDateLabel(year: number, through: string | undefined): string {
+  const m = through == null ? null : DAY_RE.exec(through);
+  if (m == null || Number(m[1]) !== year) return msg.app_lens_so_far({ year: String(year) });
+  const date = new Intl.DateTimeFormat(intlLocale(), { month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(year, Number(m[2]) - 1, Number(m[3]))));
+  return msg.app_lens_to_date({ year: String(year), date });
+}
+
+/**
+ * `from` is the Change baseline; `level` asks for a coarser cube (a joined view at ZIP codes).
+ * `toDate`: with no year asked for, draw the year in progress when enough of it is in (the map's own
+ * view); without it, the latest full year (rankings and facts that compare whole years).
+ */
 /** Names for measures a dataset publishes as their own cubes, so a map never shows one under the dataset's generic name. */
 const MEASURE_LABELS: Record<string, string> = {
   get "bedbugs.infested_units"() { return msg.tpl_measure_bedbug_units(); },
   get "bedbugs.units"() { return msg.tpl_measure_bedbug_filed(); },
 };
 
-export async function eventFrame(m: DatasetManifest, wantYear: number, cat?: string, from?: number, level?: string): Promise<EventFrame | undefined> {
+export async function eventFrame(m: DatasetManifest, wantYear: number, cat?: string, from?: number, level?: string, opts: { toDate?: boolean } = {}): Promise<EventFrame | undefined> {
   const head = (level && m.cubes[`${m.dataset}.${level}.2020`]) || headlineCube(m);
   if (!head) return undefined;
   const headName = Object.entries(m.cubes).find(([, v]) => v === head)![0];
@@ -72,12 +133,15 @@ export async function eventFrame(m: DatasetManifest, wantYear: number, cat?: str
   const c = (catName && m.cubes[catName]) || head;
   const ys = Object.keys(c.periods).map(Number).sort((a, b) => a - b);
   if (!ys.length) return undefined;
-  // The latest full year at or before the map's year (the current year is partial).
-  const full = ys.filter((y) => !c.periods[y]?.includes("to date"));
+  // The current year is partial ("2026 to date"): drawn when asked for by name, or by default once
+  // enough of it is in; a change from a baseline always compares full years.
+  const partial = ys.find((y) => c.periods[y]?.includes("to date"));
+  const full = ys.filter((y) => y !== partial);
   const pool = full.length ? full : ys;
+  const through = (m.headline as { throughDate?: string } | undefined)?.throughDate ?? undefined;
+  const share = partial != null ? yearShare(through, partial) : undefined;
   // A year before the dataset's first: nothing is drawn for it, never a later year carried back.
-  const early = pool.filter((y) => y <= wantYear).pop() === undefined;
-  const year = pool.filter((y) => y <= wantYear).pop() ?? pool[0]!;
+  const { year, early } = pickYear(ys, partial, from != null ? Math.min(wantYear, pool.at(-1) ?? wantYear) : wantYear, { toDate: opts.toDate && from == null, share });
   // Headline cubes have per-year slices; category cubes are series only.
   const slice = early ? undefined : c.slices[year];
   const path = slice ? (slice.nominal ?? Object.values(slice)[0]!) : (c.series.nominal ?? Object.values(c.series)[0]!);
@@ -114,8 +178,8 @@ export async function eventFrame(m: DatasetManifest, wantYear: number, cat?: str
     return { value, moe: null, top: false, xw: (y.flags[i]! & CubeFlag.crosswalked) !== 0, change, changeMoe, clear, k, rank: rankable(y.flags[i]!) && (!yb || rankable(yb.flags[i]!)) };
   });
   if (early) for (const a of areas) Object.assign(a, { value: null, change: null, changeMoe: null, clear: false, k: -1 });
-  return { dataset: m.dataset, level: c.level as EventFrame["level"], year: early ? wantYear : year, period: early ? String(wantYear) : (c.periods[year] ?? String(year)), ...(early ? { before: pool[0]! } : {}), frame: { ids, areas, breaks }, unit: c.measure,
-    categories: cats, cat: catOk, catLabel: cats.find((x) => x.key === catOk)?.label ?? (catOk ? MEASURE_LABELS[`${m.dataset}.${catOk}`] : undefined), years: ys, partial: ys.find((y) => c.periods[y]?.includes("to date")),
+  return { dataset: m.dataset, level: c.level as EventFrame["level"], year: early ? wantYear : year, period: periodOf(early ? wantYear : year, early ? undefined : c.periods[year], year === partial && !early ? through : null), ...(early ? { before: pool[0]! } : {}), frame: { ids, areas, breaks }, unit: c.measure,
+    categories: cats, cat: catOk, catLabel: cats.find((x) => x.key === catOk)?.label ?? (catOk ? MEASURE_LABELS[`${m.dataset}.${catOk}`] : undefined), years: ys, partial, ...(partial != null && through ? { through } : {}), ...(share != null ? { share } : {}),
     fullYears: pool, rankable: rankableAt(m.quality, c.measure, c.level), caveats: caveats(m.quality, c.measure), src: { ids: c.ids, series: c.series.nominal ?? Object.values(c.series)[0]!, scale }, ...(yb && base != null ? { change: { from: base, fromPeriod: c.periods[base] ?? String(base), breaks } } : {}) };
 }
 

@@ -1,8 +1,11 @@
 // bun apps/web/evals/search/run.ts [--all] — grades the golden search list against published files
 // in PUB_DIR (a full local build or the committed fixture) and prints the scorecard and the misses.
 import { writeFileSync } from "node:fs";
-import { CASES as EN, caseKey } from "./cases";
+import { CASES as EN, caseKey, type Case } from "./cases";
+import type { Locale } from "../../src/lib/i18n";
 import { CASES_ES } from "./cases.es";
+import { CASES_ZH_HANS } from "./cases.zh-hans";
+import { toHant } from "../../../../scripts/i18n/zh-hant";
 import { readerWords } from "../../src/lib/lang";
 import { answerOf } from "./answer";
 import { grade, score, type Graded } from "./grade";
@@ -13,12 +16,22 @@ const dir = process.env.PUB_DIR!;
 stubFetch(dir, ADDRESSES);
 const env = await loadEnv(dir);
 const out: Graded[] = [];
-// LANG_LIST=es grades the Spanish list, each search read through its phrasebook first, as the search
-// box does on /es. READ_AS=es reads the English list through it too (English typed on a Spanish page).
-const lang = process.env.LANG_LIST === "es" ? "es" : "en";
-const CASES = lang === "es" ? CASES_ES : EN;
+// LANG_LIST=es grades the Spanish list (zh-hans the Chinese one), each search read through its
+// phrasebook first, as the search box does on /es. READ_AS=es reads the English list through it too
+// (English typed on a Spanish page).
+// zh-hant is the Chinese list as Traditional readers type it.
+const LISTS: Record<Locale, Case[]> = {
+  en: EN,
+  es: CASES_ES,
+  "zh-hans": CASES_ZH_HANS,
+  "zh-hant": CASES_ZH_HANS.map((c) => ({ ...c, q: toHant(c.q) })),
+};
+const isLocale = (x: string | undefined): x is Locale => x !== undefined && x in LISTS;
+const lang: Locale = isLocale(process.env.LANG_LIST) ? process.env.LANG_LIST : "en";
+const readAs: Locale = isLocale(process.env.READ_AS) ? process.env.READ_AS : lang;
+const CASES = LISTS[lang];
 for (const c of CASES) {
-  const got = await answerOf(await readerWords(c.q, (process.env.READ_AS as "en" | "es" | undefined) ?? lang), env, c.from).catch((e) => ({ kind: "say" as const, rule: `threw ${e}` }));
+  const got = await answerOf(await readerWords(c.q, readAs), env, c.from).catch((e) => ({ kind: "say" as const, rule: `threw ${e}` }));
   out.push(grade(c, got, env));
 }
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
@@ -64,6 +77,6 @@ if (process.env.OUT)
 // --baseline: write what each search does now as the floor CI holds every PR to (test/search-golden).
 if (process.argv.includes("--baseline")) {
   const floor = Object.fromEntries(out.map((g) => [caseKey(g.c), g.outcome]));
-  writeFileSync(new URL(lang === "es" ? "./baseline.es.json" : "./baseline.json", import.meta.url), `${JSON.stringify(floor, null, 1)}\n`);
+  writeFileSync(new URL(lang === "en" ? "./baseline.json" : `./baseline.${lang}.json`, import.meta.url), `${JSON.stringify(floor, null, 1)}\n`);
   console.log("baseline written");
 }

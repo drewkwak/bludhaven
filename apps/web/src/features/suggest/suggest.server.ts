@@ -2,6 +2,7 @@
 // "ok" as a person, so it learns nothing.
 import { DurableObject, env } from "cloudflare:workers";
 import { networkKey } from "../../ask/network";
+import { alertSuggestion } from "../alerts/alerts.server";
 import { Inbox, nyDay } from "./inbox";
 import { check, type Draft, type Reply, type Status } from "./shape";
 
@@ -47,5 +48,7 @@ export async function suggestResponse(req: Request, e = env as SuggestEnv): Prom
   const c = check(body);
   if (!c.ok) return c.reason === "bot" ? reply({ ok: true }) : reply({ ok: false, reason: c.reason });
   const who = await networkKey(req.headers.get("cf-connecting-ip"), nyDay(Date.now()), e.ANALYTICS_SALT);
-  return (await inbox.add(c.draft, who)) ? reply({ ok: true }) : reply({ ok: false, reason: "limit" }, 429);
+  if (!(await inbox.add(c.draft, who))) return reply({ ok: false, reason: "limit" }, 429);
+  alertSuggestion(c.draft);
+  return reply({ ok: true });
 }

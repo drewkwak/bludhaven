@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { part } from "@bludhaven/ui";
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -17,7 +18,7 @@ import type { GuideRow } from "./rows";
 
 export function GuideFrame({ crumb, children }: { crumb: string; children: ReactNode }) {
   return (
-    <div {...stylex.props(s.page, part.docPage)}>
+    <div data-scroll="page" {...stylex.props(s.page, part.docPage)}>
       <header {...stylex.props(s.top, part.docTop)}>
         <a href={localHref("/")} {...stylex.props(s.brand)}>
           <Logo />
@@ -101,6 +102,13 @@ export const Ext = ({ to, children }: { to: string; children: ReactNode }) => (
   </a>
 );
 
+/** A link to another of Pier's pages, in the same tab. */
+export const Go = ({ to, children }: { to: string; children: ReactNode }) => (
+  <a href={localHref(to)} {...stylex.props(s.a)}>
+    {children}
+  </a>
+);
+
 /** Buildings, each opening its own page at the section the list is about. */
 export function BuildingList({
   rows,
@@ -149,7 +157,7 @@ const underline = {
 } as const;
 
 const s = stylex.create({
-  page: { height: "100%", overflow: "auto", backgroundColor: color.panel },
+  page: { backgroundColor: color.panel },
   top: {
     height: layout.cmd,
     display: "flex",
@@ -200,7 +208,8 @@ const s = stylex.create({
     minWidth: 0,
     height: layout.cmd,
     paddingInline: space.s4,
-    fontSize: t.md,
+    // 16 px on a phone: anything smaller and iPhone zooms the page in when the box is tapped.
+    fontSize: { default: t.md, [media.phone]: t.touchInput },
     color: color.fg,
     backgroundColor: color.raise,
     borderWidth: shape.border,
@@ -244,5 +253,5 @@ const s = stylex.create({
   boro: { color: color.fg3, fontSize: t.sm, marginInlineStart: space.s2 },
   num: { textAlign: "right", color: color.fg2, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
   links: { margin: 0, padding: 0, listStyle: "none", display: "grid", gap: space.s1 },
-  a: { color: color.fg2, ...underline, ":hover": { color: color.fg } },
+  a: { color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } }, ...underline },
 });

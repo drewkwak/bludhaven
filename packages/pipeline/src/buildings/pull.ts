@@ -5,8 +5,9 @@ import { createHash } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { config, paths } from "../config";
 import { log } from "../log";
+import { fieldsOf } from "../publish/loose";
 import { queryFor } from "../sources/points/pull";
-import { asPointSource, LOT_PULLS, PLUTO_FACTS, RENTSTAB, type LotSource } from "./sources";
+import { ADDRESS_POINTS, asPointSource, LOT_PULLS, PLUTO_FACTS, RENTSTAB, type LotSource } from "./sources";
 
 const PAGE = 1_000_000;
 export const lotRaw = (...p: string[]) => paths.raw("buildings", ...p);
@@ -102,6 +103,18 @@ async function pullPluto(force: boolean) {
   log(`buildings/pluto ${stamp}: ${n.toLocaleString()} lots`);
 }
 
+async function pullAddresses(force: boolean) {
+  const dir = lotRaw(ADDRESS_POINTS.dir);
+  await mkdir(dir, { recursive: true });
+  const stamp = await rowsUpdatedAt(ADDRESS_POINTS.id);
+  const metaFile = `${dir}/meta.json`;
+  const prev = (await Bun.file(metaFile).exists()) ? fieldsOf(await Bun.file(metaFile).json()) : {};
+  if (prev.rowsUpdatedAt === stamp && !force) return log("buildings/addresses: unchanged, skipped");
+  const n = await pullCsv(ADDRESS_POINTS.id, [{ $select: ADDRESS_POINTS.select, $where: "house_number IS NOT NULL AND bin IS NOT NULL", $order: ":id" }], `${dir}/points.csv`);
+  await Bun.write(metaFile, JSON.stringify({ rowsUpdatedAt: stamp, pulledAt: new Date().toISOString() }, null, 1));
+  log(`buildings/addresses: ${n.toLocaleString()} address points`);
+}
+
 /** The rent-stabilization files, kept whole; a HEAD request's ETag gates the download. */
 async function pullRentstab(force: boolean) {
   const dir = lotRaw("rentstab");
@@ -128,6 +141,7 @@ export async function pullLots(only: string[] = [], opts: { force?: boolean } = 
   const force = !!opts.force;
   if (!only.length || only.includes("pluto")) await pullPluto(force).catch((e) => log(`buildings/pluto: pull failed, skipped (${String(e).slice(0, 300)})`));
   if (!only.length || only.includes("rentstab")) await pullRentstab(force).catch((e) => log(`buildings/rentstab: pull failed, skipped (${String(e).slice(0, 300)})`));
+  if (!only.length || only.includes("addresses")) await pullAddresses(force).catch((e) => log(`buildings/addresses: pull failed, skipped (${String(e).slice(0, 300)})`));
   for (const s of LOT_PULLS) {
     if (only.length && !only.includes(s.lane) && !only.includes(s.id) && !(s.key && only.includes(s.key)) && !(s.dir && only.includes(s.dir))) continue;
     try {

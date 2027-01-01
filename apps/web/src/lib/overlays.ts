@@ -12,8 +12,10 @@ export const LEGACY_RESTROOMS = "restrooms";
 /** The Help layer is on (by its key, or by the older restrooms key). */
 export const helpOn = (layers: readonly LayerId[]) => layers.includes("help") || layers.includes(LEGACY_RESTROOMS);
 
-/** One of the overlays (or the older restrooms key). */
-export const isMapOverlay = (l: LayerId) => (MAP_OVERLAYS as readonly string[]).includes(l) || l === LEGACY_RESTROOMS;
+/** The Streets Plan's priority streets: drawn over the map, opened by a search, with no button of its own. */
+export const PRIORITY = "priority";
+/** One of the overlays (or the older restrooms key, or the priority streets). */
+export const isMapOverlay = (l: LayerId) => (MAP_OVERLAYS as readonly string[]).includes(l) || l === LEGACY_RESTROOMS || l === PRIORITY;
 /** The default base map: plain rent under borough lines, with nothing asked of it. */
 const isPlainRent = (layers: readonly LayerId[]) => layers.every((l) => l === "rent" || l === "boro" || isMapOverlay(l));
 
@@ -41,6 +43,7 @@ const STREET_NAME: Partial<Record<LayerId, () => string>> = {
   asp: m.app_street_asp,
   help: m.app_street_help,
   [LEGACY_RESTROOMS]: m.app_street_restrooms,
+  [PRIORITY]: m.ps_map_title,
 };
 
 /**

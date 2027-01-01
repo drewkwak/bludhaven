@@ -139,7 +139,7 @@ export function SeasonPage({ st }: { st: SeasonStudy }) {
   const top = Math.max(...st.splits.flatMap((g) => g.rows.map((r) => r.gap)));
   const far = Math.max(...st.places.rows.map((r) => Math.abs(r.gap)));
   return (
-    <div {...stylex.props(s.page, part.docPage)}>
+    <div data-scroll="page" {...stylex.props(s.page, part.docPage)}>
       <Top crumb="Cheapest month to rent" />
       <main {...stylex.props(part.doc, s.wide)}>
         {st.approved ? null : (

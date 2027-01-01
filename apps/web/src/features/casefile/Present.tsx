@@ -46,7 +46,7 @@ export function PresentBar({ nav }: { nav: Nav }) {
   );
 }
 
-const rise = stylex.keyframes({ from: { opacity: 0, transform: "translate(-50%, 8px)" }, to: { opacity: 1, transform: "translate(-50%, 0)" } });
+const rise = stylex.keyframes({ from: { opacity: 0, transform: `translate(-50%, calc(2 * ${motion.nudge}))` }, to: { opacity: 1, transform: "translate(-50%, 0)" } });
 
 const s = stylex.create({
   bar: { position: "fixed", left: "50%", bottom: `calc(${layout.lanes} + 20px)`, transform: "translate(-50%, 0)", zIndex: 30, display: "flex", alignItems: "center", gap: "14px",

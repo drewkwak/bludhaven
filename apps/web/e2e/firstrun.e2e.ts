@@ -340,6 +340,14 @@ test("the browser's Back to the home page opens the guide, even with the map mov
   await expect(page.getByRole("region", { name: "Start here" })).toBeVisible();
 });
 
+test("the guide at a zoomed-in URL still shows the city view and its tabs, not a blank map", async ({ page }) => {
+  // The city view is drawn from the map picture (zoom 9 to 11); a position past that is set aside.
+  await page.addInitScript(() => sessionStorage.setItem("bh-guide-at", "?z=12.10%2F40.6958%2F-73.9747"));
+  await open(page, "/?z=12.10%2F40.6958%2F-73.9747");
+  await expect(page.getByRole("region", { name: "Start here" })).toBeVisible();
+  await expect(page.getByRole("radiogroup", { name: "What the city shows" })).toBeVisible();
+});
+
 test("an old changelog link lands on the start page", async ({ page }) => {
   await page.goto("/changelog");
   await expect(page).toHaveURL(/\/$/);

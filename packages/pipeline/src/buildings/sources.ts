@@ -7,6 +7,7 @@
 // build publishes only under the owner-display rule in docs/adr/0011-building-owners.md.
 import type { LaneKey } from "@bludhaven/schema/building";
 import type { DateCol, Loc, PointSource } from "../sources/points/sources";
+import { RESIDENTIAL_EVICTION } from "../sources/socrata/evictions";
 
 export interface LotSource {
   lane: LaneKey;
@@ -39,7 +40,7 @@ export const LOT_PULLS: LotSource[] = [
     from: 2000, where: "violationstatus = 'Open'", snapshot: true },
   { lane: "litig", id: "59kj-x8nc", date: { col: "caseopendate", kind: "date" }, loc: { kind: "bblcol", bbl: "bbl" }, from: 2010 },
   { lane: "evict", id: "6z8x-wfk4", date: { col: "executed_date", kind: "date" }, loc: { kind: "bblcol", bbl: "bbl" }, from: 2017,
-    where: "residential_commercial_ind = 'Residential'" },
+    where: RESIDENTIAL_EVICTION },
   { lane: "permits", id: "ipu4-2q9a", date: { col: "issuance_date", kind: "mdy" }, loc: { kind: "bbl", boro: "borough", block: "block", lot: "lot" }, from: 2000 },
   { lane: "permits", id: "rbx6-tga4", date: { col: "issued_date", kind: "date" }, loc: { kind: "bbl", boro: "borough", block: "block", lot: "lot" }, from: 2016 },
   // A condo apartment sells as its unit lot; `bbl` (text) is the condo's billing lot, where its page is.
@@ -86,6 +87,9 @@ export const RENTSTAB = [
   { name: "doffer", url: "https://s3.amazonaws.com/justfix-data/rentstab_counts_from_doffer_2024.csv", years: [2018, 2024], col: (y: number) => `uc${y}`,
     credit: "JustFix nyc-doffer" },
 ] as const;
+
+/** Every address in the city by building number (CSCL address points), for lots PLUTO gives no address and "also known as". */
+export const ADDRESS_POINTS = { id: "uf93-f8nk", dir: "addresses", select: "bin, house_number, house_number_suffix, full_street_name, zipcode" } as const;
 
 /** PLUTO lot facts. The only pull here that selects a name column (ownername; see ADR 0011). */
 export const PLUTO_FACTS = {

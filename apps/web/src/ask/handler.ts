@@ -8,7 +8,8 @@ import { askCatalog, namedDatasets, type AskCatalog } from "./catalog";
 import { compile } from "./compile";
 import { decide, DECISION_MODEL, pickFit, type RunAI } from "./decide";
 import { keptCalls } from "./calls";
-import { costOf, nyDay, POOL, PRICES, split } from "./budget";
+import { costOf, LIMITS, nyDay, POOL, PRICES, split } from "./budget";
+import { metered } from "./meter";
 import { networkKey } from "./network";
 import { paidOf, verify } from "./stripe";
 import { passOf, type PassEnv } from "./pass";
@@ -243,15 +244,18 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
         step(w.steps.checkingFits);
         try {
           const offered = fits.map((f) => f || "An answer that can't be described");
-          const r = await pickFit(async (model, input) => e.AI!.run(model as keyof AiModels, input as never, { gateway: { id: e.AI_GATEWAY || "default" } } as never), q, offered, loc);
+          const meter = metered(async (model, input) => e.AI!.run(model as keyof AiModels, input as never, { gateway: { id: e.AI_GATEWAY || "default" } } as never), LIMITS.ceiling);
+          const r = await pickFit(meter.run, q, offered, loc).catch(async (err: unknown) => {
+            await ledger.settlePick(seat.id!, meter.spent());
+            throw err;
+          });
           const cost = costOf(DECISION_MODEL, r.usage);
-          await ledger.settlePick(seat.id!, cost);
+          await ledger.settlePick(seat.id!, Math.max(cost, meter.spent()));
           const fit = r.fit !== undefined && fits[r.fit] ? r.fit : undefined;
           await ledger.store(fitKey, fit === undefined ? "none" : String(fit));
           for (const x of r.trace) step(x);
           if (fit !== undefined) return local(fit, Date.now() - t0, r.trace, cost);
         } catch (err) {
-          await ledger.settlePick(seat.id!, 0);
           console.error("ask fit failed", String(err));
         }
       }
@@ -279,7 +283,7 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
   const ip = await ipOf(e, req);
   const headers = sessionCookie(sid);
   const pass = await passOf(e, req.headers.get("cookie"));
-  const seat = await ledger.reserve(sid, ip, pass?.who);
+  const seat = await ledger.reserve(sid, ip, pass?.who, deep ? LIMITS.deepCeiling : LIMITS.ceiling);
   if (!seat.ok) {
     if (seat.reason === "empty") return { answer: fallback(w.poolEmpty), headers, why: "empty" };
     // The pool meter beside this still shows questions left (QA-129): say which limit this is, so the
@@ -290,7 +294,10 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
 
   const models: string[] = [];
   let cost = 0;
-  const calls = keptCalls(ledger, (model, input) => e.AI!.run(model as keyof AiModels, input as never, { gateway: { id: e.AI_GATEWAY || "default" } } as never));
+  // Every model call goes through the meter, which holds the question to its reservation and
+  // counts what each call cost; the ledger settles to that, whichever path the answer took.
+  const meter = metered((model, input) => e.AI!.run(model as keyof AiModels, input as never, { gateway: { id: e.AI_GATEWAY || "default" } } as never), seat.budget ?? LIMITS.ceiling);
+  const calls = keptCalls(ledger, meter.run);
   const run: RunAI = async (model, input) => {
     if (model === DECISION_MODEL) step(w.steps.sorting);
     else if (!models.some((m) => m !== DECISION_MODEL)) step(deep ? w.steps.planning : w.steps.lookingUp);
@@ -319,7 +326,7 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
         const search: Record<string, string> = why.kind === "tract" ? { sel: `tract:${why.id}` } : { focus: `${why.kind}:${why.id}` };
         answer = { search, headline: "", message: said, assumptions: [w.compile.notes.explained], followups: [w.compile.followups.everything(x.place.name)],
           how: { route: "model", models: [...models], cost, ms: Date.now() - t0, steps: x.facts } };
-        await ledger.settle(seat.id!, cost);
+        await ledger.settle(seat.id!, Math.max(cost, meter.spent()));
         await ledger.store(key, JSON.stringify(answer));
         await calls.keep();
         return { answer, headers, version };
@@ -345,7 +352,7 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
       failed = "down";
       answer = { ...fallback(w.deepDown), how: { route: "fallback", models, cost, ms: Date.now() - t0 } };
     }
-    await ledger.settle(seat.id!, cost);
+    await ledger.settle(seat.id!, Math.max(cost, meter.spent()));
     if (answer.how.route !== "fallback") { await ledger.store(key, JSON.stringify(answer)); await calls.keep(); }
     return { answer, headers, why: failed, version };
   }
@@ -388,7 +395,7 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
     failed = "down";
     answer = { ...fallback(w.down), how: { route: "fallback", models, cost, ms: Date.now() - t0 } };
   }
-  await ledger.settle(seat.id!, cost);
+  await ledger.settle(seat.id!, Math.max(cost, meter.spent()));
   if (answer.how.route !== "fallback") { await ledger.store(key, JSON.stringify(answer)); await calls.keep(); }
   return { answer, headers, why: failed, version };
 }

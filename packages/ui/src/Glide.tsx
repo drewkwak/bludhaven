@@ -22,7 +22,7 @@ export function useGlide(as: "div" | "li" = "div", pill = false) {
   const hl = useRef<HTMLElement | null>(null);
   const shown = useRef(false);
 
-  const move = useCallback((row: HTMLElement | null) => {
+  const move = useCallback((row: HTMLElement | null, instant = false) => {
     const h = hl.current;
     const b = box.current;
     if (!h || !b) return;
@@ -33,8 +33,11 @@ export function useGlide(as: "div" | "li" = "div", pill = false) {
     }
     const br = b.getBoundingClientRect();
     const r = row.getBoundingClientRect();
-    // Coming from nowhere it appears in place; from another row it slides there.
-    h.style.transitionProperty = shown.current ? "" : "opacity";
+    // Coming from nowhere it appears in place; from another row it slides there. Keyboard moves jump:
+    // a highlight that trails the focus ring makes fast Tab and arrow presses feel slow.
+    let tp = shown.current ? "" : "opacity";
+    if (instant) tp = "none";
+    h.style.transitionProperty = tp;
     h.style.transform = `translate(${r.left - br.left}px, ${r.top - br.top}px)`;
     h.style.width = `${r.width}px`;
     h.style.height = `${r.height}px`;
@@ -51,6 +54,8 @@ export function useGlide(as: "div" | "li" = "div", pill = false) {
   };
 
   const on = {
+    // Marks the list for app.css, which leaves its rows out of the press scale (the highlight is their feedback).
+    "data-glide": "",
     ref: (el: HTMLElement | null) => {
       box.current = el;
     },
@@ -61,7 +66,7 @@ export function useGlide(as: "div" | "li" = "div", pill = false) {
       if (e.pointerType === "mouse") move(rowOf(document.activeElement));
     },
     onFocus: (e: FocusEvent) => {
-      if ((e.target).matches?.(":focus-visible")) move(rowOf(e.target));
+      if ((e.target).matches?.(":focus-visible")) move(rowOf(e.target), true);
     },
     onBlur: (e: FocusEvent) => {
       if (!box.current?.contains(e.relatedTarget)) move(null);
@@ -155,8 +160,10 @@ export function useSlide(pill = true) {
         shown = false;
         return;
       }
-      // The first placement lands in place; every later one slides.
-      h.style.transitionProperty = shown ? "" : "none";
+      // The first placement lands in place; every later one slides, unless the keyboard moved it.
+      const act = document.activeElement;
+      const keyed = !!act && b.contains(act) && act.matches(":focus-visible");
+      h.style.transitionProperty = shown && !keyed ? "" : "none";
       h.style.transform = `translate(${on.offsetLeft}px, ${on.offsetTop}px)`;
       h.style.width = `${on.offsetWidth}px`;
       h.style.height = `${on.offsetHeight}px`;

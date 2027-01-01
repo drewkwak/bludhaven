@@ -3,6 +3,7 @@ import { createIsomorphicFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { routeTree } from "./routeTree.gen";
 import { deLocalizeUrl, localizeUrl } from "./paraglide/runtime.js";
+import { fadeBetweenPages } from "./lib/viewTransition";
 
 /** The nonce server.ts made for this response's Content Security Policy; none in the browser. */
 const cspNonce = createIsomorphicFn()
@@ -35,7 +36,9 @@ export function getRouter() {
     // Routes are written once, without a language: /es/b/… is matched as /b/…, and every link the
     // router writes carries the current page's language prefix (ADR 0037).
     rewrite: { input: ({ url }) => deLocalizeUrl(url), output: ({ url }) => localizeUrl(url) },
-    scrollRestoration: false,
+    // Reading pages scroll the document (data-scroll="page"), so the router puts a new page at its top
+    // and Back or Forward at the spot it was left; the map's own window never scrolls.
+    scrollRestoration: true,
     defaultPreload: "intent",
     // Another building or place on the same page template starts fresh (its tabs, scroll and
     // drawn views), as it did when every link reloaded the document.
@@ -44,6 +47,8 @@ export function getRouter() {
     ...(nonce ? { ssr: { nonce } } : {}),
   });
   focusNewPage(router);
+  // One page opened in place gives way to the next with a short crossfade (lib/viewTransition).
+  fadeBetweenPages(router);
   return router;
 }
 

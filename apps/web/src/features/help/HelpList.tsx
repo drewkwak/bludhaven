@@ -4,6 +4,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -248,7 +249,7 @@ const s = stylex.create({
     color: color.fg3,
     fontSize: t.xs,
     cursor: "pointer",
-    textDecoration: { default: "none", ":hover": "underline" },
+    textDecoration: { default: "none", [media.hover]: { default: "none", ":hover": "underline" } },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
   name: { fontSize: t.md, fontWeight: t.w500, fontVariantNumeric: "tabular-nums" },
@@ -268,7 +269,7 @@ const s = stylex.create({
     borderStyle: "none",
     borderRadius: shape.radius,
     textAlign: "start",
-    backgroundColor: { default: "transparent", ":hover": color.raise },
+    backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     color: color.fg2,
     fontSize: t.sm,
     cursor: "pointer",
@@ -285,7 +286,7 @@ const s = stylex.create({
     borderColor: color.edge2,
     borderRadius: shape.round,
     cornerShape: "round",
-    backgroundColor: { default: color.raise, ":hover": color.select },
+    backgroundColor: { default: color.raise, [media.hover]: { default: color.raise, ":hover": color.select } },
     boxShadow: depth.lift,
     color: color.fg,
     fontSize: t.xs,

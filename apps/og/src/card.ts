@@ -10,7 +10,7 @@ import type { BuildingView, PlaceView } from "../../web/src/features/dossier/typ
 export type Tone = "worse" | "typical" | "better";
 
 export interface Fact {
-  /** A short tag above the line ("pests", "rent"), set in capitals. */
+  /** A short tag above the line ("pests", "rent"); the card capitalizes its first letter. */
   tag: string;
   text: string;
   tone: Tone;
@@ -23,10 +23,8 @@ export interface Card {
   sub: string;
   /** At most two, best first; the renderer drops the second when it would not fit. */
   facts: Fact[];
-  /** The identifier in the map's corner ("BBL 1-00835-0041", "NTA MN0501"). */
-  ref: string;
   /** What the map shows: a point ([lon, lat]) and the 2020 neighborhoods (NTA codes) to light up. */
-  map: { at: [number, number] | null; nta: string[]; pins?: Pin[] };
+  map: { at: [number, number] | null; nta: string[]; pins?: Pin[]; floors?: number };
 }
 
 /** A lettered point on the map: the homes of a comparison, A first. */
@@ -37,9 +35,9 @@ export interface Pin {
 
 /** A fact longer than this does not fit two lines of the card's fact type. */
 export const FACT_MAX = 74;
-/** The sub line and the kicker hold about this many characters. */
-export const SUB_MAX = 52;
-export const KICKER_MAX = 44;
+/** The sub line holds about this many characters, and the kicker (beside the logo) this many. */
+export const SUB_MAX = 46;
+export const KICKER_MAX = 34;
 const START = 2010;
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -101,7 +99,6 @@ export function compareCard(vs: BuildingView[]): Card {
     title: names.map((n) => n.replace(/ /g, "\u00a0")).join(vs.length > 2 ? ", " : " vs "),
     sub: line([where, far]),
     facts,
-    ref: `${vs.length} HOMES`,
     map: { at: null, nta: ntas, pins },
   };
 }
@@ -113,7 +110,7 @@ function buildingSub(v: BuildingView, named: boolean) {
   const addr = prettyAddress(lot.a);
   const kind = lm?.landmark ? `${lm.style ? `${lm.style} ` : ""}landmark` : buildingClass(lot.c);
   return [
-    named && addr ? addr : null,
+    named && addr ? shortAddress(addr) : null,
     kind ? cap(kind) : null,
     lot.u ? `${count(lot.u)} ${lot.u === 1 ? "home" : "homes"}` : null,
     lot.y ? `built ${lot.y}` : null,
@@ -153,8 +150,7 @@ export function buildingCard(v: BuildingView): Card {
     title,
     sub: line(buildingSub(v, title !== addr)),
     facts: pickFacts(factsOf(v)),
-    ref: `BBL ${formatBbl(v.bbl)}`,
-    map: { at: lot.lon != null && lot.lat != null ? [lot.lon, lot.lat] : null, nta: place.nta ? [place.nta] : [] },
+    map: { at: lot.lon != null && lot.lat != null ? [lot.lon, lot.lat] : null, nta: place.nta ? [place.nta] : [], ...(lot.f != null && lot.f > 0 ? { floors: lot.f } : {}) },
   };
 }
 
@@ -166,7 +162,6 @@ function kicker(kind: string, name: string | null | undefined, fallback: string 
 }
 
 const KIND = { tract: "Census tract", nta: "Neighborhood", zip: "ZIP code" } as const;
-const REF = { tract: "GEOID", nta: "NTA", zip: "ZIP" } as const;
 const OF = { tract: "tracts", nta: "neighborhoods", zip: "ZIP codes" } as const;
 
 /** "higher than 97% of neighborhoods", only when the whole range of the estimate's rank says so. */
@@ -214,19 +209,15 @@ export function placeCard(v: PlaceView): Card {
     title: name,
     sub: line([borough ?? "New York City", v.lots ? `${count(v.lots.units)} homes on ${count(v.lots.lots)} lots` : null]),
     facts: pickFacts(placeFacts(v)),
-    ref: `${REF[v.kind]} ${v.id}`,
     map: { at: v.at ?? null, nta: v.kind === "nta" ? [v.id] : nta ? [nta.id] : [] },
   };
 }
 
 export const DEFAULT_CARD: Card = {
-  kicker: "New York City · 400+ city datasets",
-  title: "The city, on one map",
-  sub: "Any address, block, neighborhood or business",
-  facts: [
-    { tag: "ask", text: "Plain questions, answered from the data: rats in Bushwick, rent in Astoria", tone: "typical" },
-    { tag: "map", text: "Live trains, street cleaning, crime, 311, flood risk and sun in 3D", tone: "typical" },
-  ],
-  ref: "NYC · 5 BOROUGHS",
+  kicker: "",
+  // No break inside "block by block": the title wraps after the comma.
+  title: "New York City, block\u00a0by\u00a0block.",
+  sub: "",
+  facts: [],
   map: { at: null, nta: [] },
 };

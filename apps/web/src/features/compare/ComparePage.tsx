@@ -36,6 +36,7 @@ import { m as msg } from "../../paraglide/messages.js";
 import { andList, sameOwner } from "../owners/words";
 import { groupTitle, lowerFirst, measureLabel, presetTitle } from "./words";
 import { openPage } from "../../lib/instantLinks";
+import { clauseSep, fullStop } from "../../lib/andList";
 
 const LETTERS = ["A", "B", "C", "D"];
 const REGISTRY = "https://criminaljustice.ny.gov/sex-offender-registry-search";
@@ -285,7 +286,7 @@ function Dossier({ p, i, letters, lotMonths, remove, at }: { p: Pair; i: number;
   const x = p.es[i]!;
   const two = p.es.length === 2;
   const other = two ? p.es[1 - i] : undefined;
-  const facts = x.lot ? [x.lot.homes != null ? msg.side_cmp_homes({ n: x.lot.homes, count: count(x.lot.homes) }) : null, x.lot.year ? msg.side_cmp_built({ year: x.lot.year }) : null, x.lot.kind?.toLowerCase()].filter(Boolean).join(", ") : null;
+  const facts = x.lot ? [x.lot.homes != null ? msg.side_cmp_homes({ n: x.lot.homes, count: count(x.lot.homes) }) : null, x.lot.year ? msg.side_cmp_built({ year: x.lot.year }) : null, x.lot.kind?.toLowerCase()].filter(Boolean).join(clauseSep()) : null;
   const hs = two ? standsOut(p, i, letters) : [];
   const led = ledBy(p.groups, at);
   const lead = led?.lead;
@@ -307,7 +308,7 @@ function Dossier({ p, i, letters, lotMonths, remove, at }: { p: Pair; i: number;
       {lead ? <DosSection g={lead} i={i} two={two} lotMonths={lotMonths} /> : null}
       {facts || hs.length ? (
         <p {...stylex.props(s.lede)}>
-          {facts ? <>{facts.charAt(0).toUpperCase() + facts.slice(1)}. </> : null}
+          {facts ? <>{facts.charAt(0).toUpperCase() + facts.slice(1)}{fullStop()} </> : null}
           {hs.map((h) => <Sentence key={h.text} text={h.text} tone={h.tone} />)}
           {two && !hs.length ? msg.side_cmp_nothing_apart({ other: letters[1 - i]! }) : null}
         </p>
@@ -449,7 +450,7 @@ function DosRow({ r, i, lotMonths, lotHead = false }: { r: CompareRow; i: number
         {c?.months ? <Spark v={c.months} bad={tone === "worse"} label={msg.side_cmp_by_month({ label, from: lotMonths[0] ?? "", to: lotMonths[11] ?? "" })} />
           : c?.pctile != null ? msg.side_cmp_pctile({ n: Math.min(99, Math.max(1, Math.round(c.pctile))) }) : ""}
       </span>
-      <i aria-label={tone ? (tone === "better" ? msg.side_cmp_better() : msg.side_cmp_worse()) : undefined} {...stylex.props(s.sq, tone === "better" && s.sqGood, tone === "worse" && s.sqBad)} />
+      <i role={tone ? "img" : undefined} aria-label={tone ? (tone === "better" ? msg.side_cmp_better() : msg.side_cmp_worse()) : undefined} {...stylex.props(s.sq, tone === "better" && s.sqGood, tone === "worse" && s.sqBad)} />
     </a>
   );
 }
@@ -488,7 +489,7 @@ function WhereItSits({ p, i, schools = true, flood = true }: { p: Pair; i: numbe
         <div key={r.label} {...stylex.props(s.row, s.rowText)}>
           <span {...stylex.props(s.rowLabel)}>{r.label}</span>
           <span {...stylex.props(s.rowBody, r.tone === "worse" && s.nBad)}>{r.body}</span>
-          <i aria-label={r.tone ? (r.tone === "better" ? msg.side_cmp_better() : msg.side_cmp_worse()) : undefined} {...stylex.props(s.sq, r.tone === "better" && s.sqGood, r.tone === "worse" && s.sqBad)} />
+          <i role={r.tone ? "img" : undefined} aria-label={r.tone ? (r.tone === "better" ? msg.side_cmp_better() : msg.side_cmp_worse()) : undefined} {...stylex.props(s.sq, r.tone === "better" && s.sqGood, r.tone === "worse" && s.sqBad)} />
         </div>
       ))}
     </section>
@@ -876,23 +877,23 @@ const s = stylex.create({
   slash: { fontStyle: "normal", color: color.rule2, display: { default: null, [media.phone]: "none" } },
   topNav: { display: "flex", alignItems: "center", gap: "16px", marginInline: { default: "20px", [media.phone]: "16px" } },
   topLink: { alignSelf: "center", display: "inline-flex", alignItems: "center", minHeight: "32px", paddingInline: "12px", borderRadius: shape.round, cornerShape: "round", color: color.fg, textDecoration: "none", fontSize: t.md,
-    borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2, backgroundColor: { default: color.well, ":hover": color.raise }, boxShadow: depth.lift },
+    borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2, backgroundColor: { default: color.well, [media.hover]: { default: color.well, ":hover": color.raise } }, boxShadow: depth.lift },
 
   addPanel: { padding: "22px", display: "grid", gap: "14px" },
   tabs: { display: "flex", gap: "2px", padding: "8px 12px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, overflowX: "auto", scrollbarWidth: "none" },
-  tab: { display: "flex", alignItems: "center", gap: "8px", paddingBlock: "5px", paddingInline: "11px", borderWidth: 0, borderRadius: shape.round, cornerShape: "round", backgroundColor: { default: "transparent", ":hover": color.raise },
-    color: color.fg2, fontFamily: t.family, fontSize: t.sm, whiteSpace: "nowrap", cursor: "pointer", ":hover": { color: color.fg }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  tab: { display: "flex", alignItems: "center", gap: "8px", paddingBlock: "5px", paddingInline: "11px", borderWidth: 0, borderRadius: shape.round, cornerShape: "round", backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
+    color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } }, fontFamily: t.family, fontSize: t.sm, whiteSpace: "nowrap", cursor: "pointer",  outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   // The chosen tab's fill is SlideGroup's mark, which travels between the tabs.
-  tabOn: { color: color.fg, backgroundColor: { default: "transparent", ":hover": "transparent" } },
+  tabOn: { color: color.fg, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": "transparent" } } },
 
   dos: { display: "flex", flexDirection: "column" },
   hd: { padding: "20px 22px 18px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   hdRow: { display: "flex", justifyContent: "space-between", alignItems: "center" },
   hdKind: { display: "flex", alignItems: "center", gap: "10px", fontSize: t.sm, color: color.fg2 },
   rowScope: { display: "block", fontSize: t.sm, color: color.fg3 },
-  remove: { fontSize: t.sm, color: color.fg2, textDecoration: "none", ":hover": { color: color.fg }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  title: { display: "block", marginTop: "12px", fontSize: t.xl, fontWeight: t.w600, letterSpacing: t.trackTitle, lineHeight: t.lhTight, color: color.fg, textDecoration: "none",
-    ":hover": { textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "4px" } },
+  remove: { fontSize: t.sm, color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } }, textDecoration: "none",  outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  title: { display: "block", marginTop: "12px", fontSize: t.xl, fontWeight: t.w600, letterSpacing: t.trackTitle, lineHeight: t.lhTight, color: color.fg, textDecoration: { default: "none", [media.hover]: { default: "none", ":hover": "underline" } },
+    textDecorationColor: { default: null, [media.hover]: { default: null, ":hover": color.rule2 } }, textUnderlineOffset: { default: null, [media.hover]: { default: null, ":hover": "4px" } } },
   where: { marginTop: "4px", color: color.fg2 },
   warn: { marginTop: "6px", color: color.danger },
   gone: { display: "grid", gap: "6px", paddingBottom: "14px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
@@ -908,7 +909,7 @@ const s = stylex.create({
   secUnit: { fontSize: t.sm, color: color.fg3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
   row: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto 64px 10px", alignItems: "center", columnGap: "12px", minHeight: "34px", paddingBlock: "4px",
     borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, color: color.fg, textDecoration: "none", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
-    backgroundColor: { default: "transparent", ":hover": color.raise }, transitionProperty: "background-color", transitionDuration: motion.fade, transitionTimingFunction: motion.easeOut },
+    backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } }, transitionProperty: "background-color, scale", transitionDuration: motion.fade, transitionTimingFunction: motion.easeOut },
   rowText: { gridTemplateColumns: "92px minmax(0, 1fr) 10px", alignItems: "start", paddingBlock: "8px", backgroundColor: "transparent" },
   rowLabel: { fontSize: t.md, color: color.fg, minWidth: 0 },
   rowVal: { fontSize: t.md, fontWeight: t.w600, fontVariantNumeric: "tabular-nums", textAlign: "right" },
@@ -921,12 +922,12 @@ const s = stylex.create({
   spark: { width: "64px", height: "18px", color: color.fg2, display: "block" },
   quiet: { paddingBlock: "10px", color: color.fg2, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   fold: { borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
-  foldSum: { cursor: "pointer", paddingBlock: "9px", fontSize: t.sm, color: color.fg2, ":hover": { color: color.fg }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  foldSum: { cursor: "pointer", paddingBlock: "9px", fontSize: t.sm, color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },  outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
 
   facts: { margin: 0, marginTop: "10px", padding: "14px 22px 24px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, display: "grid", gap: "12px" },
   dt: { fontSize: t.sm, color: color.fg3 },
   dd: { margin: 0, marginTop: "2px", fontSize: t.md, color: color.fg },
-  a: { color: color.fg, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", ":hover": { textDecorationColor: color.fg2 } },
+  a: { color: color.fg, textDecoration: "underline", textDecorationColor: { default: color.rule2, [media.hover]: { default: color.rule2, ":hover": color.fg2 } }, textUnderlineOffset: "3px" },
   p: { margin: 0, fontSize: t.md, color: color.fg2, lineHeight: t.lhLede },
   ledeTight: { paddingInline: 0, paddingTop: "8px", paddingBottom: "12px", fontSize: t.md },
   block: { display: "block", marginTop: "2px", fontSize: t.sm, lineHeight: t.lh },
@@ -934,7 +935,7 @@ const s = stylex.create({
   worthLead: { margin: 0, fontSize: t.md, color: color.fg2, lineHeight: t.lh },
   worthList: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
   worthItem: { display: "grid", rowGap: "2px", paddingBlock: "8px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, textDecoration: "none", color: color.fg, minHeight: layout.hit,
-    backgroundColor: { default: "transparent", ":hover": color.raise }, transitionProperty: "background-color", transitionDuration: motion.fade, transitionTimingFunction: motion.easeOut,
+    backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } }, transitionProperty: "background-color, scale", transitionDuration: motion.fade, transitionTimingFunction: motion.easeOut,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   worthScope: { display: "block", fontSize: t.sm, color: color.fg3, marginBottom: "2px" },
   vCaveat: { margin: 0, marginTop: "8px", paddingTop: "8px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, fontSize: t.md, lineHeight: t.lh, color: color.fg2, textWrap: "pretty" },
@@ -956,7 +957,7 @@ const s = stylex.create({
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   pinDot: { display: "grid", placeItems: "center", width: "28px", height: "28px", borderRadius: "999px", cornerShape: "round", backgroundColor: color.fg, color: color.panel, fontWeight: t.w600, fontSize: t.md,
     boxShadow: `0 0 0 4px ${color.void}` },
-  pinGhost: { opacity: { default: 0.75, ":hover": 1 } },
+  pinGhost: { opacity: { default: 0.75, [media.hover]: { default: 0.75, ":hover": 1 } } },
   pinDotGhost: { width: "22px", height: "22px", fontSize: t.sm, backgroundColor: color.void, color: color.fg, borderRadius: shape.radius, borderWidth: "1px", borderStyle: "solid", borderColor: color.fg2 },
   pinLabel: { position: "absolute", top: "34px", whiteSpace: "nowrap", fontSize: t.sm, fontWeight: t.w500, color: color.fg, backgroundColor: color.instrument, paddingInline: "6px", paddingBlock: "2px" },
   // A column, not a grid of fixed rows: the bar and the verdict are absent on some pages (one home, or an
@@ -973,20 +974,20 @@ const s = stylex.create({
   chip: { display: "inline-flex", alignItems: "center", gap: "6px", minHeight: "32px", paddingInlineStart: "6px", borderRadius: shape.round, cornerShape: "round", borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2, backgroundColor: color.well, overflow: "hidden", maxWidth: "100%", minWidth: 0 },
   chipA: { fontSize: t.sm, color: color.fg, textDecoration: "none", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  chipX: { display: "grid", placeItems: "center", alignSelf: "stretch", minWidth: "32px", fontSize: t.lg, lineHeight: 1, color: color.fg2, textDecoration: "none", borderInlineStartWidth: "1px", borderInlineStartStyle: "solid", borderInlineStartColor: color.rule2,
-    backgroundColor: { default: "transparent", ":hover": color.instrument }, ":hover": { color: color.fg }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  chipX: { display: "grid", placeItems: "center", alignSelf: "stretch", minWidth: "32px", fontSize: t.lg, lineHeight: 1, color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } }, textDecoration: "none", borderInlineStartWidth: "1px", borderInlineStartStyle: "solid", borderInlineStartColor: color.rule2,
+    backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.instrument } },  outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   addBtn: { appearance: "none", font: "inherit", fontSize: t.sm, fontWeight: t.w500, color: color.fg, cursor: "pointer", minHeight: "32px", paddingInline: "12px",
-    borderRadius: shape.round, cornerShape: "round", borderWidth: "1px", borderStyle: "dashed", borderColor: color.edge2, backgroundColor: { default: "transparent", ":hover": color.raise }, outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
+    borderRadius: shape.round, cornerShape: "round", borderWidth: "1px", borderStyle: "dashed", borderColor: color.edge2, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } }, outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
   barAdd: { flexBasis: "100%", maxWidth: "28rem" },
   shareBtn: { appearance: "none", font: "inherit", fontSize: t.sm, fontWeight: t.w500, color: color.fg, cursor: "pointer", minHeight: "32px", paddingInline: "12px", marginInlineStart: "auto",
-    borderRadius: shape.round, cornerShape: "round", borderWidth: 1, borderStyle: "solid", borderColor: color.edge2, backgroundColor: { default: color.well, ":hover": color.raise }, boxShadow: depth.lift, outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
+    borderRadius: shape.round, cornerShape: "round", borderWidth: 1, borderStyle: "solid", borderColor: color.edge2, backgroundColor: { default: color.well, [media.hover]: { default: color.well, ":hover": color.raise } }, boxShadow: depth.lift, outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
   all: { paddingBottom: "10px", marginBottom: "10px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule2 },
   vkPair: { marginTop: "2px" },
   // With three or more homes the pair under the ranking reads smaller, so the card leaves the pins in view.
   vpPair: { fontSize: t.md, marginBottom: "10px" },
   pairs: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexWrap: "wrap", gap: "6px" },
   pairB: { appearance: "none", font: "inherit", fontSize: t.sm, color: color.fg2, cursor: "pointer", borderRadius: shape.round, cornerShape: "round", borderWidth: "1px", borderStyle: "solid", borderColor: color.edge2,
-    backgroundColor: { default: "transparent", ":hover": color.raise }, paddingBlock: "3px", paddingInline: "8px", display: "inline-flex", alignItems: "center", gap: "4px",
+    backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } }, paddingBlock: "3px", paddingInline: "8px", display: "inline-flex", alignItems: "center", gap: "4px",
     outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
   pairOn: { boxShadow: depth.lift, backgroundColor: color.select, color: color.fg, borderColor: color.edge2 },
   pairS: { fontSize: t.sm, color: color.fg2, paddingBlock: "3px", paddingInline: "8px", display: "inline-flex", alignItems: "center", gap: "4px" },

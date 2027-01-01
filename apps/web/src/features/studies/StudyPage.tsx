@@ -11,7 +11,7 @@ import { s, Top } from "./ui";
 export function StudyPage({ st }: { st: Study | null }) {
   if (st) return <SeasonPage st={st} />;
   return (
-    <div {...stylex.props(s.page, part.docPage)}>
+    <div data-scroll="page" {...stylex.props(s.page, part.docPage)}>
       <Top crumb={m.side_study_not_found()} />
       <main {...stylex.props(part.doc, s.wide)}>
         <h1 {...stylex.props(s.claim)}>{m.side_study_none()}</h1>

@@ -1,0 +1,9 @@
+{
+  "reason": "Plain names for the 33 measures Worth knowing may say, in four languages, and the catalog's one bar per run of years.",
+  "routes": {
+    "/": { "js": 0.4, "total": 0.4 },
+    "/b/$bbl": { "js": 0.4 },
+    "/places": { "js": 0.4 },
+    "/catalog": { "total": 0.4 }
+  }
+}

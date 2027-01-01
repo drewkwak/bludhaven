@@ -44,8 +44,7 @@ What these ask of us:
 | Font | Where | Licence |
 | --- | --- | --- |
 | Hanken Grotesk (subsets) | `apps/web/src/fonts/` | SIL Open Font License 1.1, text in `LICENSE-HankenGrotesk.txt` beside it |
-| Inter 400 and 600 | `apps/og/fonts/` | SIL Open Font License 1.1, text in `LICENSE-Inter.txt` beside it |
-| IBM Plex Mono 400 and 500 | `apps/og/fonts/` | SIL Open Font License 1.1, text in `LICENSE-IBM-Plex-Mono.txt` beside it |
+| Hanken Grotesk 400, 500 and 600 | `apps/og/fonts/` | SIL Open Font License 1.1, text in `LICENSE-HankenGrotesk.txt` beside it |
 
 The OFL allows subsetting and bundling. The licence text has to travel with the font files, which
 is why each folder carries a copy.

@@ -4,6 +4,7 @@
 // place selected, where the records behind the count are.
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { worthHref } from "../links";
@@ -43,8 +44,8 @@ const s = stylex.create({
   t: { color: color.fg, fontWeight: t.w500 },
   lead: { margin: 0, fontSize: t.sm, color: color.fg2, lineHeight: t.lh },
   list: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
-  item: { display: "grid", rowGap: "2px", paddingBlock: "8px", minHeight: layout.hit, textDecoration: "none", color: color.fg,
-    borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, ":hover": { color: color.fg }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  item: { display: "grid", rowGap: "2px", paddingBlock: "8px", minHeight: layout.hit, textDecoration: "none", color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.fg } },
+    borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule,  outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   text: { fontSize: t.md, lineHeight: t.lh, textWrap: "pretty", textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
   facts: { margin: 0, fontSize: t.sm, color: color.fg3, fontVariantNumeric: "tabular-nums" },
   note: { margin: 0, fontSize: t.sm, color: color.fg3, lineHeight: t.lh },

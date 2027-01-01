@@ -37,8 +37,9 @@ describe("guide pages", () => {
     expect(g.openAsOf).toBeNull();
   });
 
-  test("both guides are in the sitemap", () => {
+  test("the guides are in the sitemap", () => {
     expect(STATIC_PAGES).toContain("/rent-stabilized");
     expect(STATIC_PAGES).toContain("/building-violations");
+    expect(STATIC_PAGES).toContain("/tenant-help");
   });
 });

@@ -48,6 +48,12 @@ export function locateMe(geo: Geolocation | undefined = globalThis.navigator?.ge
   });
 }
 
+/**
+ * Why the last ask found no spot: the browser refused ("off") or the reader is outside the city.
+ * locateMe() resolves null for both, and the two need different words.
+ */
+export const whyNoSpot = (): "off" | "outside" => (state.status === "outside" ? "outside" : "off");
+
 /** Forget the reader's spot (the map's dot goes too). */
 export function forgetMe() {
   set({ at: null, status: "idle" });

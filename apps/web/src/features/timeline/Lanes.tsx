@@ -8,6 +8,7 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
+import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { count, NO_VALUE, span, usd, type DatasetManifest, type ViewSearch } from "@bludhaven/schema";
 import { loadCube, loadIds, loadProfile, useAsync } from "../../lib/data";
@@ -375,7 +376,8 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus, area, maxEv
           const x = i >= 0 ? l.values[i] : null;
           return <div key={l.id} {...stylex.props(s.val, s.hideOnPhone)}>{x != null ? count(x, true) : "–"}</div>;
         })}
-        <div {...stylex.props(s.val, s.axv)}>{per(cur)}</div>
+        {/* The year alone: "so far" is already beside the play button, and this column is narrow. */}
+        <div {...stylex.props(s.val, s.axv)}>{clock ? String(cur) : per(cur)}</div>
       </div>
     </div>
   );
@@ -403,7 +405,7 @@ const s = stylex.create({
     display: "grid", placeItems: "center", color: color.fg, padding: 0,
     borderColor: color.edge2, boxShadow: depth.lift,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
-    transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
+    scale: { default: null, ":active:not(:focus-visible)": motion.pressScale },
   },
   playMain: { backgroundColor: { default: color.solid, [media.hover]: { default: color.solid, ":hover": color.fg } }, color: color.onSolid, borderColor: color.solid },
   yb: { fontSize: t.md, lineHeight: 1 },

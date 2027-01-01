@@ -37,7 +37,7 @@ function DonatePage() {
   const facts = Route.useLoaderData();
   const contact = useContact();
   return (
-    <div {...stylex.props(s.page, part.docPage)}>
+    <div data-scroll="page" {...stylex.props(s.page, part.docPage)}>
       <header {...stylex.props(s.top, part.docTop)}>
         <a href={localHref("/")} {...stylex.props(s.brand)}>
           <Logo />
@@ -58,7 +58,7 @@ function DonatePage() {
 }
 
 const s = stylex.create({
-  page: { height: "100%", overflow: "auto", backgroundColor: color.void },
+  page: { backgroundColor: color.void },
   top: {
     height: layout.cmd,
     display: "flex",

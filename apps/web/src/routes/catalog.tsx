@@ -16,6 +16,7 @@ import { graph, seoHead, siteOf } from "../features/seo/head";
 import { getLocale, intlLocale, localHref } from "../lib/i18n";
 import { nyYear } from "../lib/calendar";
 import { m } from "../paraglide/messages.js";
+import { listSep } from "../lib/andList";
 
 export const Route = createFileRoute("/catalog")({
   loader: () => getCatalog(),
@@ -34,6 +35,30 @@ export const Route = createFileRoute("/catalog")({
 });
 
 
+/** Years in a row as one [first, how many]: a bar per run, not per year, keeps the page half the size. */
+function runs(years: readonly number[]): [number, number][] {
+  const out: [number, number][] = [];
+  for (const y of years) {
+    const last = out.at(-1);
+    if (last && last[0] + last[1] === y) last[1]++;
+    else out.push([y, 1]);
+  }
+  return out;
+}
+
+/** The years a dataset covers on an axis from `from` to this year, hatched as partial. */
+function YearBars({ years, from, now }: { years: readonly number[]; from: number; now: number }) {
+  const pct = (n: number) => `${(n / (now - from + 1)) * 100}%`;
+  return (
+    <>
+      {runs(years.filter((y) => y >= from && y < now)).map(([y, n]) => (
+        <span key={y} {...stylex.props(s.yr)} style={{ left: pct(y - from), width: pct(n), backgroundSize: `${100 / n}% 100%` }} />
+      ))}
+      {years.includes(now) ? <span {...stylex.props(s.yr, s.partial)} style={{ left: pct(now - from), width: pct(1) }} /> : null}
+    </>
+  );
+}
+
 function Catalog() {
   const res = Route.useLoaderData();
   if (!res.ok) return <BootError error={res.error} missing={res.missing} />;
@@ -48,7 +73,7 @@ function Catalog() {
   const AXIS0 = Math.min(2000, Math.floor((Number.isFinite(first) ? first : 2000) / 5) * 5);
   const ticks = Array.from({ length: Math.floor((NOW - AXIS0) / 5) + 1 }, (_, i) => AXIS0 + i * 5);
   return (
-    <div {...stylex.props(s.page, part.docPage)}>
+    <div data-scroll="page" {...stylex.props(s.page, part.docPage)}>
       <header {...stylex.props(s.top, part.docTop)}>
         <a href={localHref("/")} {...stylex.props(s.brand)}><Logo /></a>
         <span {...stylex.props(s.crumb)}>{m.app_catalog()}</span>
@@ -76,10 +101,8 @@ function Catalog() {
                 <h2 {...stylex.props(s.h2)}>{href ? <a href={localHref(href)} {...stylex.props(s.a)}>{layer?.name ?? d.name}</a> : (layer?.name ?? d.name)}</h2>
                 <div {...stylex.props(s.sub)}>{layer?.sub || geoCadence(d.geography ?? "", d.cadence ?? "")}</div>
               </div>
-              <div {...stylex.props(s.bar)} role="img" aria-label={m.app_catalog_years({ years: years.join(", ") })}>
-                {years.filter((y) => y >= AXIS0 && y <= NOW).map((y) => (
-                  <span key={y} {...stylex.props(s.yr, y === NOW && s.partial)} style={{ left: `${((y - AXIS0) / (NOW - AXIS0 + 1)) * 100}%`, width: `${100 / (NOW - AXIS0 + 1)}%` }} />
-                ))}
+              <div {...stylex.props(s.bar)} role="img" aria-label={m.app_catalog_years({ years: years.join(listSep()) })}>
+                <YearBars years={years} from={AXIS0} now={NOW} />
               </div>
               <div {...stylex.props(s.src)}>
                 {d.sourceUrl ? <a href={localHref(d.sourceUrl)} target="_blank" rel="noreferrer" {...stylex.props(s.srcA)}>{d.source}</a> : <span>{d.source}</span>}
@@ -109,7 +132,7 @@ function Catalog() {
 }
 
 const s = stylex.create({
-  page: { height: "100%", overflow: "auto", backgroundColor: color.panel },
+  page: { backgroundColor: color.panel },
   top: { height: layout.cmd, display: "flex", alignItems: "center", gap: "24px", paddingInline: "16px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, position: "sticky", top: 0, backgroundColor: color.panel, zIndex: 1 },
   brand: { display: "flex", alignItems: "center", gap: "10px", fontWeight: t.w600, fontSize: "15px", color: color.fg, textDecoration: "none" },
   crumb: { color: color.fg3, fontSize: t.sm },
@@ -123,12 +146,13 @@ const s = stylex.create({
     alignItems: "center", paddingBlock: "16px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   h2: { fontSize: t.lg, fontWeight: t.w500, margin: 0 },
   sub: { fontSize: t.sm, color: color.fg3, marginTop: "2px" },
-  a: { color: color.fg, textDecoration: "none", ":hover": { textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" } },
+  a: { color: color.fg, textDecoration: { default: "none", [media.hover]: { default: "none", ":hover": "underline" } }, textDecorationColor: { default: null, [media.hover]: { default: null, ":hover": color.rule2 } }, textUnderlineOffset: { default: null, [media.hover]: { default: null, ":hover": "3px" } } },
   bar: { position: "relative", height: "8px", backgroundColor: color.raise },
-  yr: { position: "absolute", top: 0, bottom: 0, backgroundColor: color.fg2, borderRightWidth: "1px", borderRightStyle: "solid", borderRightColor: color.panel },
-  partial: { backgroundColor: "transparent", backgroundImage: `repeating-linear-gradient(-45deg, ${color.fg3} 0 1px, transparent 1px 4px)` },
+  // One tile a year (backgroundSize), its last pixel left clear so the years read apart.
+  yr: { position: "absolute", top: 0, bottom: 0, backgroundImage: `linear-gradient(to left, transparent 1px, ${color.fg2} 1px)` },
+  partial: { backgroundImage: `repeating-linear-gradient(-45deg, ${color.fg3} 0 1px, transparent 1px 4px)` },
   src: { fontSize: t.md, color: color.fg2 },
   credit: { fontSize: t.sm, color: color.fg3, marginBlock: "32px 0", paddingTop: "16px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   // Set in running text, so it carries a quiet underline, not color alone (WCAG 1.4.1).
-  srcA: { color: color.fg, textDecoration: "underline", textDecorationColor: { default: color.rule2, ":hover": color.fg2 }, textUnderlineOffset: "3px" },
+  srcA: { color: color.fg, textDecoration: "underline", textDecorationColor: { default: color.rule2, [media.hover]: { default: color.rule2, ":hover": color.fg2 } }, textUnderlineOffset: "3px" },
 });

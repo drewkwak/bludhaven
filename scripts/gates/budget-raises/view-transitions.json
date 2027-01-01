@@ -1,0 +1,8 @@
+{
+  "reason": "#938, page and theme crossfades (lib/viewTransition.ts, ~0.5 KB gz in the shared router bundle). Measured / 357.8 vs 357.8, /b 244.7 vs 244.6 total, /compare 214.8 vs 214.7 total.",
+  "routes": {
+    "/": { "js": 1, "total": 1 },
+    "/b/$bbl": { "js": 1, "total": 1 },
+    "/compare": { "js": 1, "total": 1 }
+  }
+}

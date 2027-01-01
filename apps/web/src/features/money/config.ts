@@ -18,7 +18,14 @@ export interface Money {
   donate?: "checkout" | "link";
   /** The renters-insurance referral on building pages: the insurer's name and the referral link. */
   insurance?: { name: string; url: string };
+  /** The visitor closed the report's donation card (their own cookie, DONATE_CARD_COOKIE). */
+  cardOff?: true;
+  /** Email signups (Pier Watch, the weekly letter: features/mail) are on: a sending domain is set. */
+  mail?: true;
 }
+
+/** Set for 3 days when a visitor closes the report's donation card; the server reads it, so it never flashes. */
+export const DONATE_CARD_COOKIE = "donate_card";
 
 export interface MoneyEnv {
   SPONSOR_TEXT?: string;
@@ -29,6 +36,7 @@ export interface MoneyEnv {
   STRIPE_SECRET_KEY?: string;
   INSURANCE_NAME?: string;
   INSURANCE_URL?: string;
+  MAIL_DOMAIN?: string;
 }
 
 /** A link visitors open: https only, no spaces or markup. */
@@ -55,6 +63,7 @@ export function moneyFrom(e: MoneyEnv): Money {
   else if (publisherOk(e.ETHICALADS_PUBLISHER)) out.sponsor = { kind: "network" };
   const chip = httpsLink(e.ASK_SUPPORT_URL);
   if (chip) out.chipIn = chip;
+  if ((e.MAIL_DOMAIN ?? "").trim()) out.mail = true;
   if ((e.STRIPE_SECRET_KEY ?? "").trim()) out.donate = "checkout";
   else if (chip) out.donate = "link";
   const name = plainText(e.INSURANCE_NAME, 40);

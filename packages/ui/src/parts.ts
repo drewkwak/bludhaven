@@ -34,41 +34,41 @@ export const part = stylex.create({
     whiteSpace: "nowrap",
     textDecoration: "none",
     cursor: "pointer",
-    transitionProperty: "background-color, transform",
+    transitionProperty: "background-color, scale",
     transitionDuration: motion.press,
     transitionTimingFunction: motion.easeOut,
-    transform: { default: null, ":active:not(:focus-visible)": `scale(${motion.pressScale})` },
+    scale: { default: null, ":active:not(:focus-visible)": motion.pressScale },
     outline: { default: null, ":focus-visible": `${shape.focus} solid ${color.ice}` },
     outlineOffset: shape.focusOffset,
   },
   /** The one main action on a screen. */
   solid: {
-    backgroundColor: { default: color.solid, ":hover": color.fg },
+    backgroundColor: { default: color.solid, [media.hover]: { default: color.solid, ":hover": color.fg } },
     color: color.onSolid,
     fontWeight: t.w600,
   },
   /** Every other action. */
   raised: {
-    backgroundColor: { default: color.raise, ":hover": color.select },
+    backgroundColor: { default: color.raise, [media.hover]: { default: color.raise, ":hover": color.select } },
     color: color.fg,
     borderColor: color.edge2,
     boxShadow: depth.lift,
   },
   /** Minor actions (Skip, Hide, Clear): no fill until hovered. */
   quiet: {
-    backgroundColor: { default: "transparent", ":hover": color.raise },
-    color: { default: color.fg2, ":hover": color.fg },
+    backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
+    color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
   },
 
   /** A choice you can turn on and off (map layers, filters). */
   chip: {
-    backgroundColor: { default: color.raise, ":hover": color.select },
-    color: { default: color.fg2, ":hover": color.fg },
+    backgroundColor: { default: color.raise, [media.hover]: { default: color.raise, ":hover": color.select } },
+    color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
     borderColor: color.edge2,
   },
   /** Chips that float over the map are glass. */
   chipGlass: {
-    backgroundColor: { default: color.glass, ":hover": color.select },
+    backgroundColor: { default: color.glass, [media.hover]: { default: color.glass, ":hover": color.select } },
     backdropFilter: depth.blur,
     WebkitBackdropFilter: depth.blur,
     borderColor: color.glassRule,
@@ -76,8 +76,8 @@ export const part = stylex.create({
   },
   /** Chosen: a chip, a tab or a row that is on. */
   on: {
-    backgroundColor: { default: color.select, ":hover": color.select },
-    color: { default: color.fg, ":hover": color.fg },
+    backgroundColor: { default: color.select, [media.hover]: { default: color.select, ":hover": color.select } },
+    color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.fg } },
     boxShadow: depth.lift,
   },
 
@@ -95,14 +95,16 @@ export const part = stylex.create({
   tab: {
     appearance: "none",
     position: "relative",
-    minHeight: { default: "28px", [TOUCH]: layout.touch },
+    // Drawn 36 px tall on touch, not a full thumb: a short label ("Now") in a 44 px capsule bulges into
+    // an oval. The track adds 4 px around it, and app.css grows every control's tap area to 44 px.
+    minHeight: { default: "28px", [TOUCH]: "36px" },
     paddingBlock: 0,
     paddingInline: "12px",
     borderWidth: 0,
     borderRadius: shape.round,
     cornerShape: "round",
     backgroundColor: "transparent",
-    color: { default: color.fg2, ":hover": color.fg },
+    color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
     fontFamily: "inherit",
     fontSize: t.sm,
     fontWeight: t.w500,
@@ -159,7 +161,10 @@ export const part = stylex.create({
 
   /** A document page (study, catalog, privacy): the window behind, its bar on the window with no
    * rule, and the text on one floating pane a gutter in from every side. Edge to edge on a phone. */
-  docPage: { height: "100%", overflow: "auto", backgroundColor: color.window, color: color.fg },
+  // At least the window's height, and taller with its text: the document scrolls (data-scroll="page"
+  // on the page's root), so Back on a phone lands where you were. Never sideways: the document clips
+  // (app.css), not this box, whose clip made the sticky bar inside it shake on an iPhone.
+  docPage: { minHeight: "100%", backgroundColor: color.window, color: color.fg },
   docTop: {
     position: "sticky",
     top: 0,

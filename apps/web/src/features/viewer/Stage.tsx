@@ -13,7 +13,7 @@ import { withinAt } from "../../lib/join";
 import { forwardRef, lazy, startTransition, Suspense, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
-import { layout } from "@bludhaven/ui/tokens/space.stylex";
+import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -36,7 +36,7 @@ import { breaksOf, heightOf, placeUse, type Frame, type Resolved } from "../../l
 import { LABEL_ZOOM, labelStyle } from "@bludhaven/map/labels";
 import { MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
 import { Skyline } from "../guide/Skyline";
-import { offsetOf, POSTER_ZOOM, posterBox, posterSrc, tileSet, worldX, worldY } from "../poster/geometry";
+import { offsetOf, POSTER_ZOOM, posterBox, posterSrc, skyView, tileSet, worldX, worldY } from "../poster/geometry";
 import type { Focus } from "../../lib/stats";
 import type { Places } from "../../lib/data";
 import type { SetFile } from "../../lib/sets";
@@ -69,6 +69,10 @@ import { m } from "../../paraglide/messages.js";
 const loadTable = () => import("../table/Table");
 const Cameras = lazy(() => import("./Cameras").then((m) => ({ default: m.Cameras })));
 const Pins = lazy(() => import("./Pins").then((m) => ({ default: m.Pins })));
+let prioFile: Promise<object | null> | undefined;
+/** The priority streets' lines and corners, fetched once. */
+const priorityStreets = () =>
+  (prioFile ??= import("../priority-streets/mapFile").then((f) => f.loadPriorityMap()).catch(() => null));
 const Curbs = lazy(() => import("../park/Curbs").then((m) => ({ default: m.Curbs })));
 const SubwayMap = lazy(() => import("../subway/SubwayMap").then((m) => ({ default: m.SubwayMap })));
 const Help = lazy(() => import("../help/Help").then((m) => ({ default: m.Help })));
@@ -79,9 +83,20 @@ export interface StageApi {
   fitBox: (b: [number, number, number, number]) => void;
   /** Fly to an address and return the area under it. */
   areaAt: (lon: number, lat: number) => Promise<string | null>;
+  /** Lights one priority street or corner (by its name, in a board), as a row beside the map is hovered. */
+  lightPriority: (board: string, name: string | null) => void;
 }
 
 type MapInst = InstanceType<Awaited<ReturnType<typeof import("@bludhaven/map").loadRentMap>>>;
+/** Builds the live map, or answers undefined where the browser can't draw it (no WebGL2). */
+function attempt<T>(make: () => T): T | undefined {
+  try {
+    return make();
+  } catch (e) {
+    console.warn("map", e instanceof Error ? e.message : e);
+    return undefined;
+  }
+}
 
 const MARK_WORD: Record<string, () => string> = { hex: m.app_mark_hex, fade: m.app_mark_fade, bivariate: m.app_mark_both, dots: m.app_mark_dots };
 const MARK_TITLE: Record<string, () => string> = {
@@ -148,6 +163,8 @@ export const Stage = forwardRef<StageApi, {
   const stageEl = useRef<HTMLElement>(null);
   const mapRef = useRef<MapInst | null>(null);
   const [ready, setReady] = useState(false);
+  // The browser can't draw the live map (no WebGL2, or it is turned off): say so instead of "Drawing map…".
+  const [noGl, setNoGl] = useState(false);
   // The map takes plain colors: a theme change makes a new one where the last one was looking.
   const scheme = useScheme();
   const P = PALETTES[scheme];
@@ -157,7 +174,11 @@ export const Stage = forwardRef<StageApi, {
   useEffect(() => {
     if (ready) mapRef.current?.setMe(me.at ? [me.at.lon, me.at.lat] : null);
   }, [ready, me.at]);
-  const poster = usePoster(boot, r, search, eventFrame, quiet || !!plain);
+  // Beside the guide the picture is the Skyline, drawn only from the poster. A map position the
+  // poster can't draw (zoomed in past its range, or turned or tilted, as a cleared search can leave
+  // the URL) is set aside there, so the guide shows the city instead of a blank map that can't move.
+  const sky = quiet ? skyView(search) : search;
+  const poster = usePoster(boot, r, sky, eventFrame, quiet || !!plain);
   // Picture first: the live map waits for intent. `want` starts it; `shown` fades it in.
   const pictureFirst = useRef(!!poster).current;
   const [want, setWant] = useState(!poster);
@@ -167,6 +188,8 @@ export const Stage = forwardRef<StageApi, {
   const firstSrc = useRef(poster?.src);
   const pendingFly = useRef<{ center: [number, number]; zoom: number } | null>(null);
   const [hover, setHover] = useState<{ id: string; name: string; x: number; y: number; cell?: number } | null>(null);
+  // The priority street or corner under the pointer (or tapped): its name and a street's ends.
+  const [prioTip, setPrioTip] = useState<{ name: string; from?: string; to?: string; sure?: boolean; x: number; y: number } | null>(null);
   // The camera card: a clicked pin's index in the set, where it was clicked.
   const [sta, setSta] = useState<MapStation | null>(null);
   // The overlays' keys stack here (features/shell/KeyDock), instead of each covering the last.
@@ -202,11 +225,27 @@ export const Stage = forwardRef<StageApi, {
       setWant(true);
     },
     areaAt: async (lon, lat) => (mapRef.current ? mapRef.current.areaAt(lon, lat) : null),
+    lightPriority: (board, name) => mapRef.current?.lightPriority(board, name),
   }), []);
   const pendingBox = useRef<[number, number, number, number] | null>(null);
 
   // A sideways trackpad swipe is the browser's Back, not a map move (lib/swipe).
   useEffect(() => (stageEl.current ? letSwipeBack(stageEl.current) : undefined), []);
+
+  // A phone has no hover to give warning, so the first drag on the picture would only start the
+  // live map and never move it (the map waits for that press to end). With the stage on screen, a
+  // phone starts the map once the page is quiet instead, so the first drag pans.
+  useEffect(() => {
+    const el = stageEl.current;
+    if (want || !el || quiet || !matchMedia("(pointer: coarse)").matches || typeof IntersectionObserver === "undefined") return;
+    let stop: (() => void) | undefined;
+    const io = new IntersectionObserver(([en]) => {
+      if (!en?.isIntersecting || stop) return;
+      stop = afterFirstFrame(() => startTransition(() => setWant(true)));
+    });
+    io.observe(el);
+    return () => (io.disconnect(), stop?.());
+  }, [want, quiet]);
 
   // Intent: anything that reaches for the map starts it. So does leaving the pictured view.
   useEffect(() => {
@@ -251,8 +290,9 @@ export const Stage = forwardRef<StageApi, {
       };
       const phone = matchMedia("(max-width: 899.98px)").matches;
       const z = search.z;
-      const m = new RentMap({
-        container: box.current,
+      const el = box.current;
+      const m = attempt(() => new RentMap({
+        container: el,
         borough: tl("borough"),
         // The live map asks for its cut of the basemap: only the layers it draws (tiles handler, MAP_LAYERS).
         ...(geo.tiles!.basemap ? { basemap: (({ url, ...b }) => ({ ...b, url: url.replace(/\.mvt$/, ".map.mvt") }))(tl("basemap")) } : {}),
@@ -267,6 +307,7 @@ export const Stage = forwardRef<StageApi, {
           : { center: LANDING.center, zoom: phone ? LANDING.phoneZoom : LANDING.zoom },
         reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
         onHover: setHover,
+        onPriority: setPrioTip,
         onCamera: setCam,
         onCurb: (c) => pickCurbAt(c ? c.i : null),
         onPin: setPin,
@@ -289,7 +330,8 @@ export const Stage = forwardRef<StageApi, {
         // Always both keys: a map turned back north or flat clears them, so a reload or a shared link
         // doesn't open rotated, and the quick first picture (no bearing, no pitch) still applies.
         onMoveEnd: (mm) => navRef.current({ z: { zoom: mm.zoom, lat: mm.lat, lon: mm.lon }, bearing: mm.bearing || undefined, pitch: mm.pitch || undefined }),
-      });
+      }));
+      if (!m) return setNoGl(true);
       mapRef.current = m;
       if (import.meta.env.DEV) (window as unknown as { __map: unknown }).__map = m;
       m.map.on("error", (e) => console.error("map", e.error?.message ?? e));
@@ -497,6 +539,21 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
     return afterPaint(() => m.setDots(dots ? { fc: dots.fc } : null));
   }, [dots, ready]);
 
+  // The Streets Plan's priority streets (features/priority-streets): one file, fetched when the layer is first on.
+  const prioOn = search.layers.includes("priority");
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready) return;
+    if (!prioOn) return m.setPriority(null);
+    let live = true;
+    void priorityStreets().then((fc) => {
+      if (live && fc) m.setPriority(fc);
+    });
+    return () => {
+      live = false;
+    };
+  }, [prioOn, ready]);
+
   // An owner network (ADR 0013): its lots as rings sized by homes, framed. It takes the overlay's place.
   const [net, setNet] = useState<{ id: string; n: number; caption: string } | null>(null);
   useEffect(() => {
@@ -650,7 +707,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
         </p>
       ) : null}
       {quiet && poster ? (
-        <Skyline boot={boot} places={places} center={search.z ? [search.z.lon, search.z.lat] : LANDING.center} zoom={search.z ? search.z.zoom : LANDING.zoom}>
+        <Skyline boot={boot} places={places} center={sky.z ? [sky.z.lon, sky.z.lat] : LANDING.center} zoom={sky.z ? sky.z.zoom : LANDING.zoom}>
           <Poster p={poster} under={false} free />
         </Skyline>
       ) : posterOn && poster ? (
@@ -659,11 +716,25 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
       <div ref={box} {...stylex.props(s.map, cap ? (netCaption ? s.mapUnderCaption : s.mapUnderCapWide) : null, pictureFirst && (shown ? s.mapIn : s.mapWait))} role="application"
         aria-label={m.app_map_label()}
         inert={search.view === "table" || quiet ? true : undefined} />
-      {!ready && !posterOn && search.view !== "table" ? <div {...stylex.props(s.drawing)} aria-hidden="true">{m.app_map_drawing()}</div> : null}
+      {!ready && !noGl && !posterOn && search.view !== "table" ? <div {...stylex.props(s.drawing)} aria-hidden="true">{m.app_map_drawing()}</div> : null}
+      {noGl && search.view !== "table" ? <p role="status" {...stylex.props(s.drawing, s.noGl)}>{m.app_map_no_gl()}</p> : null}
       {search.view === "table" && fr ? (
         <Suspense fallback={null}>
           <Table r={r} fr={fr} places={places} inside={eventFrame ? withinAt(eventFrame.level, inside, places) : inside} ev={eventFrame} selected={selected} onSelect={(id) => onSelect(id)} onHover={onListHover} />
         </Suspense>
+      ) : null}
+      {prioTip && prioOn ? (
+        <div {...stylex.props(s.tip)} style={{ left: prioTip.x, top: prioTip.y }} role="presentation">
+          <div {...stylex.props(s.tipA)}>
+            {prioTip.sure === false ? "≈ " : ""}
+            {prioTip.name}
+          </div>
+          <div {...stylex.props(s.tipB)}>
+            {prioTip.from === undefined
+              ? m.ps_tip_corner()
+              : `${m.ps_tip_corridor()} · ${m.ps_span({ from: prioTip.from || m.ps_edge(), to: (prioTip.to ?? "") || m.ps_edge() })}`}
+          </div>
+        </div>
       ) : null}
       {hover && hover.id.startsWith("nycha:") ? (
         <div {...stylex.props(s.tip)} style={{ left: hover.x, top: hover.y }} role="presentation">
@@ -906,6 +977,11 @@ const s = stylex.create({
     position: "absolute", left: "50%", top: "45%", transform: "translate(-50%,-50%)", fontSize: t.sm, color: color.fg3,
     pointerEvents: "none",
   },
+  noGl: {
+    zIndex: 1, margin: 0, maxWidth: "min(22rem, calc(100% - 32px))", textAlign: "center", color: color.fg2,
+    paddingBlock: space.s2, paddingInline: space.s3, borderRadius: shape.radiusMd, backgroundColor: color.glass,
+    backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur, boxShadow: depth.float,
+  },
   tip: {
     position: "absolute", zIndex: 5, pointerEvents: "none", transform: "translate(14px,14px)",
     backgroundColor: color.glass, backdropFilter: depth.blur, WebkitBackdropFilter: depth.blur, borderWidth: "1px", borderStyle: "solid", borderColor: color.glassRule, boxShadow: depth.float, borderRadius: shape.radiusMd, paddingBlock: "8px", paddingInline: "12px", minWidth: "190px", maxWidth: "320px",
@@ -931,7 +1007,7 @@ const s = stylex.create({
   attrShortM: { display: { default: "none", [STRIP_M_SHORT_CREDIT]: "inline" } },
   attrLongM: { display: { default: "inline", [STRIP_M_SHORT_CREDIT]: "none" } },
   sp: { flex: 1 },
-  attr: { color: color.fg3, textDecoration: "none", ":hover": { color: color.fg2 }, flexShrink: 0 },
+  attr: { color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg2 } }, textDecoration: "none",  flexShrink: 0 },
   attrShort: { display: { default: "none", [STRIP_SHORT_CREDIT]: "inline" } },
   attrLong: { display: { default: "inline", [STRIP_SHORT_CREDIT]: "none" } },
   compass: { display: { default: "flex", [media.phone]: "none" }, alignItems: "center", gap: "8px", flexShrink: 0 },
@@ -946,8 +1022,8 @@ const s = stylex.create({
     position: "relative", borderWidth: 0, borderRadius: shape.round, cornerShape: "round", backgroundColor: "transparent",
     paddingInline: { default: "11px", [media.phone]: "9px", [STRIP_TIGHT]: "4px" }, paddingBlock: 0, minHeight: { default: "24px", [media.phone]: "32px" },
     fontSize: t.sm, color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
-    transitionProperty: "transform", transitionDuration: motion.press, transitionTimingFunction: motion.easeOut,
-    transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
+    transitionProperty: "scale", transitionDuration: motion.press, transitionTimingFunction: motion.easeOut,
+    scale: { default: null, ":active:not(:focus-visible)": motion.pressScale },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
   // Whole buttons wrap to a second row if the map is narrower still; a label never breaks inside.

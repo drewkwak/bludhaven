@@ -1,0 +1,4 @@
+{
+  "reason": "#958, the building row above businesses in the search list: the command line's building-name lookup and one string in every language (~0.1 KB gz). / was 369.5 vs 369.4 JS; the list and the name index stay in their lazy chunks.",
+  "routes": { "/": { "js": 1, "total": 1 } }
+}

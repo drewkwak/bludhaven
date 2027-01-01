@@ -4,8 +4,8 @@
 //
 // Source: HPD Housing Maintenance Code Violations (wvxf-dwi5), open violations only. Columns are
 // picked by name from the table's own list; the table has no person-name columns.
-import { createHash } from "node:crypto";
 import { log } from "../log";
+import { pool } from "../publish/pool";
 import { hash8, openStore, publishDataset, PUB } from "../publish/publish";
 import { isoDay, pull, str, type Want } from "./projects";
 
@@ -67,8 +67,10 @@ export async function buildHpdOpen() {
     s[bbl] = { open, worst };
   }
   const store = openStore();
-  const base = `hpdopen/${hash8(createHash("sha256").update(JSON.stringify([set.stamp, set.rows.length, byLot.size])).digest("hex"))}/`;
-  for (const [k, s] of shards) await store.put(`${PUB}${base}lots${SHARD}/${k}.json`, JSON.stringify(s), "application/json");
+  const bodies = [...shards].map(([k, s]) => [k, JSON.stringify(s)] as const).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  // Named by content: two builds in a day with different violations never share a path.
+  const base = `hpdopen/${hash8(bodies.map(([k, b]) => `${k}:${b}`).join("\n"))}/`;
+  await pool(bodies, ([k, body]) => store.put(`${PUB}${base}lots${SHARD}/${k}.json`, body, "application/json"));
   const index = {
     v: 1,
     as_of: set.stamp,

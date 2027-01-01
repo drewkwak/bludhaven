@@ -1,0 +1,25 @@
+# What every data job starts with: Bun, the packages, and the bucket's credentials. A job calls it
+# after actions/checkout, with CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in its env.
+name: pipeline
+description: Set up Bun, install, and turn the API token into R2 credentials
+runs:
+  using: composite
+  steps:
+    - uses: oven-sh/setup-bun@v2
+      with: { bun-version: 1.3.8 }
+    - run: scripts/install.sh
+      shell: bash
+    - name: R2 credentials from the API token
+      # An R2 S3 key pair is the token's id and the SHA-256 of the token (spike C).
+      shell: bash
+      run: |
+        set -euo pipefail
+        id=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify | jq -r .result.id)
+        secret=$(printf %s "$CLOUDFLARE_API_TOKEN" | sha256sum | cut -d' ' -f1)
+        echo "::add-mask::$id"
+        echo "::add-mask::$secret"
+        {
+          echo "R2_ACCESS_KEY_ID=$id"; echo "R2_SECRET_ACCESS_KEY=$secret"
+          echo "AWS_ACCESS_KEY_ID=$id"; echo "AWS_SECRET_ACCESS_KEY=$secret"
+          echo "R2_ENDPOINT=https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com"
+        } >> "$GITHUB_ENV"

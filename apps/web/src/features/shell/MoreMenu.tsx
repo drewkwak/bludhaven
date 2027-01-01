@@ -17,6 +17,7 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { part } from "@bludhaven/ui";
 import { useThemeSwitch } from "../../lib/theme";
 import { getLocale, INDEXED, localHref, localPath, NATIVE_NAME } from "../../lib/i18n";
+import { remember } from "../../lib/langOffer";
 import { deLocalizeHref } from "../../paraglide/runtime.js";
 import { m } from "../../paraglide/messages.js";
 import { useEscape } from "./useEscape";
@@ -90,7 +91,7 @@ export function MoreMenu({ donate = false, note }: { donate?: boolean; note?: Re
             </a>
           ) : null}
           {INDEXED.filter((l) => l !== now).map((l) => (
-            <a key={l} href={localPath(path, l)} hrefLang={l} lang={l} rel="alternate" {...stylex.props(s.row)}>
+            <a key={l} href={localPath(path, l)} hrefLang={l} lang={l} rel="alternate" onClick={() => remember(l)} {...stylex.props(s.row)}>
               {NATIVE_NAME[l]}
             </a>
           ))}
@@ -103,6 +104,9 @@ export function MoreMenu({ donate = false, note }: { donate?: boolean; note?: Re
           <ContactLink title={m.contact_for()} onClick={() => close()} {...stylex.props(s.row)} />
           <a href={localHref("/privacy")} onClick={() => close()} {...stylex.props(s.row)}>
             {m.search_privacy()}
+          </a>
+          <a href={localHref("/accessibility")} onClick={() => close()} {...stylex.props(s.row)}>
+            {m.a11y_title()}
           </a>
           {note ? <p {...stylex.props(s.note)}>{note}</p> : null}
         </div>
@@ -119,7 +123,7 @@ const s = stylex.create({
     width: "32px",
     height: "32px",
     minHeight: "32px",
-    color: { default: color.fg2, ":hover": color.fg },
+    color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
   },
   dots: { width: "16px", height: "16px", fill: "currentColor" },
   // A small pane under the button, its right edge on the button's (s.at).
@@ -140,7 +144,7 @@ const s = stylex.create({
     boxShadow: depth.float,
     whiteSpace: "nowrap",
     animationName: stylex.keyframes({
-      from: { opacity: 0, transform: "translateY(-4px)" },
+      from: { opacity: 0, transform: `translateY(calc(-1 * ${motion.nudge}))` },
       to: { opacity: 1, transform: "none" },
     }),
     animationDuration: motion.press,
@@ -155,7 +159,7 @@ const s = stylex.create({
     paddingInline: "10px",
     borderWidth: 0,
     borderRadius: shape.radius,
-    backgroundColor: { default: "transparent", ":hover": color.select },
+    backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.select } },
     color: color.fg,
     fontFamily: "inherit",
     fontSize: t.sm,

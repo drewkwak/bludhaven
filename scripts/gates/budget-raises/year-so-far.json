@@ -1,0 +1,9 @@
+{
+  "reason": "Dec 14: the map draws the year so far and its When picker works (PR 992). The map route gains the year-so-far comparison words in four languages (lib/paceWords), the year tile grid (features/search/Tiles) and the legend's category menu, about 1.6 KB gzip.",
+  "routes": {
+    "/": {
+      "js": 1.8,
+      "total": 1.8
+    }
+  }
+}

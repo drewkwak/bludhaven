@@ -3,8 +3,9 @@
 // browser never talks to the network: no script, no image, no cookie, and the request carries
 // neither their IP address nor their browser. The view is counted from here, once per line served.
 import { env, waitUntil } from "cloudflare:workers";
+import { getCookie } from "@tanstack/react-start/server";
 import { BRAND_NAME } from "@bludhaven/ui/brand";
-import { lineFromDecision, moneyFrom, publisherOk, type MoneyEnv, type SponsorLine } from "./config";
+import { DONATE_CARD_COOKIE, lineFromDecision, moneyFrom, publisherOk, type Money, type MoneyEnv, type SponsorLine } from "./config";
 
 interface SponsorEnv extends MoneyEnv {
   /** Optional Worker secret: EthicalAds' API token, for its authenticated server-to-server call. */
@@ -14,7 +15,8 @@ interface SponsorEnv extends MoneyEnv {
 }
 const e = () => env as unknown as SponsorEnv;
 
-export const currentMoney = () => moneyFrom(e());
+/** The site's config, plus whether this visitor closed the donation card. */
+export const currentMoney = (): Money => ({ ...moneyFrom(e()), ...(getCookie(DONATE_CARD_COOKIE) === "off" ? { cardOff: true as const } : {}) });
 
 // The network asks publishers to name themselves in the User-Agent; the site's name, never the visitor's browser.
 const UA = BRAND_NAME.toLowerCase();

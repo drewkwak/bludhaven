@@ -15,6 +15,8 @@ export type PlaceResult = { ok: true; v: PlaceView | { missing: true }; seo?: Pa
 const WHAT: Record<Locale, Record<PlaceView["kind"], string>> = {
   en: { tract: "census tract", nta: "neighborhood", zip: "ZIP code" },
   es: { tract: "sector censal", nta: "barrio", zip: "código postal" },
+  "zh-hans": { tract: "人口普查区", nta: "社区", zip: "邮编区" },
+  "zh-hant": { tract: "人口普查區", nta: "社區", zip: "郵編區" },
 };
 
 function PlaceResultView({ res, kind, id }: { res: PlaceResult; kind: PlaceView["kind"]; id: string }) {

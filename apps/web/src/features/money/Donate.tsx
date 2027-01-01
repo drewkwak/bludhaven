@@ -5,7 +5,7 @@
 // amounts, just one button to that link. The words live in messages/*.json under donate_*.
 import { part } from "@bludhaven/ui";
 import * as stylex from "@stylexjs/stylex";
-import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState, type FormEvent } from "react";
 import { BRAND_NAME } from "@bludhaven/ui/brand";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
@@ -13,7 +13,8 @@ import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { depth, shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { getLocale, intlLocale, localHref } from "../../lib/i18n";
+import { intlLocale, localHref } from "../../lib/i18n";
+import { startCheckout, useBackFromStripe } from "./checkout";
 import { m } from "../../paraglide/messages.js";
 import { Logo } from "../brand/Logo";
 import type { Money } from "./config";
@@ -154,6 +155,7 @@ function Amounts() {
   const [usd, setUsd] = useState<number>(DEFAULT_PRESET);
   const [typed, setTyped] = useState("");
   const [state, setState] = useState<"idle" | "going" | "failed">("idle");
+  useBackFromStripe(useCallback(() => setState("idle"), []));
   const typedCents = typed.trim() ? centsOf(typed) : undefined;
   const bad = typed.trim() !== "" && typedCents === undefined;
   const cents = typed.trim() ? typedCents : usd * 100;
@@ -169,20 +171,7 @@ function Amounts() {
     e.preventDefault();
     if (cents === undefined || state === "going") return;
     setState("going");
-    try {
-      const r = await fetch("/api/v1/donate", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ cents, every, lang: getLocale() }),
-      });
-      const x = (await r.json().catch(() => null)) as { url?: unknown } | null;
-      if (r.ok && typeof x?.url === "string" && x.url.startsWith("https://checkout.stripe.com/")) {
-        location.assign(localHref(x.url));
-        return;
-      }
-    } catch {
-      // Falls through to the failed note.
-    }
+    if (await startCheckout(cents, every)) return;
     setState("failed");
   }
 
@@ -326,7 +315,7 @@ const s = stylex.create({
   amt: {
     ...bare, ...hair, display: "flex", alignItems: "center", justifyContent: "center", minHeight: layout.touch, borderRadius: shape.radius,
     fontSize: t.md, color: color.fg2, fontVariantNumeric: "tabular-nums",
-    borderColor: { default: color.edge2, ":hover": color.fg3 },
+    borderColor: { default: color.edge2, [media.hover]: { default: color.edge2, ":hover": color.fg3 } },
   },
   amtOn: { backgroundColor: color.raise, color: color.fg, borderColor: color.fg },
   custom: { gap: space.s1, paddingInline: space.s2, cursor: "text" },
@@ -359,7 +348,7 @@ const s = stylex.create({
     ...bare, display: "flex", alignItems: "center", justifyContent: "center", minHeight: "52px", paddingInline: space.s4,
     backgroundColor: color.fg, color: color.panel, fontSize: t.lg, fontWeight: t.w600, textDecoration: "none", borderRadius: shape.radius,
     opacity: { default: 1, ":disabled": 0.35 }, cursor: { default: "pointer", ":disabled": "default" },
-    transform: { default: null, ":active": `scale(${motion.pressScale})` }, transitionProperty: "transform", transitionDuration: motion.press,
+    scale: { default: null, ":active": motion.pressScale }, transitionProperty: "scale", transitionDuration: motion.press,
   },
   goOff: { opacity: 0.35, cursor: "default" },
 

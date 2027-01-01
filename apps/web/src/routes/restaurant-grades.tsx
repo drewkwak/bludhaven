@@ -58,7 +58,7 @@ const TIER: Record<Tier, () => string> = {
 };
 
 function Grades() {
-  const es = getLocale() === "es";
+  const l = getLocale();
   const pct = (n: number) => new Intl.NumberFormat(intlLocale(), { style: "percent" }).format(n);
   const rows = Object.keys(PLAIN).sort((a, b) => (SHARE[b] ?? 0) - (SHARE[a] ?? 0) || a.localeCompare(b));
   const kinds: [Tier, string, string][] = [
@@ -68,7 +68,7 @@ function Grades() {
     ["unscored", m.grades_k_none(), m.grades_k_unscored()],
   ];
   return (
-    <div {...stylex.props(s.page, part.docPage)}>
+    <div data-scroll="page" {...stylex.props(s.page, part.docPage)}>
       <header {...stylex.props(s.top, part.docTop)}>
         <a href={localHref("/")} {...stylex.props(s.brand)}>
           <Logo />
@@ -163,7 +163,7 @@ function Grades() {
                     <tr key={c} id={c} {...stylex.props(s.tr)}>
                       <td {...stylex.props(s.td, s.code, serious && s.bad)}>{c}</td>
                       <td {...stylex.props(s.td, s.meaning)}>
-                        {plainOf(c, es)}
+                        {plainOf(c, l)}
                         <span {...stylex.props(s.kindInline)}>{TIER[tier]()}</span>
                       </td>
                       <td {...stylex.props(s.td, s.hideNarrow, serious && s.bad)}>{TIER[tier]()}</td>
@@ -203,7 +203,7 @@ const underline = {
 } as const;
 
 const s = stylex.create({
-  page: { height: "100%", overflow: "auto", backgroundColor: color.panel },
+  page: { backgroundColor: color.panel },
   top: {
     height: layout.cmd,
     display: "flex",
@@ -295,5 +295,5 @@ const s = stylex.create({
   hideNarrow: { display: { default: "table-cell", [media.phone]: "none" }, whiteSpace: "nowrap" },
   num: { textAlign: "right", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
   links: { margin: 0, padding: 0, listStyle: "none", display: "grid", gap: space.s1 },
-  a: { color: color.fg2, ...underline, ":hover": { color: color.fg } },
+  a: { color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } }, ...underline },
 });

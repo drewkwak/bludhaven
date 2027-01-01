@@ -12,7 +12,7 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { SearchAs } from "./route";
 import { m } from "../../paraglide/messages.js";
-import { drop, dropAt } from "./drop";
+import { drop, dropAt, useDropTrack } from "./drop";
 import { KindIcon, type IconKind } from "./KindIcon";
 import { useReading, useSearchAs } from "../../lib/searchAs";
 
@@ -37,6 +37,7 @@ export function ReadTag({ text, input }: { text: string; input: HTMLInputElement
   const reading = useReading();
   const btn = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
+  useDropTrack(open);
   const picked = as !== "auto";
   // The kind picked; else, once there is text, what it reads as ("anything" when nothing more is known).
   let shown: SearchAs | null = null;
@@ -206,7 +207,7 @@ const s = stylex.create({
     height: "100%",
     paddingInline: space.s2,
     borderWidth: 0,
-    backgroundColor: { default: "transparent", ":hover": color.select },
+    backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.select } },
     color: "inherit",
     font: "inherit",
     fontSize: t.sm,
@@ -224,8 +225,8 @@ const s = stylex.create({
     paddingInlineStart: space.s0,
     paddingInlineEnd: space.s2,
     borderWidth: 0,
-    backgroundColor: { default: "transparent", ":hover": color.select },
-    color: { default: color.fg3, ":hover": color.fg },
+    backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.select } },
+    color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg } },
     cursor: "pointer",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
@@ -262,7 +263,7 @@ const s = stylex.create({
     borderWidth: layout.hairline,
     borderStyle: "solid",
     borderColor: color.edge2,
-    backgroundColor: { default: "transparent", ":hover": color.select },
+    backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.select } },
     color: color.fg2,
     font: "inherit",
     fontSize: t.sm,

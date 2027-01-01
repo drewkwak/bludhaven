@@ -2,6 +2,7 @@
 
 Status: Proposed
 Date: 2026-11-29
+Amended: 2026-12-21 (a short list of measures instead of every published count)
 
 ## Context
 
@@ -17,8 +18,10 @@ needs a layer that surfaces the unasked, for any entity, in any view, at no per-
 neighborhood (NTA) and ZIP (C12, `packages/schema/src/standout.ts`), published as the `standouts`
 dataset. The browser reads the file for the places on screen; no model is involved.
 
-1. **Every count, every place.** Each published count cube and each of its categories, at each
-   level it is published at, for the latest full year and the year before. Rates are per 1,000
+1. **A short list, every place.** The measures in `packages/pipeline/src/standouts/measures.ts`: a
+   few dozen counts a resident would want to know and can act on, each a record of what happened
+   rather than of how an agency files it. Each is read at each level it is published at, for the
+   latest full year and the year before. Rates are per 1,000
    homes (ACS housing units, else PLUTO residential units). Places with under 500 homes (parks,
    airports, cemeteries; 50 for tracts) are left out: they top every per-home rank.
 2. **Peers.** A place is judged against its borough: the pooled borough rate, its rank among the
@@ -30,10 +33,9 @@ dataset. The browser reads the file for the places on screen; no model is involv
    most half) the borough's; z ≥ 2.5 this year and z ≥ 1.5 the year before when there is one, so a
    one-off sweep of one building does not pass (the cross-sectional analogue of ADR 0014's two
    halves).
-4. **Relevance from metadata, not rules.** score = extremeness (z, capped at 6) × relevance, where
-   relevance comes from catalog data only: the measure's polarity (more is worse, better or
-   neutral), the dataset's domain (housing, safety and health over business, government and
-   reference), and staleness (a dataset whose latest year is over two years old). Low-side
+4. **Relevance.** score = extremeness (z, capped at 6) × relevance. Being on the list is what makes
+   a measure relevant; its entry also gives its polarity (more is worse, better or neutral). Relevance
+   is cut only for a dataset whose latest year is over two years old and for a snapshot of one year. Low-side
    standouts are kept only where more is better (too few trees, not too few complaints). A
    neutral measure can stand out but ranks below a measure people would call a problem.
 5. **Learned weight.** Each shown standout logs a view and a click with its measure (ADR 0017,
@@ -47,9 +49,19 @@ dataset. The browser reads the file for the places on screen; no model is involv
    (ADR 0014) ride along as trend breaks; findings waiting for review never leave the server.
    Nothing clears the bar, nothing shows.
 
+## Amendment, 2026-12-21
+
+The first version scanned every published count and each of its categories, and left relevance to
+catalog metadata. In use it put boiler-inspection paperwork states, locker reservations and
+trade-licence counts in front of people deciding where to live: extreme and reliable, but nothing
+they could use. The unasked still surfaces, for any place; what may be said is now chosen by hand.
+
 ## Alternatives
 
-- Rules per measure and view: easy to start, never complete, and they encode our guesses.
+- Every published count, ranked by metadata: the first version, for the reason above.
+
+- Rules per measure and view: easy to start and never complete. The list says only what is worth
+  saying; whether a place stands out on it is still the test in 3.
 - A model that reads every profile and writes what is surprising: costly per view, and it adds
   numbers and causes.
 - Show the extremes without a reliability test: most would be small-count noise or a single
@@ -57,8 +69,8 @@ dataset. The browser reads the file for the places on screen; no model is involv
 
 ## Consequences
 
-- A new dataset joins Worth knowing the night its cube publishes; its polarity is one line of
-  catalog data, and a measure without one is treated as neutral.
+- A new dataset does not join Worth knowing on its own: adding a measure is one line in the list,
+  with its polarity.
 - Counts are records, not conditions: more inspections can mean more attention, not more rats.
   Each standout keeps the dataset's caveat beside it.
-- Tens of thousands of tests a night are cheap (seconds); the files are a few hundred bytes each.
+- The tests are cheap (seconds a night); the files are a few hundred bytes each.

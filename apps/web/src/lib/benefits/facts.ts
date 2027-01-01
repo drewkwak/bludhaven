@@ -47,6 +47,8 @@ export interface Person {
   workedLast18Months?: boolean;
   medicaid?: boolean;
   disabilityMedicaid?: boolean;
+  /** Served in the U.S. armed forces. */
+  veteran?: boolean;
   /** This person's incomes; undefined when not asked, [] when they have none. */
   incomes?: Income[];
 }
@@ -75,6 +77,7 @@ export interface Household {
   /** Out-of-pocket child or dependent care, dollars per month. */
   careCost?: number;
   childSupportPaid?: number;
+  /** What needs action now; [] when the person said none of these. */
   urgent?: Urgent[];
 }
 
@@ -92,4 +95,6 @@ export type Fact =
   | "disability"
   | "medicaid"
   | "married"
-  | "unemployed";
+  | "unemployed"
+  | "urgent"
+  | "veteran";

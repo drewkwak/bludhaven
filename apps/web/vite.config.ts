@@ -13,6 +13,8 @@ import { nodeDb } from "../api/src/node-db";
 import { viewCode } from "./src/features/dossier/viewcode";
 import { askCode } from "./src/ask/askcode";
 import { subwayResponse } from "./src/features/subway/live.server";
+import { lazyText } from "./src/lib/lazyText.vite";
+import { noMapOnServer } from "./src/lib/noMapOnServer.vite";
 
 const E2E = process.env.E2E === "1";
 const DATA = resolve(__dirname, "../..", process.env.DATA_DIR ?? ".data", "bucket");
@@ -55,7 +57,7 @@ function localPub(): Plugin {
     use(async (req, res, next) => {
       // Ask, the sponsor line, donations and the analytics beacons run in the web Worker itself.
       const u = req.url ?? "";
-      if (!u.startsWith("/api/v1/") || /^\/api\/v1\/(ask|sponsor|donate|suggest|events|vitals)\b/.test(u)) return next();
+      if (!u.startsWith("/api/v1/") || /^\/api\/v1\/(ask|sponsor|donate|suggest|mail|events|vitals)\b/.test(u)) return next();
       try {
         api ??= makeApp(() => nodeDb(resolve(DATA, "../work/addresses.sqlite")));
         const r = await api.fetch(new Request(`http://localhost${req.url}`));
@@ -136,6 +138,7 @@ export default defineConfig(({ command }) => ({
   define: { __PLACE_VIEW_CODE__: JSON.stringify(viewCode(__dirname)), __ASK_CODE__: JSON.stringify(askCode(__dirname)), __E2E__: JSON.stringify(E2E) },
   environments: { ssr: { optimizeDeps: { include: OPTIMIZE.filter((d) => d !== "maplibre-gl" && d !== "react-dom/client" && d !== "web-vitals") } } },
   plugins: [
+    noMapOnServer(),
     localPub(),
     // A deploy builds against the config `bun run setup` wrote (WRANGLER_CONFIG=wrangler.local.jsonc);
     // development keeps the public one, so `bun run dev` needs no account.
@@ -155,6 +158,13 @@ export default defineConfig(({ command }) => ({
       project: resolve(__dirname, "project.inlang"),
       outdir: resolve(__dirname, "src/paraglide"),
       outputStructure: command === "serve" ? "locale-modules" : "message-modules",
+    }),
+    // The browser's production build moves the Chinese text out of those per-message files into one
+    // table per script, loaded only by Chinese pages (lib/lazyText.vite.ts, ADR 0037).
+    lazyText({
+      messages: resolve(__dirname, "src/paraglide/messages"),
+      holder: resolve(__dirname, "src/lib/lazyText.ts"),
+      tables: ["zh-hans", "zh-hant"].map((l) => resolve(__dirname, `../../packages/catalog/src/names.${l}.ts`)),
     }),
     stylex.vite({ runtimeInjection: false, useCSSLayers: true, devMode: "full" }),
     tanstackStart(),

@@ -17,9 +17,14 @@ export const storyAt = (path: string): StoryPath | undefined =>
 /** Whether a path is a story. */
 export const isStory = (path: string) => storyAt(path) !== undefined;
 
-/** The stories are in English only: a Spanish address names the English story it sends readers to. */
-export const storySpanish = (path: string): StoryPath | undefined =>
-  path.startsWith("/es/") ? storyAt(path.slice(3)) : undefined;
+/**
+ * A Spanish or Chinese address of a story with no translation in that language (story.server
+ * TRANSLATED) names the English story it sends readers to.
+ */
+export const storySpanish = (path: string): StoryPath | undefined => {
+  const lang = /^\/(?:es|zh-hans|zh-hant)(?=\/)/.exec(path);
+  return lang ? storyAt(path.slice(lang[0].length)) : undefined;
+};
 
 /** Whether a path is a story's Spanish address. */
 export const isStorySpanish = (path: string) => storySpanish(path) !== undefined;
