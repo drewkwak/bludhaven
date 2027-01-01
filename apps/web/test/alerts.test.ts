@@ -10,9 +10,10 @@ void mock.module("cloudflare:workers", () => ({
   DurableObject: class {},
 }));
 
+const { COST_ALERT, monthAtPace } = await import("../src/features/alerts/cost");
 const { alertEmail, dataAlert, signupAlert, suggestionAlert, visitsAlert, VISITS_ALERT } =
   await import("../src/features/alerts/compose");
-const { alertSignup, alertSuggestion, alertsCron, alertsOn, ALERTS_CRON, dataCheck, visitsCheck } =
+const { alertSignup, alertSuggestion, alertsCron, alertsOn, ALERTS_CRON, costCheck, dataCheck, visitsCheck } =
   await import("../src/features/alerts/alerts.server");
 
 type Sent = { to: string; subject: string; text: string; html: string; from: { email: string } };
@@ -146,7 +147,7 @@ describe("visits cron", () => {
   test("only its own schedule", async () => {
     expect(await alertsCron("0 22 * * 5", at, on())).toBeUndefined();
     answer(5);
-    expect(await alertsCron(ALERTS_CRON, at, on(reads))).toBe("visits 5, data no report");
+    expect(await alertsCron(ALERTS_CRON, at, on(reads))).toBe("visits 5, data no report, cost hourly");
   });
 });
 
@@ -175,5 +176,55 @@ describe("data cron", () => {
     expect(dataAlert({ checked_at: "2026-12-08T15:00:00Z", behind: [] }, at)?.lines).toEqual([
       "The last refresh to finish was 5 days ago.",
     ]);
+  });
+});
+
+describe("cost cron", () => {
+  const at = Date.parse("2027-01-10T15:00:00Z");
+  const reads = { ANALYTICS_READ_TOKEN: "t", ANALYTICS_ACCOUNT: "secret-account" };
+  const use = (requests: number, cpuS: number, r2: Record<string, number>) =>
+    spyOn(globalThis, "fetch").mockImplementation(
+      Object.assign(
+        async () =>
+          Response.json({
+            data: {
+              viewer: {
+                accounts: [
+                  {
+                    w: [{ sum: { requests, cpuTimeUs: cpuS * 1e6 } }],
+                    r: Object.entries(r2).map(([actionType, n]) => ({ sum: { requests: n }, dimensions: { actionType } })),
+                  },
+                ],
+              },
+            },
+          }),
+        { preconnect: () => {} },
+      ),
+    );
+
+  test("use inside what the plan includes costs the plan; deletes are free", () => {
+    expect(monthAtPace({ requests: 300_000, cpuMs: 900_000, reads: 300_000, writes: 30_000 }).total).toBe(5);
+  });
+  test("an ordinary day sends nothing", async () => {
+    use(290_000, 7_000, { GetObject: 700_000, PutObject: 40_000, DeleteObject: 5_000_000 });
+    expect(await costCheck(on(reads), at)).toBe("$14");
+    expect(sent).toEqual([]);
+  });
+  test("December's crawler days would have sent one email a day, naming the largest part first", async () => {
+    use(1_020_000, 68_000, { GetObject: 5_000_000, HeadObject: 350_000, PutObject: 40_000 });
+    expect(await costCheck(on(reads), at)).toStartWith("alerted $");
+    expect(await costCheck(on(reads), at + 3_600_000)).toBe("sent today");
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.subject).toMatch(/^Pier's hosting is running at \$1\d\d a month$/);
+    expect(sent[0]?.text).toContain("On top of the $5 plan: storage reads $55 · computing $41 · requests $6 · storage writes $1");
+    expect(sent[0]?.text).toContain(`at $${COST_ALERT} or more`);
+  });
+  test("between hours, without the token, or unreadable", async () => {
+    expect(await costCheck(on(reads), at + 900_000)).toBe("hourly");
+    expect(await costCheck(on(), at)).toBe("no token");
+    spyOn(globalThis, "fetch").mockImplementation(
+      Object.assign(async () => Response.json({ data: null, errors: [{ message: "secret-account may not" }] }), { preconnect: () => {} }),
+    );
+    expect(costCheck(on(reads), at)).rejects.toThrow("usage 200 account may not");
   });
 });
