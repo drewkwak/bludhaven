@@ -182,22 +182,18 @@ describe("data cron", () => {
 describe("cost cron", () => {
   const at = Date.parse("2027-01-10T15:00:00Z");
   const reads = { ANALYTICS_READ_TOKEN: "t", ANALYTICS_ACCOUNT: "secret-account" };
-  const use = (requests: number, cpuS: number, r2: Record<string, number>) =>
+  /** A day's use, answered in proportion to the hours asked for; `lately` scales the short window. */
+  const use = (requests: number, cpuS: number, r2: Record<string, number>, lately = 1) =>
     spyOn(globalThis, "fetch").mockImplementation(
       Object.assign(
-        async () =>
-          Response.json({
-            data: {
-              viewer: {
-                accounts: [
-                  {
-                    w: [{ sum: { requests, cpuTimeUs: cpuS * 1e6 } }],
-                    r: Object.entries(r2).map(([actionType, n]) => ({ sum: { requests: n }, dimensions: { actionType } })),
-                  },
-                ],
-              },
-            },
-          }),
+        async (_: unknown, init?: { body?: unknown }) => {
+          const [since = "", until = ""] = String(init?.body).match(/\d{4}-\d\d-\d\dT[\d:.]+Z/g) ?? [];
+          const days = (Date.parse(until) - Date.parse(since)) / 86_400_000;
+          const part = days < 1 ? days * lately : days;
+          const w = [{ sum: { requests: requests * part, cpuTimeUs: cpuS * 1e6 * part } }];
+          const r = Object.entries(r2).map(([actionType, n]) => ({ sum: { requests: n * part }, dimensions: { actionType } }));
+          return Response.json({ data: { viewer: { accounts: [{ w, r }] } } });
+        },
         { preconnect: () => {} },
       ),
     );
@@ -218,6 +214,11 @@ describe("cost cron", () => {
     expect(sent[0]?.subject).toMatch(/^Pier's hosting is running at \$1\d\d a month$/);
     expect(sent[0]?.text).toContain("On top of the $5 plan: storage reads $55 · computing $41 · requests $6 · storage writes $1");
     expect(sent[0]?.text).toContain(`at $${COST_ALERT} or more`);
+  });
+  test("a climb that has already stopped sends nothing", async () => {
+    use(1_020_000, 68_000, { GetObject: 5_350_000 }, 0.15);
+    expect(await costCheck(on(reads), at)).toEndWith(", over now");
+    expect(sent).toEqual([]);
   });
   test("between hours, without the token, or unreadable", async () => {
     expect(await costCheck(on(reads), at + 900_000)).toBe("hourly");

@@ -76,6 +76,20 @@ describe("who may read the site", () => {
     expect(turnedAway(ask(`${CHROME} PierInternal`))).toBe(false);
   });
 
+  test("a browser run by a script gives its full build number, which Chrome itself stopped sending", () => {
+    const linux = (v: string, more = "") => `Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${v}${more} Safari/537.36`;
+    expect(turnedAway(ask(linux("143.0.7499.4"), { fetchMode: true }))).toBe(true);
+    expect(turnedAway(ask(linux("143.0.0.0"), { fetchMode: true }))).toBe(false);
+    expect(turnedAway(ask(`${linux("143.0.7499.4")} PierInternal`, { fetchMode: true }))).toBe(false);
+    // Desktop apps, Android's in-app browser, and Chrome from before the change still send theirs.
+    for (const ua of [
+      linux("142.0.7444.59", " Electron/39.0.0"),
+      "Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/UD1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/143.0.7499.34 Mobile Safari/537.36",
+      linux("99.0.4844.51"),
+    ])
+      expect([ua, turnedAway(ask(ua, { fetchMode: true }))]).toEqual([ua, false]);
+  });
+
   test("robots.txt asks the same crawlers to stop and leaves the rest as they were", () => {
     const txt = robotsTxt({ origin: "https://example.test", index: true });
     const [shut, open] = txt.split("\n\n");

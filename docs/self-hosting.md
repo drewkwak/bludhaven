@@ -96,8 +96,8 @@ fails the run when a set has fallen behind and writes `pub/freshness.json`; with
 ## Cost alert
 
 With mail, `ALERT_EMAIL` and `ANALYTICS_READ_TOKEN` set, the site reads its last 24 hours of Cloudflare
-use every hour and emails its owner, once a day at most, when a month at that pace would cost more than
-`COST_ALERT` (`apps/web/src/features/alerts/cost.ts`, with the list prices it uses). Stored data is left out.
+use every hour and emails its owner, once a day at most, when a month at that pace, and at the
+last 6 hours' pace, would cost more than `COST_ALERT` (`apps/web/src/features/alerts/cost.ts`, with the list prices it uses). Stored data is left out.
 
 ## Address search (D1)
 
