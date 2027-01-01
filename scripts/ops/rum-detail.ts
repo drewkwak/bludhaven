@@ -110,7 +110,7 @@ export {};
     console.log(`\nZone requests for ${path} (hour, status, country, device, bot category, count, agent):`);
     for (const x of h)
       console.log(
-        `  ${String(x.dimensions.datetimeHour).slice(5, 13)} ${x.dimensions.edgeResponseStatus} ${x.dimensions.clientCountryName} ${x.dimensions.clientDeviceType} ${x.dimensions.verifiedBotCategory || "-"} ${x.count} ${String(x.dimensions.userAgent).slice(0, 160)}`,
+        `  ${String(x.dimensions.datetimeHour).slice(5, 13)} ${x.dimensions.edgeResponseStatus} ${x.dimensions.clientCountryName} ${x.dimensions.clientDeviceType} ${String(x.dimensions.verifiedBotCategory ?? "") === "" ? "-" : String(x.dimensions.verifiedBotCategory)} ${x.count} ${String(x.dimensions.userAgent).slice(0, 160)}`,
       );
   }
 }
