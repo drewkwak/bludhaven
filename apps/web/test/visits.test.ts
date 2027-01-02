@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { queries, todayVisits } from "../src/features/visits/sql";
+import { PEOPLE, SCRAPERS } from "../src/features/visits/scrapers";
 import { storyBeacon } from "../src/features/stories/beacon";
 import { routeShape } from "../src/features/perf/shape";
 import { readsOf, secsText } from "../src/features/visits/reads";
@@ -299,5 +301,23 @@ describe("language offer", () => {
       { key: "es", label: "Spanish", shown: 30, yes: 0, no: 12 },
       { key: "zh-hans", label: "Chinese (Simplified)", shown: 20, yes: 5, no: 3 },
     ]);
+  });
+});
+
+describe("scrapers that were counted", () => {
+  test("every count and list on the page, and the daily alert, leaves them out", () => {
+    for (const [name, sql] of Object.entries(queries("ds", NOW))) expect([name, sql.includes(`WHERE ${PEOPLE} AND `)]).toEqual([name, true]);
+    expect(todayVisits("ds", NOW)).toContain(`WHERE ${PEOPLE} AND `);
+  });
+
+  test("each is a closed stretch of time and names only desktop pages, so phones are never left out", () => {
+    for (const s of SCRAPERS) {
+      const hours = (Date.parse(s.until) - Date.parse(s.from)) / 3_600_000;
+      expect(hours).toBeGreaterThan(0);
+      expect(hours).toBeLessThanOrEqual(96);
+      expect(s.routes).not.toContain("/s/:id");
+    }
+    expect(PEOPLE.split("NOT (")).toHaveLength(SCRAPERS.length + 1);
+    expect(PEOPLE.match(/blob3 = 'desktop'/g)).toHaveLength(SCRAPERS.length);
   });
 });
