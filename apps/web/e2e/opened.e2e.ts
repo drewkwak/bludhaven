@@ -6,11 +6,9 @@ import { hydrated } from "./helpers";
 for (const path of ["/", "/b/1009720001", "/es/b/1009720001"])
   test(`${path} opens clean from a marked address`, async ({ page }) => {
     const errors: string[] = [];
-    page.on(
-      "console",
-      (m) =>
-        void (m.type() === "error" && /hydrat|did not match|Content Security/i.test(m.text()) && errors.push(m.text())),
-    );
+    page.on("console", (m) => {
+      if (m.type() === "error" && /hydrat|did not match|Content Security/i.test(m.text())) errors.push(m.text());
+    });
     page.on("pageerror", (e) => void errors.push(e.message));
     await page.goto(`${path}?opened=1`);
     await hydrated(page);
