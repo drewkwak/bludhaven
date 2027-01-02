@@ -39,6 +39,20 @@ describe("the opening page", () => {
     expect(mustOpen(ask(chrome(153), { headers: { referer: "https://www.google.com/" } }))).toBe(false);
   });
 
+  test("an old browser following a link on this site opens the page through its script, still as a visit from here", async () => {
+    const here = { "sec-fetch-site": "same-origin", referer: "https://example.test/es/b/1009720001" };
+    for (const headers of [here, { ...here, referer: "" }, { ...here, "sec-fetch-site": "" }, { ...here, "sec-fetch-site": "none" }]) {
+      const req = ask(chrome(153), { path: "/es/suggest?page=%2Fb%2F1009720001", headers });
+      expect([headers, mustOpen(req)]).toEqual([headers, true]);
+    }
+    expect(await notServed(ask(chrome(153), { headers: here }), false)?.text()).toContain('content="same-origin"');
+    expect(await notServed(ask(chrome(153)), false)?.text()).toContain('content="no-referrer"');
+    expect(mustOpen(ask(chrome(159), { headers: here }))).toBe(false);
+    expect(mustOpen(ask(chrome(153), { path: "/pub/data/x.csv", headers: here }))).toBe(false);
+    expect(mustOpen(ask(chrome(153), { path: "/llms.txt" }))).toBe(false);
+    expect(mustOpen(ask(chrome(153), { headers: { referer: "https://example.test.other.example/" } }))).toBe(false);
+  });
+
   test("files, the app's own requests and posts are never asked", () => {
     const fetched = { "sec-fetch-mode": "cors", "sec-fetch-site": "same-origin", accept: "*/*" };
     expect(mustOpen(ask(chrome(153), { path: "/pub/manifest.json", headers: fetched }))).toBe(false);
