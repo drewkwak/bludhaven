@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { KEPT_OUT, robotsTxt } from "../src/features/seo/crawl";
 import { turnedAway } from "../src/features/seo/crawlers.server";
-import { isRobot } from "../src/lib/internal.server";
+import { isCounted, isRobot } from "../src/lib/internal.server";
 
 const ask = (ua: string, o: { category?: string; path?: string; fetchMode?: boolean } = {}) =>
   Object.assign(
@@ -109,7 +109,7 @@ test("the scraper posing as Chrome on Linux is known by its network and its brow
   };
   const linux = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36";
   // Neither counted as a visit nor served.
-  for (const asn of [3257, 2914]) expect(on(asn, linux)).toEqual([true, true]);
+  for (const asn of [3257, 2914, 212238, 62874]) expect(on(asn, linux)).toEqual([true, true]);
   // The same browser at home, other browsers on the same network, and our own checks.
   expect(on(7922, linux)).toEqual([false, false]);
   for (const ua of [CHROME, IPHONE, IMESSAGE.replace(/ facebook.*/, "")]) expect(on(3257, ua)).toEqual([false, false]);
@@ -117,4 +117,15 @@ test("the scraper posing as Chrome on Linux is known by its network and its brow
   // Google, Bing and link previews get in from any network.
   for (const ua of ["Mozilla/5.0 (compatible; Googlebot/2.1)", "Mozilla/5.0 (compatible; bingbot/2.0)", IMESSAGE])
     expect(on(3257, ua)[1]).toBe(false);
+});
+
+test("Chrome on a Linux desktop is served but not counted, whatever its network; other browsers are counted", () => {
+  const linux = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/160.0.0.0 Safari/537.36";
+  expect(isCounted(ask(linux, { fetchMode: true }))).toBe(false);
+  expect(turnedAway(ask(linux, { fetchMode: true }))).toBe(false);
+  const firefox = "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0";
+  const android = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36";
+  for (const ua of [CHROME, IPHONE, firefox, android]) expect([ua, isCounted(ask(ua, { fetchMode: true }))]).toEqual([ua, true]);
+  expect(isCounted(ask(`${CHROME} PierInternal`))).toBe(false);
+  expect(isCounted(ask("Googlebot/2.1", { category: "Search Engine Crawler" }))).toBe(false);
 });

@@ -29,11 +29,12 @@ export const SCRAPERS: readonly Scraper[] = [
     routes: ["/", "/b/:id", "/n/:id", "/t/:id", "/z/:id"],
     langs: ["es", "zh-hans"],
   },
-  // The one posing as Chrome on Linux from hundreds of addresses, until it was turned away.
+  // The one posing as Chrome on Linux, until that browser was no longer counted. It was away from
+  // about 14:13 to 14:44, when its first networks were turned away.
   {
     from: "2027-01-02T06:00:00Z",
-    until: "2027-01-02T14:20:00Z",
-    routes: ["/", "/b/:id", "/biz", "/o/:id"],
+    until: "2027-01-02T20:15:00Z",
+    routes: ["/", "/b/:id", "/biz", "/o/:id", "/t/:id"],
   },
 ];
 

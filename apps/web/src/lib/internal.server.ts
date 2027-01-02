@@ -39,18 +39,31 @@ export function isRobot(req: Request): boolean {
 
 /**
  * A scraper that runs the page's scripts and says it is the current Chrome on a Linux desktop, so
- * nothing in a request gives it away. On January 2 2027 it opened a page from each of about 700
- * addresses, nine in ten of them on two carriers that rent addresses out (GTT and NTT America).
- * Both must match: Chrome on Linux from any other network gets in, and so does every other browser
- * on these two.
+ * nothing in a request gives it away. On January 2 2027 it opened about 1,800 pages, each from its
+ * own address; when its first two networks were turned away it was back on others within the hour.
+ * So it is turned away on the networks it has used that rent out servers and addresses, and its
+ * browser isn't counted on any network (isCounted).
  */
-const RENTED_NETWORKS = new Set([3257, 2914]);
+const RENTED_NETWORKS = new Set([
+  2914, 3257, 7979, 9009, 18779, 27411, 29066, 46635, 47007, 55286, 62874, 64249, 201341, 203020, 203061, 204646,
+  212238, 394380, 394474, 396356,
+]);
 const LINUX_CHROME = /^Mozilla\/5\.0 \(X11; Linux x86_64\) AppleWebKit\/537\.36 \(KHTML, like Gecko\) Chrome\/\d+\.0\.0\.0 Safari\/537\.36$/;
+const isLinuxChrome = (req: Request) => LINUX_CHROME.test(req.headers.get("user-agent") ?? "");
 
 function isRentedFleet(req: Request): boolean {
   const cf: unknown = Reflect.get(req, "cf");
   const asn: unknown = typeof cf === "object" && cf !== null ? Reflect.get(cf, "asn") : undefined;
-  return typeof asn === "number" && RENTED_NETWORKS.has(asn) && LINUX_CHROME.test(req.headers.get("user-agent") ?? "");
+  return typeof asn === "number" && RENTED_NETWORKS.has(asn) && isLinuxChrome(req);
+}
+
+/**
+ * Whether a page's events and vitals go into the counts: not our own visits, not crawlers, and not
+ * Chrome on a Linux desktop, which was at most ten visits a day before the scraper above and nearly
+ * all of them since. People who use it get the site as always; their visits are only not counted.
+ */
+export function isCounted(req: Request): boolean {
+  return !isInternal(req) && !isRobot(req) && !isLinuxChrome(req);
 }
 
 /**
