@@ -27,6 +27,8 @@ test("every <a href> the app writes goes through localHref, or names another sit
 test("every full page load the app starts goes through localHref", async () => {
   const bad: string[] = [];
   for (const f of files) {
+    // The opening page asks again for the very address it was asked for, language and all.
+    if (f.endsWith("seo/opened.server.ts")) continue;
     const src = await Bun.file(`${SRC}/${f}`).text();
     for (const m of src.matchAll(/location\.(?:assign|replace)\(([^)]{0,40})/g))
       if (!m[1]!.startsWith("localHref(")) bad.push(`${f}:${src.slice(0, m.index).split("\n").length}`);
