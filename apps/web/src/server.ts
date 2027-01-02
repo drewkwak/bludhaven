@@ -25,7 +25,7 @@ import { reportHtml, type Report } from "./features/analytics/report";
 import { applySecurityHeaders, makeNonce } from "./security";
 import { storyAt, storyResponse, storySpanish, storyTranslationResponse } from "./features/stories/story.server";
 import { GO_PATH, goResponse } from "./features/stories/go.server";
-import { turnedAway, turnedAwayResponse } from "./features/seo/crawlers.server";
+import { notServed, unmarked, unmarkScript } from "./features/seo/opened.server";
 import { withPageStatus } from "./features/seo/status";
 import { paintFirst } from "./lib/paintFirst";
 import { unavailable } from "./lib/unavailable";
@@ -131,13 +131,16 @@ async function opsResponse(req: Request, md: boolean): Promise<Response> {
 }
 
 const entry = createServerEntry({
-  async fetch(req) {
+  async fetch(asked) {
+    const opened = unmarked(asked);
+    const req = opened ?? asked;
     const url = new URL(req.url);
     setPubOrigin(url.origin);
     const moved = toSiteOrigin(url, (env as { SITE_ORIGIN?: string }).SITE_ORIGIN);
     if (moved) return Response.redirect(moved, 301);
     // Production only: staging and previews are already closed to crawlers, and our tests run there.
-    if (siteFor(req.url).index && turnedAway(req)) return turnedAwayResponse();
+    const shut = siteFor(req.url).index ? notServed(req, !!opened) : undefined;
+    if (shut) return shut;
     // pier.nyc/ig, the Instagram bio link: the home page, marked so its first view counts as Instagram.
     const short = shortLink(url);
     if (short) return new Response(null, { status: 302, headers: { location: short, "cache-control": "no-store" } });
@@ -153,7 +156,8 @@ const entry = createServerEntry({
     if (isInternal(req)) markInternalPage(out.headers);
     const verify = verifyMetaHtml(verifyTags((env as { SITE_VERIFY?: string }).SITE_VERIFY));
     const rw = paintFirst(new HTMLRewriter(), nonce);
-    if (verify) rw.on("head", { element: (head) => void head.prepend(verify, { html: true }) });
+    const first = (opened ? unmarkScript(nonce) : "") + verify;
+    if (first) rw.on("head", { element: (head) => void head.prepend(first, { html: true }) });
     return rw.transform(out);
   },
 });

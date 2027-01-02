@@ -6,12 +6,12 @@
 import { isInternal, isRobot, robotCategory } from "../../lib/internal.server";
 import { KEPT_OUT as NAMED } from "./crawl";
 
-const SEARCH =
+export const SEARCH =
   /googlebot|google-inspectiontool|googleother|adsbot-google|storebot-google|chrome-lighthouse|bingbot|bingpreview|adidxbot|duckduckbot|duckassistbot/i;
 /** iMessage's preview names facebookexternalhit and Twitterbot; Signal's names WhatsApp. */
-const LINK_PREVIEW =
+export const LINK_PREVIEW =
   /facebookexternalhit|facebot|twitterbot|linkedinbot|slackbot|slack-imgproxy|discordbot|telegrambot|whatsapp|pinterest|redditbot|snapchat|snap url preview|skypeuripreview|bluesky|cardyb|mastodon|embedly|iframely|viber|kakaotalk/i;
-const ASKED_BY_A_PERSON = /chatgpt-user|claude-user|perplexity-user|mistralai-user/i;
+export const ASKED_BY_A_PERSON = /chatgpt-user|claude-user|perplexity-user|mistralai-user/i;
 
 /** Cloudflare's categories for the crawlers that are kept out. Its others (webhooks, accessibility, uptime checks) are let in. */
 const KEPT_OUT = new Set(["AI Crawler", "AI Search", "Search Engine Optimization", "Search Engine Crawler"]);
