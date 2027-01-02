@@ -101,4 +101,44 @@ const by = new Map<string, number>();
 for (const x of ips) by.set(String(x.dimensions.clientIP), (by.get(String(x.dimensions.clientIP)) ?? 0) + x.count);
 const counts = [...by.values()].sort((a, b) => b - a);
 table("Addresses posting events", [["addresses", by.size], ["busiest, posts each", counts.slice(0, 15).join(",")]]);
+
+// The agent behind most posts: when it first showed up, what it asks for, and whose networks it is on.
+// Networks are matched on this machine against a public table, so no address is sent anywhere.
+const posts = new Map<string, number>();
+for (const x of ips) posts.set(String(x.dimensions.userAgent), (posts.get(String(x.dimensions.userAgent)) ?? 0) + x.count);
+const top = [...posts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
+const UA = `requestSource: "eyeball", userAgent: ${JSON.stringify(top)}`;
+const day = 864e5;
+const [days, hoursOf, status, paths, v4] = await Promise.all([
+  Promise.all([...Array(7)].map(async (_, i) => {
+    const a = new Date(start.getTime() - (6 - i) * day);
+    const r = await gql("day", "zones", zone, H, `${POST}, datetime_lt: "${new Date(a.getTime() + day).toISOString()}", userAgent: ${JSON.stringify(top)}`, ["date"], a, 10);
+    return [a.toISOString().slice(0, 10), r.reduce((n, x) => n + x.count, 0)];
+  })),
+  gql("hours", "zones", zone, H, `${UA}, edgeResponseContentTypeName: "html"`, ["datetimeHour"], start, 50, "datetimeHour_ASC"),
+  gql("status", "zones", zone, H, UA, ["edgeResponseContentTypeName", "edgeResponseStatus"], start, 40),
+  gql("paths", "zones", zone, H, `${UA}, edgeResponseContentTypeName: "html"`, ["clientRequestPath", "edgeResponseStatus"], start, 5000),
+  fetch("https://iptoasn.com/data/ip2asn-v4.tsv.gz").then((r) => r.arrayBuffer()),
+]);
+console.log(`\nBusiest agent: ${top}`);
+table("Its event posts by day, each from 05:00 UTC", days);
+table("Its pages by hour (UTC)", hoursOf.map((x) => [x.dimensions.datetimeHour ?? "", x.count]));
+table("Its requests by type and status", status.map((x) => [...Object.values(x.dimensions), x.count]));
+const kinds = new Map<string, number>();
+for (const x of paths) {
+  const k = `${fold(String(x.dimensions.clientRequestPath))} | ${x.dimensions.edgeResponseStatus}`;
+  kinds.set(k, (kinds.get(k) ?? 0) + x.count);
+}
+table("Its pages by kind and status", [...kinds].sort((a, b) => b[1] - a[1]).slice(0, 20));
+console.log(`different pages: ${new Set(paths.map((x) => x.dimensions.clientRequestPath)).size}`);
+const num = (ip: string) => ip.split(".").reduce((n, p) => n * 256 + Number(p), 0);
+const nets = new TextDecoder().decode(Bun.gunzipSync(new Uint8Array(v4))).split("\n").map((l) => l.split("\t"));
+const names = new Map<string, number>();
+for (const ip of new Set(ips.filter((x) => x.dimensions.userAgent === top).map((x) => String(x.dimensions.clientIP)))) {
+  const n = ip.includes(":") ? Number.NaN : num(ip);
+  const net = nets.find(([a, b]) => num(a ?? "") <= n && n <= num(b ?? ""));
+  const name = net ? `AS${net[2]} ${net[4]}` : "IPv6 or unknown";
+  names.set(name, (names.get(name) ?? 0) + 1);
+}
+table("Its addresses by network", [...names].sort((a, b) => b[1] - a[1]).slice(0, 25));
 export {};
