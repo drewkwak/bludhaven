@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { robotsTxt } from "../src/features/seo/crawl";
+import { KEPT_OUT, robotsTxt } from "../src/features/seo/crawl";
 import { turnedAway } from "../src/features/seo/crawlers.server";
 
 const ask = (ua: string, o: { category?: string; path?: string; fetchMode?: boolean } = {}) =>
@@ -63,6 +63,10 @@ describe("who may read the site", () => {
     }
   });
 
+  test("a crawler robots.txt names is turned away whatever category Cloudflare gives it", () => {
+    for (const ua of KEPT_OUT) expect([ua, turnedAway(ask(`Mozilla/5.0 (compatible; ${ua}/1.1)`, { category: "Page Preview" }))]).toEqual([ua, true]);
+  });
+
   test("a browser gets in; a script with a browser's name and none of its headers does not", () => {
     expect(turnedAway(ask(CHROME, { fetchMode: true }))).toBe(false);
     expect(turnedAway(ask(CHROME))).toBe(true);
@@ -70,6 +74,20 @@ describe("who may read the site", () => {
     for (const ua of [IPHONE, `${CHROME} MicroMessenger/8.0`, "curl/8.0", ""])
       expect([ua, turnedAway(ask(ua))]).toEqual([ua, false]);
     expect(turnedAway(ask(`${CHROME} PierInternal`))).toBe(false);
+  });
+
+  test("a browser run by a script gives its full build number, which Chrome itself stopped sending", () => {
+    const linux = (v: string, more = "") => `Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${v}${more} Safari/537.36`;
+    expect(turnedAway(ask(linux("143.0.7499.4"), { fetchMode: true }))).toBe(true);
+    expect(turnedAway(ask(linux("143.0.0.0"), { fetchMode: true }))).toBe(false);
+    expect(turnedAway(ask(`${linux("143.0.7499.4")} PierInternal`, { fetchMode: true }))).toBe(false);
+    // Desktop apps, Android's in-app browser, and Chrome from before the change still send theirs.
+    for (const ua of [
+      linux("142.0.7444.59", " Electron/39.0.0"),
+      "Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/UD1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/143.0.7499.34 Mobile Safari/537.36",
+      linux("99.0.4844.51"),
+    ])
+      expect([ua, turnedAway(ask(ua, { fetchMode: true }))]).toEqual([ua, false]);
   });
 
   test("robots.txt asks the same crawlers to stop and leaves the rest as they were", () => {

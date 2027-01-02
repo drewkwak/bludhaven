@@ -15,8 +15,8 @@ import { mailOn, siteOrigin, type MailEnv } from "../mail/send.server";
 import { isBbl } from "../mail/shape";
 import { digest, MAX_LISTED, upcoming, watchFooter, type NewRecord } from "./digest";
 import { hearingsAt } from "./hearings.server";
-import { verdict, type LotReport, type WatcherReport, type WatchReport } from "./report";
-import { nextRun, recordsAt, type WatchBooks } from "./run.server";
+import { quietFacts, verdict, type LotReport, type WatcherReport, type WatchReport } from "./report";
+import { nextRun, recordsAt, type LastSend, type WatchBooks } from "./run.server";
 
 export const WATCH_OPS_PATH = "/ops/watch";
 
@@ -61,10 +61,11 @@ async function lotReport(b: WatchBooks, bbl: string, lot: number, today: string)
 /** The whole report; see the file's note. */
 export async function watchReport(
   b: WatchBooks,
-  alarm: number | null,
+  state: { alarm: number | null; lastSend: LastSend | null },
   e: MailEnv,
   now = Date.now(),
 ): Promise<WatchReport> {
+  const { alarm, lastSend } = state;
   const today = nyDay(now);
   const subs = allWatchers(b);
   const bbls = [...new Set(subs.map((s) => s.topic))];
@@ -94,6 +95,7 @@ export async function watchReport(
     siteOrigin: siteOrigin(e) !== "",
     nextAlarm: alarm === null ? null : new Date(alarm).toISOString(),
     expectedAlarm: new Date(nextRun(now)).toISOString(),
+    lastSend,
     stats: { total: st.total, pending: st.pending, pro: st.pro },
     lots: lots.map((l) => l.report),
     watchers,
@@ -153,5 +155,6 @@ export async function watchOpsResponse(req: Request, url: URL, e = env as MailEn
     return json(await list.watchTest(bbl, since));
   }
   const report = await list.watchReport();
+  if (url.searchParams.has("facts")) return json(quietFacts(report));
   return json(url.searchParams.has("verdict") ? verdict(report) : report);
 }

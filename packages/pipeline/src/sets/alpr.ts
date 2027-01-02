@@ -13,6 +13,7 @@ import { Duck, q } from "../duck";
 import { log } from "../log";
 import { openStore, publishDataset, putHashed, PUB, readControl } from "../publish/publish";
 import { isDue } from "../publish/recent";
+import { within } from "../publish/store";
 
 /** The five boroughs' bounding box (south, west, north, east); points outside the city are dropped after. */
 export const NYC_BBOX = [40.49, -74.26, 40.92, -73.7] as const;
@@ -107,15 +108,14 @@ export async function askOverpass(query: string, wait: (ms: number) => Promise<v
     if (attempt > 0) await wait(10_000 * 2 ** (attempt - 1));
     // Alternate endpoints, so one that is down doesn't use up every try.
     const url = config.osm.overpass[attempt % config.osm.overpass.length] ?? "";
-    const res = await fetch(url, {
-      method: "POST",
-      body: new URLSearchParams({ data: query }),
-      signal: AbortSignal.timeout(180_000),
+    const res = await within(185_000, async () => {
+      const r = await fetch(url, { method: "POST", body: new URLSearchParams({ data: query }), signal: AbortSignal.timeout(180_000) });
+      return r.ok ? new Uint8Array(await r.arrayBuffer()) : r.status;
     }).catch((err: unknown) => String(err));
+    if (typeof res === "object") return res;
     if (typeof res === "string") why = res;
-    else if (res.ok) return new Uint8Array(await res.arrayBuffer());
-    else if (res.status === 429 || res.status >= 500) why = String(res.status);
-    else throw new Error(`overpass: ${res.status}`);
+    else if (res === 429 || res >= 500) why = String(res);
+    else throw new Error(`overpass: ${res}`);
   }
   return why;
 }

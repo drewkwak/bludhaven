@@ -6,7 +6,7 @@ import { DurableObject, env } from "cloudflare:workers";
 import { alertSignup } from "../alerts/alerts.server";
 import { networkKey } from "../../ask/network";
 import { sha256 } from "../../lib/hash";
-import { isMondayNy, look, nextRun, send } from "../watch/run.server";
+import { isMondayNy, LAST_SEND, look, nextRun, send, type LastSend } from "../watch/run.server";
 import { SeenBook } from "../watch/seen";
 import { watchReport, watchTest } from "../watch/ops.server";
 import { MailBook, nyDay, type Sub } from "./book";
@@ -63,11 +63,13 @@ export class MailList extends DurableObject<MailEnv> {
     await this.ctx.storage.setAlarm(nextRun(now));
     const seen = await look(this, now);
     const mailed = isMondayNy(now) ? await send(this, this.env, now) : null;
+    if (mailed) await this.ctx.storage.put<LastSend>(LAST_SEND, { day: nyDay(now), failed: 0, ...mailed });
     console.log(JSON.stringify({ watch: { ...seen, ...mailed } }));
   }
   /** The owner's check (watch/ops.server): counts and days only. */
   async watchReport() {
-    return watchReport(this, await this.ctx.storage.getAlarm(), this.env);
+    const last = (await this.ctx.storage.get<LastSend>(LAST_SEND)) ?? null;
+    return watchReport(this, { alarm: await this.ctx.storage.getAlarm(), lastSend: last }, this.env);
   }
   /** The owner's test digest for one building, to the owner's own address. */
   watchTest(bbl: string, since: string) {

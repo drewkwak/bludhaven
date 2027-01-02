@@ -28,6 +28,16 @@ export const KEEP_CURRENT: Record<string, number> = {
   around: 4,
   standouts: 4,
   placeviews: 4,
+  // The refresh's "sets" job: a failure there doesn't fail the run, so a set that keeps failing shows here.
+  alpr: 45,
+  lotdeeds: 14,
+  subway: 14,
+  asp: 14,
+  restrooms: 14,
+  facilityplaces: 14,
+  help: 7,
+  violence: 7,
+  placenames: 7,
 };
 
 export interface Behind {

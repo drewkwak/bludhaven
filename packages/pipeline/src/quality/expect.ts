@@ -48,8 +48,10 @@ const RESETS = /this_year|ytd|partial/i;
  * The headline numbers that moved too far since the dataset's last published build, as sentences.
  * Any set gets this check for free: a broken source, a renamed column read as empty or a rule that
  * started double counting moves a headline count by half or more overnight, and real change doesn't.
+ * `yearsMoved`: the years the set covers have changed since (January 1 for a rolling window), so a
+ * count may well fall; then only one that is missing or empty is named.
  */
-export function headlineDrift(prev: Record<string, unknown> | undefined, next: Record<string, unknown> | undefined) {
+export function headlineDrift(prev: Record<string, unknown> | undefined, next: Record<string, unknown> | undefined, yearsMoved = false) {
   const out: string[] = [];
   if (!prev || !next) return out;
   for (const [k, p] of Object.entries(prev)) {
@@ -59,6 +61,7 @@ export function headlineDrift(prev: Record<string, unknown> | undefined, next: R
       out.push(`${k}: was ${p.toLocaleString("en-US")}, now missing`);
       continue;
     }
+    if (yearsMoved && n !== 0) continue;
     const share = /share$/i.test(k) && p >= 0 && p <= 1 && n >= 0 && n <= 1;
     if (share) {
       if (Math.abs(n - p) > DRIFT_SHARE) out.push(`${k}: ${p} -> ${n}`);

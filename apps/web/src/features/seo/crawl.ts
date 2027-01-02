@@ -18,7 +18,7 @@ const NOT_CRAWLED = ["/compare", "/?"];
  * were most of production's requests, and each page drawn for them is paid for. crawlers.server.ts
  * turns away the ones that don't read this. Applebot follows Googlebot's rules unless it is named.
  */
-const KEPT_OUT = [
+export const KEPT_OUT = [
   "Applebot", "Applebot-Extended", "AhrefsBot", "AhrefsSiteAudit", "SemrushBot", "DataForSeoBot", "DotBot", "MJ12bot", "SERankingBacklinksBot", "BLEXBot",
   "GPTBot", "OAI-SearchBot", "ClaudeBot", "Claude-SearchBot", "PerplexityBot", "CCBot", "Bytespider", "Amazonbot", "meta-externalagent", "meta-webindexer",
   "ExaSearchBot", "ExaSearchBot-Images", "ElevenlabsCrawler", "Reflectionbot", "RiverBot", "KeenableBot", "tphotobot", "PetalBot", "YandexBot", "Baiduspider",
