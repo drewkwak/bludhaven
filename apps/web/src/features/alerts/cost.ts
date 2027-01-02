@@ -5,9 +5,6 @@
 /** A month's pace, in dollars with the plan, that earns an alert. */
 export const COST_ALERT = 30;
 
-/** The alert also needs these last hours to be as costly, so a climb that is already over sends nothing. */
-export const COST_STILL_HOURS = 6;
-
 /** A day's metered use of the whole account. */
 export interface DayUse {
   requests: number;
@@ -37,15 +34,21 @@ export function monthAtPace(day: DayUse): { total: number; parts: { name: string
   return { total: PLAN + parts.reduce((sum, p) => sum + p.dollars, 0), parts };
 }
 
-const QUERY = `query($acc: String!, $since: Time!, $until: Time!) { viewer { accounts(filter: {accountTag: $acc}) {
+const QUERY = `query($acc: String!, $since: Time!, $week: Time!, $until: Time!) { viewer { accounts(filter: {accountTag: $acc}) {
   w: workersInvocationsAdaptive(limit: 1, filter: {datetime_geq: $since, datetime_leq: $until}) { sum { requests cpuTimeUs } }
-  r: r2OperationsAdaptiveGroups(limit: 100, filter: {datetime_geq: $since, datetime_leq: $until}) { sum { requests } dimensions { actionType } } } } }`;
+  r: r2OperationsAdaptiveGroups(limit: 100, filter: {datetime_geq: $since, datetime_leq: $until}) { sum { requests } dimensions { actionType } }
+  week: r2OperationsAdaptiveGroups(limit: 100, filter: {datetime_geq: $week, datetime_leq: $until}) { sum { requests } dimensions { actionType } } } } }`;
+interface Ops {
+  sum: { requests: number };
+  dimensions: { actionType: string };
+}
 interface Answer {
   data?: {
     viewer?: {
       accounts?: {
         w: { sum: { requests: number; cpuTimeUs: number } }[];
-        r: { sum: { requests: number }; dimensions: { actionType: string } }[];
+        r: Ops[];
+        week: Ops[];
       }[];
     };
   } | null;
@@ -56,10 +59,12 @@ const READ = /^(Get|Head)|^UsageSummary$/;
 const FREE = /^(Delete|AbortMultipart)/;
 
 /**
- * The `hours` before `at` as a day's use, from Cloudflare's analytics. Throws when it can't be read,
- * without naming the account.
+ * The 24 hours before `at`, from Cloudflare's analytics. Writes are the week's daily average: the
+ * morning refresh makes nearly all of them, three times as many on some days as on others. Throws when
+ * it can't be read, without naming the account.
  */
-export async function dayUse(c: { token: string; account: string }, at: number, hours = 24): Promise<DayUse> {
+export async function dayUse(c: { token: string; account: string }, at: number): Promise<DayUse> {
+  const back = (days: number) => new Date(at - days * 24 * 3_600_000).toISOString();
   const r = await fetch("https://api.cloudflare.com/client/v4/graphql", {
     method: "POST",
     headers: { authorization: `Bearer ${c.token}`, "content-type": "application/json" },
@@ -67,8 +72,8 @@ export async function dayUse(c: { token: string; account: string }, at: number, 
       query: QUERY,
       variables: {
         acc: c.account,
-        since: new Date(at - hours * 3_600_000).toISOString(),
-        until: new Date(at).toISOString(),
+        since: back(1), week: back(7),
+        until: back(0),
       },
     }),
   });
@@ -78,13 +83,12 @@ export async function dayUse(c: { token: string; account: string }, at: number, 
     throw new Error(
       `usage ${r.status} ${(body.errors?.[0]?.message ?? "no data").replaceAll(c.account, "account").slice(0, 200)}`,
     );
-  const perDay = 24 / hours;
-  const ops = (want: (kind: string) => boolean) =>
-    a.r.filter((o) => want(o.dimensions.actionType)).reduce((sum, o) => sum + o.sum.requests, 0) * perDay;
+  const ops = (rows: Ops[], want: (kind: string) => boolean) =>
+    rows.filter((o) => want(o.dimensions.actionType)).reduce((sum, o) => sum + o.sum.requests, 0);
   return {
-    requests: (a.w[0]?.sum.requests ?? 0) * perDay,
-    cpuMs: ((a.w[0]?.sum.cpuTimeUs ?? 0) / 1000) * perDay,
-    reads: ops((k) => READ.test(k)),
-    writes: ops((k) => !READ.test(k) && !FREE.test(k)),
+    requests: a.w[0]?.sum.requests ?? 0,
+    cpuMs: (a.w[0]?.sum.cpuTimeUs ?? 0) / 1000,
+    reads: ops(a.r, (k) => READ.test(k)),
+    writes: ops(a.week, (k) => !READ.test(k) && !FREE.test(k)) / 7,
   };
 }

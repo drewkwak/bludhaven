@@ -9,7 +9,7 @@ import type { Draft } from "../suggest/shape";
 import { nyMidnight, nyOf } from "../visits/report";
 import { visitsConfig, visitsSql, type VisitsEnv } from "../visits/query.server";
 import { todayVisits } from "../visits/sql";
-import { COST_STILL_HOURS, dayUse, monthAtPace } from "./cost";
+import { dayUse, monthAtPace } from "./cost";
 import { alertEmail, costAlert, dataAlert, type FreshnessReport, signupAlert, suggestionAlert, VISITS_ALERT, visitsAlert, type Alert, type ListStats } from "./compose";
 
 /** The bucket calls the once-a-day mark needs (R2Bucket has them). */
@@ -110,12 +110,10 @@ export async function costCheck(e: AlertEnv, at: number): Promise<string> {
   if (!e.ANALYTICS_READ_TOKEN || !e.ANALYTICS_ACCOUNT) return "no token";
   const { day } = nyOf(at);
   if ((await e.PUB.head(costFile(day))) != null) return "sent today";
-  const c = { token: e.ANALYTICS_READ_TOKEN, account: e.ANALYTICS_ACCOUNT };
-  const use = await dayUse(c, at);
+  const use = await dayUse({ token: e.ANALYTICS_READ_TOKEN, account: e.ANALYTICS_ACCOUNT }, at);
   const pace = `$${Math.round(monthAtPace(use).total)}`;
   const alert = costAlert(use);
   if (!alert) return pace;
-  if (!costAlert(await dayUse(c, at, COST_STILL_HOURS))) return `${pace}, over now`;
   if (!(await alertOwner(e, alert))) return "not sent";
   await e.PUB.put(costFile(day), JSON.stringify({ at }), { httpMetadata: { contentType: "application/json" } });
   return `alerted ${pace}`;

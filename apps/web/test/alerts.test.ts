@@ -182,21 +182,19 @@ describe("data cron", () => {
 describe("cost cron", () => {
   const at = Date.parse("2027-01-10T15:00:00Z");
   const reads = { ANALYTICS_READ_TOKEN: "t", ANALYTICS_ACCOUNT: "secret-account" };
-  /** A day's use, answered in proportion to the hours asked for; `lately` scales the short window. */
-  const use = (requests: number, cpuS: number, r2: Record<string, number>, lately = 1) =>
-    spyOn(globalThis, "fetch").mockImplementation(
-      Object.assign(
-        async (_: unknown, init?: { body?: unknown }) => {
-          const [since = "", until = ""] = String(init?.body).match(/\d{4}-\d\d-\d\dT[\d:.]+Z/g) ?? [];
-          const days = (Date.parse(until) - Date.parse(since)) / 86_400_000;
-          const part = days < 1 ? days * lately : days;
-          const w = [{ sum: { requests: requests * part, cpuTimeUs: cpuS * 1e6 * part } }];
-          const r = Object.entries(r2).map(([actionType, n]) => ({ sum: { requests: n * part }, dimensions: { actionType } }));
-          return Response.json({ data: { viewer: { accounts: [{ w, r }] } } });
-        },
-        { preconnect: () => {} },
-      ),
+  /** A day's use; `week` is the seven days' storage operations, the day's times seven unless given. */
+  const use = (requests: number, cpuS: number, r2: Record<string, number>, week?: Record<string, number>) => {
+    const ops = (by: Record<string, number>, times = 1) =>
+      Object.entries(by).map(([actionType, n]) => ({ sum: { requests: n * times }, dimensions: { actionType } }));
+    const account = {
+      w: [{ sum: { requests, cpuTimeUs: cpuS * 1e6 } }],
+      r: ops(r2),
+      week: week ? ops(week) : ops(r2, 7),
+    };
+    return spyOn(globalThis, "fetch").mockImplementation(
+      Object.assign(async () => Response.json({ data: { viewer: { accounts: [account] } } }), { preconnect: () => {} }),
     );
+  };
 
   test("use inside what the plan includes costs the plan; deletes are free", () => {
     expect(monthAtPace({ requests: 300_000, cpuMs: 900_000, reads: 300_000, writes: 30_000 }).total).toBe(5);
@@ -215,9 +213,9 @@ describe("cost cron", () => {
     expect(sent[0]?.text).toContain("On top of the $5 plan: storage reads $55 · computing $41 · requests $6 · storage writes $1");
     expect(sent[0]?.text).toContain(`at $${COST_ALERT} or more`);
   });
-  test("a climb that has already stopped sends nothing", async () => {
-    use(1_020_000, 68_000, { GetObject: 5_350_000 }, 0.15);
-    expect(await costCheck(on(reads), at)).toEndWith(", over now");
+  test("a refresh that writes far more than usual is not a climb (January 1)", async () => {
+    use(301_000, 9_560, { GetObject: 1_028_000, HeadObject: 54_000, PutObject: 121_000 }, { PutObject: 490_000 });
+    expect(await costCheck(on(reads), at)).toBe("$24");
     expect(sent).toEqual([]);
   });
   test("between hours, without the token, or unreadable", async () => {
