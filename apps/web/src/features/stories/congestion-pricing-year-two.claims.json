@@ -18,7 +18,7 @@
     "result": "pass"
   },
   {
-    "text": "Two years after the $9 toll started, the MTA still counts every vehicle that drives into Manhattan below 60th Street.",
+    "text": "Nearly two years after the $9 toll started, the MTA still counts every vehicle that drives into Manhattan below 60th Street.",
     "measures": "source",
     "source": "toll began Jan 5, 2025; MTA publishes CRZ entries by detection group daily",
     "result": "pass"
