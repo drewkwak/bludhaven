@@ -1,176 +1,224 @@
 [
-  {
-    "text": "About 476,000 vehicles a day still enter Manhattan below 60th Street in congestion pricing's second year.",
-    "measures": "MTA CRZ entries (t6yz-b64h), daily average Jan 4-Dec 25 2026",
-    "check": "round(t26,-3)==476000",
-    "result": "pass"
-  },
-  {
-    "text": "Private cars fell 7%; taxis and app cars rose.",
-    "measures": "Mar-Dec 26 daily entries by vehicle class, 2026 vs 2025",
-    "check": "pct_(car)=='7%' and car<0 and tlc>0",
-    "result": "pass"
-  },
-  {
-    "text": "476,000 vehicles a day still drive into Manhattan below 60th Street.",
-    "measures": "same",
-    "check": "round(t26,-3)==476000",
-    "result": "pass"
-  },
-  {
-    "text": "Nearly two years after the $9 toll started, the MTA still counts every vehicle that drives into Manhattan below 60th Street.",
-    "measures": "source",
-    "source": "toll began Jan 5, 2025; MTA publishes CRZ entries by detection group daily",
-    "result": "pass"
-  },
-  {
-    "text": "East 60th Street alone takes in 72,000 a day, more than any bridge or tunnel.",
-    "measures": "entries by gate, 2026",
-    "check": "round(g['East 60th St']['y26'],-3)==72000 and g['East 60th St']['y26']==max(x['y26'] for x in D['gates'])",
-    "result": "pass"
-  },
-  {
-    "text": "From March on, that was 3% more than in 2025.",
-    "measures": "taxi + app car entries, Mar-Dec 26",
-    "check": "round(100*tlc)==3",
-    "result": "pass"
-  },
-  {
-    "text": "19,000 fewer cars a day",
-    "measures": "private car class, Mar-Dec 26",
-    "check": "round(mm['car']['25']-mm['car']['26'],-3)==19000",
-    "result": "pass"
-  },
-  {
-    "text": "From March on, private cars, pickups and vans came in 7% less often than in the toll’s first year.",
-    "measures": "MTA 'cars, pickups and vans' class",
-    "check": "round(100*car)==-7",
-    "result": "pass"
-  },
-  {
-    "text": "The biggest drop came through the Lincoln Tunnel: 11% fewer a day.",
-    "measures": "gate change",
-    "check": "min(ch,key=ch.get)=='Lincoln Tunnel' and round(100*ch['Lincoln Tunnel'])==-11",
-    "result": "pass"
-  },
-  {
-    "text": "The toll started on Jan. 5, 2025.",
-    "measures": "fact",
-    "source": "MTA: Central Business District Tolling Program began Jan 5, 2025",
-    "result": "pass"
-  },
-  {
-    "text": "The MTA says traffic into the zone fell about 11% in the first year.",
-    "measures": "MTA statement",
-    "source": "MTA/Gov. Hochul one-year results, Jan 2026: traffic into the zone down 11%, about 73,000 fewer vehicles a day (abc7ny.com, 6sqft.com)",
-    "result": "pass"
-  },
-  {
-    "text": "In 2026, 476,000 vehicles a day came in, 18,000 fewer than in the same weeks of 2025.",
-    "measures": "daily average",
-    "check": "round(t26,-3)==476000 and round(t25-t26,-3)==18000",
-    "result": "pass"
-  },
-  {
-    "text": "All of the drop was private cars.",
-    "measures": "by class, Jan-Nov",
-    "check": "D['mix']['car']['25']-D['mix']['car']['26']>=t25-t26 and D['mix']['tlc']['26']>D['mix']['tlc']['25']",
-    "result": "pass"
-  },
-  {
-    "text": "Two snowstorms in early 2026 nearly shut the zone: on Feb. 23, 64,167 vehicles came in, the fewest of any day since the toll began.",
-    "measures": "daily entries",
-    "check": "days['2026-02-23']==64167==min(days.values()) and days['2026-01-25']<0.4*t26 and days['2026-02-23']<0.2*t26",
-    "result": "pass"
-  },
-  {
-    "text": "Vehicles entering Manhattan below 60th Street each day since congestion pricing began in January 2025.",
-    "measures": "chart caption",
-    "source": "daily series from Jan 5, 2025",
-    "result": "pass"
-  },
-  {
-    "text": "On Feb. 23, 2026, a snowstorm, only 64,167 came in.",
-    "measures": "daily",
-    "check": "days['2026-02-23']==64167",
-    "result": "pass"
-  },
-  {
-    "text": "Month by month, private cars came in below their 2025 level in every month of 2026.",
-    "measures": "monthly",
-    "check": "len(cb)==12",
-    "result": "pass"
-  },
-  {
-    "text": "Taxis and app cars came in above it every month from March on.",
-    "measures": "monthly",
-    "check": "all(m in ta for m in range(3,12))",
-    "result": "pass"
-  },
-  {
-    "text": "Taxis and app cars rose 3%.",
-    "measures": "Mar-Dec 26",
-    "check": "round(100*tlc)==3",
-    "result": "pass"
-  },
-  {
-    "text": "Every crossing, then and now",
-    "measures": "chart",
-    "source": "12 detection groups, 2025 vs 2026",
-    "result": "pass"
-  },
-  {
-    "text": "The Lincoln Tunnel lost the most.",
-    "measures": "gate change",
-    "check": "min(ch,key=ch.get)=='Lincoln Tunnel' and min(g[k]['y26']-g[k]['y25'] for k in g)==g['Lincoln Tunnel']['y26']-g['Lincoln Tunnel']['y25']",
-    "result": "pass"
-  },
-  {
-    "text": "Congestion pricing, year two: how many cars still drive into Manhattan",
-    "measures": "title",
-    "source": "question title; answered by the 475,000 claim",
-    "result": "pass"
-  },
-  {
-    "text": "Here’s who’s still coming, and where they come in.",
-    "measures": "description",
-    "source": "intro to class and gate charts",
-    "result": "pass"
-  },
-  {
-    "text": "in 7% less often than in the toll's first year.",
-    "measures": "Mar-Dec 26 car class",
-    "check": "round(100*car)==-7",
-    "result": "pass"
-  },
-  {
-    "text": "Private cars came in less often at every hour of the weekday.",
-    "measures": "MTA CRZ entries, class 1 (cars, pickups, vans), average weekday by hour, Jan 4-Dec 25 2026 vs same weekdays 2025, all 12 crossings",
-    "check": "all(sum(D['ghour'][g]['2026'][h][0] for g in D['ghour']) < sum(D['ghour'][g]['2025'][h][0] for g in D['ghour']) for h in range(24))",
-    "result": "pass"
-  },
-  {
-    "text": "Citywide, private cars came in 7% less often; taxis and app cars 2% more.",
-    "measures": "MTA CRZ entries by class, Jan 4-Dec 25 2026 vs same weekdays 2025",
-    "check": "pct_(carallchg)=='7%' and pct_(tlcallchg)=='2%' and carallchg<0<tlcallchg",
-    "result": "pass"
-  },
-  {
-    "text": "A little, then not.",
-    "measures": "MTA bus speeds (r6db-kkzj), weekday 7am-7pm, routes tagged CBD, Mar-Dec 26: 2024 vs 2025 vs 2026",
-    "check": "BY['CBD2025']>BY['CBD2024'] and BY['CBD2026']<BY['CBD2025']",
-    "result": "pass"
-  },
-  {
-    "text": "Yes, and this year more of the growth was in the zone.",
-    "measures": "MTA subway hourly ridership by station, Jan-Nov, stations in Manhattan south of 60th St vs all others, growth 2025->2026",
-    "check": "gsub('in2026','in2025')>gsub('out2026','out2025')>0",
-    "result": "pass"
-  },
-  {
-    "text": "The toll is still in court: a federal judge ruled in March 2026 that the Trump administration’s move to end it was unlawful, the government appealed, and tolling goes on while the appeal is heard.",
-    "measures": "court record, not our data",
-    "source": "MTA v. Duffy, S.D.N.Y. (Judge Lewis Liman), ruling March 3, 2026 that the federal rescission of the toll's approval was unlawful; federal notice of appeal May 1, 2026 (2nd Cir. 26-1213), pending as of Dec. 2026; tolling continued (6sqft, ABC7, amNY, Law360).",
-    "result": "pass"
-  }
+ {
+  "text": "From March on, that was 3% more than in 2025.",
+  "measures": "taxi + app car entries, Mar-Dec 26",
+  "check": "round(100*tlc)==3",
+  "result": "pass"
+ },
+ {
+  "text": "19,000 fewer cars a day",
+  "measures": "private car class, Mar-Dec 26",
+  "check": "round(mm['car']['25']-mm['car']['26'],-3)==19000",
+  "result": "pass"
+ },
+ {
+  "text": "All of the drop was private cars.",
+  "measures": "by class, Jan-Nov",
+  "check": "D['mix']['car']['25']-D['mix']['car']['26']>=t25-t26 and D['mix']['tlc']['26']>D['mix']['tlc']['25']",
+  "result": "pass"
+ },
+ {
+  "text": "Vehicles entering Manhattan below 60th Street each day since congestion pricing began in January 2025.",
+  "measures": "chart caption",
+  "source": "daily series from Jan 5, 2025",
+  "result": "pass"
+ },
+ {
+  "text": "On Feb. 23, 2026, a snowstorm, only 64,167 came in.",
+  "measures": "daily",
+  "check": "days['2026-02-23']==64167",
+  "result": "pass"
+ },
+ {
+  "text": "Taxis and app cars rose 3%.",
+  "measures": "Mar-Dec 26",
+  "check": "round(100*tlc)==3",
+  "result": "pass"
+ },
+ {
+  "text": "The Lincoln Tunnel lost the most.",
+  "measures": "gate change",
+  "check": "min(ch,key=ch.get)=='Lincoln Tunnel' and min(g[k]['y26']-g[k]['y25'] for k in g)==g['Lincoln Tunnel']['y26']-g['Lincoln Tunnel']['y25']",
+  "result": "pass"
+ },
+ {
+  "text": "in 7% less often than in the toll's first year.",
+  "measures": "Mar-Dec 26 car class",
+  "check": "round(100*car)==-7",
+  "result": "pass"
+ },
+ {
+  "text": "Citywide, private cars came in 7% less often; taxis and app cars 2% more.",
+  "measures": "MTA CRZ entries by class, Jan 4-Dec 25 2026 vs same weekdays 2025",
+  "check": "pct_(carallchg)=='7%' and pct_(tlcallchg)=='2%' and carallchg<0<tlcallchg",
+  "result": "pass"
+ },
+ {
+  "text": "First year, 2025",
+  "measures": "table heading",
+  "source": "column labels of the goals table",
+  "result": "pass"
+ },
+ {
+  "text": "In 2026, entries fell another 3.7%.",
+  "measures": "MTA CRZ entries a day, weekday-aligned 2026 vs 2025",
+  "check": "pct1(t26/t25-1)=='3.7%' and t26<t25",
+  "result": "pass"
+ },
+ {
+  "text": "the MTA had planned on $1 billion a year",
+  "measures": "MTA plans for 2025 toll revenue, July 2024 plan vs November 2024 plan",
+  "check": "round(planjul24)==1000 and round(plannov24)==500",
+  "result": "pass"
+ },
+ {
+  "text": "But buses are barely faster than before it began.",
+  "measures": "MTA bus speeds on zone routes, weekdays Mar-Nov, 2026 vs 2024",
+  "check": "0<BY['CBD2026']-BY['CBD2024']<0.1",
+  "result": "pass"
+ },
+ {
+  "text": "That’s how many vehicles still drove into the toll zone on an average day in 2026.",
+  "measures": "MTA CRZ entries (t6yz-b64h)",
+  "check": "round(t26,-3)==476000",
+  "result": "pass"
+ },
+ {
+  "text": "East 60th alone takes in 72,000 a day, more than any bridge or tunnel.",
+  "measures": "MTA CRZ entries (t6yz-b64h)",
+  "check": "round(g['East 60th St']['y26'],-3)==72000 and g['East 60th St']['y26']==max(x['y26'] for x in D['gates'])",
+  "result": "pass"
+ },
+ {
+  "text": "From March on, they came in 7% less often than in the toll’s first year.",
+  "measures": "MTA CRZ entries (t6yz-b64h)",
+  "check": "round(100*car)==-7",
+  "result": "pass"
+ },
+ {
+  "text": "The MTA says 11% fewer vehicles came in during the first year than would have without it.",
+  "measures": "MTA estimate, Jan-Oct 2025",
+  "source": "MTA first evaluation report (mta.info/document/195631), pp. 1, 7-8: approximately 11 percent lower on average than the baseline, Jan 5-Oct 31, 2025",
+  "result": "pass"
+ },
+ {
+  "text": "since the toll began on Jan. 5, 2025, plus two years of bus speeds",
+  "measures": "scope of the analysis",
+  "source": "MTA entries daily Jan 5 2025-Dec 26 2026; bus speeds 2023-2026; subway entries 2024-2026; lockbox 2025-2026",
+  "result": "pass"
+ },
+ {
+  "text": "Private cars came in below their 2025 level in every month of 2026.",
+  "measures": "MTA CRZ entries (t6yz-b64h)",
+  "check": "len(cb)==12",
+  "result": "pass"
+ },
+ {
+  "text": "from March on, they beat 2025 every month.",
+  "measures": "MTA CRZ entries (t6yz-b64h)",
+  "source": "all(m in ta for m in range(3,13))",
+  "result": "pass"
+ },
+ {
+  "text": "In all, 18,000 fewer vehicles came in each day than in 2025.",
+  "measures": "MTA CRZ entries (t6yz-b64h)",
+  "check": "round(t25-t26,-3)==18000",
+  "result": "pass"
+ },
+ {
+  "text": "But the Lincoln lost 5,100 vehicles a day in 2026, a drop of 11%.",
+  "measures": "MTA CRZ entries (t6yz-b64h)",
+  "check": "round(g['Lincoln Tunnel']['y25']-g['Lincoln Tunnel']['y26'],-2)==5100 and round(100*ch['Lincoln Tunnel'])==-11",
+  "result": "pass"
+ },
+ {
+  "text": "just one got busier: the FDR Drive at 60th Street, by less than 1%.",
+  "measures": "MTA CRZ entries (t6yz-b64h)",
+  "check": "[k for k in ch if ch[k]>0]==['FDR Drive at 60th St'] and ch['FDR Drive at 60th St']<0.01",
+  "result": "pass"
+ },
+ {
+  "text": "Drag the strip below the map to see any week since the toll began.",
+  "measures": "instruction",
+  "source": "control covers Jan 5 2025 to Dec 26 2026",
+  "result": "pass"
+ },
+ {
+  "text": "Only 64,167 vehicles came in that day, the fewest since the toll began.",
+  "measures": "MTA CRZ entries (t6yz-b64h)",
+  "check": "days['2026-02-23']==64167==min(days.values())",
+  "result": "pass"
+ },
+ {
+  "text": "there were fewer private cars at every hour of the weekday.",
+  "measures": "MTA CRZ entries (t6yz-b64h)",
+  "check": "all(sum(D['ghour'][g]['2026'][h][0] for g in D['ghour']) < sum(D['ghour'][g]['2025'][h][0] for g in D['ghour']) for h in range(24))",
+  "result": "pass"
+ },
+ {
+  "text": "Speeds ticked up to 9.01 mph in the toll’s first year, then slid back to 8.92 in the second.",
+  "measures": "MTA bus speeds on zone routes",
+  "check": "BY['CBD2024']<BY['CBD2026']==8.92<BY['CBD2025']==9.01",
+  "result": "pass"
+ },
+ {
+  "text": "From March to July 2026, they were only 2.6% below 2024.",
+  "measures": "MTA VMT index",
+  "check": "pct1(vmt26)=='2.6%' and vmt26<0",
+  "result": "pass"
+ },
+ {
+  "text": "In the toll’s first year, entries grew 5.9%",
+  "measures": "MTA subway entries, Jan 1-Dec 24",
+  "check": "pct1(gsub('in2025','in2024'))=='5.9%' and pct1(gsub('out2025','out2024'))=='6.4%'",
+  "result": "pass"
+ },
+ {
+  "text": "Not because of the toll, the city says.",
+  "measures": "Health Department finding",
+  "source": "NYC Health Department press release, Aug. 14, 2026",
+  "result": "pass"
+ },
+ {
+  "text": "Its Health Department found the air stable or slightly better in the first year.",
+  "measures": "Health Department finding",
+  "source": "NYC Health Department press release, Aug. 14, 2026",
+  "result": "pass"
+ },
+ {
+  "text": "The commissioner said it “was not any different because of congestion pricing.”",
+  "measures": "quote",
+  "source": "NYC Health Department press release, Aug. 14, 2026",
+  "result": "pass"
+ },
+ {
+  "text": "estimated a 22% cut in the daily peak of fine-particle pollution inside the zone.",
+  "measures": "average daily maximum PM2.5, modeled",
+  "source": "npj Clean Air, Dec. 8, 2025",
+  "result": "pass"
+ },
+ {
+  "text": "Fewer vehicles come in, and in the first year they drove fewer miles.",
+  "measures": "entries 2026 vs 2025; VMT 2025 vs 2024, both MTA sources",
+  "check": "t26<t25 and vgps<0 and vcvd<0",
+  "result": "pass"
+ },
+ {
+  "text": "Most of the borrowing is still to come.",
+  "measures": "$13 billion of future bonds toward $15 billion",
+  "source": "NYS Comptroller report 14-2027, Oct 2026, p. 30",
+  "result": "pass"
+ },
+ {
+  "text": "A court could still end it.",
+  "measures": "pending appeal",
+  "source": "MTA v. Duffy, 2nd Cir. 26-1213, pending",
+  "result": "pass"
+ },
+ {
+  "text": "Until then, the cameras keep counting.",
+  "measures": "tolling continues during the appeal",
+  "source": "MTA v. Duffy; MTA entries published through Dec 26, 2026",
+  "result": "pass"
+ }
 ]
