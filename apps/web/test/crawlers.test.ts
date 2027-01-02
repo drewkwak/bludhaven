@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { KEPT_OUT, robotsTxt } from "../src/features/seo/crawl";
 import { turnedAway } from "../src/features/seo/crawlers.server";
+import { isRobot } from "../src/lib/internal.server";
 
 const ask = (ua: string, o: { category?: string; path?: string; fetchMode?: boolean } = {}) =>
   Object.assign(
@@ -99,4 +100,21 @@ describe("who may read the site", () => {
     expect(shut).not.toMatch(/google|bing|facebookexternalhit|twitterbot/i);
     expect(open).toStartWith("User-agent: *\nAllow: /\n");
   });
+});
+
+test("the scraper posing as Chrome on Linux is known by its network and its browser together", () => {
+  const on = (asn: number, ua: string) => {
+    const req = Object.assign(ask(ua, { fetchMode: true }), { cf: { asn } });
+    return [isRobot(req), turnedAway(req)];
+  };
+  const linux = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36";
+  // Neither counted as a visit nor served.
+  for (const asn of [3257, 2914]) expect(on(asn, linux)).toEqual([true, true]);
+  // The same browser at home, other browsers on the same network, and our own checks.
+  expect(on(7922, linux)).toEqual([false, false]);
+  for (const ua of [CHROME, IPHONE, IMESSAGE.replace(/ facebook.*/, "")]) expect(on(3257, ua)).toEqual([false, false]);
+  expect(on(3257, `${linux} PierInternal`)[1]).toBe(false);
+  // Google, Bing and link previews get in from any network.
+  for (const ua of ["Mozilla/5.0 (compatible; Googlebot/2.1)", "Mozilla/5.0 (compatible; bingbot/2.0)", IMESSAGE])
+    expect(on(3257, ua)[1]).toBe(false);
 });
