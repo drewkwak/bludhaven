@@ -102,6 +102,11 @@ figure svg{display:block;width:100%;height:auto;overflow:visible}
 .res .v{font:800 30px/1.05 var(--cond);margin:0 0 6px}
 .res p{margin:0 0 .6em}
 
+.t h3{font:800 21px/1.2 var(--cond);letter-spacing:-.005em;margin:1.5em 0 .3em;color:var(--ink)}
+.goals{max-width:calc(var(--col) - 44px);margin:1.6em auto 1.8em;background:#0b6b45;color:#fff;border-radius:12px;box-shadow:inset 0 0 0 4px #0b6b45,inset 0 0 0 6.5px #fff;padding:20px 28px 22px;font:600 clamp(19px,2.6vw,27px)/1.15 var(--cond);font-variant-numeric:tabular-nums}
+.gr{display:grid;grid-template-columns:minmax(0,1fr) 4.2em 4.2em;align-items:baseline;padding:.42em 0}.gr span+span{text-align:right}.gr span:last-child{font-weight:800}
+.gh{font-size:15px;padding-bottom:.5em;grid-template-columns:minmax(0,1fr) 7.56em 7.56em}.gh span:last-child{font-weight:600}
+@media (max-width:760px){.goals{margin-left:22px;margin-right:22px;padding:18px 20px}.gr{grid-template-columns:minmax(0,1fr) 3.3em 3.5em}.gh{grid-template-columns:minmax(0,1fr) 4.2em 4.5em}}
 .methods{max-width:var(--col);margin:3em auto 0;padding:22px 22px 0;border-top:3px solid var(--ink);font-size:16px;color:var(--ink2)}
 .methods h2{margin:0 0 .5em;padding:0;font-size:22px}
 .methods p{margin:0 0 .9em}
@@ -246,6 +251,30 @@ figcaption.tx{color:var(--ink3);font-size:15px;line-height:1.45}
 <div class="t"><p>Yes, and in 2026 more of the growth was in the zone. From Jan. 1 to Dec. 24, the 65 station complexes in Manhattan below 60th Street counted 5.9% more entries in 2025 than in 2024. The rest of the system grew 6.4%. In 2026 the zone grew 4.2% and the rest of the system 1.2%.</p></div>
 <figure id="sub"><figcaption class="tx">Change in subway entries, Jan. 1 to Dec. 24, against the same dates a year before. Stations in Manhattan below 60th Street: 2025 5.9%, 2026 4.2%. Other stations: 2025 6.4%, 2026 1.2%. MTA hourly ridership, data.ny.gov.</figcaption></figure>
 
+<h2>Did congestion pricing do what it was supposed to?</h2>
+<div class="t"><p><b>Mostly.</b> By the MTA’s measures, the toll met both of its traffic targets in its first year, and it brought in more money than budgeted. Streets got a little faster. The city found no change in the air it could credit to the toll. Most of the borrowing for the transit work it was created to pay for is still ahead.</p></div>
+<div class="goals" role="table" aria-label="The toll's goals and its first-year results">
+  <div class="gr gh" role="row"><span role="columnheader">First year, 2025</span><span role="columnheader">Goal</span><span role="columnheader">Result</span></div>
+  <div class="gr" role="row"><span role="rowheader">Fewer vehicles</span><span role="cell">10%</span><span role="cell">11%</span></div>
+  <div class="gr" role="row"><span role="rowheader">Fewer miles driven</span><span role="cell">5%</span><span role="cell">7%</span></div>
+  <div class="gr" role="row"><span role="rowheader">Money vs. budget</span><span role="cell">$500M</span><span role="cell">$562M</span></div>
+</div>
+<div class="t">
+<h3>Fewer vehicles: yes</h3>
+<p>The program’s environmental review set a target of at least 10% fewer vehicles a day than if there were no toll. The MTA’s first-year report put the drop at 11%. That sets real counts against the MTA’s own estimate of traffic without the toll. In 2026, entries fell another 3.7%.</p>
+<h3>Less driving: probably, but the gap has narrowed</h3>
+<p>The target was at least 5% fewer miles driven inside the zone. The MTA’s estimate for 2025 was 7% below 2024, though its two data sources disagree: one shows a 4% drop, the other 11%. From March to July 2026, the latest months published, it was 2.6% below the same months of 2024.</p>
+<h3>Faster streets: a little</h3>
+<p>Researchers who compared New York with other cities credited the toll with an 11% rise in speeds inside the zone. By the city’s count, taxis and app cars there averaged 9.0 mph from January to August 2025, up from 8.7 a year before. Buses, as the chart above shows, went from 8.87 mph to 9.01, then back to 8.92.</p>
+<h3>Money for transit: on budget, with the big bill ahead</h3>
+<p>The MTA says it cleared $562 million from the toll in 2025, after expenses. Its monthly books, which count a little differently, show $566 million from January to November 2026, against a budget of $485 million. The larger goal is to pay for $15 billion of transit work. The state comptroller reported in October that reaching it counts on toll increases in 2028 and 2031, and about $13 billion in bonds the MTA has yet to sell.</p>
+<p>Before the toll was cut from $15 to $9, the MTA had planned on $1 billion a year.</p>
+<h3>Cleaner air: no clear gain</h3>
+<p>Cleaner air wasn’t one of the program’s formal objectives, but it was part of the pitch. In August 2026 the city’s Health Department reported that air quality was stable or slightly better in the first year. Its commissioner said the air “was not any different because of congestion pricing.” The department also found no added pollution from the toll along the highways it studied, including the Cross Bronx. A Cornell study of the first six months disagrees: it estimated a 22% cut in the daily peak of fine-particle pollution inside the zone.</p>
+<h3>What the toll can’t take credit for</h3>
+<p>More people took the subway, but in 2025 ridership grew faster outside the zone than in it. That growth can’t be pinned on the toll.</p>
+</div>
+
 <h2>Are you inside the zone?</h2>
 <div class="t"><p>Type an address. We’ll tell you if it’s inside the toll zone, and you can see the block on Pier.</p></div>
 <section class="look" id="lookup">
@@ -261,6 +290,7 @@ figcaption.tx{color:var(--ink3);font-size:15px;line-height:1.45}
 <p>Entries are the MTA’s daily counts of vehicles entering the Congestion Relief Zone, by vehicle class and by crossing (data.ny.gov, t6yz-b64h), Jan. 5, 2025 to Dec. 26, 2026, the latest day published. A vehicle is counted each time it enters. Vehicles that stay on the FDR Drive or the West Side Highway are left out; 62,000 a day did that in 2026.</p>
 <p>“2026” is Jan. 4 to Dec. 25, 2026, compared with the same weekdays a year earlier, Jan. 5 to Dec. 26, 2025. Changes by vehicle type start in March in both years, so the January and February storms don’t skew them. “Taxis and app cars” is the MTA’s TLC class: yellow and green cabs and for-hire vehicles. Snow totals are from the Central Park weather station. Subway counts are station entries from the MTA’s hourly ridership tables; bus speeds are the MTA’s, for weekdays 7 a.m. to 7 p.m.</p>
 <p>Toll rates are from the MTA. The court case is MTA v. Duffy (S.D.N.Y., ruling March 3, 2026; appeal pending in the Second Circuit). The 11% first-year figure is the state’s, not ours: the data starts the day the toll did, so it has no before.</p>
+<p>Did it work: the 10% and 5% targets are in the Central Business District Tolling Program’s <a href="https://www.mta.info/document/110756">environmental assessment</a>, both relative to no toll. The 11% is from the MTA’s <a href="https://www.mta.info/document/195631">first evaluation report</a>, for January to October 2025; its no-toll estimate includes the FDR Drive and the West Side Highway. Miles driven are the MTA’s index, the average of a GPS estimate and a connected-vehicle estimate (data.ny.gov, jbxx-kxff). For 2025, GPS shows 3.8% fewer miles and connected vehicles 11.0% fewer. We compare them with 2024, as the MTA’s report does, not with an estimate of a year without the toll. Taxi and app car speeds are the city’s (6p29-6xqn), published through August 2025. The monthly books are the toll’s line in the MTA’s capital lockbox, actual against adopted budget (dfg9-c5rx); by that count 2025 came to $595 million. The $15 billion and $13 billion are from State Comptroller report 14-2027. The speed study is <a href="https://www.nber.org/papers/w33584">NBER working paper 33584</a>; the Cornell study is in npj Clean Air, December 2025.</p>
 </section>
 </main>
 
