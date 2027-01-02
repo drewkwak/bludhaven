@@ -1,0 +1,200 @@
+[
+  {
+    "text": "Last winter set a complaints record",
+    "measures": "HPD heat and hot water complaints, Oct 1 to May 31; Pier's copy starts with the 2023-24 season, so 'record' means the highest of 3 winters",
+    "check": "[s['complaints'] for s in N['seasons']]==[235108,281279,342547] and N['seasons'][0]['season']=='2023-24'",
+    "result": "pass"
+  },
+  {
+    "text": "New Yorkers filed 342,547 heat complaints last winter, Pier's record.",
+    "measures": "same",
+    "check": "N['total']==342547==max(s['complaints'] for s in N['seasons'])",
+    "result": "pass"
+  },
+  {
+    "text": "New York's heat complaints hit a record last winter.",
+    "measures": "same",
+    "check": "N['seasons'][-1]['complaints']==max(s['complaints'] for s in N['seasons'])",
+    "result": "pass"
+  },
+  {
+    "text": "That's the most of any winter in Pier's copy of the city's housing complaints, which starts in 2023.",
+    "measures": "same",
+    "check": "N['seasons'][0]['season'].startswith('2023') and N['seasons'][-1]['complaints']==max(s['complaints'] for s in N['seasons'])",
+    "result": "pass"
+  },
+  {
+    "text": "It's 22% more than the winter before and 46% more than the one before that.",
+    "measures": "season totals",
+    "check": "pct(342547,281279)==22 and pct(342547,235108)==46",
+    "result": "pass"
+  },
+  {
+    "text": "Most buildings called on a few days.",
+    "measures": "distinct complaint days per building that called; median",
+    "check": "data['pctl'][4]<=2",
+    "result": "pass"
+  },
+  {
+    "text": "Most buildings that called did so on a few days.",
+    "measures": "same",
+    "check": "data['pctl'][4]<=2 and (N['buckets'][0]['buildings']+N['buckets'][1]['buildings'])/N['nbuildings']>0.5",
+    "result": "pass"
+  },
+  {
+    "text": "A few called almost every day.",
+    "measures": "top building's complaint days out of the season",
+    "check": "N['top'][0]['days']==201 and N['season_days']==243",
+    "result": "pass"
+  },
+  {
+    "text": "A small group called for most of the season.",
+    "measures": "buildings with complaints on more than half the season's days",
+    "check": "all(t['days']>N['season_days']/2 for t in N['top'][:12])",
+    "result": "pass"
+  },
+  {
+    "text": "The calls come with the cold",
+    "measures": "daily complaints vs the night's low at Central Park",
+    "check": "g(-50,20)>g(20,32)>g(32,45)>g(45,60)>g(60,99)",
+    "result": "pass"
+  },
+  {
+    "text": "Heat season starts Oct. 1, but the calls wait for the cold.",
+    "measures": "daily complaints in the first two weeks vs the season average",
+    "check": "sum(N['daily'][:14])/14 < 0.4*N['total']/N['season_days']",
+    "result": "pass"
+  },
+  {
+    "text": "The colder the night, the more people called: on Feb. 8, a 3° night, 6,092 calls, the most of the winter.",
+    "measures": "daily complaints; Central Park low",
+    "check": "str(__import__('datetime').date(2025,10,1)+__import__('datetime').timedelta(130))=='2026-02-08' and lows[130]==3 and N['daily'][130]==6092==max(N['daily']) and g(-50,20)>g(20,32)>g(32,45)>g(45,60)>g(60,99)",
+    "result": "pass"
+  },
+  {
+    "text": "38,293 buildings had at least one heat complaint last winter, including about one in six of the city's buildings with three or more apartments.",
+    "measures": "buildings (BBL) with a heat complaint; share of PLUTO lots with 3+ units",
+    "check": "N['nbuildings']==38293 and round(share[1]/share[0])==6",
+    "result": "pass"
+  },
+  {
+    "text": "They are 3% of the buildings that called, and they made 39% of all the complaints.",
+    "measures": "buildings with complaints on 30+ distinct days",
+    "check": "N['buckets'][-1]['buildings']==1247 and round(100*1247/38293)==3 and round(100*N['buckets'][-1]['complaints']/N['total'])==39",
+    "result": "pass"
+  },
+  {
+    "text": "The buildings that called all winter",
+    "measures": "top 12 by complaint days, 150 to 201 of 243 days",
+    "check": "min(t['days'] for t in N['top'][:12])>=150",
+    "result": "pass"
+  },
+  {
+    "text": "Here are the 12 buildings with the most days of complaints",
+    "measures": "ranking by distinct complaint days",
+    "check": "[t['days'] for t in N['top'][:12]]==sorted([t['days'] for t in N['top']],reverse=True)[:12]",
+    "result": "pass"
+  },
+  {
+    "text": "Most are in the Bronx and northern Manhattan.",
+    "measures": "borough from BBL; Harlem NTAs",
+    "check": "sum(t['bbl'][0]=='2' for t in N['top'][:12])+sum('Harlem' in t['place'] for t in top)>=9",
+    "result": "pass"
+  },
+  {
+    "text": "None of the 12 got a heat violation last winter.",
+    "measures": "HPD violations citing inadequate heat, issued Oct 1 2025 to May 31 2026",
+    "check": "not any(t['bbl'] in _hv for t in N['top'][:12])",
+    "result": "pass"
+  },
+  {
+    "text": "Days with at least one heat or hot water complaint, Oct. 1, 2025, to May 31, 2026.",
+    "measures": "chart caption",
+    "source": "method: strip = distinct complaint days per building",
+    "result": "pass"
+  },
+  {
+    "text": "Across the city there were 111 heat complaints for every 1,000 apartments last winter.",
+    "measures": "complaints per 1,000 units in residential buildings",
+    "check": "round(N['city_rate'])==111",
+    "result": "pass"
+  },
+  {
+    "text": "In Wakefield-Woodlawn, Pelham Parkway, Highbridge and Bedford Park, all in the Bronx, there were more than 340, three times the city rate.",
+    "measures": "complaints per 1,000 apartments by NTA",
+    "check": "[r['name'].split('-')[0] for r in sorted(N['nta'],key=lambda r:-r['rate'])[:4]]==['Wakefield','Pelham Parkway','Highbridge','Bedford Park'] and all(r['nta'].startswith('BX') and r['rate']>340 and round(r['rate']/N['city_rate'])==3 for r in sorted(N['nta'],key=lambda r:-r['rate'])[:4])",
+    "result": "pass"
+  },
+  {
+    "text": "In Co-op City, whose 35 towers get their heat from the development's own power plant, there were fewer than 7 complaints per 1,000 apartments.",
+    "measures": "rate by NTA; plant from Riverbay Corp.",
+    "check": "[r['rate'] for r in N['nta'] if r['name']=='Co-op City'][0]<7",
+    "result": "pass"
+  },
+  {
+    "text": "Bronx neighborhoods made the most heat complaints per apartment, up to three times the city's rate of 111.",
+    "measures": "rate by NTA",
+    "check": "all(r['nta'].startswith('BX') for r in sorted(N['nta'],key=lambda r:-r['rate'])[:4]) and round(max(r['rate'] for r in N['nta'])/N['city_rate'])==3",
+    "result": "pass"
+  },
+  {
+    "text": "Wakefield-Woodlawn had the highest rate, 370.",
+    "measures": "rate by NTA",
+    "check": "max(N['nta'],key=lambda r:r['rate'])['name']=='Wakefield-Woodlawn' and round(max(r['rate'] for r in N['nta']))==370",
+    "result": "pass"
+  },
+  {
+    "text": "Heat calls follow the clock like every other call to the city: few at 3 a.m., a rush once people are up.",
+    "measures": "complaints by hour of day, heat and all housing",
+    "check": "N['hours'].index(min(N['hours']))==3 and N['hours_all'].index(min(N['hours_all'])) in (2,3,4) and N['hours'][9]==max(N['hours'])",
+    "result": "pass"
+  },
+  {
+    "text": "From midnight to 7 a.m., about two of every three housing complaints are about heat or hot water.",
+    "measures": "heat share of HPD complaints, hours 0-6",
+    "check": "round(100*sum(N['hours'][:7])/sum(N['hours_all'][:7]))==68",
+    "result": "pass"
+  },
+  {
+    "text": "Heat's share of all housing complaints by hour.",
+    "measures": "chart caption",
+    "source": "method: hourly heat complaints / all HPD complaints",
+    "result": "pass"
+  },
+  {
+    "text": "Overnight, two of every three housing complaints are about heat: 71% from 5 to 6 a.m.",
+    "measures": "hourly share",
+    "check": "round(100*S_[5])==71 and round(100*S_[12])==34",
+    "result": "pass"
+  },
+  {
+    "text": "A complaint isn't proof of a cold apartment.",
+    "measures": "complaints vs confirmed violations",
+    "check": "len(_hv)==2453 and len(_hv)<N['nbuildings']",
+    "result": "pass"
+  },
+  {
+    "text": "at least 68°F inside when it's below 55°F outside.",
+    "measures": "law",
+    "source": "NYC Housing Maintenance Code §27-2029 (heat season rules)",
+    "result": "pass"
+  },
+  {
+    "text": "Hot water: 120°F, all year.",
+    "measures": "law",
+    "source": "NYC Housing Maintenance Code §27-2031",
+    "result": "pass"
+  },
+  {
+    "text": "Tell your landlord or super first, in writing if you can.",
+    "measures": "advice",
+    "source": "HPD heat and hot water guidance",
+    "result": "pass"
+  },
+  {
+    "text": "This winter has started a little quieter: 69,066 complaints from Oct. 1 to Nov. 28, against 76,130 at the same point last year.",
+    "measures": "complaints Oct 1 to Nov 28, by year",
+    "check": "N['oct_nov28']['2026']==69066 and N['oct_nov28']['2025']==76130 and 0.85<69066/76130<1",
+    "result": "pass"
+  }
+]

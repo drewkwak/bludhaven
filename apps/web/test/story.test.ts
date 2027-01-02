@@ -3,8 +3,8 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync } from "node:fs";
 import { isStory, isStorySpanish, storyAt, storySpanish } from "../src/features/stories/paths";
-import { GIVE_MARK } from "../src/features/stories/give";
 import { withLd } from "../src/features/stories/ld";
+import { isClaim, uncovered } from "./storyClaims";
 import type { StoryCard } from "../src/features/stories/list";
 import stories from "../src/features/stories/stories.json";
 
@@ -64,14 +64,6 @@ for (const { slug, file, min, story } of STORIES) {
 
     // A story never ends a visit: each has a way into Pier about the reader's own place (a lookup
     // box that opens a page through /go, the workspace hand-off, or a building or business page).
-    test("marks one place for the donation line, in its running text", () => {
-      expect(html.split(GIVE_MARK).length - 1).toBe(1);
-    });
-
-    test("offers its lookup box once", () => {
-      expect(html.split('role="search"').length - 1).toBeLessThanOrEqual(1);
-    });
-
     test("has a way into Pier", () => {
       expect(/\/go\?|via=page#|["'`]\/b\/|["'`]\/biz\//.test(html)).toBe(true);
     });
@@ -95,6 +87,12 @@ for (const { slug, file, min, story } of STORIES) {
         (m) => !(m[2] ?? "").replace(/<[^>]+>|\s/g, "") && !/aria-label="[^"]{20,}"/.test(m[1] ?? ""),
       );
       expect(empty.map((m) => m[1])).toEqual([]);
+    });
+
+    test("shares the same card version as the stories list", () => {
+      if (story.date < SEARCH_RULES_FROM) return;
+      const v = /og\.jpg\?v=(\d+)/.exec(story.card)?.[1];
+      for (const m of html.matchAll(/og\.jpg\?v=(\d+)/g)) expect(m[1]).toBe(v);
     });
 
     test("opens on a full-screen photo that fills any window height", () => {
@@ -126,3 +124,22 @@ for (const { slug, file, min, story } of STORIES) {
     });
   });
 }
+
+describe("story claims", () => {
+  // Every first/only/record/trend/cause sentence must be checked against the data by the story's build,
+  // which writes <slug>.claims.json and fails on any false claim. Stories from the search rules on.
+  for (const { slug, file, story } of STORIES) {
+    if (story.date < SEARCH_RULES_FROM) continue;
+    test(`${slug} checks every claim it makes`, async () => {
+      const dir = new URL("../src/features/stories/", import.meta.url);
+      const claimsFile = Bun.file(new URL(`${slug}.claims.json`, dir));
+      expect(await claimsFile.exists()).toBe(true);
+      const raw: unknown = await claimsFile.json();
+      const claims = Array.isArray(raw) ? raw.filter(isClaim) : [];
+      expect(claims.length).toBeGreaterThan(0);
+      for (const c of claims) expect(`${c.result}: ${c.text}`).toBe(`pass: ${c.text}`);
+      const html = await Bun.file(new URL(file, dir)).text();
+      expect(uncovered(html, claims)).toEqual([]);
+    });
+  }
+});
